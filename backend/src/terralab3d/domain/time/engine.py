@@ -75,12 +75,35 @@ class AstronomicalEngine:
         sin_alt = math.sin(dec_rad) * math.sin(lat_rad) + math.cos(dec_rad) * math.cos(lat_rad) * math.cos(ha_rad)
         return math.degrees(math.asin(max(-1.0, min(1.0, sin_alt))))
 
+    def __init__(self) -> None:
+        self._sun_altitude_cache: dict[tuple[int, int, float, float, int], list[float]] = {}
+
     def generate_sun_altitude_samples(self, dt_utc: datetime, lat: float, lon: float, steps: int = 96) -> list[float]:
-        """Genera mostres de l'altura del sol per a tot el dia (per defecte cada 15 minuts = 96 mostres)."""
+        """Genera mostres de l'altura del sol per a tot el dia (per defecte cada 15 minuts = 96 mostres).
+        
+        S'aplica memòria cau per (any, dia_de_l_any, lat, lon, steps), ja que la corba diària
+        només depèn del dia civil i de la ubicació de l'observador, no pas de l'hora del dia.
+        """
+        cache_key = (
+            dt_utc.year,
+            dt_utc.timetuple().tm_yday,
+            round(lat, 3),
+            round(lon, 3),
+            steps,
+        )
+        cached = self._sun_altitude_cache.get(cache_key)
+        if cached is not None:
+            return cached
+
         samples = []
         step_hours = 24.0 / steps
         for i in range(steps + 1):
             h = min(i * step_hours, 24.0)
             alt = self.fast_sun_altitude_for_day(dt_utc, lat, lon, h)
             samples.append(round(alt, 2))
+
+        if len(self._sun_altitude_cache) > 64:
+            self._sun_altitude_cache.clear()
+        self._sun_altitude_cache[cache_key] = samples
         return samples
+

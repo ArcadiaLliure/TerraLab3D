@@ -6,7 +6,7 @@ Consulta també les [normes d'arquitectura i execució](normes-arquitectura.md) 
 
 ## Punt de represa
 
-> **Següent pas executable: [Pas 24 — Catàleg de recursos i descàrregues persistents](tasques/pendent/pas24-cataleg-recursos-descarregues.md).**
+> **Punt de represa: [Subfita 7.1-D — SQM zenital i Bortle de referència](tasques/pendent/7.1-d-zenit-sqm.md).** La [subfita 7.1-C](tasques/completat/7.1-c-dispersio.md) ha verificat la dispersió artificial de punt fix (estat `parcial`, pendent calibratge, amb [evidències](evidencies/pas7.1-c/certificacio-skyglow-2026-09-21.txt)). La pròxima tasca executable és la Subfita 7.1-D per calibrar la dispersió contra mesures SQM zenitals i establir el Bortle de referència. El [Pas 24](tasques/pendent/pas24-cataleg-recursos-descarregues.md) continua parcial a la seqüència general.
 
 La instrucció **«continua amb el pla de millores»** és suficient: Codex ha de començar en aquest README, seguir el punter anterior i executar només el primer pas que encara no compleixi el seu criteri de sortida.
 
@@ -39,6 +39,9 @@ Estats admesos:
 | 5 | [Camp estel·lar Gaia real, fallback i buffers persistents](tasques/completat/pas5.md) | `completat` |
 | 6 | [Picking estel·lar precís](tasques/completat/pas6.md) | `completat` |
 | 7 | [Cel, atmosfera, contaminació lumínica i Bortle](tasques/completat/pas7.md) | `completat` |
+| 7.1-A | [Font OpenGeoHub/VIIRS i preprocés](tasques/completat/7.1-a-font-viirs.md) | `completat` |
+| 7.1-B | [Camp emissiu georeferenciat](tasques/completat/7.1-b-emissio.md) | `completat` |
+| 7.1-C | [Dispersió artificial atmosfèrica de punt fix](tasques/completat/7.1-c-dispersio.md) | `completat` |
 | 8 | [Sol, Lluna i planetes amb posicions i aparença reals](tasques/completat/pas8.md) | `completat` |
 | 8.5 | [Superfície lunar LRO/LOLA, orientació i libració](tasques/completat/pas8.5.md) | `completat` |
 | 8.6 | [Planetes, anells i satèl·lits naturals](tasques/completat/pas8.6.md) | `completat` |
@@ -66,6 +69,12 @@ Els números 18 i 20 queden reservats com a traça històrica: meteorologia s'ha
 
 | Pas | Capacitat | Estat | Dependències |
 |---:|---|---|---|
+| 7.1 | [Nova vertical científica de llum nocturna](tasques/pendent/7.1.md) | `parcial` | Pas 7, font VIIRS 2024 |
+| 7.1-D | [SQM zenital i Bortle de referència](tasques/pendent/7.1-d-zenit-sqm.md) | `pendent` | 7.1-C i calibratge |
+| 7.1-E | [Claror lunar dispersada](tasques/pendent/7.1-e-lluna.md) | `pendent` | Contracte de composició |
+| 7.1-F | [Integració de punt fix](tasques/pendent/7.1-f-integracio.md) | `pendent` | 7.1-C, D i E |
+| 7.2 | [Continuïtat en navegació 3D](tasques/pendent/7.2.md) | `pendent` | 7.1-C/F |
+| 7.3 | [Llums nocturns terrestres procedimentals](tasques/pendent/7.3.md) | `suspès` | 7.1-B; vectorització geogràfica |
 | 24 | [Catàleg de recursos i descàrregues persistents](tasques/pendent/pas24-cataleg-recursos-descarregues.md) | `parcial` | 8.6, 12 |
 | 25 | [Gestor de capes Cel/Terra](tasques/pendent/pas25-gestor-capes.md) | `pendent` | 24 |
 | 26 | [Vista de recursos del Sistema Solar](tasques/pendent/pas26-recursos-sistema-solar.md) | `parcial` | 24, 25 |

@@ -49,6 +49,8 @@ import { applyRendererColorPolicy } from "./rendererColorPolicy";
 import { HorizonOcclusionState } from "./HorizonOcclusionState";
 import { HorizonLayerRenderer } from "./layers/HorizonLayerRenderer";
 import { DemTerrainLayerRenderer } from "./layers/DemTerrainLayerRenderer";
+import { GroundLightsLayerRenderer } from "./layers/GroundLightsLayerRenderer";
+import type { GroundLightsSnapshot } from "../../contracts/ground_lights_contracts";
 import { computeRenderPixelRatio } from "./renderResolutionPolicy";
 import type { CelestialTransformState } from "./CelestialTransformState";
 
@@ -90,6 +92,7 @@ export class ThreeSceneHostImpl {
   private readonly horizonOcclusionState: HorizonOcclusionState;
   private readonly horizonLayerRenderer: HorizonLayerRenderer;
   private readonly demTerrainLayerRenderer: DemTerrainLayerRenderer;
+  private readonly groundLightsLayerRenderer: GroundLightsLayerRenderer;
 
   // ─── Legacy celestial sphere (meridians that rotate with LST) ──────
   private readonly celestialSphere: THREE.Group;
@@ -172,6 +175,7 @@ export class ThreeSceneHostImpl {
       this.horizonOcclusionState,
     );
     this.demTerrainLayerRenderer = new DemTerrainLayerRenderer(this.worldRoot);
+    this.groundLightsLayerRenderer = new GroundLightsLayerRenderer(this.worldRoot);
 
     // ─── Pas 10: skydome galàctic persistent ────────────────────────
     this.galacticSkyRenderer = new GalacticSkyRenderer(
@@ -205,32 +209,10 @@ export class ThreeSceneHostImpl {
 
     // Phase 4: Horizontal grid (celestialRoot) replaces legacy horizon/ground rings
 
-    // ─── Celestial Sphere (rotates with LST — legacy reference meridians) ──
+    // ─── Celestial Sphere (rotates with LST) ────────────────────────
     this.celestialSphere = new THREE.Group();
     this.celestialSphere.name = "celestialSphere_lstRotating";
     this.celestialRoot.add(this.celestialSphere);
-
-    const meridianMat = new THREE.LineBasicMaterial({
-      color: 0x556677,
-      transparent: true,
-      opacity: 0.15,
-      depthWrite: false,
-    });
-    for (let i = 0; i < 12; i++) {
-      const angle = (i / 12) * Math.PI;
-      const geo = new THREE.BufferGeometry();
-      const verts = new Float32Array((HORIZON_SEGMENTS + 1) * 3);
-      for (let j = 0; j <= HORIZON_SEGMENTS; j++) {
-        const theta = (j / HORIZON_SEGMENTS) * Math.PI * 2;
-        verts[j * 3] = Math.cos(theta) * HORIZON_RADIUS * Math.cos(angle);
-        verts[j * 3 + 1] = Math.sin(theta) * HORIZON_RADIUS;
-        verts[j * 3 + 2] = Math.cos(theta) * HORIZON_RADIUS * Math.sin(angle);
-      }
-      geo.setAttribute("position", new THREE.BufferAttribute(verts, 3));
-      const meridian = new THREE.LineLoop(geo, meridianMat);
-      meridian.renderOrder = -800;
-      this.celestialSphere.add(meridian);
-    }
 
     this.constellationLayerRenderer = new ConstellationLayerRendererImpl(this.celestialSphere);
     this.measurementLayerRenderer = new MeasurementLayerRendererImpl(this.celestialRoot, this.celestialSphere);
@@ -353,6 +335,27 @@ export class ThreeSceneHostImpl {
     return this.demTerrainLayerRenderer;
   }
 
+  getGroundLightsRenderer(): GroundLightsLayerRenderer {
+    return this.groundLightsLayerRenderer;
+  }
+
+  updateGroundLights(snapshot: GroundLightsSnapshot): void {
+    this.groundLightsLayerRenderer.updateSnapshot(snapshot);
+  }
+
+  setGroundLightsEnabled(enabled: boolean): void {
+    this.groundLightsLayerRenderer.setVisible(enabled);
+  }
+
+  setGroundLightsDiagnosticOnly(diagnosticOnly: boolean): void {
+    this.groundLightsLayerRenderer.setDiagnosticOnly(diagnosticOnly);
+    this.starFieldRenderer.setVisible(!diagnosticOnly && this.overlayVisibility.stars);
+    this.deepSkyRenderer.setVisible(!diagnosticOnly);
+    this.galacticSkyRenderer.setMilkyWayVisible(!diagnosticOnly);
+    this.galacticSkyRenderer.setPlanckDustVisible(!diagnosticOnly);
+    this.horizontalGrid.setVisible(!diagnosticOnly && this.overlayVisibility.grid);
+  }
+
   getLightingController(): SceneLightingController {
     return this.lightingController;
   }
@@ -406,6 +409,7 @@ export class ThreeSceneHostImpl {
     // Only its top edge follows the observer's 0° line; no terrain geometry is
     // rebuilt in the render loop.
     this.demTerrainLayerRenderer.updateCoverageFogTop(this.camera.position.y);
+    this.groundLightsLayerRenderer.updateCamera(this.camera);
 
     // ─── Celestial rotation (legacy LST sphere) ──────────────────────
     const diff = this.targetLstRad - this.currentLstRad;
@@ -433,6 +437,9 @@ export class ThreeSceneHostImpl {
 
     // ─── Phase 4: Celestial equator update ───────────────────────────
     this.celestialEquator.update();
+
+    // ─── Phase 7: Ground lights update ───────────────────────────────
+    this.groundLightsLayerRenderer.updateCamera(this.camera);
 
   }
 
@@ -606,6 +613,7 @@ export class ThreeSceneHostImpl {
     this.solarSystemLabels.dispose();
     this.horizonLayerRenderer.dispose();
     this.demTerrainLayerRenderer.dispose();
+    this.groundLightsLayerRenderer.dispose();
     this.celestialEquator.dispose();
     this.starFieldRenderer.dispose();
     this.deepSkyRenderer.dispose();

@@ -1,0 +1,60 @@
+Certificació de la subfita 7.1-B — 20/09/2026
+
+1. Autoritat i contracte físic
+- HEAD de treball: e432454 Neteja workspace. Tots els canvis de Codex i de la continuació es preserven sense commit no autoritzat.
+- Font d'emissió oficial: I:\TerraLab\data\earth\light-pollution\dvnl\nightlights.average_viirs.v21_m_500m_s_20240101_20241231_go_epsg4326_v20250904.tif. Mida: 63.713.625 bytes, MD5: 0b976892d40c2d0d99177c727289eaf2, SHA-256: e6edde68952052f8c53050e2ce7082bab08ddd0e15a696f999215e2d57194c53.
+- Contracte de domini immutable: GroundEmissionCell i AngularEmissionHypothesis a terralab3d.domain.light_pollution.emission.
+  * Versió del model emissiu: viirs-relative-positive-area-v1.
+  * Unitat declarada: relative_unknown_units*m2 (proxy relatiu d'àrea, no watts lluminosos ni potència de fanals calibrats).
+  * Gestió dimensional de valors: valors decodificats < 0 aporten 0 al proxy d'emissió però es comptabilitzen a negative_cell_count i mantenen la cobertura vàlida.
+  * El zero vàlid es distingeix de nodata (nodata té valid=False, raw_value=None, valid_area_m2=0.0).
+
+2. Índex multiresolució i mmap
+- ViirsEmissionIndexBuilder (terralab3d.infrastructure.adapters.light_pollution.emission_index) construeix i valida de forma idempotent l'índex emissiu a partir del GeoTIFF i del manifest de 7.1-A.
+- Generació atòmica sota directori runs/<uuid> amb mmap arrays (.npy):
+  * level-<factor>-emissionProxyPath
+  * level-<factor>-negativeCellCountPath
+  * level-<factor>-minimumDecodedPath
+  * level-<factor>-maximumDecodedPath
+- Manifest emès a ground-emission/manifest.json amb comprovació de digests SHA-256 de tots els actius abans de reutilització.
+- La reconstrucció d'índex és cooperativament cancel·lable (ViirsProcessingCancelled) sense deixar fitxers temporals .building-* ni .manifest-*.tmp.
+
+3. Adaptador de consultes geogràfiques (RasterGroundEmissionField)
+- Implementació de GroundEmissionFieldPort a terralab3d.infrastructure.adapters.light_pollution.emission_field:
+  * point(lat, lon, factor): consulta cel·la individual amb càlcul exacte geodèsic o lectura mmap.
+  * window(west, south, east, north, factor, max_cells): segmentació robusta per a l'antimeridià (creuament de +/-180 deg) i tall a dominis vàlids WGS84, amb límit màxim de cel·les.
+  * radius(lat, lon, radius_m, factor, max_cells): càlcul de circumscripció geodèsica WGS84, gestió explícita dels casquets polars (cobertura de totes les longituds si s'arriba al pol) i filtratge per distància màxima incloent la semidiagonal de la cel·la.
+  * Integració amb ElevationPort: resolució de cotes als centroides de les cel·les sense alterar l'índex emissiu ni forçar z=0. Estats de terreny tipats: terrain_unknown, terrain_datum_unknown, terrain_real, terrain_nodata. Un canvi de DEM (fingerprint diferent) actualitza dem_version sense invalidar la cache d'emissió.
+
+4. Hipòtesis angulars d'emissió (AngularEmissionHypothesis)
+- Dues hipòtesis documentades i contrastades:
+  1. cosine-zenith-v1 (exponent cosinus = 1.0)
+  2. broad-cosine-quarter-v1 (exponent cosinus = 0.25)
+- Normalització hemisfèrica verificada analíticament i numèricament: la integral hemisfèrica és exactament 1.0 sr^-1 (integral de 2*pi*densitat*sin(theta) dtheta = 1.0 dins tolerància 2e-4).
+- Les hipòtesis proporcionen densitat per estereorradiant i atenuació relativa respecte al zenit.
+
+5. Verificació i proves
+- Comparació dades reals (test_emission_field_real_step71b.py):
+  * Mostreig de Barcelona, Vic i Montseny contra el ràster GeoTIFF font.
+  * Centroides, resolució de finestres i pesos agregats exactament coincidents (tolerància < 1e-11).
+  * Jerarquia de proxy confirmada: Proxy(Barcelona) > Proxy(Vic) > Proxy(Montseny).
+- Proves de fixtures i límits (test_emission_index_step71b.py):
+  * test_positive_proxy_preserves_area_and_negative_quality: conservació d'àrees i comptatge negatiu.
+  * test_point_window_radius_and_antimeridian_use_same_proxy: coherència multiresolució entre factors 2 i 4 i sobre l'antimeridià.
+  * test_radius_reaching_pole_keeps_all_longitudes: consulta circular que arriba al pol nord cobreix totes les columnes.
+  * test_dem_fingerprint_changes_without_rebuilding_emission: canvi de font DEM no invalida la cache de l'índex emissiu.
+  * test_angular_hypotheses_are_normalised_and_distinct: normalització hemisfèrica i límits zenitals.
+  * test_emission_model_change_and_cancellation_preserve_old_manifest: cancel·lació cooperativa i invalidació per canvi de versió de model.
+  * test_ground_emission_field_is_independent_of_visual_sprites_and_seed: immutabilitat total davant de múltiples llavors de render procedimental de sprites.
+- Resultats de la suite de proves:
+  * pytest backend/tests/test_emission_index_step71b.py backend/tests/test_emission_field_real_step71b.py: 8 passed.
+  * pytest backend/tests/ (suite completa): 205 passed en 9.65s.
+  * npm --prefix frontend run build: 0 errors, bundle.js 1.9MB.
+  * npm --prefix frontend run typecheck: 0 errors.
+  * python tools/validate_docs.py: 50 passos analitzats, 0 incidències.
+
+6. Estat de sortida i lliurament
+- Criteri de sortida de 7.1-B completament satisfet:
+  * El camp emissiu és consultable de forma pura i immutable tant pel solver de cel (7.1-C) com per la generació de llums terrestres (7.3).
+  * Cap dependència circular ni transferència de geometria/sprites des del frontend cap al domini científic.
+- Propers passos: Subfita 7.1-C (Dispersió artificial de punt fix).

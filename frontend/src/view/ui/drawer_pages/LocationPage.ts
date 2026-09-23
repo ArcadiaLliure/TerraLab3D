@@ -50,9 +50,7 @@ export class LocationPage {
   private btnNavMode: HTMLButtonElement;
   private btnReset: HTMLButtonElement;
   private navModeLabel: HTMLDivElement;
-  private navPositionLabel: HTMLDivElement;
   private navSpeedLabel: HTMLDivElement;
-  private navHeightLabel: HTMLDivElement;
   private navZoneLabel: HTMLDivElement;
   private btnObservationMode: HTMLButtonElement;
   private observationModeLabel: HTMLDivElement;
@@ -120,6 +118,11 @@ export class LocationPage {
       const outcome = this.callbacks.onRelocate(lat, lon, height);
       if (outcome === "flight-started") {
         this.notifyFlightStarted();
+      } else if (outcome === "terrain-reload") {
+        this.showStatus("✓ Reubicant observador...", "var(--color-gold)");
+        setTimeout(() => {
+          this.btnRelocate.textContent = "Reubicar";
+        }, 1500);
       } else if (outcome === "destination-unavailable") {
         this.notifyError("El destí no és dins del DEM carregat");
       }
@@ -310,8 +313,6 @@ export class LocationPage {
     navSection.appendChild(this.btnReset);
 
     // Navigation indicators
-    this.navPositionLabel = this.createInfoLabel(navSection, "Posició: E 0.0 | N 0.0");
-    this.navHeightLabel = this.createInfoLabel(navSection, "Altura: 0.0 m");
     this.navSpeedLabel = this.createInfoLabel(navSection, "Velocitat: 0.0 m/s");
     this.navZoneLabel = this.createInfoLabel(navSection, "Zona: --");
 
@@ -384,8 +385,6 @@ export class LocationPage {
     }
 
     // Update indicators
-    this.navPositionLabel.textContent = `Posició: E ${pose.positionEastM.toFixed(1)} | N ${pose.positionNorthM.toFixed(1)}`;
-    this.navHeightLabel.textContent = `Altura: ${pose.positionUpM.toFixed(1)} m`;
     this.navSpeedLabel.textContent = `Velocitat: ${motion.speedMps.toFixed(1)} m/s${motion.sprinting ? " (sprint)" : ""}`;
     this.navZoneLabel.textContent = `Zona: ${readiness}`;
   }

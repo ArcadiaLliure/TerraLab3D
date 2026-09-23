@@ -96,3 +96,86 @@ def test_rejects_malformed_catalog(
 
     with pytest.raises(ValueError, match="catàleg de capes"):
         LayerDatabase()
+
+
+def test_migrates_legacy_light_pollution_catalog_idempotently(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("APPDATA", str(tmp_path))
+    legacy = _descriptor()
+    legacy.update({
+        "id": "earth.light_pollution.dvnl",
+        "name": "EOG antic",
+        "domain": "earth",
+        "category": "light_pollution",
+        "variants": [{"id": "2020", "title": "EOG 2020"}],
+    })
+    path = _write_catalog(tmp_path, {"schemaVersion": 2, "layers": [legacy]})
+    first = LayerDatabase()
+    assert path.with_suffix(".json.bak").exists()
+    assert json.loads(path.with_suffix(".json.bak").read_text(encoding="utf-8"))["layers"][0]["variants"][0]["id"] == "2020"
+    first_bytes = path.read_bytes()
+    second = LayerDatabase()
+    assert path.read_bytes() == first_bytes
+    variants = second.get_descriptor(ResourceId("earth.light_pollution.dvnl")).variants
+    assert [str(item.id) for item in variants].count("opengeohub-2024") == 1
+    assert [str(item.id) for item in variants].count("2020") == 1
+    assert variants[0].checksum is not None
+    assert variants[0].checksum.value == "0b976892d40c2d0d99177c727289eaf2"
+    assert dict(variants[0].metadata)["license"] == "CC BY 4.0"
+    assert dict(variants[1].metadata)["license"] == "Test"
+    assert dict(variants[1].metadata)["citation"] == "Fixture"
+    second.save()
+    assert path.read_bytes() == first_bytes
+    persisted = json.loads(path.read_text(encoding="utf-8"))
+    persisted_variants = [item["id"] for item in persisted["layers"][0]["variants"]]
+    assert persisted_variants.count("opengeohub-2024") == 1
+
+
+def test_new_catalog_contains_official_2024_variant_once(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("APPDATA", str(tmp_path))
+    first = LayerDatabase()
+    first_variants = first.get_descriptor(ResourceId("earth.light_pollution.dvnl")).variants
+    assert [str(item.id) for item in first_variants].count("opengeohub-2024") == 1
+    public = next(item for item in first.public_snapshot() if item["id"] == "earth.light_pollution.dvnl")
+    official = next(item for item in public["variants"] if item["id"] == "opengeohub-2024")
+    assert official["metadata"]["license"] == "CC BY 4.0"
+    assert "10.5281/zenodo.17294744" in official["metadata"]["citation"]
+    assert official["checksum"] == {"algorithm": "md5", "value": "0b976892d40c2d0d99177c727289eaf2"}
+    second = LayerDatabase()
+    second_variants = second.get_descriptor(ResourceId("earth.light_pollution.dvnl")).variants
+    assert [str(item.id) for item in second_variants].count("opengeohub-2024") == 1
+
+
+def test_repairs_existing_2024_variant_without_losing_custom_metadata(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("APPDATA", str(tmp_path))
+    old = _descriptor()
+    old.update({
+        "id": "earth.light_pollution.dvnl", "domain": "earth", "category": "light_pollution",
+        "variants": [
+            {"id": "opengeohub-2024", "title": "variant errònia", "sourceUrl": "https://invalid.test/other-year.tif",
+             "checksum": {"algorithm": "md5", "value": "0" * 32}, "metadata": {"userNote": "conservar"}},
+            {"id": "custom", "title": "Recurs de l'usuari", "metadata": {"userNote": "propi"}},
+        ],
+    })
+    path = _write_catalog(tmp_path, {"schemaVersion": 2, "layers": [old]})
+    original_bytes = path.read_bytes()
+    path.with_suffix(".json.bak").write_bytes(b"copia anterior")
+    migrated = LayerDatabase()
+    assert path.with_suffix(".json.bak").read_bytes() == b"copia anterior"
+    snapshots = list(path.parent.glob("layers.json.pre-migration-*.bak"))
+    assert len(snapshots) == 1
+    assert snapshots[0].read_bytes() == original_bytes
+    variant = migrated.get_descriptor(ResourceId("earth.light_pollution.dvnl")).variants[0]
+    assert variant.source_url.endswith("v20250904.tif?download=1")
+    assert variant.checksum.value == "0b976892d40c2d0d99177c727289eaf2"
+    assert dict(variant.metadata)["userNote"] == "conservar"
+    assert dict(variant.metadata)["license"] == "CC BY 4.0"
+    assert migrated.get_descriptor(ResourceId("earth.light_pollution.dvnl")).variants[1].id == "custom"
+    migrated_bytes = path.read_bytes()
+    LayerDatabase()
+    assert path.read_bytes() == migrated_bytes

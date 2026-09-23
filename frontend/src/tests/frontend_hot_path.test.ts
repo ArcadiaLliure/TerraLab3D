@@ -32,7 +32,10 @@ assert(widthWrites === 1 && heightWrites === 0, "only the changed canvas dimensi
 assert(resizeCanvasBackingStore(canvas, 1024, 64), "real height change resizes the backing store");
 assert(widthWrites === 1 && heightWrites === 1, "height resize does not rewrite the stable width");
 assert(!acceptsTimelineSnapshot(1_000, 2_000), "stale drag snapshots cannot move the marker backwards after release");
+assert(!acceptsTimelineSnapshot(1_000, 2_000, 2000, 1000, 5000), "stale snapshot rejected even after 1000ms delay");
 assert(acceptsTimelineSnapshot(2_000, 2_000), "the authoritative final drag snapshot releases the marker latch");
+assert(acceptsTimelineSnapshot(2_050, 2_000), "snapshot within 100ms tolerance is accepted as matching target");
+assert(acceptsTimelineSnapshot(2_500, 2_000), "clock advancing after release within 5s is accepted");
 assert(acceptsTimelineSnapshot(3_000, null), "ordinary timeline snapshots remain accepted");
 
 const screenshotRatio = computeRenderPixelRatio(1.25, 2048, 1050);

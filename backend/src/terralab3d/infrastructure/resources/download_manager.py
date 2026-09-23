@@ -7,11 +7,15 @@ permet represa (Range) i valida la integritat abans de marcar com a llest.
 import asyncio
 import hashlib
 import logging
+import os
 import time
+import uuid
 from pathlib import Path
 from typing import Dict, Mapping, Set
+from urllib.parse import unquote, urlsplit
 
 import aiohttp
+from rasterio.errors import RasterioIOError
 
 from terralab3d.domain.identifiers import ResourceId, VariantId
 from terralab3d.application.ports.resource_processing import ResourcePostProcessor
@@ -34,9 +38,17 @@ from terralab3d.infrastructure.resources.acquirers import (
     HttpBundleAcquirer,
     ParametricRasterAcquirer,
     ResourceAcquirer,
+    publish_verified_file,
 )
 
 log = logging.getLogger("terralab3d.resources.downloader")
+
+
+def _url_filename(url: str) -> str:
+    name = Path(unquote(urlsplit(url).path)).name
+    if not name or name in {".", ".."}:
+        raise ValueError(f"URL sense nom de fitxer: {url}")
+    return name
 
 
 class DownloadJobManager:
@@ -75,6 +87,88 @@ class DownloadJobManager:
         task = asyncio.create_task(self._download_worker(job_id, resource_id, variant_id))
         self._active_tasks[job_id] = task
         return job_id
+
+    def is_job_cancelled(self, job_id: str) -> bool:
+        """Senyal llegible també des del fil que preprocessa un recurs."""
+        return job_id in self._cancelled_jobs
+
+    def start_import(self, resource_id: ResourceId, variant_id: VariantId, source_path: Path) -> str:
+        """Importa una font VIIRS local verificada dins la llibreria configurada."""
+        job_id = f"{resource_id}_{variant_id}"
+        if job_id in self._active_tasks and not self._active_tasks[job_id].done():
+            return job_id
+        self._cancelled_jobs.discard(job_id)
+        self._active_tasks[job_id] = asyncio.create_task(
+            self._import_worker(job_id, resource_id, variant_id, Path(source_path))
+        )
+        return job_id
+
+    async def _import_worker(
+        self, job_id: str, resource_id: ResourceId, variant_id: VariantId, source_path: Path
+    ) -> None:
+        from terralab3d.infrastructure.adapters.light_pollution.viirs import (
+            VIIRS_BYTES, VIIRS_FILENAME, VIIRS_MD5, VIIRS_RESOURCE_ID, VIIRS_VARIANT_ID,
+            ViirsRasterPort,
+        )
+
+        if str(resource_id) != VIIRS_RESOURCE_ID or str(variant_id) != VIIRS_VARIANT_ID:
+            await self._fail_job(job_id, resource_id, variant_id, "IMPORT_UNSUPPORTED", "Només es pot importar la font VIIRS 2024")
+            return
+        try:
+            source_path = source_path.resolve(strict=True)
+            if not source_path.is_file() or source_path.name != VIIRS_FILENAME or source_path.stat().st_size != VIIRS_BYTES:
+                raise ValueError("Nom, mida o tipus de fitxer inesperat")
+            self._repository.set_resource_state(resource_id, ResourceInstallState.VERIFYING, variant_id)
+            contract = await asyncio.to_thread(ViirsRasterPort(source_path, expected_md5=VIIRS_MD5).inspect)
+            if self.is_job_cancelled(job_id):
+                return
+            final_dir = resolve_resource_install_dir(str(resource_id))
+            final_path = final_dir / VIIRS_FILENAME
+            if source_path != final_path.resolve(strict=False):
+                needs_copy = True
+                if final_path.exists():
+                    try:
+                        existing = await asyncio.to_thread(ViirsRasterPort(final_path, expected_md5=VIIRS_MD5).inspect)
+                        needs_copy = existing.source_sha256 != contract.source_sha256
+                    except (ValueError, OSError, RasterioIOError):
+                        needs_copy = True
+                if needs_copy:
+                    await asyncio.to_thread(self._copy_import_source, source_path, final_path, job_id, VIIRS_MD5)
+            if self.is_job_cancelled(job_id):
+                return
+            await self._acquirers["STATIC_FILE"]._complete_installed_source(
+                job_id, resource_id, variant_id, final_path, VIIRS_FILENAME,
+                VIIRS_BYTES, VIIRS_BYTES, contract.source_sha256, self._active_tasks,
+            )
+        except asyncio.CancelledError:
+            return
+        except Exception:
+            log.exception("MGP: [DownloadManager] [Importació VIIRS fallida: %s]", job_id)
+            await self._fail_job(
+                job_id, resource_id, variant_id, "IMPORT_ERROR",
+                "No s'ha pogut verificar o importar el fitxer VIIRS 2024",
+            )
+
+    def _copy_import_source(self, source: Path, target: Path, job_id: str, expected_md5: str) -> None:
+        """Còpia local per blocs; només publica el fitxer després de verificar-lo."""
+        temporary = target.with_name(f".{target.name}.{uuid.uuid4().hex}.importing")
+        digest = hashlib.md5()
+        try:
+            with source.open("rb") as original, temporary.open("xb") as destination:
+                while chunk := original.read(1024 * 1024):
+                    if self.is_job_cancelled(job_id):
+                        return
+                    destination.write(chunk)
+                    digest.update(chunk)
+                destination.flush()
+                os.fsync(destination.fileno())
+            if self.is_job_cancelled(job_id):
+                return
+            if digest.hexdigest() != expected_md5:
+                raise ValueError("Checksum de la còpia local incorrecte")
+            publish_verified_file(temporary, target)
+        finally:
+            temporary.unlink(missing_ok=True)
 
     def cancel_download(self, resource_id: ResourceId, variant_id: VariantId) -> None:
         job_id = f"{resource_id}_{variant_id}"
@@ -151,7 +245,7 @@ class DownloadJobManager:
         
         candidates = []
         for url in urls:
-            filename = url.split("/")[-1]
+            filename = _url_filename(url)
             candidates.append(temp_dir / f"{filename}.part")
             candidates.append(final_dir / filename)
         
@@ -236,7 +330,7 @@ class DownloadJobManager:
         total_partial = 0
         has_any = False
         for url in urls:
-            partial = temp_dir / f"{url.rsplit('/', 1)[-1]}.part"
+            partial = temp_dir / f"{_url_filename(url)}.part"
             if partial.is_file():
                 total_partial += partial.stat().st_size
                 has_any = True

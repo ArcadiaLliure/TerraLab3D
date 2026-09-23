@@ -273,13 +273,14 @@ export class ResourceManagerModal {
                 descDiv.textContent = desc.description;
                 infoBox.appendChild(descDiv);
             }
-            if (desc.license) {
+            const isViirsCatalog = desc.id === "earth.light_pollution.dvnl";
+            if (desc.license && !isViirsCatalog) {
                 const licDiv = document.createElement("div");
                 licDiv.style.marginBottom = "4px";
                 licDiv.innerHTML = `<strong>Llicència:</strong> ${desc.license}`;
                 infoBox.appendChild(licDiv);
             }
-            if (desc.citation) {
+            if (desc.citation && !isViirsCatalog) {
                 const citDiv = document.createElement("div");
                 citDiv.style.marginBottom = "4px";
                 citDiv.innerHTML = `<strong>Citació:</strong> ${desc.citation}`;
@@ -324,12 +325,34 @@ export class ResourceManagerModal {
                 vSize.style.fontSize = "10px";
                 
                 vInfo.append(vTitle, vSize);
+                if (isViirsCatalog) {
+                    const variantDetails = [
+                        `Llicència: ${String(variant.metadata.license || variant.metadata.licenseStatus || "no verificada")}`,
+                        `Citació: ${String(variant.metadata.citation || "origen no verificat")}`,
+                    ];
+                    if (variant.id === "opengeohub-2024") {
+                        variantDetails.push("Unitat: índex relatiu sense calibratge SQM");
+                    }
+                    if (variant.checksum) {
+                        variantDetails.push(`${variant.checksum.algorithm.toUpperCase()} publicat: ${variant.checksum.value}`);
+                    }
+                    const details = document.createElement("span");
+                    details.textContent = variantDetails.join(" · ");
+                    details.style.cssText = "font-size: 10px; color: var(--color-text-muted, #888); max-width: 560px; overflow-wrap: anywhere;";
+                    vInfo.appendChild(details);
+                }
                 
                 const btnContainer = document.createElement("div");
                 btnContainer.style.cssText = "display: flex; align-items: center; gap: 8px;";
                 
                 // Variant logic
                 const variantState = this.manager.getInstallState(desc.id, variant.id);
+                if (isViirsCatalog && typeof variantState.manifestData?.sourceSha256 === "string") {
+                    const verifiedHash = document.createElement("span");
+                    verifiedHash.textContent = `SHA-256 local: ${variantState.manifestData.sourceSha256}`;
+                    verifiedHash.style.cssText = "font-size: 10px; color: var(--color-text-muted, #888); overflow-wrap: anywhere;";
+                    vInfo.appendChild(verifiedHash);
+                }
                 const isThisVariantReady = variantState.status === "READY";
                 const isDownloadingThis = variantState.status === "DOWNLOADING" || variantState.status === "PAUSED";
                 
@@ -418,10 +441,23 @@ export class ResourceManagerModal {
                         dlBtn.onpointerdown = () => this.manager.startDownload(desc.id, variant.id);
                         btnContainer.appendChild(dlBtn);
                     }
-                    if (desc.originalSourceUrl || desc.directUrl) {
+                    if (desc.id === "earth.light_pollution.dvnl" && variant.id === "opengeohub-2024") {
+                        const importBtn = document.createElement("button");
+                        importBtn.textContent = "Importa fitxer local";
+                        importBtn.style.cssText = "padding: 4px 12px; font-size: 11px; border-radius: 4px; cursor: pointer; border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text-bright); margin-right: 8px;";
+                        importBtn.onpointerdown = () => {
+                            const sourcePath = window.prompt("Ruta completa del GeoTIFF OpenGeoHub/VIIRS 2024:");
+                            if (sourcePath?.trim()) this.manager.importLocalResource(desc.id, variant.id, sourcePath.trim());
+                        };
+                        btnContainer.appendChild(importBtn);
+                    }
+                    const sourceHref = isViirsCatalog
+                        ? (variant.id === "opengeohub-2024" ? desc.originalSourceUrl : variant.sourceUrl)
+                        : (desc.originalSourceUrl || desc.directUrl);
+                    if (sourceHref) {
                         const sourceBtn = document.createElement("a");
                         sourceBtn.textContent = "Font original";
-                        sourceBtn.href = desc.originalSourceUrl || desc.directUrl || "#";
+                        sourceBtn.href = sourceHref;
                         sourceBtn.target = "_blank";
                         sourceBtn.style.cssText = "padding: 4px 12px; font-size: 11px; border-radius: 4px; cursor: pointer; border: 1px solid var(--color-border); background: transparent; color: var(--color-gold); text-decoration: none; display: inline-block;";
                         btnContainer.appendChild(sourceBtn);

@@ -18,9 +18,25 @@ export function resizeCanvasBackingStore(
   return resized;
 }
 
-export function acceptsTimelineSnapshot(incomingTimeMs: number, pendingFinalTimeMs: number | null): boolean {
-  return pendingFinalTimeMs === null || Math.abs(incomingTimeMs - pendingFinalTimeMs) <= 1;
+export function acceptsTimelineSnapshot(
+  incomingTimeMs: number,
+  pendingFinalTimeMs: number | null,
+  nowMs = 0,
+  releasedAtMs = 0,
+  guardWindowMs = 5000,
+  isSnapshotRealtime = false,
+  currentModeIsRealtime = false,
+): boolean {
+  // If the client is currently in simulated mode, NEVER accept an incoming snapshot marked as realtime.
+  if (!currentModeIsRealtime && isSnapshotRealtime) {
+    return false;
+  }
+  if (pendingFinalTimeMs === null) return true;
+  if (Math.abs(incomingTimeMs - pendingFinalTimeMs) <= 150) return true;
+  if (incomingTimeMs > pendingFinalTimeMs && incomingTimeMs - pendingFinalTimeMs <= 5000) return true;
+  return false;
 }
+
 
 export class TimeBar {
   private container: HTMLDivElement;
@@ -37,7 +53,9 @@ export class TimeBar {
 
   private isDragging = false;
   private pendingFinalTimeMs: number | null = null;
+  private pendingFinalReleaseAtMs = 0;
   private bridge: WebSocketBridge;
+
 
   constructor(bridge: WebSocketBridge) {
     this.bridge = bridge;
@@ -118,17 +136,29 @@ export class TimeBar {
     const ro = new ResizeObserver(() => this.draw());
     ro.observe(this.element);
   }
-
   private updatePlayPauseIcon() {
     this.playPauseBtn.innerHTML = this.isTimePlaying ? "⏸" : "▶";
     this.playPauseBtn.title = this.isTimePlaying ? "Pausar temps (quan simulat)" : "Avançar temps (quan simulat)";
   }
 
-  public updateState(isoStr: string, sunAltitudes: number[], isRealtime: boolean) {
-    if (this.isDragging) return; // Prevent jitter from backend updates while dragging
+
+  public updateState(isoStr: string, sunAltitudes: number[], isRealtime: boolean): boolean {
+    if (this.isDragging) return false; // Prevent jitter from backend updates while dragging
     const incomingTime = new Date(isoStr);
-    if (!acceptsTimelineSnapshot(incomingTime.getTime(), this.pendingFinalTimeMs)) return;
+    const nowMs = performance.now();
+    if (!acceptsTimelineSnapshot(
+      incomingTime.getTime(),
+      this.pendingFinalTimeMs,
+      nowMs,
+      this.pendingFinalReleaseAtMs,
+      5000,
+      isRealtime,
+      this.isRealtime,
+    )) {
+      return false;
+    }
     this.pendingFinalTimeMs = null;
+    this.pendingFinalReleaseAtMs = 0;
     this.currentTime = incomingTime;
     this.sunAltitudes = sunAltitudes;
     if (this.isRealtime !== isRealtime) {
@@ -139,11 +169,24 @@ export class TimeBar {
       }
     }
     this.draw();
+    return true;
+  }
+
+  public setRealtimeMode(realtime: boolean): void {
+    this.isRealtime = realtime;
+    this.pendingFinalTimeMs = null;
+    this.pendingFinalReleaseAtMs = 0;
+    if (realtime) {
+      this.isTimePlaying = true;
+      this.updatePlayPauseIcon();
+    }
+    this.draw();
   }
 
   private onMouseDown(e: MouseEvent) {
     this.isDragging = true;
     this.pendingFinalTimeMs = null;
+    this.pendingFinalReleaseAtMs = 0;
     this.bridge.sendTimelineDragStarted();
     this.updateTimeFromMouse(e);
   }
@@ -160,6 +203,7 @@ export class TimeBar {
     // the same expensive ephemeris request once as set_time and again as finish.
     this.updateTimeFromMouse(e, false);
     this.pendingFinalTimeMs = this.currentTime.getTime();
+    this.pendingFinalReleaseAtMs = performance.now();
     this.bridge.sendTimelineDragFinished(this.currentTime.toISOString());
   }
 
@@ -171,7 +215,7 @@ export class TimeBar {
     const fraction = x / rect.width;
 
     // Fraction represents hour of day 0..24
-    const totalMs = fraction * 24 * 3600 * 1000;
+    const totalMs = Math.round(fraction * 24 * 3600 * 1000);
 
     // Set current time (UTC) for this fraction
     const d = new Date(this.currentTime);

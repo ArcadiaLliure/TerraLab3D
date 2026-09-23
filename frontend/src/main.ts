@@ -29,6 +29,7 @@ import { buildInspectionModel } from "./application/InspectionModelBuilder";
 import { ResourceManagerModal } from "./view/ui/modals/ResourceManagerModal";
 import {
   projectCoordinateToTerrainWorld,
+  projectTerrainCoordinate,
   type TerrainWorldAnchor,
 } from "./application/TerrainCoordinateProjector";
 
@@ -94,7 +95,10 @@ function main(): void {
   const resourceManagerModal = new ResourceManagerModal(resourceManager);
 
   const shell = new Shell({
-    onSetRealtime: (enabled) => bridge.sendSetRealtimeMode(enabled),
+    onSetRealtime: (enabled) => {
+      timeBar.setRealtimeMode(enabled);
+      bridge.sendSetRealtimeMode(enabled);
+    },
     onOpenResourceManager: () => resourceManagerModal.open(),
   });
   shell.mount(container);
@@ -140,6 +144,10 @@ function main(): void {
   let lastTrajectoryCenterMs = 0;
   let skyPage: SkyPage;
   let earthPage: EarthPage;
+
+  let lastSkyglowMetadata: any = null;
+  let lastSkyglowBuffer: Float32Array | null = null;
+  let lastSkyEnvironment: SkyEnvironmentSnapshot | null = null;
 
   const selectedTrajectoryTarget = (): ObservableTrajectoryTarget | null => {
     const state = selectionController.getState();
@@ -252,6 +260,17 @@ function main(): void {
   let observationController: ObservationModeController | null = null;
   let measurementController: MeasurementController | null = null;
   let constellationController: ConstellationController | null = null;
+  let currentNavMode: NavigationMode = "walk";
+  // Pas 7.3 suspès (2026-09-22): les llums terrestres procedimentals no es mostren
+  // en mode ordinari fins a disposar de vectorització geogràfica.
+  let groundLightsEnabled = false;
+
+  function updateGroundLightsVisibility() {
+    // Suspès: forçar desactivació incondicional de la capa visual terrestre.
+    // El skyglow atmosfèric (7.1-C) continua independent.
+    sceneHost.setGroundLightsEnabled(false);
+  }
+
   const locationPage = new LocationPage({
     onRelocate: (lat, lon, height) => {
       const terrainLayer = sceneHost.getDemTerrainLayerRenderer();
@@ -265,7 +284,10 @@ function main(): void {
         latitudeDeg: lat,
         longitudeDeg: lon,
       });
-      if (!destination) return "destination-unavailable";
+      if (!destination) {
+        bridge.sendSetObserverLocation(lat, lon, height);
+        return "terrain-reload";
+      }
 
       // Preserve the loaded mesh. CameraRig validates that this coordinate is
       // actually sampled by it before starting the fast aircraft movement.
@@ -275,9 +297,16 @@ function main(): void {
         0,
         Math.max(100, height + 1.7),
       );
-      return started ? "flight-started" : "destination-unavailable";
+      if (started) {
+        return "flight-started";
+      }
+      bridge.sendSetObserverLocation(lat, lon, height);
+      return "terrain-reload";
     },
-    onSetRealtime: (enabled) => bridge.sendSetRealtimeMode(enabled),
+    onSetRealtime: (enabled) => {
+      timeBar.setRealtimeMode(enabled);
+      bridge.sendSetRealtimeMode(enabled);
+    },
     onOffsetDay: (offsetDays) => bridge.sendRequestOffsetDay(offsetDays),
     onSetDate: (dateIso) => bridge.sendSetSimulationTime(dateIso),
     onToggleNavigationMode: () => cameraRig.toggleNavigationMode(),
@@ -307,6 +336,82 @@ function main(): void {
     onAtmosphereToggled: (enabled) => bridge.sendSetAtmosphereEnabled(enabled),
     onLightPollutionToggled: (enabled) => bridge.sendSetLightPollutionEnabled(enabled),
     onLightPollutionModeChanged: (mode) => bridge.sendSetLightPollutionMode(mode),
+    onDiagnosticModeChanged: (mode) => atmosphereRenderer.setDiagnosticMode(mode),
+    onRequestInstrumentation: () => {
+      console.log("================ INICI INSTRUMENTACIÓ SKYGLOW (7.1-C) ================");
+      if (!lastSkyglowMetadata || !lastSkyglowBuffer || !lastSkyEnvironment) {
+        console.warn("MGP: No hi ha buffer disponible. El model atmosfèric artificial no s'està aplicant.");
+        return;
+      }
+      const data = lastSkyglowBuffer;
+      let minVal = Infinity;
+      let maxVal = -Infinity;
+      let sum = 0;
+      let validCount = 0;
+      for (let i = 0; i < data.length; i++) {
+        const v = data[i];
+        if (v > 0) {
+          if (v < minVal) minVal = v;
+          if (v > maxVal) maxVal = v;
+          sum += v;
+          validCount++;
+        }
+      }
+      
+      console.log("1. Generació i Font (Backend):", {
+        viirsSha256: lastSkyglowMetadata.sourceSha256,
+        modelVersio: lastSkyglowMetadata.version
+      });
+      console.log("2. Observador:", {
+        lat: lastSkyEnvironment.observerLat,
+        lon: lastSkyEnvironment.observerLon,
+        elevation: lastSkyEnvironment.observerElevation
+      });
+      console.log("3. Dades rebudes (Buffer Frontend):", {
+        unitat: "relative_uncalibrated (No confondre amb nW/cm²/sr absolut)",
+        totalFloats: data.length,
+        mostresValides: validCount
+      });
+      
+      const shaderState = atmosphereRenderer.getInstrumentationState();
+      console.log("4. Estat del Renderer i Uniforms (WebGL Shader Input):", {
+        u_diagnosticMode: shaderState.diagnosticMode,
+        u_lightPollutionEnabled: shaderState.lightPollutionEnabled,
+        u_atmosphereEnabled: shaderState.atmosphereEnabled,
+        texturePresent: shaderState.hasSkyglowTexture,
+        u_skyglowElevations: shaderState.skyglowElevations,
+        u_artificialBrightnessFallback: shaderState.artificialBrightnessFallback,
+        modeVigentUI: lastSkyEnvironment.lightPollutionMode
+      });
+      
+      if (shaderState.skyglowElevations === 0 && shaderState.hasSkyglowTexture) {
+        console.warn("⚠️ ALERTA DE DISPONIBILITAT: El buffer direccional (7.1-C) ha arribat al frontend, però el shader l'està ignorant perquè 'u_skyglowElevations' s'ha posat a 0. Això succeeix perquè el commutador de mode no és 'automatic' (actualment és '" + lastSkyEnvironment.lightPollutionMode + "'). El cel es veurà vermell en 'Només Artificial'.");
+      }
+      
+      if (validCount > 0) {
+        const meanVal = sum / validCount;
+        const sorted = new Float32Array(data).filter(v => v > 0).sort();
+        const p99 = sorted[Math.floor(sorted.length * 0.99)];
+        console.log(`5. Distribució Numèrica: Mín=${minVal.toExponential(2)}, Màx=${maxVal.toExponential(2)}, Mitjana=${meanVal.toExponential(2)}, P99=${p99.toExponential(2)}`);
+      }
+      
+      console.log("6. Lectura WebGL (GPU): [PENDENT]. No s'ha implementat readPixels per a obtenir el color final després del mapa de tons (requereix readPixels del framebuffer i no podem aturar el bucle principal a voluntat).");
+      
+      console.log("7. Simulació JavaScript (Estimació prèvia a la GPU):");
+      if (validCount > 0) {
+        const zenitAprox = data[data.length - 1];
+        const tf = lastSkyEnvironment.twilightFactor;
+        const contribLineal = zenitAprox * tf;
+        console.log(`  - Mostra direccional (prop del zenit): ${zenitAprox.toExponential(2)}`);
+        console.log(`  - Factor de crepuscle (twilightFactor): ${tf.toFixed(4)}`);
+        console.log(`  - Aportació lineal al shader abans de mapa de tons i colors: ${contribLineal.toExponential(2)}`);
+        if (contribLineal > 1.0) {
+            console.log("  -> ADVERTIMENT: El càlcul estimat supera 1.0. Això suggereix que el shader (que aplica un clamp a 1.0 abans del mapa de tons) està saturant l'aportació i destruint el gradient.");
+        }
+      }
+      
+      console.log("================ FI INSTRUMENTACIÓ SKYGLOW ================");
+    },
     onBortleClassChanged: (bortle) => bridge.sendSetBortleClass(bortle),
     onMagnitudeLimitChanged: (mag) => bridge.sendSetManualMagnitudeLimit(mag),
     onPureColorsToggled: (pure) => atmosphereRenderer.setPureColors(pure),
@@ -401,6 +506,12 @@ function main(): void {
     },
     onCancel: () => bridge.cancelHorizon(),
     onSurfaceModeChanged: (mode) => bridge.sendSurfaceMode(mode),
+    onGroundLightsChanged: (config) => {
+      groundLightsEnabled = config.enabled;
+      updateGroundLightsVisibility();
+      sceneHost.setGroundLightsDiagnosticOnly(config.diagnosticOnly);
+      bridge.sendGroundLightsConfig(config);
+    },
   });
   const earthContainer = shell.getPageContainer("earth");
   if (earthContainer) earthPage.mount(earthContainer);
@@ -683,6 +794,8 @@ function main(): void {
 
   // Wire navigation mode changes to UI and bridge
   cameraRig.onNavigationModeChanged((mode) => {
+    currentNavMode = mode;
+    updateGroundLightsVisibility();
     locationPage.syncNavigationMode(mode);
     bridge.sendNavigationModeChanged(mode);
   });
@@ -779,7 +892,48 @@ function main(): void {
   };
 
   let currentObserverLatitude = 41.38;
+  let currentObserverElevationM = 0.0;
   let lastStarTrailsState = "idle";
+  let lastGroundLightsLat = 0;
+  let lastGroundLightsLon = 0;
+  let lastGroundLightsRequestTime = 0;
+  
+  let lastSkyglowLat = 0;
+  let lastSkyglowLon = 0;
+  let lastSkyglowRequestTime = 0;
+
+  function checkFlightGroundLights(lat: number, lon: number): void {
+    const now = performance.now();
+    if (now - lastGroundLightsRequestTime < 2000) return;
+
+    const dLat = (lat - lastGroundLightsLat) * 111_139;
+    const dLon = (lon - lastGroundLightsLon) * 111_139 * Math.cos(lat * (Math.PI / 180));
+    const distM = Math.hypot(dLat, dLon);
+
+    if (distM >= 4_000) {
+      lastGroundLightsLat = lat;
+      lastGroundLightsLon = lon;
+      lastGroundLightsRequestTime = now;
+      // bridge.requestGroundLights(lat, lon, 25_000.0, 1); // Suspès
+    }
+  }
+
+  function checkFlightSkyglow(lat: number, lon: number): void {
+    const now = performance.now();
+    if (now - lastSkyglowRequestTime < 2000) return;
+
+    const dLat = (lat - lastSkyglowLat) * 111_139;
+    const dLon = (lon - lastSkyglowLon) * 111_139 * Math.cos(lat * (Math.PI / 180));
+    const distM = Math.hypot(dLat, dLon);
+
+    if (distM >= 10_000) {
+      lastSkyglowLat = lat;
+      lastSkyglowLon = lon;
+      lastSkyglowRequestTime = now;
+      bridge.requestSkyglowSnapshot(lat, lon, currentObserverElevationM ?? undefined);
+    }
+  }
+
   const temporalSceneCoordinator = new TemporalSceneCoordinator();
 
   const backendListener: BackendMessageListener = {
@@ -802,10 +956,17 @@ function main(): void {
     },
     onObserverLocationChanged(lat, lon, elevation, heightOffset, effectiveHeight, elevationSource, navigation) {
       currentObserverLatitude = lat;
+      currentObserverElevationM = elevation;
       if (!navigation) {
         // A manual relocation rebuilds the terrain and re-anchors its ENU
         // world. Camera GPS updates must retain that persistent anchor.
         terrainWorldAnchor = { latitudeDeg: lat, longitudeDeg: lon };
+        lastGroundLightsLat = lat;
+        lastGroundLightsLon = lon;
+        lastGroundLightsRequestTime = performance.now();
+        lastSkyglowLat = lat;
+        lastSkyglowLon = lon;
+        lastSkyglowRequestTime = performance.now();
       }
       if (!navigation) {
         locationPage.updateConfiguredObserverInputs(lat, lon);
@@ -815,20 +976,40 @@ function main(): void {
       earthPage.updateObserver(lat, lon, elevation, heightOffset, effectiveHeight, elevationSource);
       // Phase 4: Update observer latitude for celestial equator
       sceneHost.setObserverLatitude(lat);
+      // bridge.requestGroundLights(lat, lon, 25_000.0, 1); // Suspès
+      
+      // Request skyglow on manual relocation
+      if (!navigation) {
+          bridge.requestSkyglowSnapshot(lat, lon, elevation ?? undefined);
+      }
+      
       if (trajectoryConfiguration.enabled) requestSelectedApparentTrajectory();
+    },
+    onGroundLightsSnapshot(snapshot) {
+      // Pas 7.3 suspès: no s'actualitza el renderer visual.
+      // Només es publica l'estat informatiu a la UI.
+      earthPage.updateGroundLightsStatus({
+        totalPoints: snapshot.totalPoints,
+        totalProxy: snapshot.totalProxy,
+        cellsCount: snapshot.cells.length,
+      });
     },
     onNavigationCoordinatesChanged(lat, lon) {
       currentObserverLatitude = lat;
       locationHUD.updateNavigationCoordinates(lat, lon);
       sceneHost.setObserverLatitude(lat);
+      checkFlightGroundLights(lat, lon);
+      checkFlightSkyglow(lat, lon);
     },
     onLocationError(msg) {
       locationPage.notifyError();
       alert("Error d'ubicació: " + msg);
     },
     onSimulationTimeSnapshot(currentTimeIso, julianDay, lstDeg, sunAltitudes, isRealtime) {
+      if (!timeBar.updateState(currentTimeIso, sunAltitudes, isRealtime)) {
+        return;
+      }
       latestSimulationTimeIso = currentTimeIso;
-      timeBar.updateState(currentTimeIso, sunAltitudes, isRealtime);
       locationPage.updateTimeState(currentTimeIso, isRealtime);
       shell.updateRealtimeUI(isRealtime);
       sceneHost.setSiderealTime(lstDeg);
@@ -911,6 +1092,18 @@ function main(): void {
         }
         return;
       }
+      if (metadata.role === "skyglow_snapshot" || metadata.role === "skyglow_angular_buffer") {
+        lastSkyglowMetadata = metadata;
+        const radLayout = metadata.bufferLayout?.radianceBuffer;
+        if (radLayout) {
+            lastSkyglowBuffer = new Float32Array(bufferPayload, radLayout.offset, radLayout.length / 4);
+        } else {
+            // Fallback backward compatibility just in case
+            lastSkyglowBuffer = new Float32Array(bufferPayload);
+        }
+        atmosphereRenderer.updateSkyglowBuffer(metadata as any, bufferPayload);
+        return;
+      }
       if (metadata.role === "land_cover_tile") {
         console.info("MGP: main.onBinaryResourceReady.land_cover_tile [INICI]");
         console.debug("[main.ts] onBinaryResourceReady: land_cover_tile rebut!", metadata);
@@ -944,7 +1137,9 @@ function main(): void {
         sceneHost.getDeepSkyRenderer().registerBinaryResource(metadata, bufferPayload);
         return;
       }
-      if (!observationController?.acceptsDeepResource(metadata) && metadata.role === "deep_tile") return;
+      if (!observationController?.acceptsDeepResource(metadata) && metadata.role === "deep_tile") {
+        return;
+      }
       sceneHost.getStarFieldRenderer().registerBinaryResource(metadata, bufferPayload);
       const resourceId = metadata.resourceId as string;
       const entry = sceneHost.getStarFieldRenderer().getResource(resourceId);
@@ -1005,7 +1200,11 @@ function main(): void {
           locationHUD.updateInspection(model, isTracking);
        }
     },
+    onSkyglowStatus(status) {
+      (skyPage as any).updateSkyglowStatus?.(status);
+    },
     onSkyEnvironmentSnapshot(snapshot) {
+      lastSkyEnvironment = snapshot;
       currentSkyVisibilityState = snapshot.visibility;
       atmosphereRenderer.updateEnvironment(snapshot);
       sceneHost.getSolarSystemRenderer().updateEnvironment(snapshot);
@@ -1032,6 +1231,7 @@ function main(): void {
 
       // One synchronous transaction: no animation frame can observe mixed
       // positions, sky, eclipse photometry and local lights.
+      lastSkyEnvironment = sky;
       currentSkyVisibilityState = sky.visibility;
       atmosphereRenderer.updateEnvironment(sky);
       solarRenderer.updateEnvironment(sky);
@@ -1040,22 +1240,25 @@ function main(): void {
       sceneHost.getGalacticSkyRenderer().updateEnvironment(sky);
       lighting.setEclipseAppearance(state.astronomicalEvent.sceneAppearance);
 
+      const nowMs = performance.now();
       if (state.authority === "preview") {
         solarRenderer.updatePreviewSnapshot(state.solarSystem);
       } else {
-        const solarBytes = new TextEncoder().encode(JSON.stringify(state.solarSystem)).byteLength;
-        solarRenderer.updateSnapshot(state.solarSystem, solarBytes);
+        solarRenderer.updateSnapshot(state.solarSystem, 0);
         solarRenderer.updateEventSnapshot(state.astronomicalEvent);
       }
-      const lightingBytes = state.authority === "authoritative"
-        ? new TextEncoder().encode(JSON.stringify(state.lightingEnvironment)).byteLength
-        : 0;
       lighting.applySnapshot(
         state.lightingEnvironment,
-        lightingBytes,
-        performance.now(),
+        0,
+        nowMs,
         state.authority,
       );
+
+      // Sincronitzar la UI des de la transacció atòmica sense esperar snapshots legacy
+      skyPage.updateSkyEnvironment(sky);
+      skyPage.updateSolarSystem(state.solarSystem);
+      trackingResolver.updateSolarSystemSnapshot(state.solarSystem);
+      locationHUD.updateAstronomicalEvent(state.astronomicalEvent);
     },
     onLightingEnvironmentSnapshot(snapshot) {
       const bridgeBytes = new TextEncoder().encode(JSON.stringify(snapshot)).byteLength;
@@ -1270,6 +1473,23 @@ function main(): void {
       hudUpdateAccum = 0;
       const navPose = cameraRig.getNavigationPose();
       const motionState = cameraRig.getMotionState();
+
+      if (terrainWorldAnchor) {
+        const geo = projectTerrainCoordinate(
+          terrainWorldAnchor,
+          navPose.positionEastM,
+          navPose.positionNorthM,
+        );
+        if (geo) {
+          locationHUD.updateNavigationCoordinates(
+            geo.latitudeDeg,
+            geo.longitudeDeg,
+            navPose.positionUpM,
+          );
+          checkFlightGroundLights(geo.latitudeDeg, geo.longitudeDeg);
+        }
+      }
+
       locationHUD.updateCameraHUD(navPose, motionState);
       locationPage.updateNavigationState(
         navPose,
@@ -1284,6 +1504,14 @@ function main(): void {
       }
     }
   });
+
+  // Diagnostics & debugging handle
+  (window as any).__terraLab = {
+    cameraRig,
+    sceneHost,
+    bridge,
+    timeBar,
+  };
 
   // 7. Resize handling
   const resizeObserver = new ResizeObserver((entries) => {

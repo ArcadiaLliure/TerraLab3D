@@ -44,6 +44,11 @@ export class ResourceManager {
         this.optimisticUpdate(resourceId, variantId, "DOWNLOADING");
     }
 
+    public importLocalResource(resourceId: string, variantId: string, sourcePath: string): void {
+        this.bridge.importLocalResource(resourceId, variantId, sourcePath);
+        this.optimisticUpdate(resourceId, variantId, "VERIFYING");
+    }
+
     public pauseDownload(resourceId: string, variantId: string): void {
         this.bridge.pauseDownload(resourceId, variantId);
         this.optimisticUpdate(resourceId, variantId, "PAUSED");

@@ -14,8 +14,10 @@ export interface SkyPageOptions {
   onStarLayerToggled?: (visible: boolean) => void;
   onAtmosphereToggled?: (enabled: boolean) => void;
   onLightPollutionToggled?: (enabled: boolean) => void;
-  onLightPollutionModeChanged?: (mode: "automatic" | "bortle" | "magnitude") => void;
-  onBortleClassChanged?: (bortle: number) => void;
+  onLightPollutionModeChanged?: (mode: "bortle" | "magnitude" | "automatic") => void;
+  onDiagnosticModeChanged?: (mode: number) => void;
+  onRequestInstrumentation?: () => void;
+  onBortleClassChanged?: (bClass: number) => void;
   onMagnitudeLimitChanged?: (mag: number) => void;
   onPureColorsToggled?: (pure: boolean) => void;
   onSolarSystemVisibilityChanged?: (
@@ -359,6 +361,43 @@ export class SkyPage {
     modeRow.appendChild(this.lpModeSelect);
     group.appendChild(modeRow);
 
+    // Diagnostic Mode Selector
+    const diagModeRow = document.createElement("div");
+    diagModeRow.style.cssText = "display: flex; justify-content: space-between; align-items: center; font-size: 10px;";
+    diagModeRow.innerHTML = "<span>Mode diagnòstic:</span>";
+    
+    const diagSelect = document.createElement("select");
+    diagSelect.style.cssText = "background: var(--color-surface); color: var(--color-text-bright); border: 1px solid var(--color-border); border-radius: 4px; padding: 2px 4px; font-size: 10px;";
+    const diagModes = [
+      { value: "0", label: "Combinat (Ordinari)" },
+      { value: "1", label: "Només Natural" },
+      { value: "2", label: "Només Artificial (Skyglow)" }
+    ];
+    diagModes.forEach(m => {
+      const opt = document.createElement("option");
+      opt.value = m.value;
+      opt.textContent = m.label;
+      diagSelect.appendChild(opt);
+    });
+    diagSelect.value = "0";
+    diagSelect.onchange = () => {
+      this.options.onDiagnosticModeChanged?.(parseInt(diagSelect.value, 10));
+    };
+    diagModeRow.appendChild(diagSelect);
+    group.appendChild(diagModeRow);
+
+    // Instrumentation Button
+    const instrRow = document.createElement("div");
+    instrRow.style.cssText = "display: flex; justify-content: center; align-items: center; font-size: 10px; margin-top: 6px;";
+    const instrBtn = document.createElement("button");
+    instrBtn.textContent = "Registrar Instrumentació Skyglow";
+    instrBtn.style.cssText = "background: var(--color-surface); color: var(--color-text-bright); border: 1px solid var(--color-border); border-radius: 4px; padding: 4px 8px; cursor: pointer; font-size: 10px;";
+    instrBtn.onmouseenter = () => instrBtn.style.background = "var(--color-primary)";
+    instrBtn.onmouseleave = () => instrBtn.style.background = "var(--color-surface)";
+    instrBtn.onclick = () => this.options.onRequestInstrumentation?.();
+    instrRow.appendChild(instrBtn);
+    group.appendChild(instrRow);
+
     // Bortle Slider
     this.bortleContainer = document.createElement("div");
     this.bortleContainer.style.cssText = "display: flex; flex-direction: column; gap: 4px; font-size: 10px;";
@@ -528,7 +567,36 @@ export class SkyPage {
     } else {
       info = `Magnitud zenital efectiva: ${snapshot.visibility.zenithMagnitudeLimit.toFixed(1)}`;
     }
-    this.lpSourceLabel.textContent = info;
+    
+    // Only update if not overridden by skyglow status
+    if (!this.lastSkyglowEstimate) {
+      this.lpSourceLabel.textContent = info;
+    }
+  }
+
+  private lastSkyglowEstimate: any = null;
+
+  public updateSkyglowStatus(status: import("../../../contracts/skyglow_contracts").SkyglowStatus): void {
+    if (status.phase === "completed" && status.zenithEstimate) {
+      this.lastSkyglowEstimate = status.zenithEstimate;
+      
+      let info = "";
+      if (status.zenithEstimate.uncalibrated) {
+        info = "SQM no disponible: pendent de calibratge (7.1-D)";
+      } else {
+        info = `Zenit: ${status.zenithEstimate.sqmZenithMagArcsec2.toFixed(2)} mag/arcsec² | Bortle Estimat: ${status.zenithEstimate.bortleEquivalent}`;
+      }
+      
+      this.lpSourceLabel.textContent = info;
+      
+      // Update the automatic slider block if we are in automatic mode and we have calibrated data
+      if (this.lpModeSelect.value === "automatic" && !status.zenithEstimate.uncalibrated) {
+        this.lpBortleValue.textContent = status.zenithEstimate.bortleEquivalent.toFixed(1);
+        this.lpBortleInput.value = status.zenithEstimate.bortleEquivalent.toString();
+      } else if (this.lpModeSelect.value === "automatic" && status.zenithEstimate.uncalibrated) {
+        this.lpBortleValue.textContent = "—";
+      }
+    }
   }
 
   public updateSolarSystem(snapshot: SolarSystemSnapshot): void {

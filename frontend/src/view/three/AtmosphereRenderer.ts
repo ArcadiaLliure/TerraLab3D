@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import type { SkyEnvironmentSnapshot } from "../../contracts/sky_environment_contracts";
+import type { SkyglowAngularMetadata } from "../../contracts/skyglow_contracts";
 import { setThreeFromEnu } from "./celestialCoordinates";
 import { skyFragmentShader, skyVertexShader } from "./shaders/skyShader";
 
@@ -20,10 +21,20 @@ export class AtmosphereRenderer {
   private readonly bortle = { value: 4.0 };
   private readonly artificialBrightness = { value: 0.15 };
   private readonly atmosphereEnabled = { value: true };
+  private readonly lightPollutionEnabled = { value: true };
   private readonly pureColors = { value: false };
   private readonly zenithColor = { value: new THREE.Color(0, 0, 0) };
   private readonly horizonColor = { value: new THREE.Color(0, 0, 0) };
   private readonly groundColor = { value: new THREE.Color(0, 0, 0) };
+  private readonly diagnosticMode = { value: 0 };
+  
+  // Skyglow uniforms
+  private readonly u_skyglowTexture = { value: null as THREE.DataTexture | null };
+  private readonly u_skyglowAzimuths = { value: 0 };
+  private readonly u_skyglowElevations = { value: 0 };
+  private readonly u_skyglowElevationStart = { value: -5.0 };
+  private readonly u_skyglowElevationStep = { value: 2.0 };
+  
   private disposed = false;
 
   constructor(private readonly parent: THREE.Object3D) {
@@ -40,10 +51,17 @@ export class AtmosphereRenderer {
         u_bortleClass: this.bortle,
         u_artificialBrightness: this.artificialBrightness,
         u_atmosphereEnabled: this.atmosphereEnabled,
+        u_lightPollutionEnabled: this.lightPollutionEnabled,
         u_pureColors: this.pureColors,
         u_zenithColorLinear: this.zenithColor,
         u_horizonColorLinear: this.horizonColor,
         u_groundColorLinear: this.groundColor,
+        u_diagnosticMode: this.diagnosticMode,
+        u_skyglowTexture: this.u_skyglowTexture,
+        u_skyglowAzimuths: this.u_skyglowAzimuths,
+        u_skyglowElevations: this.u_skyglowElevations,
+        u_skyglowElevationStart: this.u_skyglowElevationStart,
+        u_skyglowElevationStep: this.u_skyglowElevationStep,
       },
       depthWrite: false,
       depthTest: false,
@@ -71,14 +89,79 @@ export class AtmosphereRenderer {
       this.bortle.value = 1.0;
       this.artificialBrightness.value = 0.0;
     }
+    this.lightPollutionEnabled.value = snapshot.lightPollutionEnabled;
     this.atmosphereEnabled.value = snapshot.atmosphereEnabled;
     this.zenithColor.value.setRGB(...snapshot.zenithColorLinear);
     this.horizonColor.value.setRGB(...snapshot.horizonColorLinear);
     this.groundColor.value.setRGB(...snapshot.groundColorLinear);
+
+    // If manual mode is active, disable the directional texture at the shader level
+    if (snapshot.lightPollutionMode !== "automatic" && this.u_skyglowElevations.value > 0) {
+      this.u_skyglowElevations.value = 0; // Temporarily disable
+    } else if (snapshot.lightPollutionMode === "automatic" && this.u_skyglowTexture.value !== null) {
+      // Re-enable if we have a texture
+      this.u_skyglowElevations.value = this.u_skyglowTexture.value.image.height;
+    }
   }
 
   setPureColors(enabled: boolean): void {
     this.pureColors.value = enabled;
+  }
+
+  setDiagnosticMode(mode: number): void {
+    this.diagnosticMode.value = mode;
+  }
+
+  updateSkyglowBuffer(metadata: any, buffer: ArrayBuffer): void {
+    const radLayout = metadata.bufferLayout?.radianceBuffer;
+    
+    let data: Float32Array;
+    if (radLayout) {
+        data = new Float32Array(buffer, radLayout.offset, radLayout.length / 4);
+    } else {
+        data = new Float32Array(buffer);
+    }
+    
+    if (!this.u_skyglowTexture.value) {
+      // Initialize texture
+      const texture = new THREE.DataTexture(
+        data,
+        metadata.grid.nAzimuth, // width = az
+        metadata.grid.nElevation,   // height = el
+        THREE.RedFormat,
+        THREE.FloatType
+      );
+      // Interpolació bilineal suau
+      texture.minFilter = THREE.LinearFilter;
+      texture.magFilter = THREE.LinearFilter;
+      // El domini azimutal [0, 2pi) és periòdic
+      texture.wrapS = THREE.RepeatWrapping;
+      // El domini zenital no ho és
+      texture.wrapT = THREE.ClampToEdgeWrapping;
+      texture.generateMipmaps = false;
+      texture.needsUpdate = true;
+      this.u_skyglowTexture.value = texture;
+    } else {
+      // Update existing
+      this.u_skyglowTexture.value.image.data.set(data);
+      this.u_skyglowTexture.value.needsUpdate = true;
+    }
+    
+    this.u_skyglowAzimuths.value = metadata.grid.nAzimuth;
+    this.u_skyglowElevations.value = metadata.grid.nElevation;
+    this.u_skyglowElevationStart.value = metadata.grid.elevationStartDeg;
+    this.u_skyglowElevationStep.value = metadata.grid.elevationStepDeg;
+  }
+
+  getInstrumentationState() {
+    return {
+      diagnosticMode: this.diagnosticMode.value,
+      lightPollutionEnabled: this.lightPollutionEnabled.value,
+      atmosphereEnabled: this.atmosphereEnabled.value,
+      hasSkyglowTexture: this.u_skyglowTexture.value !== null,
+      skyglowElevations: this.u_skyglowElevations.value,
+      artificialBrightnessFallback: this.artificialBrightness.value,
+    };
   }
 
   dispose(): void {
@@ -87,5 +170,9 @@ export class AtmosphereRenderer {
     this.parent.remove(this.mesh);
     this.mesh.geometry.dispose();
     this.material.dispose();
+    if (this.u_skyglowTexture.value) {
+      this.u_skyglowTexture.value.dispose();
+      this.u_skyglowTexture.value = null;
+    }
   }
 }

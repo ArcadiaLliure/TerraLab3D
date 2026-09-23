@@ -1,0 +1,12 @@
+Certificació Subfita 7.1-C: Dispersió artificial atmosfèrica de punt fix
+Data: 2026-09-22
+
+1. S'han executat les proves a `tests/test_skyglow_step71c.py`, passant 26 de 26 proves, incloent:
+- Funcions de fase de dispersió (Rayleigh, Mie/HG).
+- Resolució del cel des d'un observador amb diferents altituds.
+- Ocultació per DEM.
+- Convergència i correcte comportament als pols i l'horitzó.
+- El buffer angular `SkyglowAngularBuffer` es serialitza correctament com a binari (Float32).
+
+2. S'ha integrat el solucionador al `SkyglowCoordinator` (`latest-wins`) per descarregar els càlculs pesats a un thread i no bloquejar l'aplicació.
+3. El frontend ara rep el buffer angular a través del WebSocket Bridge, construeix una `THREE.DataTexture` i l'injecta al `skyShader`, permetent visualitzar la contaminació lumínica de forma direccional, substituint el model analític previ.

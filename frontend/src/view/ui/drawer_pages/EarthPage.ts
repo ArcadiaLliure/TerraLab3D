@@ -10,6 +10,7 @@ export interface EarthPageOptions {
   onRegenerate?: (settings: HorizonSettings) => void;
   onCancel?: () => void;
   onSurfaceModeChanged?: (mode: string) => void;
+  onGroundLightsChanged?: (config: { enabled: boolean; diagnosticOnly: boolean }) => void;
 }
 
 const SETTINGS_DEBOUNCE_MS = 2_000;
@@ -43,6 +44,9 @@ export class EarthPage {
   private readonly angularStepValue: HTMLSpanElement;
   private readonly observerStatus: HTMLDivElement;
   private readonly surfaceModeInput: HTMLSelectElement;
+  private readonly groundLightsEnabledInput: HTMLInputElement;
+  private readonly groundLightsDiagnosticInput: HTMLInputElement;
+  private readonly groundLightsStatus: HTMLDivElement;
 
   private lastHorizonProgress: number | null = null;
   private readonly cancelButton: HTMLButtonElement;
@@ -205,11 +209,63 @@ export class EarthPage {
 
     this.element.appendChild(surfaceGroup);
 
+    // ─── Llums nocturns procedimentals (Pas 7.3 — Suspès) ──────────────
+    const groundLightsGroup = this.createGroup("Llums nocturns del terreny (suspès)");
+
+    const glEnabledRow = this.createRow();
+    const glEnabledLabel = document.createElement("label");
+    glEnabledLabel.htmlFor = "earth-ground-lights-enabled";
+    glEnabledLabel.textContent = "Activar llums";
+    this.groundLightsEnabledInput = document.createElement("input");
+    this.groundLightsEnabledInput.id = "earth-ground-lights-enabled";
+    this.groundLightsEnabledInput.type = "checkbox";
+    this.groundLightsEnabledInput.checked = false;
+    this.groundLightsEnabledInput.disabled = true;
+    this.groundLightsEnabledInput.addEventListener("change", () => this.emitGroundLightsChanged());
+    glEnabledRow.append(glEnabledLabel, this.groundLightsEnabledInput);
+    groundLightsGroup.appendChild(glEnabledRow);
+
+    const glDiagRow = this.createRow();
+    const glDiagLabel = document.createElement("label");
+    glDiagLabel.htmlFor = "earth-ground-lights-diagnostic";
+    glDiagLabel.textContent = "Mode diagnòstic (només llums)";
+    this.groundLightsDiagnosticInput = document.createElement("input");
+    this.groundLightsDiagnosticInput.id = "earth-ground-lights-diagnostic";
+    this.groundLightsDiagnosticInput.type = "checkbox";
+    this.groundLightsDiagnosticInput.checked = false;
+    this.groundLightsDiagnosticInput.disabled = true;
+    this.groundLightsDiagnosticInput.addEventListener("change", () => this.emitGroundLightsChanged());
+    glDiagRow.append(glDiagLabel, this.groundLightsDiagnosticInput);
+    groundLightsGroup.appendChild(glDiagRow);
+
+    this.groundLightsStatus = document.createElement("div");
+    this.groundLightsStatus.style.cssText = "font-size:10px;line-height:1.55;color:var(--color-text-muted);margin-top:4px;";
+    this.groundLightsStatus.textContent = "Suspès: la representació procedimental queda ajornada fins a disposar de vectorització geogràfica. El camp VIIRS i el skyglow atmosfèric continuen actius.";
+    groundLightsGroup.appendChild(this.groundLightsStatus);
+
+    this.element.appendChild(groundLightsGroup);
+
     this.updateControlLabels();
   }
 
   public mount(container: HTMLElement): void {
     container.appendChild(this.element);
+  }
+
+  private emitGroundLightsChanged(): void {
+    this.options.onGroundLightsChanged?.({
+      enabled: this.groundLightsEnabledInput.checked,
+      diagnosticOnly: this.groundLightsDiagnosticInput.checked,
+    });
+  }
+
+  public updateGroundLightsStatus(status: { totalPoints: number; totalProxy: number; cellsCount: number }): void {
+    this.groundLightsStatus.textContent = [
+      `Punts actius: ${status.totalPoints.toLocaleString()} instàncies`,
+      `Cel·les consultades: ${status.cellsCount.toLocaleString()}`,
+      `Proxy emissiu total: ${status.totalProxy.toFixed(1)} unitats relatives*m²`,
+    ].join("\n");
+    this.groundLightsStatus.style.whiteSpace = "pre-line";
   }
 
   public updateObserver(

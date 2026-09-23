@@ -1,0 +1,38 @@
+CERTIFICACIÓ DEL PRIMER PROTOTIP FUNCIONAL DEL PAS 7.3 (LLUMS NOCTURNS TERRESTRES)
+Data: 2026-09-20
+Estat: PROTOTIP VERIFICAT (Observador fix, vistes d'altura)
+Pròxima tasca executable: 7.1-C (Dispersió atmosfèrica)
+
+1. FONTS I INTEGRACIÓ DE DADES
+- Font primària consumida: OpenGeoHub VIIRS 2024 EPSG:4326 a través de GroundEmissionFieldPort (Subfita 7.1-B).
+- Digest SHA256 de la font: b07bb8cb89c9339e87900b12bc1a31d9432fefcb5b42d76e4693b482701dfcbe
+- Models: ProceduralLightOptions v1 determinista basat en SHA256 de la cel·la, índex de mostra i versió de procediment.
+- Sense alteració de Bortle, magnitud límit, picking d'estrelles ni paràmetres atmosfèrics celestes.
+
+2. CONSERVACIÓ DEL PES VISUAL I SEMÀNTICA
+- Conservació matemàtica comprovada per a tot n i LOD:
+  Σ(pesos_dels_punts) + pes_residual == emission_proxy_de_la_cel·la (precisió float64 < 1e-9).
+- El proxy emissiu manté la seva semàntica relativa (relative_unknown_units*m2) sense atribuir falses unitats fotomètriques en watts o lúmens.
+
+3. ANCORATGE I OCLUSIÓ
+- Coordenades geodèsiques WGS84 convertides a sistema local ENU ancorat a la Terra.
+- Ancoratge sobre superfície DEM coneguda amb separació gràfica anti z-fighting (offset vertical +0.8m).
+- Oclusió de relleu respectada mitjançant depthTest: true i depthWrite: false a InstancedMesh.
+- Estat de terreny: 'terrain_unknown' i 'terrain_nodata' identificats honestament amb flag visual i cota zero referenciada explícitament com a desconeguda.
+
+4. MÈTRIQUES MESURADES EN WEBGRL REAL
+- Entorn: Navegador Chromium WebGL real a http://127.0.0.1:14398/
+- Punts generats: 21.780 instàncies (radi 18 km, factor 1, ciutat de Barcelona)
+- Cel·les consultades: 2.178 cel·les
+- Proxy emissiu total mesurat: 5.786.870.289,0 unitats relatives*m²
+- Hora simulada nocturna: 04:04 CEST (Sol: -38.0° sota l'horitzó)
+- Draw calls afegides per la capa de llums: 1 draw call instanciada (InstancedMesh) + 1 draw call per textura/taques residuals (MeshBasicMaterial)
+- FPS mantinguts: ~60 FPS sense degradació apreciable.
+
+5. CONTROLS DE LA INTERFÍCIE (EarthPage)
+- Checkbox 'Activar llums nocturns de terreny' (#earth-ground-lights-enabled): reactiu, activa/desactiva la capa superficial.
+- Checkbox 'Mode diagnòstic (només llums)' (#earth-ground-lights-diagnostic): aïlla les llums nocturns i la silueta del terreny, ocultant estrelles i fons celeste.
+
+6. EVIDÈNCIES VISUALS DESADES
+- docs/evidencies/pas7.3/captura-llums-nocturns-2026-09-20.png
+- docs/evidencies/pas7.3/captura-mode-diagnostic-2026-09-20.png

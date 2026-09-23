@@ -78,6 +78,7 @@ class ResourceVariant:
             "publishedSizeLabel": self.published_size_label,
             "expectedBytes": self.expected_bytes,
             "checksum": self.checksum.to_dict() if self.checksum else None,
+            "priority": self.priority,
             "metadata": dict(self.metadata),
         }
 

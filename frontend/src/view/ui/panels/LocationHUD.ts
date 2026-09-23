@@ -77,6 +77,7 @@ export class LocationHUD {
   private observer = {
     lat: 0,
     lon: 0,
+    cotaLocal: 0 as number | null,
     elevation: null as number | null,
     heightOffset: 0,
     effectiveHeight: null as number | null,
@@ -112,30 +113,31 @@ export class LocationHUD {
     this.observerSection = document.createElement("div");
     this.element.appendChild(this.observerSection);
 
-    // Separator 1
-    this.element.appendChild(this.createSep());
-
     // View orientation section (Phase 4)
     this.viewSection = document.createElement("div");
     this.element.appendChild(this.viewSection);
-
-    // Separator 2
-    this.element.appendChild(this.createSep());
 
     // Camera local section
     this.cameraSection = document.createElement("div");
     this.element.appendChild(this.cameraSection);
 
-    // Separator 3
-    this.element.appendChild(this.createSep());
-
     // Sky section
     this.skySection = document.createElement("div");
+    this.skySection.style.cssText = `
+      margin-top: 2px;
+      padding-top: 4px;
+      border-top: 1px solid rgba(255,255,255,0.1);
+      display: none;
+    `;
     this.element.appendChild(this.skySection);
 
-    this.element.appendChild(this.createSep());
     this.eventSection = document.createElement("div");
-    this.eventSection.style.display = "none";
+    this.eventSection.style.cssText = `
+      margin-top: 2px;
+      padding-top: 4px;
+      border-top: 1px solid rgba(255,255,255,0.1);
+      display: none;
+    `;
     this.element.appendChild(this.eventSection);
 
     this.starContainer = document.createElement("div");
@@ -148,7 +150,7 @@ export class LocationHUD {
     `;
     this.element.appendChild(this.starContainer);
 
-    this.updateHUD(0, 0, null, 0, null, "No disponible");
+    this.updateHUD(0, 0, null, 0, null, "No disponible", 0);
     this.updateCameraHUD({
       positionEastM: 0,
       positionUpM: 0,
@@ -175,32 +177,46 @@ export class LocationHUD {
     heightOffset: number,
     effectiveHeight: number | null,
     source: string,
+    cotaLocal?: number | null,
   ): void {
-    this.observer = { lat, lon, elevation, heightOffset, effectiveHeight, source };
+    this.observer = {
+      lat,
+      lon,
+      elevation,
+      heightOffset,
+      effectiveHeight,
+      source,
+      cotaLocal: cotaLocal !== undefined ? cotaLocal : (this.observer.cotaLocal ?? 0),
+    };
     this.renderObserverHUD();
   }
 
-  /** Update only GPS position; DEM height can arrive later without UI lag. */
-  public updateNavigationCoordinates(lat: number, lon: number): void {
+  /** Update live GPS position and local cota during navigation without waiting for server. */
+  public updateNavigationCoordinates(lat: number, lon: number, cotaLocal?: number | null): void {
     this.observer.lat = lat;
     this.observer.lon = lon;
+    if (cotaLocal !== undefined) {
+      this.observer.cotaLocal = cotaLocal;
+    }
     this.renderObserverHUD();
   }
 
   private renderObserverHUD(): void {
-    const { lat, lon, elevation, heightOffset, effectiveHeight, source } = this.observer;
+    const { lat, lon, elevation, heightOffset, effectiveHeight, source, cotaLocal } = this.observer;
     // Six decimals make the live GPS movement visible (about decimetre
     // latitude precision) instead of appearing frozen until 11 m have passed.
     const latStr = lat.toFixed(6);
     const lonStr = lon.toFixed(6);
     const elevationStr = elevation === null ? "No disponible" : `${elevation.toFixed(1)} m`;
     const effStr = effectiveHeight === null ? "No disponible" : `${effectiveHeight.toFixed(1)} m`;
+    const cotaStr = cotaLocal !== null && Number.isFinite(cotaLocal) ? `${cotaLocal.toFixed(1)} m` : "0.0 m";
 
     this.observerSection.innerHTML = `
     <div style="font-weight: 600; color: #d8b26a; margin-bottom: 2px;">
       OBSERVADOR
     </div>
     <div>Lat: ${latStr}° | Lon: ${lonStr}°</div>
+    <div>Cota local: ${cotaStr}</div>
     <div>Elevació DEM: ${elevationStr}</div>
     <div>Offset ull: ${heightOffset.toFixed(1)} m</div>
     <div>Alçada efectiva: ${effStr}</div>
@@ -245,22 +261,16 @@ export class LocationHUD {
 
     this.viewSection.innerHTML = viewHtml;
 
-    // ─── Camera local section ────────────────────────────────────────
-    const modeLabel = pose.navigationMode === "walk" ? "Caminar" : "Avió";
-    const distToOrigin = Math.sqrt(
-      pose.positionEastM * pose.positionEastM +
-      pose.positionNorthM * pose.positionNorthM,
-    );
+    // ─── Vehicle / Navigation section ────────────────────────────────
+    const modeLabel = pose.navigationMode === "walk" ? "Caminant" : "Avió";
+    const speedKmh = motion.speedMps * 3.6;
 
     let html = `
     <div style="font-weight: 600; color: #4fd8c4; margin-bottom: 2px;">
       CÀMERA LOCAL
     </div>
     <div>Mode: ${modeLabel}</div>
-    <div>E: ${pose.positionEastM.toFixed(1)} | N: ${pose.positionNorthM.toFixed(1)}</div>
-    <div>Cota local: ${pose.positionUpM.toFixed(1)} m</div>
-    <div>Vel: ${motion.speedMps.toFixed(1)} m/s</div>
-    <div>Dist origen: ${distToOrigin.toFixed(1)} m</div>
+    <div>Velocitat: ${motion.speedMps.toFixed(1)} m/s (${speedKmh.toFixed(1)} km/h)</div>
   `;
 
     this.cameraSection.innerHTML = html;

@@ -51,6 +51,8 @@ import type {
   ConstellationDocumentSnapshot,
   ConstellationErrorMessage,
 } from "./constellation_contracts";
+import type { GroundLightsSnapshot } from "./ground_lights_contracts";
+import type { SkyglowStatus } from "./skyglow_contracts";
 
 // ─── Frontend → Python ───────────────────────────────────────────────
 
@@ -287,6 +289,13 @@ export interface RequestResourceDownloadMessage {
   readonly variantId: string;
 }
 
+export interface ImportLocalResourceMessage {
+  readonly type: "import_local_resource";
+  readonly resourceId: string;
+  readonly variantId: string;
+  readonly sourcePath: string;
+}
+
 export interface PauseDownloadMessage {
   readonly type: "pause_download";
   readonly resourceId: string;
@@ -424,6 +433,7 @@ export type FrontendMessage =
   | RequestAngularSeparationMessage
   | RequestCatalogSnapshotMessage
   | RequestResourceDownloadMessage
+  | ImportLocalResourceMessage
   | PauseDownloadMessage
   | CancelDownloadMessage
   | DeleteResourceMessage
@@ -455,7 +465,31 @@ export type FrontendMessage =
   | RequestCameraDepthMessage
   | CancelCameraDepthMessage
   | MeasurementCommandMessage
-  | ConstellationCommandMessage;
+  | ConstellationCommandMessage
+  | RequestGroundLightsMessage
+  | SetGroundLightsConfigMessage
+  | RequestSkyglowSnapshotMessage;
+
+export interface RequestGroundLightsMessage {
+  readonly type: "request_ground_lights";
+  readonly lat: number;
+  readonly lon: number;
+  readonly radiusM?: number;
+  readonly factor?: number;
+}
+
+export interface SetGroundLightsConfigMessage {
+  readonly type: "set_ground_lights_config";
+  readonly enabled?: boolean;
+  readonly diagnosticOnly?: boolean;
+}
+
+export interface RequestSkyglowSnapshotMessage {
+  readonly type: "request_skyglow_snapshot";
+  readonly lat: number;
+  readonly lon: number;
+  readonly elevationM?: number;
+}
 
 // ─── Python → Frontend ───────────────────────────────────────────────
 
@@ -698,7 +732,17 @@ export type BackendMessage =
   | MeasurementErrorMessage
   | ConstellationCatalogSnapshot
   | ConstellationDocumentSnapshot
-  | ConstellationErrorMessage;
+  | ConstellationErrorMessage
+  | GroundLightsSnapshotMessage
+  | SkyglowStatusMessage;
+
+export interface GroundLightsSnapshotMessage extends GroundLightsSnapshot {
+  readonly type: "ground_lights_snapshot";
+}
+
+export interface SkyglowStatusMessage extends SkyglowStatus {
+  readonly type: "skyglow_status";
+}
 
 // ─── Union of all messages ───────────────────────────────────────────
 

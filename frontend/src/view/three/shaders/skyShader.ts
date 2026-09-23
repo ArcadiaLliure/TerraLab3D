@@ -19,10 +19,18 @@ uniform float u_turbidity;
 uniform float u_bortleClass;
 uniform float u_artificialBrightness;
 uniform bool u_atmosphereEnabled;
+uniform bool u_lightPollutionEnabled;
 uniform bool u_pureColors;
+uniform int u_diagnosticMode;
 uniform vec3 u_zenithColorLinear;
 uniform vec3 u_horizonColorLinear;
 uniform vec3 u_groundColorLinear;
+
+uniform sampler2D u_skyglowTexture;
+uniform int u_skyglowAzimuths;
+uniform int u_skyglowElevations;
+uniform float u_skyglowElevationStart;
+uniform float u_skyglowElevationStep;
 
 varying vec3 vViewRay;
 
@@ -105,20 +113,50 @@ void main() {
     // totality look like an ordinary black night instead of deep twilight.
     skyColor *= mix(0.88, 1.0, u_skyEclipseDimmingFactor);
     
-    // 4. CONTAMINACIÓ LUMÍNICA (Bortle Glow)
-    if (u_artificialBrightness > 0.0) {
-        // El glow de contaminació lluminosa decreix amb l'elevació (model simple)
-        // elevation_falloff = (90 - viewAlt) / 90.0, elevat a la 2.5
-        float viewAltNormalized = max(0.0, viewAltDeg) / 90.0;
-        float lpFalloff = pow(1.0 - viewAltNormalized, 2.5);
-        
-        // Multiplicat pel twilight factor perquè de dia no es veu la LP
-        float lpStrength = u_artificialBrightness * u_twilightFactor * lpFalloff;
-        
-        // Limitem el màxim teòric per no saturar
-        lpStrength = min(0.8, lpStrength);
-        
-        skyColor = mix(skyColor, COLOR_LP_GLOW, lpStrength);
+    // 4. CONTAMINACIÓ LUMÍNICA (Skyglow direccional o Bortle Glow fallback)
+    bool hasDirectional = u_skyglowElevations > 0;
+    
+    if (u_diagnosticMode == 1) {
+        // natural_only: no fem res, mantenim skyColor (no hi ha contaminació)
+    } else if (u_diagnosticMode == 2) {
+        // artificial_only: descartem fons natural i no respectem el commutador ordinari.
+        if (hasDirectional) {
+            float az = atan(viewDir.x, -viewDir.z);
+            float u = fract(az / (2.0 * PI) + 1.0) + 0.5 / float(u_skyglowAzimuths);
+            float elIndex = (viewAltDeg - u_skyglowElevationStart) / u_skyglowElevationStep;
+            float v = clamp((elIndex + 0.5) / float(u_skyglowElevations), 0.0, 1.0);
+            float lpRadiance = texture2D(u_skyglowTexture, vec2(u, v)).r;
+            // Després de corregir el solver (inverse square law), el rang és ~[0.0, 1.5]
+            // per a llocs raonables. Es pot pintar directament de manera lineal.
+            float displayStrength = lpRadiance;
+            float lpStrength = displayStrength * u_twilightFactor;
+            skyColor = COLOR_LP_GLOW * lpStrength;
+        } else {
+            // Indiquem explícitament que el buffer està absent. No presentem negre pur
+            // com si fos una dada vàlida de contaminació zero. Fons vermell d'avís.
+            skyColor = vec3(0.5, 0.0, 0.0);
+        }
+    } else {
+        // combined: comportament ordinari. Respecta el commutador "Contaminació lumínica" global.
+        if (u_lightPollutionEnabled) {
+            // Un cop corregida la física del solver, els valors ja són componibles
+            // (rang 0.0 - 1.5). Podem re-activar la direccionalitat.
+            if (hasDirectional) {
+                float az = atan(viewDir.x, -viewDir.z);
+                float u = fract(az / (2.0 * PI) + 1.0) + 0.5 / float(u_skyglowAzimuths);
+                float elIndex = (viewAltDeg - u_skyglowElevationStart) / u_skyglowElevationStep;
+                float v = clamp((elIndex + 0.5) / float(u_skyglowElevations), 0.0, 1.0);
+                
+                float lpRadiance = texture2D(u_skyglowTexture, vec2(u, v)).r;
+                float lpStrength = lpRadiance * u_twilightFactor;
+                skyColor += COLOR_LP_GLOW * lpStrength;
+            } else if (u_artificialBrightness > 0.0) {
+                float viewAltNormalized = max(0.0, viewAltDeg) / 90.0;
+                float lpFalloff = pow(1.0 - viewAltNormalized, 2.5);
+                float lpStrength = min(0.8, u_artificialBrightness * u_twilightFactor * lpFalloff);
+                skyColor = mix(skyColor, COLOR_LP_GLOW, lpStrength);
+            }
+        }
     }
     
     // 5. COLORS PURS vs REALISTES

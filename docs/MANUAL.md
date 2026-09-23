@@ -176,6 +176,12 @@ La luminància de fons del cel $L_{\text{sky}}$ transmesa al shader en $\text{cd
 
 **Passos d'origen:** [Pas 7 — Cel, atmosfera i Bortle](tasques/completat/pas7.md), [Pas 8.7 — Il·luminació física](tasques/completat/pas8.7.md).
 
+### 4.4. Font VIIRS 2024 en preparació
+
+El gestor de recursos mostra la variant **OpenGeoHub 2024** de `earth.light_pollution.dvnl`. Permet descarregar-la o importar el GeoTIFF oficial indicant-ne la ruta completa; comprova la mida i l'MD5 abans de preparar els derivats. L'estat `READY` indica que la font i el preprocés estan preparats. Aquestes dades encara no calculen la claror del cel, SQM ni Bortle; els controls manuals descrits a 4.2 continuen governant la visualització.
+
+**Estat de verificació:** la font oficial i els derivats s'han comprovat a la biblioteca configurada; la descàrrega/represa s'ha provat amb un servidor HTTP local i la targeta en un navegador local. Aquesta preparació de dades no canvia el cel. [Subfita 7.1-A](tasques/completat/7.1-a-font-viirs.md).
+
 ---
 
 ## 5. 🌌 El Cel: Catàleg Estel·lar Gaia DR3 & Picking d'Inspecció

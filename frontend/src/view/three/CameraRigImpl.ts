@@ -776,6 +776,21 @@ export class CameraRigImpl implements CameraRig {
     if (upM > this.flightSettings.maximumAltitudeM && this.velocityUp > 0) this.velocityUp = 0;
   }
 
+  public setFlightPose(eastM: number, northM: number, upM: number, azDeg?: number, altDeg?: number): void {
+    this.setNavigationMode("flight");
+    this.positionEastM = eastM;
+    this.positionNorthM = northM;
+    this.positionUpM = Math.min(upM, this.flightSettings.maximumAltitudeM);
+    this.velocityEast = 0;
+    this.velocityNorth = 0;
+    this.velocityUp = 0;
+    if (azDeg !== undefined) this.azimuthDeg = ((azDeg % 360) + 360) % 360;
+    if (altDeg !== undefined) this.altitudeDeg = clamp(altDeg, -89.9, 89.9);
+    this.applyToCamera();
+    this.publishNavigationPose();
+    this.notifyPoseChanged();
+  }
+
   private finishGotoFlight(target: FlightGotoTarget): void {
     this.gotoTarget = null;
     this.positionEastM = target.eastM;

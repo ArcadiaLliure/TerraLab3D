@@ -266,8 +266,10 @@ export class ShadowController {
 
   private syncCastShadow(): void {
     const enabled = this.quality !== "off";
-    this.sunLight.castShadow = enabled && this.sun.active;
-    this.moonLight.castShadow = enabled && this.moon.active;
+    // Mantenir castShadow constant per a llums actives en perfil d'ombres evita que
+    // Three.js recompili síncronament tots els shaders en la posta de sol / posta de lluna.
+    this.sunLight.castShadow = enabled;
+    this.moonLight.castShadow = enabled;
   }
 }
 

@@ -1,5 +1,9 @@
 import json
+import hashlib
 import os
+import shutil
+import uuid
+from dataclasses import replace
 from pathlib import Path
 from typing import Dict, List
 
@@ -10,9 +14,13 @@ from terralab3d.domain.resources.models import (
     ResourceVariant,
     ResourceDomain,
     ResourceCategory,
+    ChecksumSpec,
 )
 
 CATALOG_SCHEMA_VERSION = 2
+VIIRS_2024_CITATION = "Hengl, T. (2025). Annual time series of global VIIRS nighttime lights (v0.4). Zenodo. DOI: 10.5281/zenodo.17294744."
+VIIRS_2024_PROVIDER = "T. Hengl / OpenGeoHub; font VIIRS VNL V2 de l'EOG"
+VIIRS_2024_LICENSE = "CC BY 4.0"
 
 def _get_app_data_dir() -> Path:
     # Use standard APPDATA on Windows if available, otherwise fallback to ~/.terralab3d
@@ -35,6 +43,7 @@ class LayerDatabase:
     def load(self) -> None:
         if not self.db_path.exists():
             self._seed_database()
+            self._descriptors = self._migrate_light_pollution_catalog(self._descriptors)
             self.save()
         else:
             with open(self.db_path, "r", encoding="utf-8") as f:
@@ -44,15 +53,92 @@ class LayerDatabase:
             for item in self._descriptor_items(catalog):
                 desc = self._parse_descriptor(item)
                 descriptors[desc.id] = desc
-            self._descriptors = descriptors
+            migrated = self._migrate_light_pollution_catalog(descriptors)
+            self._descriptors = migrated
+            if migrated != descriptors:
+                backup_path = self.db_path.with_suffix(".json.bak")
+                if not backup_path.exists():
+                    shutil.copy2(self.db_path, backup_path)
+                # La còpia .bak pot pertànyer a una migració anterior.
+                digest = hashlib.sha256(self.db_path.read_bytes()).hexdigest()[:16]
+                snapshot = self.db_path.with_name(f"layers.json.pre-migration-{digest}.bak")
+                if not snapshot.exists():
+                    staged_backup = snapshot.with_name(f".{snapshot.name}.{uuid.uuid4().hex}.tmp")
+                    try:
+                        shutil.copy2(self.db_path, staged_backup)
+                        os.replace(staged_backup, snapshot)
+                    finally:
+                        staged_backup.unlink(missing_ok=True)
+                self.save()
 
     def save(self) -> None:
         catalog = {
             "schemaVersion": CATALOG_SCHEMA_VERSION,
             "layers": [d.to_dict() for d in self._descriptors.values()],
         }
-        with open(self.db_path, "w", encoding="utf-8") as f:
-            json.dump(catalog, f, indent=2, ensure_ascii=False)
+        temporary = self.db_path.with_name(f".{self.db_path.name}.{uuid.uuid4().hex}.tmp")
+        try:
+            with open(temporary, "w", encoding="utf-8") as f:
+                json.dump(catalog, f, indent=2, ensure_ascii=False)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(temporary, self.db_path)
+        finally:
+            temporary.unlink(missing_ok=True)
+
+    @staticmethod
+    def _migrate_light_pollution_catalog(
+        descriptors: Dict[ResourceId, ResourceDescriptor],
+    ) -> Dict[ResourceId, ResourceDescriptor]:
+        """Afegeix la font 2024 una sola vegada sense perdre variants locals."""
+        descriptors = dict(descriptors)
+        resource_id = ResourceId("earth.light_pollution.dvnl")
+        descriptor = descriptors.get(resource_id)
+        if descriptor is None:
+            return descriptors
+        preferred = "opengeohub-2024"
+        previous_official = next((item for item in descriptor.variants if str(item.id) == preferred), None)
+        legacy_variants = tuple(item for item in descriptor.variants if str(item.id) != preferred)
+        if previous_official is None:
+            # Les dades del descriptor antic pertanyen a les variants antigues.
+            legacy_variants = tuple(replace(item, metadata=tuple({
+                "provider": descriptor.provider,
+                "citation": descriptor.citation,
+                "license": descriptor.license,
+                **dict(item.metadata),
+            }.items())) for item in legacy_variants)
+        official_metadata = {
+            **(dict(previous_official.metadata) if previous_official is not None else {}),
+            "year": 2024,
+            "crs": "EPSG:4326",
+            "unitStatus": "relative_unknown_units",
+            "provider": VIIRS_2024_PROVIDER,
+            "citation": VIIRS_2024_CITATION,
+            "license": VIIRS_2024_LICENSE,
+        }
+        variant = ResourceVariant(
+            id=VariantId(preferred),
+            title="VIIRS VNL V2 — 2024 (OpenGeoHub v0.4)",
+            source_url="https://zenodo.org/records/17294744/files/nightlights.average_viirs.v21_m_500m_s_20240101_20241231_go_epsg4326_v20250904.tif?download=1",
+            format="tif",
+            mime_type="image/tiff",
+            expected_bytes=63713625,
+            checksum=ChecksumSpec(algorithm="md5", value="0b976892d40c2d0d99177c727289eaf2"),
+            priority=100,
+            metadata=tuple(official_metadata.items()),
+        )
+        descriptors[resource_id] = replace(
+            descriptor,
+            name="Llums nocturns VIIRS",
+            description="Font 2024 OpenGeoHub i variants antigues; procedència i llicència segons la variant.",
+            provider="Fonts VIIRS; consulteu la variant",
+            citation="Citació segons la variant; OpenGeoHub 2024: DOI 10.5281/zenodo.17294744",
+            license="Llicència segons la variant; CC BY 4.0 només per a OpenGeoHub 2024",
+            original_source_url="https://zenodo.org/records/17294744",
+            direct_url=variant.source_url,
+            variants=(variant, *legacy_variants),
+        )
+        return descriptors
 
     def get_descriptor(self, resource_id: ResourceId) -> ResourceDescriptor | None:
         return self._descriptors.get(resource_id)
@@ -104,6 +190,8 @@ class LayerDatabase:
                 height=v.get("height"),
                 published_size_label=v.get("publishedSizeLabel"),
                 expected_bytes=v.get("expectedBytes"),
+                checksum=(ChecksumSpec(**v["checksum"]) if isinstance(v.get("checksum"), dict) else None),
+                priority=int(v.get("priority", 0)),
                 metadata=tuple(v.get("metadata", {}).items())
             ))
         
@@ -532,19 +620,27 @@ class LayerDatabase:
         # 17. Contaminació Lumínica DVNL (Terra)
         register(ResourceDescriptor(
             id=ResourceId("earth.light_pollution.dvnl"),
-            name="Earth Observation Group DVNL",
-            description="Mapa global VIIRS de llum nocturna (2020).",
+            name="Llums nocturns VIIRS",
+            description="Font 2024 OpenGeoHub i variants antigues; procedència i llicència segons la variant.",
             domain=ResourceDomain.EARTH,
             category=ResourceCategory.LIGHT_POLLUTION,
-            provider="Earth Observation Group (EOG)",
+            provider="Fonts VIIRS; consulteu la variant",
             acquisition_kind=AcquisitionKind.STATIC_FILE,
-            citation="Elvidge, C. D. et al. (2021). A global VIIRS nighttime light map.",
-            license="Open Data",
-            original_source_url="https://eogdata.mines.edu/products/vnl/",
+            citation="Citació segons la variant; OpenGeoHub 2024: DOI 10.5281/zenodo.17294744",
+            license="Llicència segons la variant; CC BY 4.0 només per a OpenGeoHub 2024",
+            original_source_url="https://zenodo.org/records/17294744",
+            direct_url="https://zenodo.org/records/17294744/files/nightlights.average_viirs.v21_m_500m_s_20240101_20241231_go_epsg4326_v20250904.tif?download=1",
             variants=(
                 ResourceVariant(
-                    id=VariantId("2020"), title="VNL V2 2020",
-                    source_url="https://eogdata.mines.edu/nighttime_light/annual/v21/2020/VNL_v21_npp_2020_global_vcmslcfg_c202102150000.average_masked.tif.gz",
+                    id=VariantId("opengeohub-2024"), title="VIIRS VNL V2 — 2024 (OpenGeoHub v0.4)",
+                    source_url="https://zenodo.org/records/17294744/files/nightlights.average_viirs.v21_m_500m_s_20240101_20241231_go_epsg4326_v20250904.tif?download=1",
+                    format="tif", mime_type="image/tiff", expected_bytes=63713625,
+                    checksum=ChecksumSpec(algorithm="md5", value="0b976892d40c2d0d99177c727289eaf2"), priority=100,
+                    metadata=(("year", 2024), ("crs", "EPSG:4326"), ("unitStatus", "relative_unknown_units"),
+                              ("provider", VIIRS_2024_PROVIDER), ("citation", VIIRS_2024_CITATION),
+                              ("license", VIIRS_2024_LICENSE)),
                 ),
+                ResourceVariant(id=VariantId("legacy-local"), title="Fitxer local antic (origen no verificat)", priority=-200,
+                                metadata=(("legacy", True), ("citation", "Origen local antic no verificat"), ("license", "No verificada"))),
             )
         ))

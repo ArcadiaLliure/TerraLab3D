@@ -31,7 +31,10 @@ REQUIRED_H2_SECTIONS = [
 ]
 
 LINK_PATTERN = re.compile(r"(?<!!)\[[^\]]*\]\(([^)]+)\)")
-H1_PATTERN = re.compile(r"^#\s+Pas\s+([0-9]+(?:\.[0-9]+)?)\s*—\s*(.+)$", re.MULTILINE)
+H1_PATTERN = re.compile(
+    r"^#\s+(?:Pas|Subfita)\s+([0-9]+(?:\.[0-9]+)?(?:-[A-F])?)\s*—\s*(.+)$",
+    re.MULTILINE,
+)
 H2_PATTERN = re.compile(r"^##\s+(.+)$", re.MULTILINE)
 META_PATTERN = re.compile(
     r">\s*\*\*Estat:\*\*\s*([^.]+?)\.\s*\*\*Estat funcional:\*\*\s*([^.]+?)\.\s*\*\*Origen:\*\*\s*([^.]+?)\.\s*\*\*Abast vigent:\*\*\s*(.+)",

@@ -1,0 +1,67 @@
+Validació parcial de la subfita 7.1-A — 20/09/2026
+
+Base i estat inicial
+- HEAD: e432454 Neteja workspace.
+- git status --short inicial: nou fitxers 7.x sense seguiment; cap canvi de codi del repositori.
+- Python 3.13.7, Rasterio 1.5.0, pyproj 3.7.2, pytest 8.4.2; Node 22.20.0, npm 11.6.2. frontend/node_modules absent.
+- Pas 7 manual existent; cap font VIIRS 2024 ni derivat connectat al codi del repositori en aquesta sessió.
+
+Font oficial i biblioteca
+- Registre: https://zenodo.org/records/17294744 (v0.4, DOI 10.5281/zenodo.17294744).
+- Consulta de https://zenodo.org/api/records/17294744: metadata.license.id = cc-by-4.0; fitxer exacte de 63.713.625 bytes, checksum md5:0b976892d40c2d0d99177c727289eaf2.
+- Descripció del registre: valors Annual VNL V2 convertits de l'escala 0–200 a 0–2000. Aquesta dada no determina per si sola una unitat radiomètrica per al fitxer.
+- Biblioteca configurada per %APPDATA%/TerraLab3D/config/data_location.json: I:\TerraLab.
+- Fitxer real: I:\TerraLab\data\earth\light-pollution\dvnl\nightlights.average_viirs.v21_m_500m_s_20240101_20241231_go_epsg4326_v20250904.tif.
+- Get-FileHash -Algorithm MD5: 0b976892d40c2d0d99177c727289eaf2 (coincideix).
+- Get-FileHash -Algorithm SHA256: e6edde68952052f8c53050e2ce7082bab08ddd0e15a696f999215e2d57194c53.
+- Rasterio: GTiff, una banda int16, 86400 x 35849, EPSG:4326, bounds longitud -180..180 i latitud -62.000833333333446..87.37; blocs 512 x 512, overviews 2..256, nodata -32768, scale 10, offset 0, units null. No s'ha dividit cap dada per deu ni s'ha assignat una unitat física.
+- Lectura rasterio Window(43200,18000,8,8): 64 cel·les vàlides, 64 zeros vàlids, nodata -32768. No és una prova global de màscara ni de cobertura.
+- El directori light-pollution conté també C_DVNL 2022.tif i light_pollution/light_pollution.tif; no s'han modificat. L'estat persistent antic dvnl_2022 continua separat del variant opengeohub-2024.
+- Catàleg persistent %APPDATA%/TerraLab3D/layers.json: una sola identitat earth.light_pollution.dvnl amb variant OpenGeoHub 2024 i variants antigues. El seed de backend/infrastructure/resources/layer_database.py encara és EOG 2020. No s'ha executat cap migració de catàleg.
+- La biblioteca té un manifest preexistent a I:\TerraLab\cache\resources\earth-light_pollution-dvnl\dvnl-e6edde68952052f8-opengeohub-viirs-v1\manifest.json i sis fitxers .npy de nivells 32, 128 i 512. El manifest declara scientificStatus=relative_uncalibrated, unit=null i mitjana interna aritmètica; no s'ha verificat l'algorisme productor ni la coherència numèrica dels fitxers. No constitueix prova de sortida completa d'A.
+
+Comandes de validació executades
+- git status --short i git log -1 --oneline: correctes; estat inicial indicat més amunt.
+- python -m pytest backend/tests/test_layer_database.py -q: 6 passed in 0.24s.
+- python -m pytest backend/tests/test_horizon_step15.py -q: 38 passed in 1.40s.
+- python tools/validate_docs.py inicial: 33 incidències estructurals als nous plans 7.x.
+- python tools/validate_docs.py després de la normalització: 50 passos analitzats, zero incidències.
+
+No executat o no acreditat
+- No hi ha proves específiques de migració OpenGeoHub, importació, descàrrega/represa, hash dolent, cancel·lació, àrea geodèsica, cobertura o substitució atòmica.
+- Typecheck/build TypeScript no executats: frontend/node_modules és absent i aquesta sessió es tanca abans d'instal·lar dependències.
+- Cap descàrrega VIIRS nova: el fitxer exacte ja és a la biblioteca i el hash coincideix.
+- La unitat del producte, les regles completes de màscara i la fidelitat del derivat continuen pendents de validació científica.
+
+Represa concreta
+Implementar en el repositori la migració idempotent del catàleg i el port de font VIIRS 2024, reutilitzant DownloadJobManager, ResourcePostProcessor i app_paths. Després reproduir el derivat per finestres amb fixtures d'àrea, zero/nodata, cobertura parcial, hashes i cancel·lació, i verificar-lo contra el TIFF real. Mantenir A pendent fins a completar-ne el criteri de sortida.
+
+Implementació afegida en aquesta continuació
+- `backend/src/terralab3d/infrastructure/adapters/light_pollution/viirs.py`: `ViirsRasterPort` (lectura `Window` i contracte immutable) i `ViirsDerivativesPostProcessor` (màscara, `scale`/`offset`, àrea `pyproj.Geod`, sumes i àrees `.npy`, manifest JSON i `os.replace`).
+- `backend/src/terralab3d/infrastructure/resources/layer_database.py`: migració idempotent que anteposa `opengeohub-2024` i conserva variants antigues.
+- `backend/src/terralab3d/__main__.py`: registre del postprocessador per al recurs VIIRS.
+- `backend/tests/test_viirs_step71a.py` i prova de migració a `test_layer_database.py`.
+
+Proves noves executades
+- `python -m pytest backend/tests/test_layer_database.py backend/tests/test_viirs_step71a.py -q`: 9 passed.
+- `python -m pytest backend/tests -q`: 181 passed in 6.49s.
+- `python -m pytest backend/tests -q`: 182 passed in 5.84s després d'integrar la cancel·lació cooperativa amb `DownloadJobManager`.
+- El derivat ara publica també `fullAreaPath` i `coveragePath`; la fixture comprova cobertura parcial quan hi ha `nodata`.
+- El gestor de descàrregues i l'adquiridor normalitzen el nom des del camí de l'URL; la prova amb `?download=1#fragment` produeix `nightlights.tif` sense contaminar el fitxer.
+- `ViirsDerivativesPostProcessor.process(..., cancel_check=...)` atura la lectura per blocs amb `ViirsProcessingCancelled` abans de publicar `manifest.json`; la prova confirma que no queda un manifest parcial.
+- `python -m pytest backend/tests/test_horizon_step15.py -q`: 38 passed.
+- `python -m compileall -q backend/src/terralab3d`: correcte.
+- `git diff --check`: sense errors.
+- `python tools/validate_docs.py`: 50 passos analitzats, zero incidències.
+
+Limitació actual: el postprocessat del GeoTIFF mundial real encara no s'ha executat perquè produiria derivats de diversos gigabytes i no s'ha establert una còpia temporal ni un límit de temps/espai per a aquesta validació. Les proves de producció, cancel·lació/represa i RAM/temps continuen pendents.
+
+Processos i apagada
+- La revisió de processos no ha trobat descàrregues VIIRS, compilacions, pytest ni altres operacions de modificació del projecte en curs. Hi ha processos chrome-devtools-mcp i finestres Git obertes, sense una tasca de build activa identificada.
+- No s'ha ordenat l'apagada: Windows mostra una finestra de Notepad amb indicador de canvis sense desar i una finestra WinMerge sense títol. No es pot garantir la conservació d'aquest treball de l'usuari en una apagada automàtica. Cal desar o descartar aquests canvis des de la interfície i apagar manualment.
+
+Estat final de Git
+- HEAD continua a e432454 Neteja workspace; cap commit, reset, clean ni push.
+- Modificats: docs/README.md, docs/inventari-funcional.md i tools/validate_docs.py.
+- Sense seguiment: docs/evidencies/pas7.1-a/validacio-font-i-tancament.txt i els nou plans docs/tasques/pendent/7.1.md, 7.1-a..f, 7.2.md i 7.3.md.
+- git diff --check: sense errors; els avisos són només de conversió futura de LF a CRLF segons la configuració de Git.

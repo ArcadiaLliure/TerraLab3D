@@ -283,7 +283,7 @@ export function withOverlayColor(
     coreOpacity: opacity,
     haloOpacity: THREE.MathUtils.clamp(base.haloOpacity * opacityRatio, 0, 1),
     depthTest,
-    dashed,
+    ...(dashed === undefined ? {} : { dashed }),
   };
 }
 

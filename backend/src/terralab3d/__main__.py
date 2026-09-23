@@ -25,6 +25,7 @@ import threading
 import uuid
 import webbrowser
 from dataclasses import replace
+from pathlib import Path
 from typing import Any
 from datetime import datetime, timedelta, timezone
 
@@ -94,6 +95,7 @@ async def run() -> int:
     from terralab3d.infrastructure.adapters.file_assets.galactic import ManagedGalacticAssets
     from terralab3d.infrastructure.adapters.planck.adapter import PlanckDustAdapter
     from terralab3d.infrastructure.adapters.ngc_catalog.adapter import NgcCatalogPostProcessor, NgcCatalogAdapter
+    from terralab3d.infrastructure.adapters.light_pollution.viirs import ViirsDerivativesPostProcessor
     from terralab3d.infrastructure.resources.layer_database import LayerDatabase
     from terralab3d.infrastructure.resources.installation_repository import ResourceInstallationRepository
     from terralab3d.infrastructure.resources.download_manager import DownloadJobManager
@@ -134,6 +136,7 @@ async def run() -> int:
         post_processors={
             ResourceId("sky.planck_dust"): PlanckDustAdapter(),
             ResourceId("sky.ngc"): NgcCatalogPostProcessor(),
+            ResourceId("earth.light_pollution.dvnl"): ViirsDerivativesPostProcessor(),
         },
     )
     server = TerraLabServer(
@@ -172,6 +175,13 @@ async def run() -> int:
         if resource_id and variant_id:
             download_manager.start_download(ResourceId(resource_id), VariantId(variant_id))
 
+    def _handle_import_local_resource(data: dict[str, Any]) -> None:
+        resource_id = data.get("resourceId")
+        variant_id = data.get("variantId")
+        source_path = data.get("sourcePath")
+        if isinstance(resource_id, str) and isinstance(variant_id, str) and isinstance(source_path, str) and source_path.strip():
+            download_manager.start_import(ResourceId(resource_id), VariantId(variant_id), Path(source_path.strip()))
+
     def _handle_pause_download(data: dict[str, Any]) -> None:
         resource_id = data.get("resourceId")
         variant_id = data.get("variantId")
@@ -192,6 +202,7 @@ async def run() -> int:
 
     bridge.on("request_catalog_snapshot", _handle_request_catalog_snapshot)
     bridge.on("request_resource_download", _handle_request_resource_download)
+    bridge.on("import_local_resource", _handle_import_local_resource)
     bridge.on("pause_download", _handle_pause_download)
     bridge.on("cancel_download", _handle_cancel_download)
     bridge.on("delete_resource", _handle_delete_resource)
@@ -358,6 +369,68 @@ async def run() -> int:
         log.info("MGP: __main__._handle_set_surface_mode [FI]")
             
     bridge.on("set_surface_mode", _handle_set_surface_mode)
+
+    # ── 2.8. Llums nocturns procedimentals terrestres (Pas 7.3) ────────
+    from terralab3d.infrastructure.adapters.light_pollution import RasterGroundEmissionField
+    from terralab3d.application.ground_lights_coordinator import GroundLightsCoordinator
+    from terralab3d.application.skyglow_coordinator import SkyglowCoordinator
+
+    ground_emission_field = None
+    ground_lights_coordinator = None
+    skyglow_coordinator = None
+    try:
+        ground_emission_field = RasterGroundEmissionField.from_configured_library(
+            elevation_port=elevation_adapter
+        )
+        ground_lights_coordinator = GroundLightsCoordinator(ground_emission_field, bridge.send)
+        skyglow_coordinator = SkyglowCoordinator(
+            ground_emission_field,
+            elevation_port=elevation_adapter,
+            binary_publisher=bridge.send_binary_resource,
+            json_publisher=bridge.send,
+        )
+        log.info("Camp emissiu VIIRS carregat amb èxit per a llums nocturns i skyglow (Pas 7.1/7.3)")
+    except Exception as exc:
+        log.warning("Camp emissiu VIIRS no disponible per a llums nocturns/skyglow: %s", exc)
+
+    async def _handle_request_ground_lights(data: dict[str, Any]) -> None:
+        if ground_lights_coordinator is None:
+            return
+        lat = float(data.get("lat", current_observer.location.latitude_deg))
+        lon = float(data.get("lon", current_observer.location.longitude_deg))
+        radius_m = float(data.get("radiusM", 18_000.0))
+        factor = int(data.get("factor", 1))
+        await ground_lights_coordinator.publish_for_location(lat, lon, radius_m=radius_m, factor=factor)
+
+    async def _handle_set_ground_lights_config(data: dict[str, Any]) -> None:
+        if ground_lights_coordinator is None:
+            return
+        
+        is_diagnostic = bool(data.get("diagnosticOnly", ground_lights_coordinator.diagnostic_only))
+        wants_enabled = bool(data.get("enabled", ground_lights_coordinator.enabled))
+        
+        if wants_enabled and not is_diagnostic:
+            log.warning("Intent d'activar llums terrestres ordinàries rebutjat (funcionalitat suspesa).")
+            ground_lights_coordinator.enabled = False
+        else:
+            if "enabled" in data:
+                ground_lights_coordinator.enabled = wants_enabled
+                
+        if "diagnosticOnly" in data:
+            ground_lights_coordinator.diagnostic_only = bool(data["diagnosticOnly"])
+
+    async def _handle_request_skyglow_snapshot(data: dict[str, Any]) -> None:
+        if skyglow_coordinator is None:
+            return
+        lat = float(data.get("lat", current_observer.location.latitude_deg))
+        lon = float(data.get("lon", current_observer.location.longitude_deg))
+        # Ens assegurem que enviem l'elevació absoluta de l'ull
+        z_abs = float(data.get("elevationM", current_observer.effective_height_m + OBSERVER_EYE_HEIGHT_M if current_observer.location.elevation_m is not None else 0.0))
+        await skyglow_coordinator.request_for_observer(lat, lon, z_abs)
+
+    bridge.on("request_ground_lights", _handle_request_ground_lights)
+    bridge.on("set_ground_lights_config", _handle_set_ground_lights_config)
+    bridge.on("request_skyglow_snapshot", _handle_request_skyglow_snapshot)
 
     terrain_stream_builder = TerrainMeshBuilder(elevation_adapter, camera_horizon_projector)
     terrain_stream_task: asyncio.Task[None] | None = None
@@ -687,6 +760,18 @@ async def run() -> int:
             observer_generation,
             result.duration_ms,
         )
+        # Pas 7.3 suspès (2026-09-22): la publicació automàtica de llums terrestres
+        # procedimentals queda desactivada fins a disposar de vectorització geogràfica.
+        # El camp B i el skyglow coordinator (7.1-C) continuen operatius.
+        # if ground_lights_coordinator is not None:
+        #     asyncio.create_task(
+        #         ground_lights_coordinator.publish_for_location(
+        #             current_observer.location.latitude_deg,
+        #             current_observer.location.longitude_deg,
+        #             radius_m=25_000.0,
+        #             factor=1,
+        #         )
+        #     )
 
     async def _handle_set_location(data: dict[str, Any]) -> None:
         nonlocal current_observer, observer_generation, elevation_source, elevation_task
@@ -1267,6 +1352,18 @@ async def run() -> int:
 
         asyncio.create_task(deep_sky_coordinator.publish_current_state())
 
+        # Pas 7.3 suspès (2026-09-22): la publicació automàtica de llums terrestres
+        # procedimentals queda desactivada fins a disposar de vectorització geogràfica.
+        # if ground_lights_coordinator is not None:
+        #     asyncio.create_task(
+        #         ground_lights_coordinator.publish_for_location(
+        #             current_observer.location.latitude_deg,
+        #             current_observer.location.longitude_deg,
+        #             radius_m=18_000.0,
+        #             factor=1,
+        #         )
+        #     )
+
         if star_trails_session["sessionId"]:
             await broadcast_star_trails_snapshot()
 
@@ -1384,13 +1481,6 @@ async def run() -> int:
             astronomical_event=event,
         )
         byte_count = await bridge.send_temporal_scene_state(temporal_state)
-
-        # Legacy snapshots remain available to non-render UI consumers. The
-        # render path applies only the atomic temporal message.
-        await bridge.send_solar_system_snapshot(snapshot)
-        await bridge.send_astronomical_event_snapshot(event)
-        await bridge.send_sky_environment_snapshot(sky)
-        await bridge.send_lighting_environment_snapshot(lighting)
         return byte_count
 
     if (
@@ -1850,8 +1940,70 @@ async def run() -> int:
                 )
             )
 
+    drag_preview_task: asyncio.Task[None] | None = None
+    drag_pending_time: datetime | None = None
+
+    async def _drain_drag_preview() -> None:
+        nonlocal drag_preview_task, drag_pending_time, temporal_generation
+        while time_drag_active and preview_service is not None:
+            calc_time = sim_time_utc if drag_pending_time is None else drag_pending_time
+            drag_pending_time = None
+            observer = scientific_observer()
+            temporal_generation += 1
+            gen_id = temporal_generation
+            try:
+                preview = await asyncio.to_thread(
+                    preview_service.calculate,
+                    calc_time,
+                    observer,
+                    generation=gen_id,
+                    observer_generation=observer_generation,
+                    additional_body_ids=(
+                        tuple(str(body.body_id) for body in latest_solar_system.satellites)
+                        if latest_solar_system is not None
+                        else ()
+                    ),
+                )
+            except Exception as e:
+                log.warning("Preview calculation error: %s", e)
+                break
+
+            if not time_drag_active:
+                break
+
+            preview_model = preview_solar_system(preview)
+            if preview_model is not None:
+                event = preview.event
+                sky = sky_composer.compose(
+                    preview_model.sun,
+                    gen_id,
+                    solar_disc_transmission=event.solar.solar_disc_transmission,
+                    sky_eclipse_dimming_factor=event.sky_eclipse_dimming_factor,
+                )
+                lighting = lighting_composer.compose(
+                    sky,
+                    preview_model,
+                    direct_solar_visibility_factor=event.solar.solar_disc_transmission,
+                    lunar_direct_visibility_factor=event.lunar.mean_lunar_light_transmission,
+                    generation=gen_id,
+                )
+                await bridge.send_temporal_scene_state(
+                    TemporalSceneState(
+                        generation_id=gen_id,
+                        simulation_time=preview.timestamp_utc,
+                        observer_generation=observer_generation,
+                        authority="preview",
+                        solar_system=preview,
+                        sky_environment=sky,
+                        lighting_environment=lighting,
+                        astronomical_event=event,
+                    )
+                )
+            if drag_pending_time is None:
+                break
+
     async def broadcast_time(*, force_celestial_transform: bool = False) -> None:
-        nonlocal temporal_generation
+        nonlocal temporal_generation, drag_preview_task, drag_pending_time
         if not bridge.connected:
             return
         # Calculate Astro parameters
@@ -1884,46 +2036,11 @@ async def run() -> int:
         temporal_generation += 1
         generation_id = temporal_generation
         if time_drag_active and preview_service is not None:
-            preview = await asyncio.to_thread(
-                preview_service.calculate,
-                sim_time_utc,
-                observer,
-                generation=generation_id,
-                observer_generation=observer_generation,
-                additional_body_ids=(
-                    tuple(str(body.body_id) for body in latest_solar_system.satellites)
-                    if latest_solar_system is not None
-                    else ()
-                ),
-            )
-            preview_model = preview_solar_system(preview)
-            if preview_model is not None:
-                event = preview.event
-                sky = sky_composer.compose(
-                    preview_model.sun,
-                    generation_id,
-                    solar_disc_transmission=event.solar.solar_disc_transmission,
-                    sky_eclipse_dimming_factor=event.sky_eclipse_dimming_factor,
-                )
-                lighting = lighting_composer.compose(
-                    sky,
-                    preview_model,
-                    direct_solar_visibility_factor=event.solar.solar_disc_transmission,
-                    lunar_direct_visibility_factor=event.lunar.mean_lunar_light_transmission,
-                    generation=generation_id,
-                )
-                await bridge.send_temporal_scene_state(
-                    TemporalSceneState(
-                        generation_id=generation_id,
-                        simulation_time=preview.timestamp_utc,
-                        observer_generation=observer_generation,
-                        authority="preview",
-                        solar_system=preview,
-                        sky_environment=sky,
-                        lighting_environment=lighting,
-                        astronomical_event=event,
-                    )
-                )
+            if drag_preview_task is not None and not drag_preview_task.done():
+                drag_pending_time = sim_time_utc
+            else:
+                drag_pending_time = None
+                drag_preview_task = asyncio.create_task(_drain_drag_preview())
         else:
             ephemeris_coordinator.request(
                 sim_time_utc,
@@ -1937,12 +2054,13 @@ async def run() -> int:
         try:
             iso_str = data.get("currentTimeIso")
             if iso_str:
-                sim_time_utc = datetime.fromisoformat(iso_str)
-                if sim_time_utc.tzinfo is None:
-                    sim_time_utc = sim_time_utc.replace(tzinfo=timezone.utc)
+                new_dt = datetime.fromisoformat(iso_str)
+                if new_dt.tzinfo is None:
+                    new_dt = new_dt.replace(tzinfo=timezone.utc)
                 else:
-                    sim_time_utc = sim_time_utc.astimezone(timezone.utc)
+                    new_dt = new_dt.astimezone(timezone.utc)
                 is_realtime = False
+                sim_time_utc = new_dt
                 await broadcast_time()
                 if star_trails_session["state"] == "running" and star_trails_session["startUtcIso"]:
                     try:
@@ -1968,16 +2086,28 @@ async def run() -> int:
         await broadcast_time()
 
     async def _handle_timeline_drag_started(data: dict[str, Any]) -> None:
-        nonlocal time_drag_active, is_realtime
+        nonlocal time_drag_active, is_realtime, drag_pending_time
         time_drag_active = True
         is_realtime = False
+        drag_pending_time = None
 
     async def _handle_timeline_drag_finished(data: dict[str, Any]) -> None:
-        nonlocal time_drag_active
+        nonlocal time_drag_active, drag_pending_time, is_realtime, sim_time_utc
+        is_realtime = False
+        iso_str = data.get("currentTimeIso")
+        if iso_str:
+            try:
+                new_dt = datetime.fromisoformat(iso_str)
+                if new_dt.tzinfo is None:
+                    new_dt = new_dt.replace(tzinfo=timezone.utc)
+                else:
+                    new_dt = new_dt.astimezone(timezone.utc)
+                sim_time_utc = new_dt
+            except Exception:
+                pass
         time_drag_active = False
-        # Sync final state
-        if "currentTimeIso" in data:
-            await _handle_set_simulation_time(data)
+        drag_pending_time = None
+        await broadcast_time()
 
     async def _handle_request_offset_day(data: dict[str, Any]) -> None:
         nonlocal sim_time_utc, is_realtime

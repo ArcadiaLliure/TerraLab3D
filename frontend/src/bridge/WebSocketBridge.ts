@@ -138,6 +138,7 @@ export interface BackendMessageListener {
   onAstronomicalSearchResult?(msg: import("../contracts/bridge_messages").AstronomicalSearchResultMessage): void;
   onStarTrailsSnapshot?(snapshot: import("../contracts/bridge_messages").StarTrailsSnapshotMessage): void;
   onHorizonStatus?(status: HorizonStatusMessage): void;
+  onGroundLightsSnapshot?(snapshot: import("../contracts/ground_lights_contracts").GroundLightsSnapshot): void;
   onObservationSnapshot?(snapshot: ObservationSnapshotMessage): void;
   onObservationError?(error: ObservationErrorMessage): void;
   onMeasurementSnapshot?(snapshot: MeasurementDocumentSnapshot): void;
@@ -145,6 +146,7 @@ export interface BackendMessageListener {
   onConstellationCatalog?(snapshot: ConstellationCatalogSnapshot): void;
   onConstellationDocument?(snapshot: ConstellationDocumentSnapshot): void;
   onConstellationError?(error: ConstellationErrorMessage): void;
+  onSkyglowStatus?(status: import("../contracts/skyglow_contracts").SkyglowStatus): void;
 }
 
 export class WebSocketBridge {
@@ -565,6 +567,12 @@ export class WebSocketBridge {
       case "constellation_error":
         for (const l of this.messageListeners) l.onConstellationError?.(msg);
         break;
+      case "ground_lights_snapshot":
+        for (const l of this.messageListeners) l.onGroundLightsSnapshot?.(msg as any);
+        break;
+      case "skyglow_status":
+        for (const l of this.messageListeners) l.onSkyglowStatus?.(msg as any);
+        break;
       default:
         console.warn("[Bridge] Unknown message payload");
     }
@@ -729,6 +737,10 @@ export class WebSocketBridge {
     this.sendMessage({ type: "request_resource_download", resourceId, variantId });
   }
 
+  public importLocalResource(resourceId: string, variantId: string, sourcePath: string): void {
+    this.sendMessage({ type: "import_local_resource", resourceId, variantId, sourcePath });
+  }
+
   public pauseDownload(resourceId: string, variantId: string): void {
     this.sendMessage({ type: "pause_download", resourceId, variantId });
   }
@@ -739,6 +751,22 @@ export class WebSocketBridge {
 
   public deleteResource(resourceId: string, variantId: string): void {
     this.sendMessage({ type: "delete_resource", resourceId, variantId });
+  }
+
+  // ─── Llums nocturns procedimentals (Pas 7.3) ──────────────────────
+
+  public sendGroundLightsConfig(config: { enabled?: boolean; diagnosticOnly?: boolean }): void {
+    this.sendMessage({ type: "set_ground_lights_config", ...config });
+  }
+
+  public requestGroundLights(lat: number, lon: number, radiusM = 40_000, factor = 1): void {
+    this.sendMessage({ type: "request_ground_lights", lat, lon, radiusM, factor });
+  }
+
+  // ─── Skyglow Direccional (Pas 7.1-C) ────────────────────────────
+
+  public requestSkyglowSnapshot(lat: number, lon: number, elevationM?: number): void {
+    this.sendMessage({ type: "request_skyglow_snapshot", lat, lon, elevationM });
   }
 
   // ─── Navigation messages (Phase 3.5) ────────────────────────────

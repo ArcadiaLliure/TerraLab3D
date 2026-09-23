@@ -30,6 +30,7 @@ export interface ResourceVariant {
     height?: number | null;
     publishedSizeLabel?: string | null;
     expectedBytes?: number | null;
+    checksum?: { algorithm: "md5" | "sha256"; value: string } | null;
     metadata: Record<string, string | number | boolean>;
 }
 

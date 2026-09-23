@@ -1,0 +1,34 @@
+Continuació i tancament segur de la subfita 7.1-A — 20/09/2026
+
+Base i canvis
+- HEAD: e432454 Neteja workspace. No s'ha fet cap commit, reset, clean ni push.
+- La font exacta ja era a I:\TerraLab\data\earth\light-pollution\dvnl; no s'ha baixat de nou ni s'han modificat els TIFF de l'usuari. L'auditoria inicial, amb URL, llicència, mida, MD5, SHA-256 i etiquetes TIFF, és a validacio-font-i-tancament.txt.
+- S'han implementat el contracte immutable ViirsSourceContract, la lectura Rasterio per finestres i un postprocessador WGS84 multiresolució. Conserva zero i nodata separats, calcula suma del valor transformat per superfície, superfície vàlida/completa i cobertura. Publica els nivells sota runs/<id> i el manifest al final; comprova els hashes dels derivats abans de reutilitzar-los.
+- El catàleg nou i la migració existent registren una única variant OpenGeoHub 2024 i preserven EOG i variants locals. La migració fa còpia .json.bak abans de canviar layers.json. El gestor reutilitza la biblioteca configurada; s'han afegit importació manual verificada, nom de descàrrega sense query, comprovació de Content-Range i senyal de cancel·lació cooperativa.
+- frontend/node_modules era absent; npm ci --prefix frontend --ignore-scripts --no-audit --no-fund va instal·lar 39 paquets en 9 segons. No s'ha editat cap paquet.
+
+Processament oficial real
+- Entrada: GeoTIFF exacte de 63.713.625 bytes, MD5 0b976892d40c2d0d99177c727289eaf2, SHA-256 e6edde68952052f8c53050e2ce7082bab08ddd0e15a696f999215e2d57194c53.
+- Ordre Python: ViirsDerivativesPostProcessor().process(font_oficial, directori_temporal). Sortida a C:\Users\Manel\AppData\Local\Temp\terralab3d-viirs-v3-7b3cde1b726d4a768dd163ed3d7ea3b8; temps 217,35 s, pic observat de PeakWorkingSet 200.536.064 bytes. El directori ocupa 116.228.086 bytes en 16 fitxers.
+- Manifest: decoderVersion opengeohub-viirs-v3, sourceSha256 esperat, unit relative_unknown_units, tres nivells: factor 32 (2700×1121), 128 (675×281), 512 (169×71). S'han recalculat els 15 SHA-256 dels actius: tots coincideixen.
+- Superfície vàlida sumada: 471.231.936.640.731 m² al factor 32 i 512; diferència inferior a 0,2 m² al factor 128 per aritmètica de punt flotant. Cobertura entre 0 i 1. No s'ha convertit a unitats físiques ni a SQM.
+- La sortida real és temporal. La integració completa amb la biblioteca persistent i la targeta de la UI no s'ha homologat.
+
+Comandes i resultats d'aquesta continuació
+- python -m pytest backend/tests/test_viirs_step71a.py backend/tests/test_layer_database.py backend/tests/test_resource_download_naming.py -q: 14 passed.
+- python -m pytest backend/tests/test_viirs_import_step71a.py backend/tests/test_layer_database.py -q: primer intent 1 fallada de la prova per esperar «ready» en lloc de l'enumeració real «READY»; corregida l'expectativa.
+- python -m pytest backend/tests/test_viirs_import_step71a.py -q: 1 passed. Biblioteca i APPDATA temporals: còpia verificada, estat READY, manifest, original intacte i segona importació sense reescriure la font.
+- python -m pytest backend/tests -q: 185 passed en 6,03 s abans d'afegir la prova d'importació i la correcció del seed; repetir com a porta final.
+- npm --prefix frontend run build: correcte, bundle.js de 1,9 MB.
+- npm --prefix frontend run typecheck: falla a frontend/src/view/three/materials/OverlayLineStyle.ts:280 per `dashed: boolean | undefined` amb exactOptionalPropertyTypes. El fitxer no s'ha modificat en aquesta subfita; no es declara superat el typecheck.
+- python tools/validate_docs.py: 50 passos, zero incidències abans de l'últim tancament documental; repetir com a porta final.
+- Porta final executada després de la correcció del seed i la prova d'importació: python -m pytest backend/tests -q: 187 passed en 6,05 s; python tools/validate_docs.py: 50 passos, zero incidències; python -m compileall -q backend/src/terralab3d: correcte; git diff --check: codi 0, només avisos de conversió LF/CRLF de Git.
+- Després de canviar l'estat del pla mestre a parcial, una execució de python tools/validate_docs.py ha detectat una metadada invàlida: la cadena «7.1-A» contenia un punt dins el camp «Estat funcional». S'ha corregit la redacció de la metadada sense relaxar el validador; reexecució final: 50 passos, zero incidències.
+
+Pendents i represa exacta
+1. Provar amb servidor HTTP controlat descàrrega parcial i represa Range/Content-Range, hash incorrecte, cancel·lació i reutilització del fitxer ja instal·lat. Comprovar els estats finals del gestor, no només les funcions auxiliars.
+2. Provar migració i instal·lació amb un estat EOG antic i font 2024 separada; validar la targeta de la UI, citació i llicència.
+3. Cobrir els extrems de cobertura polar i antimeridià i la cancel·lació del gestor durant el preprocés. Només després revisar el criteri de sortida i moure 7.1-A a completat; no iniciar 7.1-B mentrestant.
+
+Apagada
+- No hi ha procés Python/npm/tsc/esbuild del projecte actiu. La inspecció de finestres mostra Visual Studio Code («Codex Diff - TerraLab3D») obert. La revisió anterior havia detectat contingut no desat a Notepad i WinMerge; en aquesta revisió aquests processos no apareixen. Sense una verificació fiable de les pestanyes i dades no desades de VS Code, no es força l'apagada automàtica. Desar el treball o confirmar que no hi ha dades pendents i apagar Windows manualment.

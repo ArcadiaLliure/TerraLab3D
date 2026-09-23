@@ -1,0 +1,33 @@
+Homologació de la subfita 7.1-A — 20/09/2026
+
+Autoritat i font
+- HEAD de treball: e432454 Neteja workspace; els canvis continuen sense commit. L'auditoria de la font exacta, la llicència CC BY 4.0 del registre 17294744, el MD5 publicat i les etiquetes Rasterio consten a validacio-font-i-tancament.txt.
+- Font reutilitzada, sense cap baixada nova: I:\TerraLab\data\earth\light-pollution\dvnl\nightlights.average_viirs.v21_m_500m_s_20240101_20241231_go_epsg4326_v20250904.tif. MD5 0b976892d40c2d0d99177c727289eaf2; SHA-256 e6edde68952052f8c53050e2ce7082bab08ddd0e15a696f999215e2d57194c53.
+- La font és int16, EPSG:4326, banda 1, nodata -32768, scale 10 i unitat absent. El port conserva el valor original per finestra. El derivat aplica scale/offset declarats i publica relative_unknown_units; no assigna cap unitat física ni SQM.
+
+Catàleg, biblioteca i gestor reals
+- Abans de tocar el catàleg persistent de 18.602.816 bytes, s'ha migrat una còpia temporal: 20 descriptors abans i després, només ha canviat earth.light_pollution.dvnl. El catàleg nou també conté una sola variant opengeohub-2024.
+- Migració real: C:\Users\Manel\AppData\Roaming\TerraLab3D\layers.json; còpia anterior conservada a layers.json.bak i còpia exacta de l'estat immediat previ a layers.json.pre-migration-e135f64a9b9ffa99.bak (SHA-256 amb el mateix prefix). La segona obertura no modifica els bytes del catàleg.
+- Variants reals: opengeohub-2024, 2020 i legacy-local dins una sola identitat earth.light_pollution.dvnl. Els estats persistents 2020 i legacy-local no han canviat després d'activar la font 2024.
+- DownloadJobManager.start_download s'ha executat contra la biblioteca real amb aiohttp.ClientSession.get bloquejat per la prova: cap petició HTTP; transicions VERIFYING, PROCESSING, READY. El manifest de l'estat READY apunta al decoder opengeohub-viirs-v3.
+- El servidor HTTP local de prova cobreix URL amb ?download=1, Range i Content-Range, represa després de cancel·lació, MD5 incorrecte, Content-Range incompatible, reutilització sense nova petició i recuperació d'un fitxer final corrupte. La recuperació conserva una còpia .invalid-<SHA-256>.bak abans de publicar el fitxer nou verificat. La importació local prova biblioteca personalitzada, còpia íntegra, idempotència, MD5 incorrecte i cancel·lació del postprocessador VIIRS a través del gestor.
+
+Derivat real i contracte per a 7.1-B
+- ViirsDerivativesPostProcessor().process s'ha executat amb la font oficial i resolve_derived_resource_dir a I:\TerraLab\cache\resources\earth-light_pollution-dvnl. Temps 222,65 s. La validació anterior del mateix TIFF en directori temporal va observar PeakWorkingSet 200.536.064 bytes; no s'ha mesurat el pic de RAM de l'execució a I:.
+- Manifest real schemaVersion 1, decoderVersion opengeohub-viirs-v3, sourceSha256 esperat, unit relative_unknown_units, geometria/CRS, banda, nodata, scale/offset i tres nivells: factor 32 (2700×1121), 128 (675×281), 512 (169×71). Els 15 SHA-256 dels actius coincideixen. Cap directori .building-* pendent; el derivat anterior v1 roman intacte.
+- Superfície vàlida total: 471.231.936.640.731,25 m² al factor 32 i 512; 471.231.936.640.731,1 m² al 128 (diferència de punt flotant < 0,2 m²). Cobertura entre 0 i 1; 845 tessel·les sense cel·les vàlides al nivell 512. La fila nord d'aquest nivell és buida; la fila sud té 169 tessel·les vàlides. La cobertura real és limitada a latituds aproximades -62,000833 a 87,37, tal com declaren els bounds del TIFF.
+- Una segona execució del postprocessador sobre I: ha reutilitzat el manifest sense reescriure'l (mtime intacte, 0,23 s, un sol directori runs). El contracte immutable ViirsSourceContract i el manifest proporcionen font/hash, geometria, valor de banda i transformació, màscara, superfície vàlida/completa, cobertura, suma proxy×àrea i versió de descodificació. 7.1-B pot consumir-lo sense atribuir potència física als píxels.
+- Fixtures: referència independent pyproj.Geod per a cel·les a latituds diferents, zero vàlid, nodata, màscara parcial, pol i pas de l'antimeridià; cancel·lació durant lectura i abans de publicar manifest; reconstrucció després d'interrupció amb manifest anterior intacte. No es carrega el raster mundial complet en RAM.
+
+Validacions executades
+- python -m pytest backend/tests -q: 197 passed en 7,23 s (execució després de la recuperació de fitxer corrupte; les dues afirmacions públiques afegides després passen en 12 proves focalitzades).
+- npm --prefix frontend test: sortida 0; suites existents completades.
+- npm --prefix frontend run typecheck: sortida 0 després de corregir una propietat opcional de withOverlayColor a OverlayLineStyle.ts.
+- npm --prefix frontend run build: sortida 0, bundle.js de 1,9 MB.
+- npm --prefix frontend run test:viirs-card: sortida 0 amb Chrome local. Mostra llicència/citació de cada variant, MD5 publicat i SHA-256 local, evita atribuir l'enllaç OpenGeoHub a la variant antiga i envia la ruta d'importació.
+- python tools/validate_docs.py abans del tancament final: 50 passos, zero incidències. La modificació de tools/validate_docs.py només amplia el patró H1 per reconèixer «Subfita 7.1-A»; no desactiva validacions.
+- git diff --check: sortida 0, només avisos de conversió futura LF/CRLF.
+
+Límits científics i pas següent
+- La radiometria física no està calibrada: la sortida és un proxy relatiu i no permet calcular SQM, Bortle ni llums de carrer. No s'ha desenvolupat el solver de cel ni la representació 7.3.
+- Un cop tancada documentalment 7.1-A, el punt de represa passa a 7.1-B, que definirà i provarà el camp emissiu georeferenciat sobre aquest contracte.
