@@ -464,7 +464,7 @@ export class SkyPage {
   }
 
   private buildStarGroup() {
-    const [group, titleRow] = this.createGroup("Camp Estel·lar Gaia");
+    const [group, titleRow] = this.createGroup("Camp estel·lar");
 
     this.starsToggleBtn = this.createToggleButton("Visible", "Ocult", true, (state) => {
       this.starsVisible = state;
@@ -474,7 +474,7 @@ export class SkyPage {
 
     const sourceRow = document.createElement("div");
     sourceRow.style.cssText = "font-size: 10px; display: flex; justify-content: space-between;";
-    sourceRow.innerHTML = "<span>Font de dades:</span>";
+    sourceRow.innerHTML = "<span>Catàleg actiu:</span>";
     this.starSourceLabel = document.createElement("span");
     this.starSourceLabel.style.cssText = "font-weight: 600; color: var(--color-text-bright);";
     this.starSourceLabel.textContent = "Carregant...";
@@ -483,7 +483,7 @@ export class SkyPage {
 
     const countRow = document.createElement("div");
     countRow.style.cssText = "font-size: 10px; display: flex; justify-content: space-between;";
-    countRow.innerHTML = "<span>Estrelles a VRAM:</span>";
+    countRow.innerHTML = "<span>Fonts del catàleg base:</span>";
     this.starCountLabel = document.createElement("span");
     this.starCountLabel.style.cssText = "font-weight: 600; color: var(--color-text-bright);";
     this.starCountLabel.textContent = "0";
@@ -614,20 +614,22 @@ export class SkyPage {
     effectiveSource: string;
     generalStarCount: number;
     fallbackStarCount: number;
-    deepResidentCount: number;
   }): void {
     if (status.effectiveSource === "gaia") {
       this.starSourceLabel.textContent = "Gaia DR2/DR3";
       this.starSourceLabel.style.color = "#4ade80"; // verd
       this.starCountLabel.textContent = status.generalStarCount.toLocaleString();
     } else if (status.effectiveSource === "fallback") {
-      this.starSourceLabel.textContent = "Catàleg Fallback (~9000)";
+      this.starSourceLabel.textContent = "Catàleg de reserva";
+      this.starSourceLabel.title = status.gaiaAvailability === "available" || status.gaiaAvailability === "loading"
+        ? "Gaia s'està preparant" : "Gaia no està actiu en aquesta sessió";
       this.starSourceLabel.style.color = "#facc15"; // groc
       this.starCountLabel.textContent = status.fallbackStarCount.toLocaleString();
     } else {
-      this.starSourceLabel.textContent = status.gaiaAvailability;
+      this.starSourceLabel.textContent = "Sense catàleg actiu";
       this.starCountLabel.textContent = "0";
     }
+    if (status.effectiveSource !== "fallback") this.starSourceLabel.title = "";
   }
 
   public mount(container: HTMLElement): void {

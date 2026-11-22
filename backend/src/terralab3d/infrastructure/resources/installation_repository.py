@@ -185,18 +185,23 @@ class ResourceInstallationRepository:
                 changed = True
         
         # Discovery de Gaia
+        from terralab3d.infrastructure.adapters.star_catalog_adapter import GaiaStarCatalogAdapter
+
         gaia_dir = data_root / "data" / "sky" / "gaia"
-        if gaia_dir.exists():
-            tile_all = gaia_dir / "tile_all.npz"
-            manifest = gaia_dir / "tile_manifest.json"
-            if (tile_all.exists() or manifest.exists()) and "sky.stars.full::local" not in resources:
-                self.set_resource_state(
-                    ResourceId("sky.stars.full"),
-                    ResourceInstallState.READY,
-                    VariantId("local"),
-                    resolved_path=str(gaia_dir)
-                )
-                changed = True
+        gaia = None
+        if (gaia_dir / "tile_manifest.json").is_file() or (gaia_dir / "tile_all.npz").is_file():
+            gaia = GaiaStarCatalogAdapter(gaia_dir).load_general_catalog()
+        gaia_present = gaia is not None and len(gaia) > 0
+        local_gaia = resources.get("sky.stars.full::local", {})
+        if gaia_present and local_gaia.get("status") != ResourceInstallState.READY.value:
+            self.set_resource_state(ResourceId("sky.stars.full"), ResourceInstallState.READY,
+                                    VariantId("local"), resolved_path=str(gaia_dir))
+            changed = True
+        if not gaia_present:
+            for variant in ("local", "dr3"):
+                if resources.get(f"sky.stars.full::{variant}", {}).get("status") == ResourceInstallState.READY.value:
+                    self.clear_resource_state(ResourceId("sky.stars.full"), VariantId(variant))
+                    changed = True
                 
         # Discovery de Milky Way i Planck
         milky_dir = data_root / "data" / "sky" / "milky-way"

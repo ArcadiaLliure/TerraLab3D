@@ -8,7 +8,7 @@
 
 Des de la ubicació de l'observador, el mode automàtic usa OpenGeoHub VIIRS com a font geogràfica de llum. Mostra la brillantor zenital estimada en mag/arcsec², la classe Bortle equivalent, el límit aproximat en V i la procedència. El panell indica «Ajust inicial XOCL 2024» dins del domini d'interpolació i «Extrapolació heurística · confiança baixa» fora. Les estrelles s'atenuen contínuament per contrast i massa d'aire. El relleu oculta objectes i el picking comparteix l'atenuació i el llindar del shader.
 
-El Bortle equivalent és una classe ordinal aproximada. Si les dades no són vàlides o la cobertura és insuficient, el panell n'indica el motiu i la simulació base queda identificada com a tal. Es pot seleccionar Bortle o magnitud manuals, o desactivar la contaminació artificial.
+El Bortle equivalent és una classe ordinal aproximada. El càlcul segueix la posició geogràfica durant els desplaçaments, amb peticions agrupades per distància. La Via Làctia en automàtic perd contrast segons el mateix límit visual que reben les estrelles, amb una transició pròpia per a llum difusa. Si les dades no són vàlides o la cobertura és insuficient, el panell n'indica el motiu i el cel mostra la simulació base. Es pot seleccionar Bortle o magnitud manuals, o desactivar la contaminació artificial.
 
 ## Fonts a consultar
 

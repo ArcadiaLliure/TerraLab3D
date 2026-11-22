@@ -247,6 +247,12 @@ export class GalacticSkyRenderer {
 }
 
 export function galacticVisibilityFactor(snapshot: SkyEnvironmentSnapshot): number {
+  if (snapshot.lightPollutionMode === "automatic" && snapshot.lightPollutionSource === "dataset") {
+    // El contrast difús cau abans que el dels punts estel·lars. Empra el mateix
+    // límit NELM de la sessió, amb un únic factor continu de crepuscle.
+    const darkness = clamp01((snapshot.visibility.zenithMagnitudeLimit - 5.1) / 1.7);
+    return darkness * darkness * (3 - 2 * darkness) * snapshot.twilightFactor;
+  }
   const darkness = clamp01(1 - snapshot.visibility.skyBrightnessNormalized);
   return Math.pow(darkness, 1.6);
 }

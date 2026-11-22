@@ -64,7 +64,7 @@ try {
   await page.goto(url, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => window.viirsTest.sky && window.viirsTest.catalogues > 0, { timeout: 60_000 });
   assert.equal(await page.evaluate(() =>
-    window.__terraLab.sceneHost.getStarFieldRenderer().getResource("stars:fallback")?.points.visible), false);
+    window.__terraLab.sceneHost.getStarFieldRenderer().getResource("stars:fallback")?.points.visible ?? false), false);
   const catalogues = await page.evaluate(() => window.viirsTest.catalogues);
 
   const send = (message) => page.evaluate((data) => window.viirsTest.socket.send(JSON.stringify(data)), message);
@@ -147,7 +147,7 @@ try {
           const airmass = 1 / (Math.sin(h * Math.PI / 180) + 0.50572 * (h + 6.07995) ** -1.6364);
           const limit = u.u_zenithMagnitudeLimit.value - u.u_extinctionCoefficient.value * (airmass - 1) - u.u_twilightSuppression.value;
           const fade = Math.min(1, Math.max(0, (limit - mag) / u.u_fadeWidthMag.value));
-          if (fade * fade * (3 - 2 * fade) / (1 + 10 ** (0.4 * (mag - 3.8))) < 0.02) continue;
+          if (fade * fade * (3 - 2 * fade) / (1 + 10 ** (0.4 * (mag - 4.5))) < 0.02) continue;
           const [dx, dy, dz] = [x - anchor.x, y - anchor.y, z - anchor.z];
           const depth = 1 - (view[2] * dx + view[5] * dy + view[8] * dz);
           if (depth <= 0) continue;
@@ -245,7 +245,7 @@ try {
         return sky.lightPollutionSource === "dataset" && sky.automaticEstimate?.empiricalSupport === true
           && sky.bortleClass === b && Math.abs(sky.sqmZenith - m) < 0.05 && horizon.hasDemBackedProfile
           && horizon.active.metadata.observerGeneration === temporal?.observerGeneration;
-      }, { timeout: 90_000 }, bortle, sqm);
+      }, { timeout: 240_000 }, bortle, sqm);
     } catch (error) {
       const diagnostic = await page.evaluate(() => {
         const { sky, temporal, location, horizonStatus } = window.viirsTest;

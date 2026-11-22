@@ -74,6 +74,7 @@ export class DemTerrainLayerRenderer {
   private coverageFogTopY = Number.NaN;
   private navigationSampling: TerrainNavigationSampling | null = null;
   private activeVersion = -1;
+  private activeObserverGeneration: number | null = null;
   private activeContentKey = "";
   private readonly maxStreamingMeshCount: number;
   private readonly maxStreamingGpuBytes: number;
@@ -139,6 +140,8 @@ export class DemTerrainLayerRenderer {
     }
 
     const version = Number(metadata.version);
+    const observerGeneration = Number.isSafeInteger(metadata.observerGeneration) ? Number(metadata.observerGeneration) : null;
+    if (isStreamingChunk && observerGeneration !== null && observerGeneration !== this.activeObserverGeneration) return false;
     const contentKey = String(metadata.contentKey ?? "");
     const vertexCount = Number(metadata.vertexCount);
     const indexCount = Number(metadata.indexCount);
@@ -198,6 +201,7 @@ export class DemTerrainLayerRenderer {
         this.mesh = replacement;
         this.navigationSampling = navigationSampling;
         this.activeVersion = version;
+        this.activeObserverGeneration = observerGeneration;
         this.activeContentKey = contentKey;
         this.surfaceUniforms.terrainRadiusM.value = terrainRadiusFrom(
           navigationSampling,
@@ -278,6 +282,7 @@ export class DemTerrainLayerRenderer {
 
   updateCoverageFogTop(cameraUpM: number): void {
     const fog = this.coverageFog;
+    if (fog) fog.visible = cameraUpM < 500;
     if (!fog || !Number.isFinite(cameraUpM) || Math.abs(cameraUpM - this.coverageFogTopY) < 0.05) return;
     const position = fog.geometry.getAttribute("position") as THREE.BufferAttribute | undefined;
     if (!position) return;
@@ -507,6 +512,7 @@ export class DemTerrainLayerRenderer {
     this.mesh = null;
     this.navigationSampling = null;
     this.activeVersion = -1;
+    this.activeObserverGeneration = null;
     this.activeContentKey = "";
     this.vertexCount = 0;
     this.triangleCount = 0;

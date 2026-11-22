@@ -1,0 +1,233 @@
+[
+  {
+    "name": "automatic-barcelona",
+    "width": 1138,
+    "height": 770,
+    "pixels": 253,
+    "intensity": 25090,
+    "components": 19,
+    "catalogueCandidates": 21,
+    "skyRgb": [
+      41,
+      41,
+      41
+    ],
+    "pose": {
+      "azimuthDeg": 180,
+      "altitudeDeg": 54,
+      "horizontalFovDeg": 85,
+      "rollDeg": 0
+    },
+    "time": "2024-12-01T23:00:00Z",
+    "sun": -68.7783204969039,
+    "moon": -70.0387575223473,
+    "bortle": 9,
+    "sqm": 17.43031630834206,
+    "index": 6519177879.977543,
+    "limit": 3.480734765709367,
+    "visualMagnitude": true,
+    "nakedEyeResponse": true,
+    "extinction": 0.25,
+    "shaderHorizon": 1,
+    "horizonQuality": "REAL",
+    "horizonRevision": 4
+  },
+  {
+    "name": "automatic-torroja",
+    "width": 1138,
+    "height": 770,
+    "pixels": 1294,
+    "intensity": 93226,
+    "components": 446,
+    "catalogueCandidates": 609,
+    "skyRgb": [
+      20,
+      19,
+      19
+    ],
+    "pose": {
+      "azimuthDeg": 180,
+      "altitudeDeg": 54,
+      "horizontalFovDeg": 85,
+      "rollDeg": 0
+    },
+    "time": "2024-12-01T23:00:00Z",
+    "sun": -68.45656519103326,
+    "moon": -69.34705552141334,
+    "bortle": 4,
+    "sqm": 21.12685260211073,
+    "index": 70220920.47265567,
+    "limit": 6.186477240833477,
+    "visualMagnitude": true,
+    "nakedEyeResponse": true,
+    "extinction": 0.25,
+    "shaderHorizon": 1,
+    "horizonQuality": "REAL",
+    "horizonRevision": 6
+  },
+  {
+    "name": "automatic-amitges",
+    "width": 1138,
+    "height": 770,
+    "pixels": 1465,
+    "intensity": 99720,
+    "components": 592,
+    "catalogueCandidates": 878,
+    "skyRgb": [
+      8,
+      8,
+      7
+    ],
+    "pose": {
+      "azimuthDeg": 180,
+      "altitudeDeg": 54,
+      "horizontalFovDeg": 85,
+      "rollDeg": 0
+    },
+    "time": "2024-12-01T23:00:00Z",
+    "sun": -67.31378192087772,
+    "moon": -68.65954244522203,
+    "bortle": 3,
+    "sqm": 21.82028115123561,
+    "index": 7853698.920445935,
+    "limit": 6.5416687959010025,
+    "visualMagnitude": true,
+    "nakedEyeResponse": true,
+    "extinction": 0.25,
+    "shaderHorizon": 1,
+    "horizonQuality": "REAL",
+    "horizonRevision": 8
+  },
+  {
+    "name": "manual-bortle-1",
+    "width": 1138,
+    "height": 770,
+    "pixels": 2139,
+    "intensity": 127375,
+    "components": 1204,
+    "catalogueCandidates": 3128,
+    "skyRgb": [
+      5,
+      4,
+      4
+    ],
+    "pose": {
+      "azimuthDeg": 180,
+      "altitudeDeg": 54,
+      "horizontalFovDeg": 85,
+      "rollDeg": 0
+    },
+    "time": "2024-12-01T23:00:00Z",
+    "sun": -67.31378192087772,
+    "moon": -68.65954244522203,
+    "bortle": 1,
+    "sqm": null,
+    "index": null,
+    "limit": 7.6,
+    "visualMagnitude": false,
+    "nakedEyeResponse": true,
+    "extinction": 0.25,
+    "shaderHorizon": 1,
+    "horizonQuality": "REAL",
+    "horizonRevision": 8
+  },
+  {
+    "name": "manual-bortle-4",
+    "width": 1138,
+    "height": 770,
+    "pixels": 1478,
+    "intensity": 107584,
+    "components": 558,
+    "catalogueCandidates": 746,
+    "skyRgb": [
+      22,
+      22,
+      22
+    ],
+    "pose": {
+      "azimuthDeg": 180,
+      "altitudeDeg": 54,
+      "horizontalFovDeg": 85,
+      "rollDeg": 0
+    },
+    "time": "2024-12-01T23:00:00Z",
+    "sun": -67.31378192087772,
+    "moon": -68.65954244522203,
+    "bortle": 4,
+    "sqm": null,
+    "index": null,
+    "limit": 6.1,
+    "visualMagnitude": false,
+    "nakedEyeResponse": true,
+    "extinction": 0.25,
+    "shaderHorizon": 1,
+    "horizonQuality": "REAL",
+    "horizonRevision": 8
+  },
+  {
+    "name": "manual-bortle-7",
+    "width": 1138,
+    "height": 770,
+    "pixels": 736,
+    "intensity": 63634,
+    "components": 127,
+    "catalogueCandidates": 136,
+    "skyRgb": [
+      39,
+      39,
+      39
+    ],
+    "pose": {
+      "azimuthDeg": 180,
+      "altitudeDeg": 54,
+      "horizontalFovDeg": 85,
+      "rollDeg": 0
+    },
+    "time": "2024-12-01T23:00:00Z",
+    "sun": -67.31378192087772,
+    "moon": -68.65954244522203,
+    "bortle": 7,
+    "sqm": null,
+    "index": null,
+    "limit": 4.6,
+    "visualMagnitude": false,
+    "nakedEyeResponse": true,
+    "extinction": 0.25,
+    "shaderHorizon": 1,
+    "horizonQuality": "REAL",
+    "horizonRevision": 8
+  },
+  {
+    "name": "manual-bortle-9",
+    "width": 1138,
+    "height": 770,
+    "pixels": 324,
+    "intensity": 31821,
+    "components": 31,
+    "catalogueCandidates": 34,
+    "skyRgb": [
+      43,
+      43,
+      43
+    ],
+    "pose": {
+      "azimuthDeg": 180,
+      "altitudeDeg": 54,
+      "horizontalFovDeg": 85,
+      "rollDeg": 0
+    },
+    "time": "2024-12-01T23:00:00Z",
+    "sun": -67.31378192087772,
+    "moon": -68.65954244522203,
+    "bortle": 9,
+    "sqm": null,
+    "index": null,
+    "limit": 3.5999999999999996,
+    "visualMagnitude": false,
+    "nakedEyeResponse": true,
+    "extinction": 0.25,
+    "shaderHorizon": 1,
+    "horizonQuality": "REAL",
+    "horizonRevision": 8
+  }
+]

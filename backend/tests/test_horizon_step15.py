@@ -176,10 +176,10 @@ def test_full_terrain_request_marks_the_resident_world_mesh_ready() -> None:
     assert coordinator.has_active_terrain
 
 
-def test_predictive_flight_refresh_never_starts_when_stationary() -> None:
+def test_predictive_flight_refresh_tracks_settled_height_once() -> None:
     stopped = decide_flight_profile_refresh(
-        distance_since_profile_m=50_000.0,
-        eye_delta_m=500.0,
+        distance_since_profile_m=0.0,
+        eye_delta_m=0.0,
         speed_mps=0.0,
         measured_prepare_ms=30_000.0,
     )
@@ -192,6 +192,9 @@ def test_predictive_flight_refresh_never_starts_when_stationary() -> None:
 
     assert stopped.should_refresh is False
     assert stopped.reason == "stationary"
+    assert decide_flight_profile_refresh(
+        distance_since_profile_m=0, eye_delta_m=6000, speed_mps=0, measured_prepare_ms=500,
+    ).reason == "eye-height"
     assert moving.should_refresh is True
     assert moving.reason == "predicted-boundary"
     assert moving.lead_distance_m == pytest.approx(3_000.0)

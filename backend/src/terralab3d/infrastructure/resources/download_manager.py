@@ -42,6 +42,8 @@ from terralab3d.infrastructure.resources.acquirers import (
     publish_verified_file,
 )
 
+from terralab3d.infrastructure.resources.gaia_acquirer import GaiaTapAcquirer
+
 log = logging.getLogger("terralab3d.resources.downloader")
 
 
@@ -76,6 +78,7 @@ class DownloadJobManager:
             "STATIC_FILE": StaticFileAcquirer(self, self._repository, self._bridge, self._post_processors),
             "HTTP_BUNDLE": HttpBundleAcquirer(self, self._repository, self._bridge, self._post_processors),
             "PARAMETRIC_DOWNLOAD": ParametricRasterAcquirer(self, self._repository, self._bridge, self._post_processors),
+            "TAP_QUERY": GaiaTapAcquirer(self, self._repository, self._bridge, self._post_processors),
         }
 
     def start_download(self, resource_id: ResourceId, variant_id: VariantId) -> str:

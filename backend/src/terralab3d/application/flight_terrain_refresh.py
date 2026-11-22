@@ -59,15 +59,18 @@ def decide_flight_profile_refresh(
 ) -> FlightTerrainRefreshDecision:
     """Decide a profile refresh from live velocity and measured capacity.
 
-    A stopped camera returns ``should_refresh=False`` by construction.  The
-    first measured terrain/profile preparation supplies the lead time for the
+    Una càmera aturada encara pot tenir una posició nova pendent. El
+    primer temps de preparació mesurat dona el marge per a la
     next moving refresh; a conservative 12-second lead is used until that
     measurement exists.
     """
 
     speed = max(0.0, float(speed_mps))
+    if abs(float(eye_delta_m)) >= _MIN_EYE_DELTA_M:
+        return FlightTerrainRefreshDecision(True, 0.0, "eye-height")
     if speed < _MIN_MOVING_SPEED_MPS:
-        return FlightTerrainRefreshDecision(False, 0.0, "stationary")
+        moved = float(distance_since_profile_m) >= _MIN_REFRESH_DISTANCE_M
+        return FlightTerrainRefreshDecision(moved, _MIN_REFRESH_DISTANCE_M, "settled-position" if moved else "stationary")
     measured_seconds = max(0.0, float(measured_prepare_ms)) / 1_000.0
     lead_seconds = min(
         _MAX_LEAD_SECONDS,
@@ -77,8 +80,6 @@ def decide_flight_profile_refresh(
         _MAX_REFRESH_DISTANCE_M,
         max(_MIN_REFRESH_DISTANCE_M, speed * lead_seconds),
     )
-    if abs(float(eye_delta_m)) >= _MIN_EYE_DELTA_M:
-        return FlightTerrainRefreshDecision(True, lead_distance_m, "eye-height")
     if float(distance_since_profile_m) >= lead_distance_m:
         return FlightTerrainRefreshDecision(True, lead_distance_m, "predicted-boundary")
     return FlightTerrainRefreshDecision(False, lead_distance_m, "inside-lead-window")

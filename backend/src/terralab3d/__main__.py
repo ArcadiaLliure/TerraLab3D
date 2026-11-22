@@ -82,7 +82,6 @@ logging.basicConfig(
 log = logging.getLogger("terralab3d")
 
 SIMULATION_TICK_INTERVAL_SEC = 1.0  # 1 update per second for stable base ephemeris
-VISUAL_STREAM_MIN_SPEED_MPS = 0.5
 
 async def run() -> int:
     """Punt d'entrada asíncron principal."""
@@ -134,6 +133,8 @@ async def run() -> int:
     galactic_assets = ManagedGalacticAssets(resource_repo)
 
     def on_resource_snapshot(snapshot: DownloadJobSnapshot) -> None:
+        if snapshot.resource_id == "sky.stars.full" and snapshot.state is ResourceInstallState.READY:
+            asyncio.create_task(star_coordinator.refresh_gaia(), name="activate-gaia-catalog")
         if (
             snapshot.resource_id == VIIRS_RESOURCE_ID
             and snapshot.variant_id == VIIRS_VARIANT_ID
@@ -455,6 +456,7 @@ async def run() -> int:
     terrain_stream_center_east_m = 0.0
     terrain_stream_center_north_m = 0.0
     terrain_stream_radius_m = 0.0
+    terrain_detail_center = (0.0, 0.0)
     terrain_stream_velocity_east_mps = 0.0
     terrain_stream_velocity_north_mps = 0.0
     navigation_pose_east_m = 0.0
@@ -464,6 +466,7 @@ async def run() -> int:
     navigation_speed_mps = 0.0
     terrain_regeneration_task: asyncio.Task[None] | None = None
     terrain_regeneration_generation = 0
+    navigation_horizon_task: asyncio.Task[None] | None = None
 
     def new_horizon_request(
         *,
@@ -507,7 +510,7 @@ async def run() -> int:
 
         nonlocal terrain_stream_cancel, terrain_stream_generation
         nonlocal terrain_stream_center_east_m, terrain_stream_center_north_m
-        nonlocal terrain_stream_radius_m
+        nonlocal terrain_stream_radius_m, terrain_detail_center
         nonlocal terrain_stream_velocity_east_mps, terrain_stream_velocity_north_mps
         
         land_cover_coordinator.cancel()
@@ -516,6 +519,7 @@ async def run() -> int:
             terrain_stream_cancel.set()
         terrain_stream_cancel = None
         if reset_center:
+            terrain_detail_center = (0.0, 0.0)
             terrain_stream_center_east_m = 0.0
             terrain_stream_center_north_m = 0.0
             terrain_stream_radius_m = 0.0
@@ -548,10 +552,8 @@ async def run() -> int:
 
         nonlocal terrain_stream_task, terrain_stream_cancel, terrain_stream_generation
         nonlocal terrain_stream_center_east_m, terrain_stream_center_north_m
-        nonlocal terrain_stream_radius_m
+        nonlocal terrain_stream_radius_m, terrain_detail_center
         nonlocal terrain_stream_velocity_east_mps, terrain_stream_velocity_north_mps
-        if not force and speed_mps < VISUAL_STREAM_MIN_SPEED_MPS:
-            return
         profile = horizon_coordinator.active_profile
         if (
             profile is None
@@ -603,8 +605,14 @@ async def run() -> int:
             lead_distance_m=lead_distance_m,
             force=force,
         )
-        if not window_decision.should_refresh:
+        # El relleu proper té una escala de mostreig pròpia. El radi general
+        # de l'horitzó no és la distància que cal recórrer per actualitzar-la.
+        detail_distance = math.hypot(east_m - terrain_detail_center[0], north_m - terrain_detail_center[1])
+        detail_step = max(60.0, min(800.0, abs(observer.height_offset_m) * 0.25))
+        detail_only = not window_decision.should_refresh
+        if detail_only and detail_distance < detail_step:
             return
+        mesh_radius_m = min(requested_radius_m, max(500.0, detail_step * 4)) if detail_only else requested_radius_m
 
         terrain_stream_generation += 1
         generation = terrain_stream_generation
@@ -631,7 +639,7 @@ async def run() -> int:
 
         async def build_and_publish() -> None:
             nonlocal terrain_stream_center_east_m, terrain_stream_center_north_m
-            nonlocal terrain_stream_radius_m
+            nonlocal terrain_stream_radius_m, terrain_detail_center, terrain_stream_task
             try:
                 terrain = await asyncio.to_thread(
                     terrain_stream_builder.build,
@@ -641,7 +649,7 @@ async def run() -> int:
                     None,
                     center_east_m=target_east_m,
                     center_north_m=target_north_m,
-                    visual_radius_m=requested_radius_m,
+                    visual_radius_m=mesh_radius_m,
                 )
             except DemSamplingCancelled:
                 return
@@ -661,7 +669,8 @@ async def run() -> int:
             metadata.update({
                 "version": generation,
                 "contentKey": f"terrain-stream-{generation}",
-                "visibleRadiusM": requested_radius_m,
+                "visibleRadiusM": mesh_radius_m,
+                "observerGeneration": terrain_request.observer_generation,
                 "latitudeDeg": observer.location.latitude_deg,
                 "longitudeDeg": observer.location.longitude_deg,
                 "settingsGeneration": terrain_request.settings_generation,
@@ -674,9 +683,11 @@ async def run() -> int:
             )
             if generation != terrain_stream_generation or cancel_event.is_set():
                 return
-            terrain_stream_center_east_m = target_east_m
-            terrain_stream_center_north_m = target_north_m
-            terrain_stream_radius_m = requested_radius_m
+            terrain_detail_center = (target_east_m, target_north_m)
+            if not detail_only:
+                terrain_stream_center_east_m = target_east_m
+                terrain_stream_center_north_m = target_north_m
+                terrain_stream_radius_m = requested_radius_m
             log.debug(
                 "MGP: [__main__.py] [visual_stream] "
                 "[chunk=%d reason=%s radius_km=%.1f center_east_m=%.1f "
@@ -689,12 +700,20 @@ async def run() -> int:
                 lead_distance_m,
                 terrain.vertex_count,
             )
+            latest_view = navigation_hud_view
+            if latest_view is not None and (navigation_pose_east_m, navigation_pose_north_m) != (target_east_m, target_north_m):
+                terrain_stream_task = None
+                await request_visual_stream_chunk(
+                    navigation_pose_east_m, navigation_pose_north_m,
+                    navigation_velocity_east_mps, navigation_velocity_north_mps,
+                    navigation_speed_mps, latest_view,
+                )
 
         terrain_stream_task = asyncio.create_task(
             build_and_publish(), name=f"terrain-visual-stream-{generation}",
         )
 
-        if current_surface_mode == "categorical":
+        if current_surface_mode == "categorical" and not detail_only:
             aeqd_crs = (
                 f"+proj=aeqd +lat_0={terrain_world_observer.location.latitude_deg} "
                 f"+lon_0={terrain_world_observer.location.longitude_deg} "
@@ -792,7 +811,7 @@ async def run() -> int:
     async def _handle_set_location(data: dict[str, Any]) -> None:
         nonlocal current_observer, observer_generation, elevation_source, elevation_task
         nonlocal terrain_horizon_view, navigation_hud_view, terrain_horizon_generation, terrain_world_observer
-        nonlocal terrain_regeneration_task, terrain_regeneration_generation
+        nonlocal terrain_regeneration_task, terrain_regeneration_generation, navigation_horizon_task
         try:
             lat = float(data.get("lat", 0.0))
             lon = float(data.get("lon", 0.0))
@@ -805,14 +824,17 @@ async def run() -> int:
                 height_offset_m=height
             )
             observer_generation += 1
-            request_light_pollution()
             terrain_world_observer = current_observer
             terrain_horizon_view = None
             navigation_hud_view = None
+            request_light_pollution(loc)
             terrain_horizon_generation = observer_generation
             elevation_source = "consultant DEM…"
             elevation_coordinator.cancel()
             horizon_coordinator.cancel()
+            if navigation_horizon_task is not None:
+                navigation_horizon_task.cancel()
+                navigation_horizon_task = None
             cancel_visual_stream(reset_center=True)
             terrain_regeneration_generation += 1
             if terrain_regeneration_task is not None and not terrain_regeneration_task.done():
@@ -963,10 +985,13 @@ async def run() -> int:
             await horizon_coordinator.activate_observer_fallback(new_horizon_request())
 
     async def _handle_cancel_horizon(data: dict[str, Any]) -> None:
-        nonlocal terrain_regeneration_task, terrain_regeneration_generation
+        nonlocal terrain_regeneration_task, terrain_regeneration_generation, navigation_horizon_task
         terrain_regeneration_generation += 1
         if terrain_regeneration_task is not None and not terrain_regeneration_task.done():
             terrain_regeneration_task.cancel()
+        if navigation_horizon_task is not None:
+            navigation_horizon_task.cancel()
+            navigation_horizon_task = None
         horizon_coordinator.cancel()
 
     async def _handle_camera_pose_changed(data: dict[str, Any]) -> None:
@@ -975,17 +1000,18 @@ async def run() -> int:
         The navigation camera remains local to the already uploaded world mesh.
         Movement nevertheless changes the eye point used by the horizon and
         celestial visibility calculations. New configured-radius chunks are
-        added predictively; stopping by itself never starts a rebuild.
+        added predictively; the last position still gets a detailed profile.
         """
 
         nonlocal terrain_horizon_view, navigation_hud_view, terrain_horizon_generation
         nonlocal navigation_pose_east_m, navigation_pose_north_m
         nonlocal navigation_velocity_east_mps, navigation_velocity_north_mps
         nonlocal navigation_speed_mps
+        nonlocal navigation_horizon_task
         if current_observer.location.elevation_m is None:
             return
+        anchor_generation = observer_generation
         try:
-            mode = str(data.get("navigationMode", "walk"))
             east_m = float(data.get("positionEastM", 0.0))
             north_m = float(data.get("positionNorthM", 0.0))
             up_m = float(data.get("positionUpM", 0.0))
@@ -1014,6 +1040,7 @@ async def run() -> int:
             horizontal_m,
         )
         flight_location = GeoLocation(float(latitude), float(longitude))
+        request_light_pollution(flight_location, navigation=True)
         # GPS position is cheap to derive from the local ENU pose. Publish it
         # immediately; the slower DEM elevation lookup below must not freeze
         # the observer coordinates shown in the HUD.
@@ -1022,7 +1049,7 @@ async def run() -> int:
             flight_location.longitude_deg,
         )
         sample = await asyncio.to_thread(elevation_adapter.elevation, flight_location)
-        if not sample.available or sample.elevation_m is None:
+        if anchor_generation != observer_generation or not sample.available or sample.elevation_m is None:
             return
         effective_radius_m = EARTH_RADIUS_M * (
             horizon_settings.effective_earth_radius_factor
@@ -1053,63 +1080,44 @@ async def run() -> int:
                 navigation=True,
             )
 
-        # The first request owns the base world mesh. A predictive
-        # profile-only navigation request is allowed only after that mesh is
-        # resident; otherwise it can supersede the initial build and leave a
-        # real horizon profile with no visible DEM mesh.
-        if not horizon_coordinator.has_active_terrain:
-            return
+        if navigation_horizon_task is None or navigation_horizon_task.done():
+            navigation_horizon_task = asyncio.create_task(refresh_navigation_horizon(anchor_generation))
+        if horizon_coordinator.has_active_terrain:
+            await request_visual_stream_chunk(
+                east_m,
+                north_m,
+                velocity_east_mps,
+                velocity_north_mps,
+                requested_speed_mps,
+                next_view,
+            )
 
-        previous = terrain_horizon_view
-        if previous is None:
-            # An initial full terrain request owns the first profile. Do not
-            # cancel it just because the camera has started moving.
-            return
-        await request_visual_stream_chunk(
-            east_m,
-            north_m,
-            velocity_east_mps,
-            velocity_north_mps,
-            requested_speed_mps,
-            next_view,
-        )
-        coordinator_metrics = horizon_coordinator.metrics()
-        measured_prepare_ms = max(
-            float(coordinator_metrics.get("horizonBakeP50Ms", 0.0)),
-            float(coordinator_metrics.get("terrainMeshBuildP50Ms", 0.0)),
-        )
-        decision = decide_flight_profile_refresh(
-            distance_since_profile_m=observer_distance_m(next_view, previous),
-            eye_delta_m=abs(next_view.effective_height_m - previous.effective_height_m),
-            speed_mps=requested_speed_mps,
-            measured_prepare_ms=measured_prepare_ms,
-        )
-        if not decision.should_refresh:
-            return
-        # While a scientific navigation profile is baking, retain it. Sending a
-        # second request here would make HorizonCoordinator cancel and restart
-        # the same work whenever the aircraft reaches the lead boundary.
-        if horizon_coordinator.is_busy:
-            return
-        terrain_horizon_view = next_view
-        terrain_horizon_generation += 1
-        if horizon_enabled:
+    async def refresh_navigation_horizon(anchor_generation: int) -> None:
+        nonlocal terrain_horizon_view, terrain_horizon_generation
+        while horizon_enabled and anchor_generation == observer_generation:
+            await horizon_coordinator.wait_idle()
+            if anchor_generation != observer_generation or not horizon_enabled:
+                return
+            next_view = navigation_hud_view
+            previous = terrain_horizon_view
+            # The first request owns the base mesh. A navigation profile may
+            # replace its horizon only once the world mesh is resident.
+            if next_view is None or previous is None or not horizon_coordinator.has_active_terrain:
+                return
+            metrics = horizon_coordinator.metrics()
+            decision = decide_flight_profile_refresh(
+                distance_since_profile_m=observer_distance_m(next_view, previous),
+                eye_delta_m=abs(next_view.effective_height_m - previous.effective_height_m),
+                speed_mps=navigation_speed_mps,
+                measured_prepare_ms=max(float(metrics.get("horizonBakeP50Ms", 0.0)),
+                                        float(metrics.get("terrainMeshBuildP50Ms", 0.0))),
+            )
+            if not decision.should_refresh:
+                return
+            terrain_horizon_view = next_view
+            terrain_horizon_generation += 1
             horizon_coordinator.request(new_horizon_request(build_terrain_mesh=False))
-        log.debug(
-            "MGP: [__main__.py] [navigation_horizon] "
-            "[perfil predictiu mode=%s reason=%s lead_m=%.1f east_m=%.1f "
-            "north_m=%.1f eye_m=%.1f radius_km=%.1f]",
-            mode,
-            decision.reason,
-            decision.lead_distance_m,
-            east_m,
-            north_m,
-            next_view.effective_height_m + OBSERVER_EYE_HEIGHT_M,
-            resolve_visible_radius_m(
-                horizon_settings,
-                next_view.effective_height_m + OBSERVER_EYE_HEIGHT_M,
-            ) / 1_000.0,
-        )
+            await broadcast_time(force_celestial_transform=True)
 
     bridge.on("set_horizon_settings", _handle_set_horizon_settings)
     bridge.on("recalculate_horizon", _handle_recalculate_horizon)
@@ -1401,13 +1409,23 @@ async def run() -> int:
     light_pollution = LightPollutionCoordinator(
         ViirsContrastEstimator(resource_repo), publish_light_pollution,
     )
+    last_light_pollution_position: GeoLocation | None = None
 
-    def request_light_pollution() -> None:
+    def request_light_pollution(location: GeoLocation | None = None, *, navigation: bool = False) -> None:
+        nonlocal last_light_pollution_position
         if sky_composer.light_pollution_enabled and sky_composer.light_pollution_mode == LightPollutionMode.AUTOMATIC:
+            location = location or (navigation_hud_view or current_observer).location
+            if navigation and last_light_pollution_position is not None:
+                previous = last_light_pollution_position
+                lat = (location.latitude_deg - previous.latitude_deg) * 111_320
+                lon = ((location.longitude_deg - previous.longitude_deg + 180) % 360 - 180) * 111_320
+                if math.hypot(lat, lon * math.cos(math.radians(location.latitude_deg))) < 400:
+                    return
+            last_light_pollution_position = location
             sky_composer.set_automatic_estimate(LightPollutionEstimate(cause="pending"))
-            location = current_observer.location
             light_pollution.request(location.latitude_deg, location.longitude_deg)
         else:
+            last_light_pollution_position = None
             light_pollution.cancel()
     lighting_composer = LightingEnvironmentComposer()
     sim_time_utc = datetime.now(timezone.utc)
@@ -1866,10 +1884,11 @@ async def run() -> int:
     bridge.on("astronomical_search_request", _handle_astronomical_search_request)
 
     def scientific_observer() -> ScientificObserver:
+        observer = navigation_hud_view or current_observer
         return ScientificObserver(
-            latitude_deg=current_observer.location.latitude_deg,
-            longitude_deg=current_observer.location.longitude_deg,
-            elevation_m=current_observer.effective_height_m,
+            latitude_deg=observer.location.latitude_deg,
+            longitude_deg=observer.location.longitude_deg,
+            elevation_m=observer.effective_height_m,
         )
 
     def preview_solar_system(
@@ -1951,11 +1970,6 @@ async def run() -> int:
                 if latest_event is not None
                 else 1.0
             )
-            lunar_transmission = (
-                latest_event.lunar.mean_lunar_light_transmission
-                if latest_event is not None
-                else 1.0
-            )
             sky = sky_composer.compose(
                 latest_solar_system.sun,
                 latest_solar_system.generation,
@@ -1973,14 +1987,6 @@ async def run() -> int:
             if estimate is not sky_composer.automatic_estimate:
                 return
             await bridge.send_sky_environment_snapshot(sky)
-            await bridge.send_lighting_environment_snapshot(
-                lighting_composer.compose(
-                    sky,
-                    source_snapshot,
-                    direct_solar_visibility_factor=solar_transmission,
-                    lunar_direct_visibility_factor=lunar_transmission,
-                )
-            )
 
     drag_preview_task: asyncio.Task[None] | None = None
     drag_pending_time: datetime | None = None
@@ -2049,12 +2055,13 @@ async def run() -> int:
         if not bridge.connected:
             return
         # Calculate Astro parameters
+        live_location = (navigation_hud_view or current_observer).location
         jd = engine.julian_day(sim_time_utc)
-        lst_deg = engine.local_sidereal_angle_deg(sim_time_utc, current_observer.location.longitude_deg)
+        lst_deg = engine.local_sidereal_angle_deg(sim_time_utc, live_location.longitude_deg)
         sun_alts = engine.generate_sun_altitude_samples(
             sim_time_utc,
-            current_observer.location.latitude_deg,
-            current_observer.location.longitude_deg,
+            live_location.latitude_deg,
+            live_location.longitude_deg,
             steps=96
         )
         
@@ -2069,7 +2076,7 @@ async def run() -> int:
         # Generar i enviar l'estat del cel (Pas 7)
         # Enviar actualització de transformació d'estrelles (LST o latitud han pogut canviar)
         await star_coordinator.update_celestial_transform(
-            latitude_deg=current_observer.location.latitude_deg,
+            latitude_deg=live_location.latitude_deg,
             lst_deg=lst_deg,
             force_publish=force_celestial_transform,
             transition_ms=40.0 if time_drag_active else 1000.0,
@@ -2179,6 +2186,7 @@ async def run() -> int:
     async def _handle_set_atmosphere_enabled(data: dict[str, Any]) -> None:
         sky_composer.atmosphere_enabled = bool(data.get("enabled", True))
         await broadcast_sky_environment()
+        await broadcast_time()
 
     async def _handle_set_light_pollution_enabled(data: dict[str, Any]) -> None:
         sky_composer.light_pollution_enabled = bool(data.get("enabled", True))
@@ -2410,6 +2418,9 @@ async def run() -> int:
         except asyncio.CancelledError:
             pass
     await horizon_coordinator.close()
+    if navigation_horizon_task is not None and not navigation_horizon_task.done():
+        navigation_horizon_task.cancel()
+        await asyncio.gather(navigation_horizon_task, return_exceptions=True)
     if elevation_task is not None:
         try:
             await elevation_task

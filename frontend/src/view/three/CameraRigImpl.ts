@@ -788,7 +788,7 @@ export class CameraRigImpl implements CameraRig {
     if (altDeg !== undefined) this.altitudeDeg = clamp(altDeg, -89.9, 89.9);
     this.applyToCamera();
     this.publishNavigationPose();
-    this.notifyPoseChanged();
+    this.publishPoseNow();
   }
 
   private finishGotoFlight(target: FlightGotoTarget): void {

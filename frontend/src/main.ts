@@ -944,6 +944,18 @@ function main(): void {
   }
 
   const temporalSceneCoordinator = new TemporalSceneCoordinator();
+  let gaiaAvailability = "loading";
+  const updateActiveStarCatalog = () => {
+    const stars = sceneHost.getStarFieldRenderer();
+    const gaia = stars.getResource("stars:general");
+    const fallback = stars.getResource("stars:fallback");
+    skyPage.updateStarCatalogStatus({
+      gaiaAvailability,
+      effectiveSource: gaia ? "gaia" : fallback ? "fallback" : "none",
+      generalStarCount: gaia?.starCount ?? 0,
+      fallbackStarCount: fallback?.starCount ?? 0,
+    });
+  };
 
   const backendListener: BackendMessageListener = {
     onSetCameraPose(p) {
@@ -1050,7 +1062,8 @@ function main(): void {
       });
     },
     onStarCatalogStatus(status) {
-      skyPage.updateStarCatalogStatus(status);
+      gaiaAvailability = status.gaiaAvailability;
+      updateActiveStarCatalog();
     },
     onSurfaceProgress(msg) {
       console.info("MGP: main.onSurfaceProgress [INICI]");
@@ -1091,6 +1104,7 @@ function main(): void {
       if (metadata.role === "terrain_mesh" || metadata.role === "terrain_stream_chunk") {
         const demTerrain = sceneHost.getDemTerrainLayerRenderer();
         if (demTerrain.applyBinaryResource(metadata, bufferPayload)) {
+          sceneHost.getLightingController().invalidateShadowGeometry();
           navigationWorld.setDemTerrainMesh(
             demTerrain.getNavigationMesh(),
             demTerrain.getNavigationSampling(),
@@ -1153,6 +1167,11 @@ function main(): void {
       const resourceId = metadata.resourceId as string;
       const entry = sceneHost.getStarFieldRenderer().getResource(resourceId);
       if (entry) starPickProvider.buildIndex(resourceId, entry);
+      if (entry?.role === "general" || entry?.role === "fallback") updateActiveStarCatalog();
+      const target = selectionController.getState().selectedTarget;
+      if (entry?.role === "general" && target?.kind === "star" && target.resourceId === "stars:fallback") {
+        selectionController.clearSelection();
+      }
     },
     onHorizonStatus(status) {
       earthPage.updateHorizonStatus(status);
@@ -1194,7 +1213,9 @@ function main(): void {
       pickingController.handleResolveResponse(msg as any);
       // Actualitzar l'Inspector amb la nova info de l'estrella resolta
       const state = selectionController.getState();
-      if (state.selectedTarget?.kind === "star" && state.selectedTarget.sourceId === msg.star.sourceId) {
+      if (state.selectedTarget?.kind === "star" && state.selectedTarget.sourceId === msg.star.sourceId
+        && state.selectedTarget.resourceId === msg.star.resourceId
+        && state.selectedTarget.catalogIndex === msg.star.catalogIndex) {
          // Re-render
          const model = buildInspectionModel(state, sceneHost);
          // Empeltem algunes dades que venen de msg.star (ex: BP-RP, magnitut refinada, sourceRole)
@@ -1210,6 +1231,7 @@ function main(): void {
        }
     },
     onSkyEnvironmentSnapshot(snapshot) {
+      if (lastSkyEnvironment !== null && snapshot.generation < lastSkyEnvironment.generation) return;
       lastSkyEnvironment = snapshot;
       currentSkyVisibilityState = snapshot.visibility;
       atmosphereRenderer.updateEnvironment(snapshot);
@@ -1252,24 +1274,20 @@ function main(): void {
       } else {
         solarRenderer.updateSnapshot(state.solarSystem, 0);
         solarRenderer.updateEventSnapshot(state.astronomicalEvent);
+        skyPage.updateSolarSystem(state.solarSystem);
+        trackingResolver.updateSolarSystemSnapshot(state.solarSystem);
       }
-      lighting.applySnapshot(
+      const appliedLighting = lighting.applySnapshot(
         state.lightingEnvironment,
         0,
         nowMs,
         state.authority,
       );
+      if (appliedLighting) diagnostics.updateLighting(state.lightingEnvironment, lighting.metrics());
 
       // Sincronitzar la UI des de la transacció atòmica sense esperar snapshots legacy
       skyPage.updateSkyEnvironment(sky);
-      skyPage.updateSolarSystem(state.solarSystem);
-      trackingResolver.updateSolarSystemSnapshot(state.solarSystem);
       locationHUD.updateAstronomicalEvent(state.astronomicalEvent);
-    },
-    onLightingEnvironmentSnapshot(snapshot) {
-      const bridgeBytes = new TextEncoder().encode(JSON.stringify(snapshot)).byteLength;
-      sceneHost.getLightingController().applySnapshot(snapshot, bridgeBytes);
-      diagnostics.updateLighting(snapshot, sceneHost.getLightingController().metrics());
     },
     onAstronomicalEventSnapshot(snapshot) {
       sceneHost.getSolarSystemRenderer().updateEventSnapshot(snapshot);

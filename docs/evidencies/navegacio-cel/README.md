@@ -1,0 +1,39 @@
+# Verificació de navegació, relleu i cel
+
+Proves amb el navegador Chromium i el renderitzador WebGL de TerraLab3D. Les proves de terreny i cel fan servir les biblioteques Gaia, VIIRS 2024, OpenNGC i DEM de la instal·lació.
+
+## Navegació i canvi de nit a dia
+
+Amb l'observador a Torroja del Priorat i el rellotge aturat a l'1 de desembre de 2024 a les 23.00 UTC, el panell automàtic indica Bortle 4. Mart és a la vista per sobre del DEM. Un clic sobre M31 obre la selecció amb el nom de l'objecte. [Captura de la selecció de M31](seleccio-m31.png)
+
+La prova puja la càmera a una cota de 6.100 m respecte a l'ancoratge i canvia l'hora a les 12.00 UTC simulant l'arrossegament de la línia temporal. En aquesta prova amb radi DEM de 25 km, l'elevació del perfil a l'azimut 43° passa de 12,47° a −13,41°. WebGL mostra simultàniament la malla principal i el detall de 3,2 km centrat a la nova posició. El píxel mostrejat al terreny il·luminat té RGB 54/66/53. En prosseguir fins a l'estació XOCL de Lleida, el mode automàtic s'actualitza a Bortle 7. [Captura del relleu diürn des de 6.100 m](vol-diurn-dem.png)
+
+## Descàrrega i procedència de Gaia
+
+En una biblioteca de prova buida el cel indica «Catàleg de reserva». L'adquisició TAP de l'ESA de les fonts amb G < 8 va escriure 62.723 files a la tesela general de tot el cel. Quan el recurs es va activar, el panell va passar a Gaia i la capa de reserva es va ocultar sense recarregar la pàgina. El mecanisme reutilitza un Gaia local llegible i conserva les teseles profundes ja registrades. El recurs IAU-CSN ofereix l'enllaç a la font de referència.
+
+## Contrast nocturn automàtic i manual
+
+El model SQM de la campanya XOCL es manté. En automàtic, la intensitat de la Via Làctia interpola entre 5,1 i 6,8 mag V amb una corba suau basada en el límit zenital. La resposta de pantalla de cada estrella té el punt mig a 4,5 mag. Això dona més presència als punts que ja són per damunt del seu llindar de visibilitat.
+
+Mateixa hora (1 de desembre de 2024 a les 23.00 UTC), orientació (azimut 180°, altura 54°), FOV horitzontal de 85° i extinció de 0,25 mag per massa d'aire. El recompte mesura els components connectats on les estrelles afegeixen almenys 12 nivells RGB al fotograma. El fons és la mediana RGB amb la capa estel·lar oculta.
+
+| Mode i lloc | Bortle | Punts perceptibles | Fons RGB |
+|---|---:|---:|---:|
+| [Automàtic a Barcelona](contrast/automatic-barcelona.png) | 9 | 19 | 41 / 41 / 41 |
+| [Automàtic a Torroja del Priorat](contrast/automatic-torroja.png) | 4 | 446 | 20 / 19 / 19 |
+| [Automàtic a Amitges](contrast/automatic-amitges.png) | 3 | 592 | 8 / 8 / 7 |
+| [Manual a Amitges](contrast/manual-bortle-1.png) | 1 | 1.204 | 5 / 4 / 4 |
+| [Manual a Amitges](contrast/manual-bortle-4.png) | 4 | 558 | 22 / 22 / 22 |
+| [Manual a Amitges](contrast/manual-bortle-7.png) | 7 | 127 | 39 / 39 / 39 |
+| [Manual a Amitges](contrast/manual-bortle-9.png) | 9 | 31 | 43 / 43 / 43 |
+
+[Mesures WebGL](contrast/mesures-webgl.json) · [Panell de Torroja](contrast/panell-viirs-torroja.png)
+
+## Reproducció
+
+Engegueu `python tools/run_terralab3d.py`. Poseu l'URL de l'aplicació a `TERRALAB_NAV_TEST_URL` i executeu `node frontend/src/tests/navigation_sky.browser.mjs`. Per desar les captures, indiqueu el directori amb `TERRALAB_NAV_EVIDENCE_DIR`.
+
+Per comprovar la descàrrega real des del gestor de recursos, engegueu una instància amb `TERRALAB_DATA_ROOT` i `TERRALAB_STATE_ROOT` que apuntin a directoris de prova buits. Executeu el mateix script amb `TERRALAB_VERIFY_GAIA_INSTALL=1` i l'URL d'aquesta instància.
+
+Per repetir la comparació de cel, poseu l'URL de l'aplicació amb les dades de referència a `TERRALAB_VIIRS_TEST_URL` i executeu `node frontend/src/tests/viirs_contrast.browser.mjs`. Podeu indicar `TERRALAB_VIIRS_EVIDENCE_DIR` per desar les captures i les mesures.

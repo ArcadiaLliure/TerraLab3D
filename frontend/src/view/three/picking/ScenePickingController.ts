@@ -140,7 +140,7 @@ export class ScenePickingController {
       } else if (state.selectedTarget.kind === "star") {
         label = state.selectedTarget.sourceId ? `Estrella ${state.selectedTarget.sourceId}` : "Estrella";
       } else if (state.selectedTarget.kind === "deep_sky") {
-        label = "Objecte cel profund";
+        label = state.selectedTarget.displayName ?? null;
       } else if (state.selectedTarget.kind === "constellation") {
         label = state.selectedTarget.displayName;
       }

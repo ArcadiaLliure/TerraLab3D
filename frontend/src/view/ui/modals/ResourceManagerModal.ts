@@ -58,6 +58,7 @@ export class ResourceManagerModal {
         
         const closeBtn = document.createElement("button");
         closeBtn.innerHTML = "&times;";
+        closeBtn.setAttribute("aria-label", "Tanca el gestor de recursos");
         closeBtn.style.cssText = `
             background: none; border: none; color: var(--color-text-muted, #888);
             font-size: 24px; cursor: pointer; padding: 0; line-height: 1;
@@ -208,6 +209,7 @@ export class ResourceManagerModal {
 
         for (const desc of filtered) {
             const item = document.createElement("div");
+            item.dataset.resourceId = desc.id;
             item.style.cssText = `
                 border: 1px solid var(--color-border, #333);
                 border-radius: 6px;
@@ -231,10 +233,12 @@ export class ResourceManagerModal {
             titleBox.append(title, provider);
 
             const variantStates = desc.variants.map(v => this.manager.getInstallState(desc.id, v.id));
-            let globalStatus = "NOT_INSTALLED";
+            const localGaia = desc.id === "sky.stars.full" && this.manager.getInstallState(desc.id, "local").status === "READY";
+            let globalStatus = desc.variants.length === 0 ? "REFERENCE" : "NOT_INSTALLED";
             if (variantStates.some(s => s.status === "DOWNLOADING")) globalStatus = "DOWNLOADING";
             else if (variantStates.some(s => s.status === "ERROR")) globalStatus = "ERROR";
             else if (variantStates.some(s => s.status === "READY")) globalStatus = "READY";
+            if (localGaia && globalStatus !== "DOWNLOADING") globalStatus = "READY";
             
             const statusBadge = document.createElement("div");
             statusBadge.style.cssText = `
@@ -244,7 +248,13 @@ export class ResourceManagerModal {
                 border: 1px solid var(--color-border, #333);
                 align-self: flex-start;
             `;
-            statusBadge.textContent = globalStatus;
+            statusBadge.textContent = ({
+                READY: localGaia ? "Biblioteca local" : "Instal·lat",
+                DOWNLOADING: "En curs",
+                ERROR: "Error",
+                NOT_INSTALLED: "Pendent d’instal·lar",
+                REFERENCE: "Font de referència",
+            } as Record<string, string>)[globalStatus] ?? globalStatus;
             if (globalStatus === "READY") {
                 statusBadge.style.color = "#4ade80";
                 statusBadge.style.borderColor = "#4ade80";
@@ -270,8 +280,18 @@ export class ResourceManagerModal {
             if (desc.description) {
                 const descDiv = document.createElement("div");
                 descDiv.style.marginBottom = "4px";
-                descDiv.textContent = desc.description;
+                descDiv.textContent = desc.id === "sky.stars.full"
+                    ? "Camp general de tot el cel (Gaia DR3, G < 8). Es reutilitza el catàleg local si és vàlid."
+                    : desc.description;
                 infoBox.appendChild(descDiv);
+            }
+            if (desc.variants.length === 0 && desc.originalSourceUrl) {
+                const reference = document.createElement("a");
+                reference.href = desc.originalSourceUrl;
+                reference.target = "_blank";
+                reference.rel = "noopener noreferrer";
+                reference.textContent = "Consulta la font original";
+                infoBox.append("Aquesta font no té cap paquet integrat a TerraLab3D. ", reference);
             }
             const isViirsCatalog = desc.id === "earth.light_pollution.dvnl";
             if (desc.license && !isViirsCatalog) {
@@ -353,12 +373,12 @@ export class ResourceManagerModal {
                     verifiedHash.style.cssText = "font-size: 10px; color: var(--color-text-muted, #888); overflow-wrap: anywhere;";
                     vInfo.appendChild(verifiedHash);
                 }
-                const isThisVariantReady = variantState.status === "READY";
+                const isThisVariantReady = variantState.status === "READY" || (localGaia && !variantStates.some(s => s.status === "DOWNLOADING"));
                 const isDownloadingThis = variantState.status === "DOWNLOADING" || variantState.status === "PAUSED";
                 
                 if (isThisVariantReady) {
                     const readyText = document.createElement("span");
-                    readyText.textContent = "Instal·lat";
+                    readyText.textContent = localGaia ? "Biblioteca local detectada" : "Instal·lat";
                     readyText.style.cssText = "font-size: 11px; color: #4ade80;";
                     
                     const deleteBtn = document.createElement("button");
@@ -370,7 +390,8 @@ export class ResourceManagerModal {
                         }
                     };
                     
-                    btnContainer.append(readyText, deleteBtn);
+                    btnContainer.appendChild(readyText);
+                    if (desc.id !== "sky.stars.full") btnContainer.appendChild(deleteBtn);
                 } else if (isDownloadingThis) {
                     const job = this.manager.getJobState(`${desc.id}_${variant.id}`);
                     if (job) {
@@ -432,13 +453,15 @@ export class ResourceManagerModal {
                     working.style.cssText = "font-size: 11px; color: var(--color-gold, #facc15);";
                     btnContainer.appendChild(working);
                 } else {
-                    const autoDownloadSupported = desc.acquisitionKind !== "EXTERNAL_FILE" &&
+                    const autoDownloadSupported = desc.acquisitionKind !== "EXTERNAL_FILE"
+                        && desc.acquisitionKind !== "GENERATED_DATASET"
+                        && (desc.acquisitionKind !== "TAP_QUERY" || (desc.id === "sky.stars.full" && variant.id === "dr3")) &&
                         (!(desc.acquisitionKind === "HTTP_BUNDLE" || desc.acquisitionKind === "STATIC_FILE") || !!variant.sourceUrl || (variant.sourceUrls && variant.sourceUrls.length > 0));
                     if (autoDownloadSupported) {
                         const dlBtn = document.createElement("button");
                         dlBtn.textContent = "Descàrrega automàtica";
                         dlBtn.style.cssText = "padding: 4px 12px; font-size: 11px; border-radius: 4px; cursor: pointer; border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text-bright); margin-right: 8px;";
-                        dlBtn.onpointerdown = () => this.manager.startDownload(desc.id, variant.id);
+                        dlBtn.onclick = () => this.manager.startDownload(desc.id, variant.id);
                         btnContainer.appendChild(dlBtn);
                     }
                     if (desc.id === "earth.light_pollution.dvnl" && variant.id === "opengeohub-2024") {

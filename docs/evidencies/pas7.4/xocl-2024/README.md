@@ -56,6 +56,8 @@ El catàleg de reserva s'oculta del render i del picking quan es registra Gaia g
 
 ## Captures i mesura WebGL
 
+Aquestes captures corresponen a l'ajust XOCL inicial. [Captures posteriors amb la resposta estel·lar i la Via Làctia actualitzades](../../navegacio-cel/README.md#contrast-nocturn-automàtic-i-manual)
+
 Chrome amb Gaia i DEM reals. Hora fixa 2024-12-01 23:00 UTC, azimut 180°, altura 54°, FOV horitzontal 85°, gir 0°, ull nu. Sol i Lluna sota −67° als tres punts, extinció 0,25 mag/massa d'aire i horitzó DEM `REAL` de 25 km amb mostreig d'1°. La quadrícula, el compàs, l'equador i les marques NGC/IC s'han amagat. Les tres captures tenen 1138 × 770 píxels.
 
 | Lloc | Fonts candidates al dibuix | Punts perceptibles | RGB medià del fons |

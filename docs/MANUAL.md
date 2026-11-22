@@ -189,9 +189,11 @@ Per executar la branca que esteu consultant, engegueu `python tools/run_terralab
 
 ## 5. 🌌 El Cel: Catàleg Estel·lar Gaia DR3 & Picking d'Inspecció
 
+**Cel → Camp estel·lar** indica si el catàleg actiu és Gaia o el catàleg de reserva. L'inspector identifica també el suplement brillant de reserva incorporat al catàleg base Gaia. A **Gestionar capes → Catàleg d'Estrelles Gaia**, TerraLab3D detecta la biblioteca local. En una biblioteca sense Gaia, **Descàrrega automàtica** consulta l'ESA i activa el camp brillant de tot el cel (`G < 8`) en una sola tesela general. La font «Estrelles amb nom IAU-CSN» és una referència de catàleg amb enllaç a l'original. La seva fitxa indica que no disposa de paquet integrat.
+
 ### 5.1. Què fa i per a què serveix
 
-Projecta milions d'estrelles procedents del catàleg astromètric **Gaia DR3** de l'Agència Espacial Europea (ESA), calculant per a cadascuna la posició exacta, la magnitud aparent fotomètrica i el color real de cos negre basat en la temperatura efectiva. Permet fer clic sobre qualsevol estrella per inspeccionar-ne les dades telemètriques al HUD.
+Projecta les estrelles que conté la biblioteca instal·lada. El catàleg general que es pot descarregar inclou prop de 63.000 fonts de **Gaia DR3** de l'Agència Espacial Europea (ESA). El camp usa les coordenades i magnituds del catàleg i aproxima el color mitjançant l'índex BP−RP, si està disponible. En clicar una estrella, el HUD mostra les dades de la font seleccionada.
 
 ### 5.2. Com s'utilitza
 
@@ -284,7 +286,7 @@ Representa l'estructura a gran escala de la nostra galàxia i de l'univers profu
 
 Les textures galàctiques s'orienten transformant de l'equador ICRS a les coordenades del pla galàctic mitjançant la matriu de rotació de la IAU (amb el pol nord galàctic a $\alpha = 192.85948^\circ, \delta = 27.12825^\circ$):
 $$\begin{pmatrix} \cos b \cos(l - 33^\circ) \\ \cos b \sin(l - 33^\circ) \\ \sin b \end{pmatrix} = \begin{pmatrix} -0.054876 & -0.873437 & -0.483835 \\ 0.494109 & -0.444830 & 0.746982 \\ -0.867666 & -0.198076 & 0.455984 \end{pmatrix} \begin{pmatrix} \cos \delta \cos \alpha \\ \cos \delta \sin \alpha \\ \sin \delta \end{pmatrix}$$
-El shader ajusta el contrast de la Via Làctia amb la brillantor total normalitzada del cel, que ja inclou la contribució artificial.
+En mode automàtic, el contrast de la Via Làctia baixa de manera contínua amb el mateix límit visual zenital que controla les estrelles. En els modes manuals, el shader parteix de la brillantor normalitzada del cel. En tots dos casos, el crepuscle redueix el contrast de la panoràmica. Si seleccioneu un objecte del cel profund, el marcador i l'inspector mostren el nom de catàleg.
 
 **Passos d'origen:** [Pas 10 — Via Làctia i Planck](tasques/completat/pas10.md), [Pas 11 — Cel profund NGC/IC](tasques/completat/pas11.md), [Pas 12 — Cerca astronòmica](tasques/completat/pas12.md).
 

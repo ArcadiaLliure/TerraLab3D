@@ -137,3 +137,4 @@ La pluja d'idees va aportar 25 propostes prou tancades per fusionar amb el pla i
 
 - [`manifests/`](manifests/) conté manifests reproduïbles de recursos científics.
 - [`reference-scenarios/`](reference-scenarios/) conté escenaris i captures de comparació visual.
+- [Navegació, relleu i cel](evidencies/navegacio-cel/README.md) recull les proves de vol, il·luminació i catàleg Gaia.

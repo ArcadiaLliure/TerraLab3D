@@ -147,6 +147,7 @@ export function fromPickHit(hit: CelestialPickHit): CelestialTargetRef {
       resourceId: hit.ref.resourceId,
       resourceVersion: hit.ref.resourceVersion,
       catalogIndex: hit.ref.catalogIndex,
+      displayName: hit.objectLabel,
     };
   } else if (hit.kind === "constellation") {
     return {
@@ -208,6 +209,7 @@ export function fromSearchResult(result: AstronomicalSearchResultPayload | null)
            resourceId: parts[0]!,
            resourceVersion: parts[1]!,
            catalogIndex: parseInt(parts[2]!, 10),
+           displayName: result.displayName,
            ...(result.coordinateSnapshot?.raDeg !== undefined
              ? { raDeg: result.coordinateSnapshot.raDeg }
              : {}),

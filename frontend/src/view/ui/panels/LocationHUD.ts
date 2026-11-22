@@ -303,12 +303,17 @@ export class LocationHUD {
 
     if (model.kind === "star") {
       const bpRpText = model.fields.bpRp !== null && model.fields.bpRp !== undefined ? model.fields.bpRp.toFixed(2) : "N/A";
+      const role = model.fields.sourceRole;
+      const sourceId = model.fields.sourceId;
+      const source = role === "fallback" ? "Catàleg de reserva"
+        : role === "supplement" || (role === "general" && String(sourceId).startsWith("-")) ? "Suplement brillant del catàleg de reserva"
+        : (role === "general" || role === "deep_tile") && sourceId ? "Gaia" : "Pendent de confirmar";
       html += `
         <div style="font-weight: 600; margin-bottom: 4px; color: #f1cd88;">Estrella seleccionada${trackingBadge}</div>
         <div>ID: ${model.fields.sourceId ?? (model.targetRef as any).sourceId ?? "Pendent de resolució..."}</div>
         <div>RA: ${model.fields.raDeg?.toFixed(4) ?? "N/A"}° &nbsp; Dec: ${model.fields.decDeg?.toFixed(4) ?? "N/A"}°</div>
         <div>Mag: ${model.fields.magnitude?.toFixed(2) ?? "N/A"} &nbsp; BP-RP: ${bpRpText}</div>
-        <div style="opacity: 0.7; font-size: 11px;">Font: ${model.fields.sourceRole ?? "N/A"}</div>
+        <div style="font-size: 11px;">Font de l'estrella: ${source}</div>
       `;
     } else if (model.kind === "deep_sky") {
       const mag = model.fields.magnitude !== null ? model.fields.magnitude.toFixed(2) : "N/A";

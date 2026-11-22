@@ -6,6 +6,8 @@
 
 La volta celeste mostra estrelles reals de Gaia o del catàleg fallback, amb posició, magnitud, color, mida, puntes i rotació sideral fluida.
 
+El panell «Camp estel·lar» indica quin catàleg base està actiu al render. Si Gaia local és llegible, el camp general es carrega directament. Si cal el catàleg de reserva, l'escena i l'inspector n'indiquen la procedència. L'adquisició TAP del gestor prepara una sola tesela general Gaia DR3 (`G < 8`) i l'activa en la mateixa sessió. Les teseles profundes d'una biblioteca existent es conserven.
+
 ## Fonts a consultar
 
 - `TerraLab/data/star_data_coordinator.py`
@@ -77,6 +79,8 @@ Les estrelles són reals, suaus i fluides; Gaia/fallback és visible; el catàle
 - [x] Mesures de temps de càrrega, RSS, memòria GPU estimada i bytes del bridge.
 - [x] Prova de cancel·lació d’una consulta de con obsoleta.
 - [x] Vídeo de navegació i timeline amb el catàleg carregat.
+
+- [Verificació de la descàrrega i del canvi de catàleg](../../evidencies/navegacio-cel/README.md)
 
 ## Fora d'abast
 
