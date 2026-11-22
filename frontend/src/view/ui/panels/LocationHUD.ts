@@ -1,5 +1,6 @@
 import type { NavigationCameraPose, MotionState, NavigationMode } from "../../../contracts/navigation";
 import type { SkyEnvironmentSnapshot } from "../../../contracts/sky_environment_contracts";
+import { lightPollutionStatus } from "../lightPollutionStatus";
 import type {
   AstronomicalEventSearchResult,
   AstronomicalEventSnapshot,
@@ -399,12 +400,7 @@ export class LocationHUD {
   public updateSkyEnvironment(snapshot: SkyEnvironmentSnapshot): void {
     const sunAlt = snapshot.sunAltitudeDeg.toFixed(1);
     
-    let lpInfo = "";
-    if (snapshot.lightPollutionEnabled) {
-      lpInfo = `Bortle ${snapshot.bortleClass?.toFixed(1) || "?"} | Mag lím: ${snapshot.visibility.zenithMagnitudeLimit.toFixed(1)}`;
-    } else {
-      lpInfo = `Mag lím: ${snapshot.visibility.zenithMagnitudeLimit.toFixed(1)} (sense LP)`;
-    }
+    const lpInfo = lightPollutionStatus(snapshot);
     
     let atmoInfo = snapshot.atmosphereEnabled ? "Activa" : "Inactiva";
     let phase = snapshot.twilightPhase;

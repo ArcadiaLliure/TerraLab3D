@@ -32,7 +32,7 @@ from datetime import datetime, timedelta, timezone
 from terralab3d.domain.time.engine import AstronomicalEngine
 from terralab3d.domain.time.models import ClockMode, SimulationInstant, ClockState
 from terralab3d.domain.sky_background.sky_environment import SkyEnvironmentComposer
-from terralab3d.domain.light_pollution.models import LightPollutionMode
+from terralab3d.domain.light_pollution.models import LightPollutionEstimate, LightPollutionMode
 from terralab3d.domain.geometry import HorizontalCoordinate
 from terralab3d.domain.solar_system.models import (
     ApparentBodyState,
@@ -95,7 +95,10 @@ async def run() -> int:
     from terralab3d.infrastructure.adapters.file_assets.galactic import ManagedGalacticAssets
     from terralab3d.infrastructure.adapters.planck.adapter import PlanckDustAdapter
     from terralab3d.infrastructure.adapters.ngc_catalog.adapter import NgcCatalogPostProcessor, NgcCatalogAdapter
-    from terralab3d.infrastructure.adapters.light_pollution.viirs import ViirsDerivativesPostProcessor
+    from terralab3d.infrastructure.adapters.light_pollution.viirs import (
+        VIIRS_RESOURCE_ID, VIIRS_VARIANT_ID, ViirsDerivativesPostProcessor,
+    )
+    from terralab3d.domain.resources.models import DownloadJobSnapshot, ResourceInstallState
     from terralab3d.infrastructure.resources.layer_database import LayerDatabase
     from terralab3d.infrastructure.resources.installation_repository import ResourceInstallationRepository
     from terralab3d.infrastructure.resources.download_manager import DownloadJobManager
@@ -129,6 +132,18 @@ async def run() -> int:
     resource_repo = ResourceInstallationRepository()
     resource_repo.discover_existing_resources()
     galactic_assets = ManagedGalacticAssets(resource_repo)
+
+    def on_resource_snapshot(snapshot: DownloadJobSnapshot) -> None:
+        if (
+            snapshot.resource_id == VIIRS_RESOURCE_ID
+            and snapshot.variant_id == VIIRS_VARIANT_ID
+            and snapshot.state in {
+                ResourceInstallState.PROCESSING, ResourceInstallState.READY,
+                ResourceInstallState.ERROR, ResourceInstallState.NOT_INSTALLED,
+            }
+        ):
+            request_light_pollution()
+
     download_manager = DownloadJobManager(
         resource_catalog,
         resource_repo,
@@ -138,6 +153,7 @@ async def run() -> int:
             ResourceId("sky.ngc"): NgcCatalogPostProcessor(),
             ResourceId("earth.light_pollution.dvnl"): ViirsDerivativesPostProcessor(),
         },
+        on_installation_changed=on_resource_snapshot,
     )
     server = TerraLabServer(
         dist_dir,
@@ -789,6 +805,7 @@ async def run() -> int:
                 height_offset_m=height
             )
             observer_generation += 1
+            request_light_pollution()
             terrain_world_observer = current_observer
             terrain_horizon_view = None
             navigation_hud_view = None
@@ -1374,6 +1391,24 @@ async def run() -> int:
     # ── 3.2. Lògica de Temps (Fase 3) i Cel (Fase 7) ─────────────────
     engine = AstronomicalEngine()
     sky_composer = SkyEnvironmentComposer()
+    from terralab3d.application.light_pollution_coordinator import LightPollutionCoordinator
+    from terralab3d.infrastructure.adapters.light_pollution.viirs_contrast import ViirsContrastEstimator
+
+    async def publish_light_pollution(estimate: LightPollutionEstimate) -> None:
+        sky_composer.set_automatic_estimate(estimate)
+        await broadcast_sky_environment()
+
+    light_pollution = LightPollutionCoordinator(
+        ViirsContrastEstimator(resource_repo), publish_light_pollution,
+    )
+
+    def request_light_pollution() -> None:
+        if sky_composer.light_pollution_enabled and sky_composer.light_pollution_mode == LightPollutionMode.AUTOMATIC:
+            sky_composer.set_automatic_estimate(LightPollutionEstimate(cause="pending"))
+            location = current_observer.location
+            light_pollution.request(location.latitude_deg, location.longitude_deg)
+        else:
+            light_pollution.cancel()
     lighting_composer = LightingEnvironmentComposer()
     sim_time_utc = datetime.now(timezone.utc)
     is_realtime = True
@@ -1903,6 +1938,9 @@ async def run() -> int:
 
     async def broadcast_sky_environment() -> None:
         if bridge.connected and latest_solar_system is not None:
+            observer_revision = observer_generation
+            source_snapshot = latest_solar_system
+            estimate = sky_composer.automatic_estimate
             solar_transmission = (
                 latest_event.solar.solar_disc_transmission
                 if latest_event is not None
@@ -1930,11 +1968,15 @@ async def run() -> int:
             )
             if environment_changed:
                 star_coordinator.cancel_deep_catalog(0)
+            if observer_revision != observer_generation or source_snapshot is not latest_solar_system:
+                return
+            if estimate is not sky_composer.automatic_estimate:
+                return
             await bridge.send_sky_environment_snapshot(sky)
             await bridge.send_lighting_environment_snapshot(
                 lighting_composer.compose(
                     sky,
-                    latest_solar_system,
+                    source_snapshot,
                     direct_solar_visibility_factor=solar_transmission,
                     lunar_direct_visibility_factor=lunar_transmission,
                 )
@@ -2140,6 +2182,7 @@ async def run() -> int:
 
     async def _handle_set_light_pollution_enabled(data: dict[str, Any]) -> None:
         sky_composer.light_pollution_enabled = bool(data.get("enabled", True))
+        request_light_pollution()
         await broadcast_sky_environment()
 
     async def _handle_set_light_pollution_mode(data: dict[str, Any]) -> None:
@@ -2148,6 +2191,7 @@ async def run() -> int:
             sky_composer.light_pollution_mode = LightPollutionMode(mode_str)
         except ValueError:
             pass
+        request_light_pollution()
         await broadcast_sky_environment()
 
     async def _handle_set_bortle_class(data: dict[str, Any]) -> None:
@@ -2383,6 +2427,7 @@ async def run() -> int:
     if trajectory_coordinator is not None:
         log.debug("Mètriques Pas 9 trajectòries: %s", trajectory_coordinator.metrics())
         
+    await light_pollution.close()
     await deep_sky_coordinator.shutdown()
     if deep_query_task is not None and not deep_query_task.done():
         deep_query_task.cancel()

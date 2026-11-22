@@ -2,6 +2,9 @@ import {
   computeStarFovScale,
   computeStarPointSizeDevicePx,
 } from "../view/three/shaders/starVisualParams";
+import { DEFAULT_SKY_VISIBILITY } from "../contracts/sky_visibility_defaults";
+import { StarVisibilityEvaluator } from "../view/three/picking/StarVisibilityEvaluator";
+import { STAR_VERTEX_SHADER } from "../view/three/shaders/starShader";
 
 let passed = 0;
 let failed = 0;
@@ -51,6 +54,16 @@ assert(
   ),
   "device-pixel ratio remains independent from FOV adaptation",
 );
+
+const visibility = { ...DEFAULT_SKY_VISIBILITY, extinctionCoefficient: 0.25, twilightSuppression: 0 };
+const atZenith = StarVisibilityEvaluator.evaluate(0, 90, visibility);
+const atHorizon = StarVisibilityEvaluator.evaluate(0, 0, visibility);
+assert(atZenith.effectiveLimit === visibility.zenithMagnitudeLimit, "no differential extinction at zenith");
+assert(approximately(atZenith.effectiveLimit - atHorizon.effectiveLimit, 9.23, 0.01), "stable extinction at astronomical horizon");
+assert(atHorizon.effectiveLimit === StarVisibilityEvaluator.evaluate(0, -5, visibility).effectiveLimit, "clamp extinction below the astronomical horizon");
+assert(STAR_VERTEX_SHADER.includes(`vAlpha < ${StarVisibilityEvaluator.MINIMUM_PICKABLE_ALPHA}`), "shader and picker share the alpha threshold");
+assert(StarVisibilityEvaluator.evaluate(atZenith.effectiveLimit - 0.1, 90, visibility).visible, "faded visible stars are pickable");
+assert(!StarVisibilityEvaluator.evaluate(atZenith.effectiveLimit - 0.01, 90, visibility).visible, "sub-threshold stars are not pickable");
 
 console.log(`Star visual tests: ${passed} passed, ${failed} failed`);
 if (failed > 0) throw new Error(`${failed} star visual test(s) failed`);

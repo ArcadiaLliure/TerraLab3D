@@ -234,7 +234,8 @@ export class StarPickProvider {
         // Avaluar altitud i visibilitat fotomètrica real (Pas 7)
         // Altitud: asin(world.y / radius)
         const altitudeDeg = Math.asin(Math.max(-1.0, Math.min(1.0, _worldPos.y))) * (180.0 / Math.PI);
-        const evalResult = StarVisibilityEvaluator.evaluate(mag, altitudeDeg, visibilityState);
+        const contrastMagnitude = visibilityState.useVisualMagnitude ? entry.visualMagnitudesArray?.[starIdx] ?? mag : mag;
+        const evalResult = StarVisibilityEvaluator.evaluate(contrastMagnitude, altitudeDeg, visibilityState);
         
         if (!evalResult.visible) {
           continue; // Invisible fotomètricament

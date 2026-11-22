@@ -91,9 +91,9 @@ Els números 18 i 20 queden reservats com a traça històrica: meteorologia s'ha
 | 37 | [Nomenclàtor GeoNames empaquetat](tasques/pendent/pas37-geonames-empaquetat.md) | `pendent` | 19, 29 |
 | 38 | [Homologació final, recuperació i rendiment](tasques/pendent/pas38-homologacio-final.md) | `pendent` | 1–17, 19–37 |
 
-## Millora transversal VIIRS (estudiada, implementació pendent)
+## Millora transversal VIIRS (implementació parcial)
 
-S'ha completat l'[estudi científic i arquitectònic de contaminació lumínica VIIRS](estudis/contaminacio-luminica-viirs.md) i s'ha obert la [tasca pendent d'estimació VIIRS i contrast estel·lar](tasques/pendent/estimacio-viirs-contrast-estel-lar.md). És una **millora transversal madura**, encara **fora de l'ordre executable numerat**: requereix el recurs validat del Pas 24 i la seva incorporació formal al pla abans de programar-se. No equival a reobrir ni a desmarcar el Pas 7; tampoc autoritza substituir les tasques pendents actuals. **El punt de represa continua essent el Pas 24**. El futur model C/C++ de cúpules queda exclòs de la millora simplificada.
+La [subfita 7.4 d'estimació VIIRS i contrast estel·lar](tasques/pendent/estimacio-viirs-contrast-estel-lar.md) consulta el recurs local OpenGeoHub VIIRS 2024 i publica l'estat de l'estimació al cel. El resultat automàtic continua sense SQM, Bortle ni magnitud límit calibrats. L'[estudi científic i arquitectònic](estudis/contaminacio-luminica-viirs.md) conserva la decisió inicial i els criteris d'acceptació. El punt de represa general consta a l'inici d'aquest document.
 
 ## Idees per madurar
 

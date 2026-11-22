@@ -152,7 +152,8 @@ Simula la interacció de la llum solar i lunar amb l'atmosfera terrestre (disper
 2. **Atmosfera visual:** Activeu la casella *Atmosfera* per activar el càlcul de dispersió continu.
 3. **Contaminació lumínica:**
    - Trieu el mode **Bortle** i seleccioneu una classe entre **1** (cel verge de muntanya o reserva astronòmica) i **9** (centre de gran metròpoli).
-   - O trieu el mode **Magnitud** per fixar manualment el límit instrumental o visual d'extinció estel·lar (ex: $6.5\text{ mag}$).
+   - O trieu el mode **Magnitud** per fixar manualment el límit visual zenital (p. ex. $6.5\text{ mag}$).
+   - **Automàtic (estimat)** consulta la biblioteca local quan canvia l'emplaçament. El panell indica el producte 2024 i la causa si el recurs no està preparat, queda fora de cobertura o manca calibratge. En aquests casos, l'escena mostra una simulació base i els valors estimats queden desconeguts. Els modes manuals permeten simular unes condicions escollides.
 
 ![Calaix de control lateral amb la pestanya Cel oberta i paràmetres astronòmics](evidencies/interficie/calaix-pestanyes.png)
 
@@ -176,9 +177,9 @@ La luminància de fons del cel $L_{\text{sky}}$ transmesa al shader en $\text{cd
 
 **Passos d'origen:** [Pas 7 — Cel, atmosfera i Bortle](tasques/completat/pas7.md), [Pas 8.7 — Il·luminació física](tasques/completat/pas8.7.md).
 
-### 4.4. Font VIIRS 2024 en preparació
+### 4.4. Font VIIRS 2024 i estat de l'estimació
 
-El gestor de recursos mostra la variant **OpenGeoHub 2024** de `earth.light_pollution.dvnl`. Permet descarregar-la o importar el GeoTIFF oficial indicant-ne la ruta completa; comprova la mida i l'MD5 abans de preparar els derivats. L'estat `READY` indica que la font i el preprocés estan preparats. Aquestes dades encara no calculen la claror del cel, SQM ni Bortle; els controls manuals descrits a 4.2 continuen governant la visualització.
+El gestor de recursos mostra la variant **OpenGeoHub 2024** de `earth.light_pollution.dvnl`. Permet descarregar-la o importar el GeoTIFF oficial indicant-ne la ruta completa. Comprova la mida i l'MD5 abans de preparar els derivats. Amb `READY`, el mode automàtic pot consultar l'índex espacial exploratori. La font té unitats relatives i l'estimació de SQM, Bortle i magnitud límit continua pendent de calibratge independent. [Subfita 7.4](tasques/pendent/estimacio-viirs-contrast-estel-lar.md)
 
 **Estat de verificació:** la font oficial i els derivats s'han comprovat a la biblioteca configurada; la descàrrega/represa s'ha provat amb un servidor HTTP local i la targeta en un navegador local. Aquesta preparació de dades no canvia el cel. [Subfita 7.1-A](tasques/completat/7.1-a-font-viirs.md).
 
@@ -281,7 +282,7 @@ Representa l'estructura a gran escala de la nostra galàxia i de l'univers profu
 
 Les textures galàctiques s'orienten transformant de l'equador ICRS a les coordenades del pla galàctic mitjançant la matriu de rotació de la IAU (amb el pol nord galàctic a $\alpha = 192.85948^\circ, \delta = 27.12825^\circ$):
 $$\begin{pmatrix} \cos b \cos(l - 33^\circ) \\ \cos b \sin(l - 33^\circ) \\ \sin b \end{pmatrix} = \begin{pmatrix} -0.054876 & -0.873437 & -0.483835 \\ 0.494109 & -0.444830 & 0.746982 \\ -0.867666 & -0.198076 & 0.455984 \end{pmatrix} \begin{pmatrix} \cos \delta \cos \alpha \\ \cos \delta \sin \alpha \\ \sin \delta \end{pmatrix}$$
-El shader ajusta la brillantor i el contrast de la Via Làctia en funció de la classe Bortle de contaminació lumínica.
+El shader ajusta el contrast de la Via Làctia amb la brillantor total normalitzada del cel, que ja inclou la contribució artificial.
 
 **Passos d'origen:** [Pas 10 — Via Làctia i Planck](tasques/completat/pas10.md), [Pas 11 — Cel profund NGC/IC](tasques/completat/pas11.md), [Pas 12 — Cerca astronòmica](tasques/completat/pas12.md).
 

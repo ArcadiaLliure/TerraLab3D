@@ -31,6 +31,10 @@ def _normalise_longitude(longitude: float) -> float:
 class RasterGroundEmissionField:
     """Port compartit per cel·la, finestra i radi sobre índexs en mmap."""
 
+    @staticmethod
+    def configured_source_path() -> Path:
+        return resolve_resource_install_dir(VIIRS_RESOURCE_ID) / VIIRS_FILENAME
+
     @classmethod
     def from_configured_library(
         cls, *, elevation_port: ElevationPort | None = None,
@@ -38,7 +42,7 @@ class RasterGroundEmissionField:
     ) -> RasterGroundEmissionField:
         root = resolve_derived_resource_dir(VIIRS_RESOURCE_ID)
         return cls(
-            resolve_resource_install_dir(VIIRS_RESOURCE_ID) / VIIRS_FILENAME,
+            cls.configured_source_path(),
             root / "manifest.json", root / "ground-emission" / "manifest.json",
             elevation_port=elevation_port, vertical_datum=vertical_datum,
         )
@@ -94,16 +98,12 @@ class RasterGroundEmissionField:
             if len({array.shape for array in arrays.values()}) != 1:
                 raise ValueError("Les dimensions dels nivells emissius no coincideixen")
             self._levels[factor] = arrays
-        self._dataset = rasterio.open(self.source_path)
-        self._transform = self._dataset.transform
-        self._bounds = self._dataset.bounds
+        with rasterio.open(self.source_path) as dataset:
+            self._transform = dataset.transform
+            self._bounds = dataset.bounds
         self._factor1_cache_window: tuple[int, int, int, int] | None = None
         self._factor1_cache_data: np.ndarray | None = None
         self._factor1_cache_mask: np.ndarray | None = None
-
-    def __del__(self) -> None:
-        if hasattr(self, "_dataset"):
-            self._dataset.close()
 
     @property
     def source_sha256(self) -> str:
@@ -119,6 +119,14 @@ class RasterGroundEmissionField:
 
     def angular_hypotheses(self) -> tuple[AngularEmissionHypothesis, ...]:
         return ANGULAR_HYPOTHESES
+
+    def covers_latitude_radius(self, latitude_deg: float, longitude_deg: float, radius_m: float) -> bool:
+        """Comprova els extrems nord i sud d'un disc amb una font global en longitud."""
+        if self._bounds.right - self._bounds.left < 360.0 - 1e-8:
+            return False
+        _, north, _ = self._geod.fwd(longitude_deg, latitude_deg, 0.0, radius_m)
+        _, south, _ = self._geod.fwd(longitude_deg, latitude_deg, 180.0, radius_m)
+        return self._bounds.bottom <= south <= north <= self._bounds.top
 
     def point(self, latitude_deg: float, longitude_deg: float, *, factor: int = 1) -> GroundEmissionCell | None:
         GeoLocation(latitude_deg, longitude_deg)
@@ -281,7 +289,8 @@ class RasterGroundEmissionField:
                 r1 = min(r0 + 1024, self._source.height)
                 c1 = min(c0 + 1024, self._source.width)
                 self._factor1_cache_window = (r0, c0, r1, c1)
-                block = self._dataset.read(1, window=Window(c0, r0, c1 - c0, r1 - r0), masked=True)
+                with rasterio.open(self.source_path) as dataset:
+                    block = dataset.read(1, window=Window(c0, r0, c1 - c0, r1 - r0), masked=True)
                 self._factor1_cache_mask = np.ma.getmaskarray(block)
                 self._factor1_cache_data = block.data
 

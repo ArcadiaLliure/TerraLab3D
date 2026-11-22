@@ -84,7 +84,7 @@ export class AtmosphereRenderer {
     if (snapshot.lightPollutionEnabled && snapshot.bortleClass !== null) {
       this.bortle.value = snapshot.bortleClass;
       const linear = (snapshot.bortleClass - 1.0) / 8.0;
-      this.artificialBrightness.value = linear * linear * (3.0 - 2.0 * linear);
+      this.artificialBrightness.value = snapshot.artificialBrightnessNormalized ?? linear * linear * (3.0 - 2.0 * linear);
     } else {
       this.bortle.value = 1.0;
       this.artificialBrightness.value = 0.0;
@@ -95,13 +95,6 @@ export class AtmosphereRenderer {
     this.horizonColor.value.setRGB(...snapshot.horizonColorLinear);
     this.groundColor.value.setRGB(...snapshot.groundColorLinear);
 
-    // If manual mode is active, disable the directional texture at the shader level
-    if (snapshot.lightPollutionMode !== "automatic" && this.u_skyglowElevations.value > 0) {
-      this.u_skyglowElevations.value = 0; // Temporarily disable
-    } else if (snapshot.lightPollutionMode === "automatic" && this.u_skyglowTexture.value !== null) {
-      // Re-enable if we have a texture
-      this.u_skyglowElevations.value = this.u_skyglowTexture.value.image.height;
-    }
   }
 
   setPureColors(enabled: boolean): void {
@@ -110,6 +103,7 @@ export class AtmosphereRenderer {
 
   setDiagnosticMode(mode: number): void {
     this.diagnosticMode.value = mode;
+    this.u_skyglowElevations.value = mode === 2 ? this.u_skyglowTexture.value?.image.height ?? 0 : 0;
   }
 
   updateSkyglowBuffer(metadata: any, buffer: ArrayBuffer): void {
@@ -143,12 +137,12 @@ export class AtmosphereRenderer {
       this.u_skyglowTexture.value = texture;
     } else {
       // Update existing
-      this.u_skyglowTexture.value.image.data.set(data);
+      (this.u_skyglowTexture.value.image.data as Float32Array).set(data);
       this.u_skyglowTexture.value.needsUpdate = true;
     }
     
     this.u_skyglowAzimuths.value = metadata.grid.nAzimuth;
-    this.u_skyglowElevations.value = metadata.grid.nElevation;
+    this.u_skyglowElevations.value = this.diagnosticMode.value === 2 ? metadata.grid.nElevation : 0;
     this.u_skyglowElevationStart.value = metadata.grid.elevationStartDeg;
     this.u_skyglowElevationStep.value = metadata.grid.elevationStepDeg;
   }

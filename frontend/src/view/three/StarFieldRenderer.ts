@@ -37,6 +37,7 @@ export interface StarResourceEntry {
   readonly catalogIndices: Uint32Array;
   /** Float32Array de magnituds — per al càlcul de mida al picker. */
   readonly magnitudesArray: Float32Array;
+  readonly visualMagnitudesArray?: Float32Array;
   /** Float32Array[N*3] de posicions equatorials — per al spatial index. */
   readonly equatorialPositions: Float32Array;
 }
@@ -120,6 +121,7 @@ export class StarFieldRenderer {
       uniform<number>(entry.material, "u_extinctionCoefficient").value = state.extinctionCoefficient;
       uniform<number>(entry.material, "u_twilightSuppression").value = state.twilightSuppression;
       uniform<number>(entry.material, "u_fadeWidthMag").value = state.fadeWidthMag;
+      uniform<boolean>(entry.material, "u_useVisualMagnitude").value = state.useVisualMagnitude ?? false;
       entry.material.uniformsNeedUpdate = true;
     }
   }
@@ -230,6 +232,10 @@ export class StarFieldRenderer {
 
     const positions = new Float32Array(payloadBuffer, posOffset, posLen / 4);
     const magnitudes = new Float32Array(payloadBuffer, magOffset, magLen / 4);
+    const visual = layout.visualMagnitudes;
+    const visualMagnitudes = visual
+      ? new Float32Array(payloadBuffer, visual.offset, visual.length / 4)
+      : magnitudes;
 
     // Color del catàleg arriba en sRGB uint8. Convertim una sola vegada a
     // linear-sRGB perquè el shader faci exactament una codificació de sortida.
@@ -248,6 +254,7 @@ export class StarFieldRenderer {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
     geometry.setAttribute("magnitude", new THREE.BufferAttribute(magnitudes, 1));
+    geometry.setAttribute("visualMagnitude", visual ? new THREE.BufferAttribute(visualMagnitudes, 1) : geometry.getAttribute("magnitude"));
     geometry.setAttribute("color", new THREE.BufferAttribute(floatColors, 3));
 
     // Crear Matriu 3x3 inicial des de CelestialTransformState o identitat
@@ -265,6 +272,7 @@ export class StarFieldRenderer {
         u_equatorialToViewMatrix: { value: new THREE.Matrix3() },
         u_equatorialViewAnchor: { value: new THREE.Vector3(0, 0, -1) },
         u_magnitudeLimit: { value: this.magnitudeLimit },
+        u_useVisualMagnitude: { value: this.currentVisibilityState?.useVisualMagnitude ?? false },
         u_pointScale: { value: this.getPointScale() },
         u_devicePixelRatio: { value: window.devicePixelRatio || 1.0 },
         u_radius: { value: CELESTIAL_SCENE_RADIUS.distantSky },
@@ -301,6 +309,7 @@ export class StarFieldRenderer {
       material,
       catalogIndices: u32Indices,
       magnitudesArray: magnitudes,
+      visualMagnitudesArray: visualMagnitudes,
       equatorialPositions: positions,
     };
     this.resources.set(resourceId, entry);

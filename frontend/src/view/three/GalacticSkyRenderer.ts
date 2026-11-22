@@ -248,10 +248,7 @@ export class GalacticSkyRenderer {
 
 export function galacticVisibilityFactor(snapshot: SkyEnvironmentSnapshot): number {
   const darkness = clamp01(1 - snapshot.visibility.skyBrightnessNormalized);
-  const bortle = snapshot.lightPollutionEnabled && snapshot.bortleClass !== null
-    ? clamp01(1 - (snapshot.bortleClass - 1) / 8)
-    : 1;
-  return Math.pow(darkness, 1.6) * (0.18 + 0.82 * bortle);
+  return Math.pow(darkness, 1.6);
 }
 
 function configureScientificTexture(texture: THREE.Texture): void {

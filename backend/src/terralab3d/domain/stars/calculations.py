@@ -207,6 +207,24 @@ def _ensure_lut() -> np.ndarray:
     return _BP_RP_LUT
 
 
+def visual_contrast_magnitudes(
+    magnitudes: np.ndarray, bp_rp: np.ndarray, source_ids: np.ndarray,
+) -> np.ndarray | None:
+    """V aproximada en el domini Gaia DR3 (taules 5.9–5.10, dispersió 0,03017 mag).
+
+    Les mostres sense color vàlid, fora del domini i el catàleg de reserva
+    conserven la magnitud original, com a aproximació explícita de render.
+    """
+    valid = (source_ids > 0) & (magnitudes < 13) & (bp_rp > -0.5) & (bp_rp < 5.0)
+    if not np.any(valid):
+        return None
+    color = bp_rp[valid]
+    g_minus_v = -0.02704 + color * (0.01424 + color * (-0.2156 + color * 0.01426))
+    visual = magnitudes.copy()
+    visual[valid] -= g_minus_v
+    return visual
+
+
 def bp_rp_to_rgb_uint8(bp_rp: np.ndarray) -> np.ndarray:
     """Converteix BP-RP a RGB uint8 [N, 3] via LUT.
 

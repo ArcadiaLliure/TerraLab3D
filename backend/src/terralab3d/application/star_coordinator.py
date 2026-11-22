@@ -37,6 +37,7 @@ from terralab3d.domain.stars.calculations import (
     bp_rp_to_rgb_uint8,
     compute_celestial_transform_matrix,
     ra_dec_to_unit_vectors,
+    visual_contrast_magnitudes,
 )
 from terralab3d.infrastructure.adapters.star_catalog_adapter import (
     FallbackStarCatalogAdapter,
@@ -439,7 +440,7 @@ class StarCoordinator:
         catalog_indices = np.arange(n, dtype=np.uint32)  # [N] uint32
 
         # Construir buffer binari concatenat:
-        # [positions_f32 | magnitudes_f32 | colors_u8 | padding | indices_u32]
+        # [positions_f32 | magnitudes_f32 | colors_u8 | padding | indices_u32 | visual_f32?]
         pos_bytes = positions.tobytes()       # N*12 bytes
         mag_bytes = magnitudes.tobytes()      # N*4 bytes
         col_bytes = colors.tobytes()          # N*3 bytes
@@ -450,8 +451,10 @@ class StarCoordinator:
 
         idx_bytes = catalog_indices.tobytes() # N*4 bytes
 
-        total_bytes = len(pos_bytes) + len(mag_bytes) + len(col_bytes) + padding_len + len(idx_bytes)
-        buffer = pos_bytes + mag_bytes + col_bytes + padding_bytes + idx_bytes
+        visual = visual_contrast_magnitudes(magnitudes, batch.bp_rp, batch.source_id)
+        visual_bytes = visual.tobytes() if visual is not None else b""
+        buffer = pos_bytes + mag_bytes + col_bytes + padding_bytes + idx_bytes + visual_bytes
+        total_bytes = len(buffer)
 
         # Hash del contingut
         content_hash = hashlib.sha256(buffer).hexdigest()[:16]
@@ -501,6 +504,11 @@ class StarCoordinator:
             }
             if extra_metadata:
                 metadata.update(extra_metadata)
+            if visual_bytes:
+                metadata["bufferLayout"]["visualMagnitudes"] = {
+                    "offset": idx_offset + len(idx_bytes), "length": len(visual_bytes),
+                    "dtype": "float32", "components": 1,
+                }
             await self._resource_publisher(resource_id, version, metadata, buffer)
 
         log.debug(

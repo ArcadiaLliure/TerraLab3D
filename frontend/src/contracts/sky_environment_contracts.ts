@@ -11,6 +11,18 @@ export interface SkyVisibilityState {
   readonly twilightSuppression: number;
   readonly fadeWidthMag: number;
   readonly skyBrightnessNormalized: number;
+  readonly useVisualMagnitude?: boolean;
+}
+
+export interface AutomaticLightPollutionEstimate {
+  readonly cause: string | null;
+  readonly product: string | null;
+  readonly sha256: string | null;
+  readonly modelVersion: string | null;
+  readonly calibrationId: string | null;
+  readonly limitingMagnitudeV: number | null;
+  readonly uncertaintyMag: number | null;
+  readonly sampledCoverage: number | null;
 }
 
 export interface SkyEnvironmentSnapshot {
@@ -36,6 +48,8 @@ export interface SkyEnvironmentSnapshot {
   readonly bortleClass: number | null;
   readonly sqmZenith: number | null;
   readonly configuredMagnitudeLimit: number | null;
+  readonly automaticEstimate?: AutomaticLightPollutionEstimate | null;
+  readonly artificialBrightnessNormalized?: number;
   
   // Computed visibility parameters
   readonly visibility: SkyVisibilityState;

@@ -36,11 +36,7 @@ def galactic_visibility_factor(
     """Factor visual continu del fons difús; no conté regles dia/nit discretes."""
 
     darkness = _clamp01(1.0 - sky_brightness_normalized)
-    if light_pollution_enabled and bortle_class is not None:
-        bortle_visibility = _clamp01(1.0 - (bortle_class - 1.0) / 8.0)
-    else:
-        bortle_visibility = 1.0
-    return math.pow(darkness, 1.6) * (0.18 + 0.82 * bortle_visibility)
+    return math.pow(darkness, 1.6)
 
 
 def _clamp01(value: float) -> float:

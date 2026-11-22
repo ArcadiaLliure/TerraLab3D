@@ -1,4 +1,5 @@
 import type { SkyEnvironmentSnapshot } from "../../../contracts/sky_environment_contracts";
+import { lightPollutionStatus } from "../lightPollutionStatus";
 import type {
   MoonSurfaceResourceDescriptor,
   SatelliteCatalogManifest,
@@ -559,44 +560,7 @@ export class SkyPage {
       this.updateConditionalVisibility();
     }
     
-    let info = "";
-    if (snapshot.lightPollutionMode === "automatic") {
-      info = `Font Automàtica: ${snapshot.lightPollutionSource}. Bortle actiu: ${snapshot.bortleClass?.toFixed(1) || 'N/A'}`;
-    } else if (snapshot.lightPollutionMode === "magnitude") {
-      info = `Bortle equivalent (aproximat): ${snapshot.bortleClass?.toFixed(1)}`;
-    } else {
-      info = `Magnitud zenital efectiva: ${snapshot.visibility.zenithMagnitudeLimit.toFixed(1)}`;
-    }
-    
-    // Only update if not overridden by skyglow status
-    if (!this.lastSkyglowEstimate) {
-      this.lpSourceLabel.textContent = info;
-    }
-  }
-
-  private lastSkyglowEstimate: any = null;
-
-  public updateSkyglowStatus(status: import("../../../contracts/skyglow_contracts").SkyglowStatus): void {
-    if (status.phase === "completed" && status.zenithEstimate) {
-      this.lastSkyglowEstimate = status.zenithEstimate;
-      
-      let info = "";
-      if (status.zenithEstimate.uncalibrated) {
-        info = "SQM no disponible: pendent de calibratge (7.1-D)";
-      } else {
-        info = `Zenit: ${status.zenithEstimate.sqmZenithMagArcsec2.toFixed(2)} mag/arcsec² | Bortle Estimat: ${status.zenithEstimate.bortleEquivalent}`;
-      }
-      
-      this.lpSourceLabel.textContent = info;
-      
-      // Update the automatic slider block if we are in automatic mode and we have calibrated data
-      if (this.lpModeSelect.value === "automatic" && !status.zenithEstimate.uncalibrated) {
-        this.lpBortleValue.textContent = status.zenithEstimate.bortleEquivalent.toFixed(1);
-        this.lpBortleInput.value = status.zenithEstimate.bortleEquivalent.toString();
-      } else if (this.lpModeSelect.value === "automatic" && status.zenithEstimate.uncalibrated) {
-        this.lpBortleValue.textContent = "—";
-      }
-    }
+    this.lpSourceLabel.textContent = lightPollutionStatus(snapshot, true);
   }
 
   public updateSolarSystem(snapshot: SolarSystemSnapshot): void {
