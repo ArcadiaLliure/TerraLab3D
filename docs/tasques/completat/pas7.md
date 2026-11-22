@@ -88,3 +88,9 @@ Pas 7 completat amb èxit. Consultar el següent pas assenyalat a `docs/README.m
 ## Treball pendent
 
 Cap després del criteri de sortida.
+
+## Addenda d'auditoria VIIRS (2026-11-22; sense modificar l'estat històric)
+
+La referència anterior al «Pas 23» com a integració DVNL/SQM pertany a l'ordenació històrica: el Pas 23 **actual** és el de constel·lacions, no pas el d'integració del raster. La comprovació estàtica de `main` identifica un recurs EOG VIIRS declarat i un port `UnavailableLightPollutionEstimator` que no obté radiàncies; no s'ha identificat una connexió operativa entre el raster i `SkyEnvironmentComposer.set_automatic_estimate()`. Això no invalida la funcionalitat manual/històrica del Pas 7, però **no autoritza afirmar que VIIRS automàtic està implementat**.
+
+Vegeu l'[estudi tècnic i científic](../../estudis/contaminacio-luminica-viirs.md) i la [millora futura pendent](../pendent/estimacio-viirs-contrast-estel-lar.md). El punt de represa numèric es conserva al Pas 24; cap casella de la part històrica s'ha alterat.
