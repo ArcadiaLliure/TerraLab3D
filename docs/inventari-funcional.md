@@ -44,6 +44,7 @@ La font de veritat de l'ordre i del tancament és el [pla de millores](README.md
 
 | Capacitat | Estat actual | Pla |
 |---|---|---|
+| Estimació geogràfica automàtica de contaminació lumínica amb VIIRS | Descriptor EOG i port placeholder; no s'ha verificat un flux VIIRS→estimació→cel. Estudi documental complet, implementació pendent. | [Estudi](estudis/contaminacio-luminica-viirs.md) · [Tasca](tasques/pendent/estimacio-viirs-contrast-estel-lar.md) |
 | Gestor de capes Cel/Terra | Pendent d'implementació | [Pas 25](tasques/pendent/pas25-gestor-capes.md) |
 | Plate solving i comparador foto/simulació | Pendent d'implementació | [Pas 30](tasques/pendent/pas30-plate-solving.md) |
 | “El millor d'aquesta nit” i planificador | Pendent d'implementació | [Pas 31](tasques/pendent/pas31-millor-nit-planificador.md) |
