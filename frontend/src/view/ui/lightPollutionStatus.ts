@@ -9,7 +9,6 @@ const CAUSES: Readonly<Record<string, string>> = {
   out_of_coverage: "Entorn fora de l’àrea coberta per VIIRS",
   nodata: "Cel·la de l’observador sense dades VIIRS",
   insufficient_coverage: "Cobertura VIIRS insuficient a l’entorn",
-  uncalibrated: "Índex espacial exploratori. Calibratge independent pendent",
 };
 
 export function lightPollutionStatus(snapshot: SkyEnvironmentSnapshot, detail = false): string {
@@ -22,11 +21,11 @@ export function lightPollutionStatus(snapshot: SkyEnvironmentSnapshot, detail = 
   }
   const estimate = snapshot.automaticEstimate;
   if (snapshot.lightPollutionSource === "dataset" && estimate?.limitingMagnitudeV != null) {
-    const bortle = snapshot.bortleClass;
-    const ordinal = bortle != null && Number.isInteger(bortle) ? bortle.toString()
-      : bortle != null ? `${Math.floor(bortle)}–${Math.ceil(bortle)} · índex interpolat ${bortle.toFixed(1)}` : "—";
-    const values = `Bortle equivalent estimat ${ordinal} · Mag límit zenital estimada ${estimate.limitingMagnitudeV.toFixed(1)} V`;
-    return detail ? `${values} · ${estimate.product} · ${estimate.modelVersion} · ±${estimate.uncertaintyMag?.toFixed(1)} mag. Fotometria de catàleg aproximada si manca V.` : values;
+    const bortle = snapshot.bortleClass?.toFixed(1) ?? "—";
+    const zenith = `magnitud límit zenital aproximada ${estimate.limitingMagnitudeV.toFixed(2)} V`;
+    const values = `Bortle equivalent estimat ${bortle} · ${zenith}`;
+    const quality = estimate.heuristic ? "Model heurístic, no calibrat" : "Model calibrat";
+    return detail ? `${values} · ${estimate.product} · ${quality}` : `${values} · ${quality}`;
   }
   const cause = CAUSES[estimate?.cause ?? ""] ?? "Estimació VIIRS no disponible";
   const provenance = detail && estimate?.product ? `${estimate.product} · ${estimate.modelVersion} · ` : "";

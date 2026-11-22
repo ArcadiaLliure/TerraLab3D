@@ -98,7 +98,7 @@ def resolve_light_pollution_state(
 ) -> LightPollutionState:
     """Resol l'estat complet de contaminació lumínica.
 
-    El mode automàtic només aplica els paràmetres d'una estimació calibrada.
+    El mode automàtic aplica els paràmetres d'una estimació disponible.
     La simulació base conserva el seu límit de render i deixa Bortle desconegut.
     """
     if not enabled:
@@ -114,7 +114,7 @@ def resolve_light_pollution_state(
         )
 
     if mode == LightPollutionMode.AUTOMATIC:
-        if automatic_estimate is not None and automatic_estimate.calibrated:
+        if automatic_estimate is not None and automatic_estimate.available:
             assert automatic_estimate.zenith_magnitude_limit_v is not None
             assert automatic_estimate.artificial_brightness_normalized is not None
             return LightPollutionState(

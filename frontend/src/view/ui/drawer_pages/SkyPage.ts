@@ -457,7 +457,7 @@ export class SkyPage {
     
     // Status info for Automatic mode or equivalents
     this.lpSourceLabel = document.createElement("div");
-    this.lpSourceLabel.style.cssText = "font-size: 9px; color: var(--color-text-muted); margin-top: 4px;";
+    this.lpSourceLabel.style.cssText = "font-size: 11px; line-height: 1.4; color: var(--color-text-bright); margin-top: 6px;";
     group.appendChild(this.lpSourceLabel);
 
     this.element.appendChild(group);

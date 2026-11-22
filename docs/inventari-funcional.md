@@ -15,6 +15,7 @@ La font de veritat de l'ordre i del tancament és el [pla de millores](README.md
 | Entorn, càmera, bridge, observador i temps | [Passos 1–4](README.md#passos-completats) | Entrada real, escena, càmera, ubicació, temps i HUD. |
 | Gaia, picking i selecció | [Passos 5–6 i 12–13](README.md#passos-completats) | Catàleg real/fallback declarat, buffers retinguts, cerca, picking i inspecció. |
 | Cel, atmosfera i contaminació lumínica | [Pas 7](tasques/completat/pas7.md) | Dia/nit/crepuscle, Bortle i magnitud límit; meteorologia real queda fora. |
+| Estimació geogràfica VIIRS i contrast estel·lar | [Subfita 7.4](tasques/completat/estimacio-viirs-contrast-estel-lar.md) · [Captures WebGL](evidencies/pas7.4/v1-visual/README.md) | Bortle i magnitud límit heurístics d'OpenGeoHub VIIRS 2024, aplicats al contrast amb Gaia retingut i l'horitzó DEM actiu. |
 | Sistema Solar i il·luminació | [Passos 8, 8.5, 8.6 i 8.7](README.md#passos-completats) | Posicions/aparença, Lluna, actius planetaris i il·luminació física. |
 | Eclipsis i trajectòries solars | [Pas 9](tasques/completat/pas9.md) | Cerca SPICE, separacions i trajectòries aparents de cossos suportats. |
 | Via Làctia i cel profund | [Passos 10–11](README.md#passos-completats) | Planck/galàctic i catàleg OpenNGC renderitzats. |
@@ -40,7 +41,6 @@ La font de veritat de l'ordre i del tancament és el [pla de millores](README.md
 | Pestanya d'eclipsis | Cerca d'eclipsis puntuals SPICE | Pestanya interactiva d'eclipsis amb circumstàncies locals | [35](tasques/pendent/pas35-pestanya-eclipsis.md) |
 | Esdeveniments de planetes i Lluna | Esdeveniments bàsics solars | Esdeveniments propis per cos amb visualització | [36](tasques/pendent/pas36-esdeveniments-objectes.md) |
 | Skyglow direccional atmosfèric (7.1-C) | Solucionador integrat per raig amb dispersió Rayleigh/Mie i projecció a `DataTexture`. | Falta calibratge absolut (SQM), claror lunar dispersada i l'homologació final. | [7.1-D](tasques/pendent/7.1-d-zenit-sqm.md) |
-| Estimació geogràfica VIIRS i contrast estel·lar | El mode automàtic consulta el camp emissiu OpenGeoHub VIIRS 2024, publica cobertura i causa i conserva el catàleg estel·lar retingut. | La font és relativa. El SQM, el Bortle i la magnitud límit automàtics continuen pendents de calibratge independent. | [7.4](tasques/pendent/estimacio-viirs-contrast-estel-lar.md) |
 | Llums nocturns terrestres procedimentals (7.3) | **Suspès (2026-09-22).** Primer prototip funcional observable: generador procedimental determinista basat en el camp emissiu B, conservació matemàtica del pes visual, capa Three.js (`GroundLightsLayerRenderer`) amb `InstancedMesh`, oclusió de relleu DEM, controls a EarthPage. [Evidències](evidencies/pas7.3/certificacio-prototip-llums-2026-09-20.txt). **Representació ordinària desactivada** per decisió funcional: la distribució procedimental no disposa de base geogràfica real. El codi es conserva íntegre. El camp VIIRS i el skyglow atmosfèric continuen operatius. | Reactivació condicionada a vectorització geogràfica (ciutats, carreteres, elements territorials). | [7.3](tasques/pendent/7.3.md) |
 
 ## Capacitats en esquelet o pendents

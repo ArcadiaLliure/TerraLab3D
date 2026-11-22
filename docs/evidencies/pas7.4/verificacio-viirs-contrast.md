@@ -1,5 +1,7 @@
 # Verificació de la subfita 7.4 — 2026-11-22
 
+Acta històrica de la primera integració, quan el mode automàtic només exposava l'estat de la consulta. La v1 heurística i les captures vigents consten a la [verificació visual](v1-visual/README.md).
+
 ## Font local
 
 S'ha obert la variant `opengeohub-2024` instal·lada i s'han comprovat el TIFF i els manifests del gestor. Fitxer de 63.713.625 bytes, MD5 `0b976892d40c2d0d99177c727289eaf2`, SHA-256 `e6edde68952052f8c53050e2ce7082bab08ddd0e15a696f999215e2d57194c53`. Rasterio ha confirmat EPSG:4326, 86.400 × 35.849, NoData −32768, `scale=10`, `offset=0`, amb unitat absent i latituds −62,00083° a 87,37°. Atribució i llicència de la variant al [registre OpenGeoHub](https://zenodo.org/records/17294744) i a l'[homologació prèvia](../pas7.1-a/homologacio-font-viirs-2026-09-20.txt).

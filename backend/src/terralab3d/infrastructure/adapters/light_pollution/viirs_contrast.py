@@ -9,8 +9,11 @@ from pathlib import Path
 from pyproj import Geod
 
 from terralab3d.domain.identifiers import ResourceId, VariantId
+from terralab3d.domain.light_pollution.calculations import artificial_sky_brightness, bortle_to_zenith_magnitude_limit
 from terralab3d.domain.light_pollution.models import LightPollutionEstimate
-from terralab3d.domain.light_pollution.viirs_index import MODEL_VERSION, SUPPORT_M, spatial_emission_index
+from terralab3d.domain.light_pollution.viirs_index import (
+    SUPPORT_M, VISUAL_MODEL_VERSION, bortle_from_viirs_index, spatial_emission_index,
+)
 from terralab3d.domain.resources.models import ResourceInstallState
 from terralab3d.infrastructure.resources.installation_repository import ResourceInstallationRepository
 
@@ -83,7 +86,7 @@ class ViirsContrastEstimator:
         field = self._field
         assert field is not None
         provenance = LightPollutionEstimate(
-            product=PRODUCT, source_sha256=field.source_sha256, model_version=MODEL_VERSION,
+            product=PRODUCT, source_sha256=field.source_sha256, model_version=VISUAL_MODEL_VERSION,
         )
         point = field.point(lat, lon)
         if point is None:
@@ -107,6 +110,10 @@ class ViirsContrastEstimator:
         )
         if coverage < 1.0 - 1e-6:
             return replace(provenance, cause="insufficient_coverage", sampled_coverage=coverage)
+        bortle = bortle_from_viirs_index(index)
         return replace(
-            provenance, cause="uncalibrated", relative_index=index, sampled_coverage=coverage,
+            provenance, cause=None, relative_index=index, sampled_coverage=coverage,
+            heuristic=True, bortle_equivalent=bortle,
+            zenith_magnitude_limit_v=bortle_to_zenith_magnitude_limit(bortle),
+            artificial_brightness_normalized=artificial_sky_brightness(bortle),
         )

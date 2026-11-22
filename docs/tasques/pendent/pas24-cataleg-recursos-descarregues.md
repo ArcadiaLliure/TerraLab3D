@@ -30,7 +30,7 @@ Completar la vertical de «catàleg de recursos i descàrregues persistents» de
 - [Pas 12 — Cerca astronòmica, focus i seguiment](../completat/pas12.md)
 
 **En depenen:**
-- [Subfita 7.4 — Estimació VIIRS i contrast estel·lar](estimacio-viirs-contrast-estel-lar.md)
+- [Subfita 7.4 — Estimació VIIRS i contrast estel·lar](../completat/estimacio-viirs-contrast-estel-lar.md)
 - [Pas 25 — Gestor de capes Cel/Terra](pas25-gestor-capes.md)
 - [Pas 26 — Vista de recursos del Sistema Solar](pas26-recursos-sistema-solar.md)
 - [Pas 27 — Carta de recursos d'espai profund](pas27-recursos-espai-profund.md)

@@ -26,7 +26,7 @@ Completar aquesta vertical funcional de punta a punta, mantenint la separació d
 - [Pas 2 — Ubicació geogràfica de l'observador i orientació local](pas2.md)
 
 **En depenen:**
-- [Subfita 7.4 — Estimació VIIRS i contrast estel·lar](../pendent/estimacio-viirs-contrast-estel-lar.md)
+- [Subfita 7.4 — Estimació VIIRS i contrast estel·lar](estimacio-viirs-contrast-estel-lar.md)
 - [Pas 16 — Terreny 3D retingut, tiles, LOD i picking](pas16.md)
 - [Pas 22 — Trajectòries i visibilitat sobre l'horitzó real](pas22-trajectories-visibilitat.md)
 - [Pas 38 — Homologació final, recuperació i rendiment](../pendent/pas38-homologacio-final.md)

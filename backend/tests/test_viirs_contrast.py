@@ -8,7 +8,9 @@ from terralab3d.application.light_pollution_coordinator import LightPollutionCoo
 from terralab3d.domain.atmosphere.calculations import airmass_from_altitude_deg
 from terralab3d.domain.light_pollution.calculations import resolve_light_pollution_state
 from terralab3d.domain.light_pollution.models import LightPollutionEstimate, LightPollutionMode
-from terralab3d.domain.light_pollution.viirs_index import SUPPORT_M, spatial_emission_index
+from terralab3d.domain.light_pollution.viirs_index import (
+    AMITGES_INDEX, BARCELONA_INDEX, SUPPORT_M, bortle_from_viirs_index, spatial_emission_index,
+)
 from terralab3d.domain.stars.calculations import visual_contrast_magnitudes
 
 
@@ -57,13 +59,37 @@ def test_stale_request_is_cancelled_and_only_latest_location_publishes() -> None
     asyncio.run(scenario())
 
 
-def test_uncalibrated_data_cannot_supply_numerical_contrast() -> None:
-    estimate = LightPollutionEstimate(cause="uncalibrated", relative_index=1.0, bortle_equivalent=3)
+def test_unavailable_data_cannot_supply_numerical_contrast() -> None:
+    estimate = LightPollutionEstimate(cause="nodata", bortle_equivalent=3)
     state = resolve_light_pollution_state(True, LightPollutionMode.AUTOMATIC, automatic_estimate=estimate)
     assert state.source.value == "unavailable"
     assert state.bortle_class is None and state.sqm_zenith is None
     assert estimate.to_dict()["limitingMagnitudeV"] is None
     assert resolve_light_pollution_state(False, LightPollutionMode.BORTLE).bortle_class is None
+
+
+def test_visual_heuristic_is_monotonic_and_has_documented_anchors() -> None:
+    index_points = [0, 1.0, AMITGES_INDEX, (AMITGES_INDEX * BARCELONA_INDEX) ** 0.5, BARCELONA_INDEX, 1e15]
+    actual = [bortle_from_viirs_index(index) for index in index_points]
+    assert actual == pytest.approx([1, 1, 3, 5.75, 8.5, 9])
+    assert sorted(actual) == actual
+    for invalid in [-1, float("nan"), float("inf")]:
+        with pytest.raises(ValueError):
+            bortle_from_viirs_index(invalid)
+
+
+def test_visual_heuristic_changes_automatic_limit_without_claiming_sqm() -> None:
+    estimate = LightPollutionEstimate(
+        cause=None, heuristic=True, bortle_equivalent=3.0, zenith_magnitude_limit_v=6.6,
+        artificial_brightness_normalized=0.15625,
+    )
+    state = resolve_light_pollution_state(True, LightPollutionMode.AUTOMATIC, automatic_estimate=estimate)
+    assert state.source.value == "dataset"
+    assert state.zenith_magnitude_limit == 6.6
+    assert state.sqm_zenith is None
+    assert estimate.to_dict()["limitingMagnitudeV"] == 6.6
+    assert estimate.to_dict()["heuristic"] is True
+    assert estimate.to_dict()["uncertaintyMag"] is None
 
 
 @pytest.mark.parametrize(("bortle", "limit"), [(1, 7.6), (4, 6.1), (7, 4.6), (9, 3.6)])
