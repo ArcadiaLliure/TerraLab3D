@@ -46,6 +46,7 @@ export class StarFieldRenderer {
   private readonly rootGroup = new THREE.Group();
   private readonly resources = new Map<string, StarResourceEntry>();
   private magnitudeLimit = 8.0;
+  private nakedEyeResponse = true;
   private pointScale = 1.0;
   private fovPointScale = computeStarFovScale(60.0);
   private isVisible = true;
@@ -99,8 +100,22 @@ export class StarFieldRenderer {
     return this.magnitudeLimit;
   }
 
+  public usesNakedEyeResponse(): boolean {
+    return this.nakedEyeResponse;
+  }
+
+  public setNakedEyeResponse(enabled: boolean): void {
+    if (this.nakedEyeResponse === enabled) return;
+    this.nakedEyeResponse = enabled;
+    for (const entry of this.resources.values()) {
+      uniform<boolean>(entry.material, "u_nakedEyeResponse").value = enabled;
+      uniform<number>(entry.material, "u_pointScale").value = this.getPointScale();
+      entry.material.uniformsNeedUpdate = true;
+    }
+  }
+
   public getPointScale(): number {
-    return this.pointScale * this.fovPointScale;
+    return this.pointScale * this.fovPointScale * (this.nakedEyeResponse ? 0.75 : 1.0);
   }
 
   public setMagnitudeLimit(limit: number): void {
@@ -273,6 +288,7 @@ export class StarFieldRenderer {
         u_equatorialViewAnchor: { value: new THREE.Vector3(0, 0, -1) },
         u_magnitudeLimit: { value: this.magnitudeLimit },
         u_useVisualMagnitude: { value: this.currentVisibilityState?.useVisualMagnitude ?? false },
+        u_nakedEyeResponse: { value: this.nakedEyeResponse },
         u_pointScale: { value: this.getPointScale() },
         u_devicePixelRatio: { value: window.devicePixelRatio || 1.0 },
         u_radius: { value: CELESTIAL_SCENE_RADIUS.distantSky },
@@ -313,6 +329,7 @@ export class StarFieldRenderer {
       equatorialPositions: positions,
     };
     this.resources.set(resourceId, entry);
+    this.syncCatalogueVisibility();
 
     console.log(
       `MGP: [StarFieldRenderer] [registerBinaryResource] [Recurs registrat a VRAM: ${resourceId} v${version} (${starCount} estrelles, role=${role})]`,
@@ -357,6 +374,7 @@ export class StarFieldRenderer {
     entry.geometry.dispose();
     entry.material.dispose();
     this.resources.delete(resourceId);
+    this.syncCatalogueVisibility();
   }
 
   public dispose(): void {
@@ -369,6 +387,11 @@ export class StarFieldRenderer {
 
   private syncVisibility(): void {
     this.rootGroup.visible = this.isVisible && !this.trailSuppressed;
+  }
+
+  private syncCatalogueVisibility(): void {
+    const fallback = this.resources.get("stars:fallback");
+    if (fallback) fallback.points.visible = !this.resources.has("stars:general");
   }
 
   private syncHorizonUniforms(): void {

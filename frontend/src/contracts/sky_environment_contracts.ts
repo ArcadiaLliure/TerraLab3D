@@ -16,6 +16,7 @@ export interface SkyVisibilityState {
 
 export interface AutomaticLightPollutionEstimate {
   readonly heuristic: boolean;
+  readonly empiricalSupport?: boolean | null;
   readonly relativeIndex: number | null;
   readonly cause: string | null;
   readonly product: string | null;

@@ -64,6 +64,7 @@ export interface StarPickProviderDeps {
   getMagnitudeLimit: () => number;
   getSkyVisibilityState: () => SkyVisibilityState | null;
   getPointScale: () => number;
+  usesNakedEyeResponse?: () => boolean;
   isStarLayerVisible: () => boolean;
   horizonOcclusionState?: HorizonOcclusionState;
 }
@@ -193,6 +194,7 @@ export class StarPickProvider {
 
     const resources = this.deps.getStarResources();
     for (const [resId, entry] of resources) {
+      if (!entry.points.visible) continue;
       // A binary resource may survive a bridge reconnect while this picker is
       // newly created.  Make the persistent CPU index self-healing instead of
       // silently turning every visible star into a miss.
@@ -235,7 +237,9 @@ export class StarPickProvider {
         // Altitud: asin(world.y / radius)
         const altitudeDeg = Math.asin(Math.max(-1.0, Math.min(1.0, _worldPos.y))) * (180.0 / Math.PI);
         const contrastMagnitude = visibilityState.useVisualMagnitude ? entry.visualMagnitudesArray?.[starIdx] ?? mag : mag;
-        const evalResult = StarVisibilityEvaluator.evaluate(contrastMagnitude, altitudeDeg, visibilityState);
+        const evalResult = StarVisibilityEvaluator.evaluate(
+          contrastMagnitude, altitudeDeg, visibilityState, this.deps.usesNakedEyeResponse?.(),
+        );
         
         if (!evalResult.visible) {
           continue; // Invisible fotomètricament

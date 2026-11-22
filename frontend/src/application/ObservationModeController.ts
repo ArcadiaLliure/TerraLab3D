@@ -107,6 +107,7 @@ export class ObservationModeController {
         ? snapshot.photographicPreview?.estimatedLimitMagnitude ?? 8.0
         : 8.0,
     );
+    this.sceneHost.getStarFieldRenderer().setNakedEyeResponse(snapshot.mode === "eye");
     if (snapshot.mode === "camera") {
       this.scheduleDeepQuery(this.cameraRig.pose());
     } else {

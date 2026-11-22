@@ -1,5 +1,7 @@
 # Verificació del cel nocturn amb VIIRS v1
 
+Acta històrica de la interpolació de dos ancoratges. L'ajust zenital vigent i la prova de navegador actual consten a la [verificació XOCL 2024](../xocl-2024/README.md).
+
 Captures del framebuffer real de TerraLab3D en Chrome amb la biblioteca VIIRS OpenGeoHub 2024 i Gaia instal·lats. Hora de simulació 2024-12-01 23:00 UTC, azimut 180°, altura 54°, FOV horitzontal 85°, gir 0°, observació a ull nu. El Sol estava per sota de −67° i la Lluna per sota de −68° als dos llocs. Coeficient d'extinció 0,25 mag/massa d'aire. El shader tenia actiu l'horitzó DEM `REAL`, amb la mateixa configuració de 25 km i mostreig d'1°. La captura del cel és de 1138 × 770 píxels.
 
 | Emplaçament | Bortle equivalent | Magnitud límit zenital aplicada | Components estel·lars | Intensitat diferencial |

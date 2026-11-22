@@ -1,6 +1,6 @@
 # Verificació de la subfita 7.4 — 2026-11-22
 
-Acta històrica de la primera integració, quan el mode automàtic només exposava l'estat de la consulta. La v1 heurística i les captures vigents consten a la [verificació visual](v1-visual/README.md).
+Acta històrica de la primera integració, quan el mode automàtic només exposava l'estat de la consulta. Vegeu la [v1 heurística](v1-visual/README.md) i la [validació visual vigent](xocl-2024/README.md).
 
 ## Font local
 

@@ -15,7 +15,7 @@ La font de veritat de l'ordre i del tancament és el [pla de millores](README.md
 | Entorn, càmera, bridge, observador i temps | [Passos 1–4](README.md#passos-completats) | Entrada real, escena, càmera, ubicació, temps i HUD. |
 | Gaia, picking i selecció | [Passos 5–6 i 12–13](README.md#passos-completats) | Catàleg real/fallback declarat, buffers retinguts, cerca, picking i inspecció. |
 | Cel, atmosfera i contaminació lumínica | [Pas 7](tasques/completat/pas7.md) | Dia/nit/crepuscle, Bortle i magnitud límit; meteorologia real queda fora. |
-| Estimació geogràfica VIIRS i contrast estel·lar | [Subfita 7.4](tasques/completat/estimacio-viirs-contrast-estel-lar.md) · [Captures WebGL](evidencies/pas7.4/v1-visual/README.md) | Bortle i magnitud límit heurístics d'OpenGeoHub VIIRS 2024, aplicats al contrast amb Gaia retingut i l'horitzó DEM actiu. |
+| Estimació geogràfica VIIRS i contrast estel·lar | [Subfita 7.4](tasques/completat/estimacio-viirs-contrast-estel-lar.md) · [Validació XOCL i captures WebGL](evidencies/pas7.4/xocl-2024/README.md) | Brillantor zenital estimada amb ajust XOCL, Bortle i magnitud límit derivats, fons neutre, Gaia retingut i horitzó DEM. Extrapolació de confiança baixa fora del domini català mostrejat. |
 | Sistema Solar i il·luminació | [Passos 8, 8.5, 8.6 i 8.7](README.md#passos-completats) | Posicions/aparença, Lluna, actius planetaris i il·luminació física. |
 | Eclipsis i trajectòries solars | [Pas 9](tasques/completat/pas9.md) | Cerca SPICE, separacions i trajectòries aparents de cossos suportats. |
 | Via Làctia i cel profund | [Passos 10–11](README.md#passos-completats) | Planck/galàctic i catàleg OpenNGC renderitzats. |

@@ -612,6 +612,7 @@ function main(): void {
     getMagnitudeLimit: () => sceneHost.getStarFieldRenderer().getMagnitudeLimit(),
     getSkyVisibilityState: () => currentSkyVisibilityState,
     getPointScale: () => sceneHost.getStarFieldRenderer().getPointScale(),
+    usesNakedEyeResponse: () => sceneHost.getStarFieldRenderer().usesNakedEyeResponse(),
     isStarLayerVisible: () => sceneHost.getStarFieldRenderer().visible,
     horizonOcclusionState: sceneHost.getHorizonOcclusionState(),
   });

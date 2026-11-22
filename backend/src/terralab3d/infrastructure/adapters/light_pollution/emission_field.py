@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import math
 from dataclasses import replace
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -101,9 +102,7 @@ class RasterGroundEmissionField:
         with rasterio.open(self.source_path) as dataset:
             self._transform = dataset.transform
             self._bounds = dataset.bounds
-        self._factor1_cache_window: tuple[int, int, int, int] | None = None
-        self._factor1_cache_data: np.ndarray | None = None
-        self._factor1_cache_mask: np.ndarray | None = None
+        self._factor1_block = lru_cache(maxsize=8)(self._read_factor1_block)
 
     @property
     def source_sha256(self) -> str:
@@ -268,6 +267,13 @@ class RasterGroundEmissionField:
         
         return tuple(accepted)
 
+    def _read_factor1_block(self, row: int, col: int) -> tuple[np.ndarray, np.ndarray]:
+        height = min(1024, self._source.height - row)
+        width = min(1024, self._source.width - col)
+        with rasterio.open(self.source_path) as dataset:
+            block = dataset.read(1, window=Window(col, row, width, height), masked=True)
+        return block.data, np.ma.getmaskarray(block)
+
     def _cell(self, row: int, col: int, factor: int) -> GroundEmissionCell:
         row0, col0 = row * factor, col * factor
         row1, col1 = min(row0 + factor, self._source.height), min(col0 + factor, self._source.width)
@@ -279,24 +285,11 @@ class RasterGroundEmissionField:
         raw: int | None = None
         value: float | None = None
         if factor == 1:
-            if self._factor1_cache_window is not None:
-                r0, c0, r1, c1 = self._factor1_cache_window
-                if not (r0 <= row < r1 and c0 <= col < c1):
-                    self._factor1_cache_window = None
-            if self._factor1_cache_window is None:
-                r0 = (row // 1024) * 1024
-                c0 = (col // 1024) * 1024
-                r1 = min(r0 + 1024, self._source.height)
-                c1 = min(c0 + 1024, self._source.width)
-                self._factor1_cache_window = (r0, c0, r1, c1)
-                with rasterio.open(self.source_path) as dataset:
-                    block = dataset.read(1, window=Window(c0, r0, c1 - c0, r1 - r0), masked=True)
-                self._factor1_cache_mask = np.ma.getmaskarray(block)
-                self._factor1_cache_data = block.data
-
-            dr, dc = row - self._factor1_cache_window[0], col - self._factor1_cache_window[1]
-            valid = not bool(self._factor1_cache_mask[dr, dc])
-            raw = int(self._factor1_cache_data[dr, dc]) if valid else None
+            r0, c0 = (row // 1024) * 1024, (col // 1024) * 1024
+            data, mask = self._factor1_block(r0, c0)
+            dr, dc = row - r0, col - c0
+            valid = not bool(mask[dr, dc])
+            raw = int(data[dr, dc]) if valid else None
             area = _cell_area_m2(self._transform, row0, col0, self._geod)
             value = raw * self._source.scale + self._source.offset if raw is not None else None
             proxy = max(value, 0.0) * area if value is not None else 0.0

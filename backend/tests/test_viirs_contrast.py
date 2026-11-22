@@ -6,10 +6,11 @@ import pytest
 
 from terralab3d.application.light_pollution_coordinator import LightPollutionCoordinator
 from terralab3d.domain.atmosphere.calculations import airmass_from_altitude_deg
-from terralab3d.domain.light_pollution.calculations import resolve_light_pollution_state
+from terralab3d.domain.light_pollution.calculations import resolve_light_pollution_state, sqm_to_bortle, sqm_to_naked_eye_limit
 from terralab3d.domain.light_pollution.models import LightPollutionEstimate, LightPollutionMode
 from terralab3d.domain.light_pollution.viirs_index import (
-    AMITGES_INDEX, BARCELONA_INDEX, SUPPORT_M, bortle_from_viirs_index, spatial_emission_index,
+    CALIBRATION_ID, SUPPORT_M, artificial_to_natural_ratio, has_xocl_support,
+    spatial_emission_index, zenith_sqm_from_ratio,
 )
 from terralab3d.domain.stars.calculations import visual_contrast_magnitudes
 
@@ -17,12 +18,12 @@ from terralab3d.domain.stars.calculations import visual_contrast_magnitudes
 def test_spatial_index_reads_neighbours_and_distinguishes_missing_area() -> None:
     dark = (0.0, 0.0, 100.0, 100.0)
     assert spatial_emission_index([dark]) == (0, 1)
-    nearby, coverage = spatial_emission_index([dark, (30_000, 200, 100, 100)])
-    far, _ = spatial_emission_index([dark, (90_000, 200, 100, 100)])
+    nearby, coverage = spatial_emission_index([dark, (1_000, 200, 100, 100)])
+    far, _ = spatial_emission_index([dark, (10_000, 200, 100, 100)])
     assert nearby > far > 0
     assert coverage == 1
     assert spatial_emission_index([dark, (SUPPORT_M, 200, 100, 100)]) == (0, 1)
-    index, coverage = spatial_emission_index([dark, (30_000, 0, 0, 100)])
+    index, coverage = spatial_emission_index([dark, (10_000, 0, 0, 100)])
     assert index == 0 and 0 < coverage < 1
 
 
@@ -68,27 +69,37 @@ def test_unavailable_data_cannot_supply_numerical_contrast() -> None:
     assert resolve_light_pollution_state(False, LightPollutionMode.BORTLE).bortle_class is None
 
 
-def test_visual_heuristic_is_monotonic_and_has_documented_anchors() -> None:
-    index_points = [0, 1.0, AMITGES_INDEX, (AMITGES_INDEX * BARCELONA_INDEX) ** 0.5, BARCELONA_INDEX, 1e15]
-    actual = [bortle_from_viirs_index(index) for index in index_points]
-    assert actual == pytest.approx([1, 1, 3, 5.75, 8.5, 9])
-    assert sorted(actual) == actual
+def test_power_model_adds_natural_background_and_derives_visual_values() -> None:
+    index_points = [0, 7_853_698.920445905, 70_220_920.47264968, 6_519_177_879.97797, 1e12]
+    actual = [zenith_sqm_from_ratio(artificial_to_natural_ratio(index)) for index in index_points]
+    assert sorted(actual, reverse=True) == actual
+    assert actual[:4] == pytest.approx([22.0, 21.82028, 21.12685, 17.43032], abs=1e-5)
+    assert zenith_sqm_from_ratio(1) == pytest.approx(21.247425)
+    assert sqm_to_bortle(actual[2]) == 4
+    assert sqm_to_naked_eye_limit(actual[2]) == pytest.approx(6.1865, abs=1e-4)
     for invalid in [-1, float("nan"), float("inf")]:
         with pytest.raises(ValueError):
-            bortle_from_viirs_index(invalid)
+            artificial_to_natural_ratio(invalid)
 
 
-def test_visual_heuristic_changes_automatic_limit_without_claiming_sqm() -> None:
+def test_initial_calibration_and_extrapolation_are_distinct() -> None:
+    assert has_xocl_support(41.21746, 0.81820, 70_220_920)
+    assert has_xocl_support(42.05169, 0.72969, 7_851_849.619587040)
+    assert not has_xocl_support(41.21746, 0.81820, 1)
+    assert not has_xocl_support(40.4168, -3.7038, 162_753_208)
     estimate = LightPollutionEstimate(
-        cause=None, heuristic=True, bortle_equivalent=3.0, zenith_magnitude_limit_v=6.6,
-        artificial_brightness_normalized=0.15625,
+        cause=None, empirical_support=True, calibration_id=CALIBRATION_ID,
+        sqm_zenith=21.17437, bortle_equivalent=4, zenith_magnitude_limit_v=6.21258,
+        artificial_brightness_normalized=0.22167,
     )
     state = resolve_light_pollution_state(True, LightPollutionMode.AUTOMATIC, automatic_estimate=estimate)
     assert state.source.value == "dataset"
-    assert state.zenith_magnitude_limit == 6.6
-    assert state.sqm_zenith is None
-    assert estimate.to_dict()["limitingMagnitudeV"] == 6.6
-    assert estimate.to_dict()["heuristic"] is True
+    assert state.zenith_magnitude_limit == 6.21258
+    assert state.sqm_zenith == 21.17437
+    assert estimate.to_dict()["limitingMagnitudeV"] == 6.21258
+    assert estimate.to_dict()["calibrationId"] == CALIBRATION_ID
+    assert estimate.to_dict()["empiricalSupport"] is True
+    assert estimate.to_dict()["heuristic"] is False
     assert estimate.to_dict()["uncertaintyMag"] is None
 
 

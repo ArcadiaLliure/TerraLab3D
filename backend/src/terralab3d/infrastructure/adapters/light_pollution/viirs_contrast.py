@@ -9,10 +9,11 @@ from pathlib import Path
 from pyproj import Geod
 
 from terralab3d.domain.identifiers import ResourceId, VariantId
-from terralab3d.domain.light_pollution.calculations import artificial_sky_brightness, bortle_to_zenith_magnitude_limit
+from terralab3d.domain.light_pollution.calculations import sqm_to_bortle, sqm_to_naked_eye_limit
 from terralab3d.domain.light_pollution.models import LightPollutionEstimate
 from terralab3d.domain.light_pollution.viirs_index import (
-    SUPPORT_M, VISUAL_MODEL_VERSION, bortle_from_viirs_index, spatial_emission_index,
+    CALIBRATION_ID, SAMPLING_FACTOR, SUPPORT_M, VISUAL_MODEL_VERSION,
+    artificial_to_natural_ratio, has_xocl_support, spatial_emission_index, zenith_sqm_from_ratio,
 )
 from terralab3d.domain.resources.models import ResourceInstallState
 from terralab3d.infrastructure.resources.installation_repository import ResourceInstallationRepository
@@ -96,7 +97,8 @@ class ViirsContrastEstimator:
         if not field.covers_latitude_radius(lat, lon, SUPPORT_M):
             return replace(provenance, cause="out_of_coverage")
 
-        cells = field.radius(lat, lon, SUPPORT_M, factor=32)
+        # Una finestra del mateix radi abasta més columnes a les latituds altes.
+        cells = field.radius(lat, lon, SUPPORT_M, factor=SAMPLING_FACTOR, max_cells=450_000)
         if not cells:
             return replace(provenance, cause="insufficient_coverage")
         _, _, distances = self._geod.inv(
@@ -110,10 +112,13 @@ class ViirsContrastEstimator:
         )
         if coverage < 1.0 - 1e-6:
             return replace(provenance, cause="insufficient_coverage", sampled_coverage=coverage)
-        bortle = bortle_from_viirs_index(index)
+        ratio = artificial_to_natural_ratio(index)
+        sqm = zenith_sqm_from_ratio(ratio)
+        supported = has_xocl_support(lat, lon, index)
         return replace(
             provenance, cause=None, relative_index=index, sampled_coverage=coverage,
-            heuristic=True, bortle_equivalent=bortle,
-            zenith_magnitude_limit_v=bortle_to_zenith_magnitude_limit(bortle),
-            artificial_brightness_normalized=artificial_sky_brightness(bortle),
+            sqm_zenith=sqm, calibration_id=CALIBRATION_ID, empirical_support=supported,
+            heuristic=not supported, bortle_equivalent=sqm_to_bortle(sqm),
+            zenith_magnitude_limit_v=sqm_to_naked_eye_limit(sqm),
+            artificial_brightness_normalized=ratio / (ratio + 4.0),
         )

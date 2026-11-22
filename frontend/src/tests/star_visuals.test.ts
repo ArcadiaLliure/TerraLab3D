@@ -64,6 +64,8 @@ assert(atHorizon.effectiveLimit === StarVisibilityEvaluator.evaluate(0, -5, visi
 assert(STAR_VERTEX_SHADER.includes(`vAlpha < ${StarVisibilityEvaluator.MINIMUM_PICKABLE_ALPHA}`), "shader and picker share the alpha threshold");
 assert(StarVisibilityEvaluator.evaluate(atZenith.effectiveLimit - 0.1, 90, visibility).visible, "faded visible stars are pickable");
 assert(!StarVisibilityEvaluator.evaluate(atZenith.effectiveLimit - 0.01, 90, visibility).visible, "sub-threshold stars are not pickable");
+assert(approximately(StarVisibilityEvaluator.evaluate(3.8, 90, visibility, true).alpha, 0.5, 1e-8), "naked-eye display compresses stellar flux");
+assert(!StarVisibilityEvaluator.evaluate(atZenith.effectiveLimit - 0.1, 90, visibility, true).visible, "naked-eye picking follows the attenuated points");
 
 console.log(`Star visual tests: ${passed} passed, ${failed} failed`);
 if (failed > 0) throw new Error(`${failed} star visual test(s) failed`);

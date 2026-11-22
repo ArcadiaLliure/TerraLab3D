@@ -1,5 +1,5 @@
 import type { SkyVisibilityState } from "../../../contracts/sky_environment_contracts";
-import { MINIMUM_STAR_ALPHA } from "../shaders/starVisibilityConstants";
+import { EYE_RESPONSE_HALF_MAG, MAGNITUDE_FLUX_EXPONENT, MINIMUM_STAR_ALPHA } from "../shaders/starVisibilityConstants";
 
 const DEG_TO_RAD = Math.PI / 180.0;
 
@@ -17,6 +17,7 @@ export class StarVisibilityEvaluator {
     magnitude: number,
     altitudeDeg: number,
     state: SkyVisibilityState,
+    nakedEyeResponse = false,
   ): StarVisibilityEvaluation {
     const hAtmosphere = Math.max(0.0, altitudeDeg);
     const denominator = Math.sin(hAtmosphere * DEG_TO_RAD)
@@ -32,6 +33,9 @@ export class StarVisibilityEvaluator {
     } else if (magnitude <= effectiveLimit) {
       const t = (magnitude - effectiveLimit) / -state.fadeWidthMag;
       alpha = t * t * (3.0 - 2.0 * t);
+    }
+    if (nakedEyeResponse) {
+      alpha /= 1 + 10 ** (MAGNITUDE_FLUX_EXPONENT * (magnitude - EYE_RESPONSE_HALF_MAG));
     }
     return {
       visible: alpha >= this.MINIMUM_PICKABLE_ALPHA,

@@ -8,6 +8,8 @@ Mapeig SQM→Bortle: ordinal empíric, NO equivalència exacta.
 
 from __future__ import annotations
 
+from math import log10
+
 from .models import (
     LightPollutionEstimate,
     LightPollutionMode,
@@ -70,6 +72,11 @@ def sqm_to_bortle(sqm: float) -> int:
     if sqm >= 17.80:
         return 8
     return 9
+
+
+def sqm_to_naked_eye_limit(sqm: float) -> float:
+    """Aproximació NELM d'Unihedron, per a observació a ull nu adaptat a la foscor."""
+    return 7.93 - 5.0 * log10(1.0 + 10.0 ** (4.316 - sqm / 5.0))
 
 
 def artificial_sky_brightness(bortle_class: float) -> float:

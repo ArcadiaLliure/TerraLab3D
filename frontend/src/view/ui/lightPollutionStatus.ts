@@ -21,10 +21,13 @@ export function lightPollutionStatus(snapshot: SkyEnvironmentSnapshot, detail = 
   }
   const estimate = snapshot.automaticEstimate;
   if (snapshot.lightPollutionSource === "dataset" && estimate?.limitingMagnitudeV != null) {
-    const bortle = snapshot.bortleClass?.toFixed(1) ?? "—";
-    const zenith = `magnitud límit zenital aproximada ${estimate.limitingMagnitudeV.toFixed(2)} V`;
-    const values = `Bortle equivalent estimat ${bortle} · ${zenith}`;
-    const quality = estimate.heuristic ? "Model heurístic, no calibrat" : "Model calibrat";
+    const bortle = snapshot.bortleClass ?? "—";
+    const sqm = snapshot.sqmZenith == null ? "" : ` · SQM zenital estimat ${snapshot.sqmZenith.toFixed(1)} mag/arcsec²`;
+    const zenith = `magnitud límit zenital aproximada ${estimate.limitingMagnitudeV.toFixed(1)} V`;
+    const values = `Bortle equivalent estimat ${bortle}${sqm} · ${zenith}`;
+    const quality = estimate.empiricalSupport === true ? "Ajust inicial XOCL 2024"
+      : estimate.empiricalSupport === false ? "Extrapolació heurística · confiança baixa"
+      : estimate.heuristic ? "Model heurístic, no calibrat" : "Model calibrat";
     return detail ? `${values} · ${estimate.product} · ${quality}` : `${values} · ${quality}`;
   }
   const cause = CAUSES[estimate?.cause ?? ""] ?? "Estimació VIIRS no disponible";

@@ -63,6 +63,8 @@ try {
   });
   await page.goto(url, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => window.viirsTest.sky && window.viirsTest.catalogues > 0, { timeout: 60_000 });
+  assert.equal(await page.evaluate(() =>
+    window.__terraLab.sceneHost.getStarFieldRenderer().getResource("stars:fallback")?.points.visible), false);
   const catalogues = await page.evaluate(() => window.viirsTest.catalogues);
 
   const send = (message) => page.evaluate((data) => window.viirsTest.socket.send(JSON.stringify(data)), message);
@@ -102,7 +104,8 @@ try {
       const starField = sceneHost.getStarFieldRenderer();
       const general = starField.getResource("stars:general");
       const uniforms = general.material.uniforms;
-      const horizon = sceneHost.getHorizonOcclusionState().active.metadata;
+      const occlusion = sceneHost.getHorizonOcclusionState();
+      const horizon = occlusion.active.metadata;
       const read = () => {
         sceneHost.renderFrame();
         const pixels = new Uint8Array(width * height * 4);
@@ -119,6 +122,48 @@ try {
         starField.setVisible(true);
         sceneHost.renderFrame();
       }
+      // Recompte de fonts candidates a la vista, independent de la segmentació de píxels.
+      const projection = sceneHost.camera.projectionMatrix.elements;
+      let catalogueCandidates = 0;
+      for (const entry of starField.getResources().values()) {
+        if (!entry.points.visible) continue;
+        const u = entry.material.uniforms;
+        const transform = u.u_equatorialToENUMatrix.value.elements;
+        const view = u.u_equatorialToViewMatrix.value.elements;
+        const anchor = u.u_equatorialViewAnchor.value;
+        const positions = entry.equatorialPositions;
+        for (let i = 0; i < entry.starCount; i++) {
+          const g = entry.magnitudesArray[i];
+          const mag = u.u_useVisualMagnitude.value ? entry.visualMagnitudesArray[i] : g;
+          if (g > u.u_magnitudeLimit.value || mag >= u.u_zenithMagnitudeLimit.value) continue;
+          const [x, y, z] = [positions[3 * i], positions[3 * i + 1], positions[3 * i + 2]];
+          const ray = {
+            x: transform[0] * x + transform[3] * y + transform[6] * z,
+            y: transform[1] * x + transform[4] * y + transform[7] * z,
+            z: transform[2] * x + transform[5] * y + transform[8] * z,
+          };
+          if (occlusion.isOccludedDirection(ray)) continue;
+          const h = Math.max(0, Math.asin(ray.y / Math.hypot(ray.x, ray.y, ray.z)) * 180 / Math.PI);
+          const airmass = 1 / (Math.sin(h * Math.PI / 180) + 0.50572 * (h + 6.07995) ** -1.6364);
+          const limit = u.u_zenithMagnitudeLimit.value - u.u_extinctionCoefficient.value * (airmass - 1) - u.u_twilightSuppression.value;
+          const fade = Math.min(1, Math.max(0, (limit - mag) / u.u_fadeWidthMag.value));
+          if (fade * fade * (3 - 2 * fade) / (1 + 10 ** (0.4 * (mag - 3.8))) < 0.02) continue;
+          const [dx, dy, dz] = [x - anchor.x, y - anchor.y, z - anchor.z];
+          const depth = 1 - (view[2] * dx + view[5] * dy + view[8] * dz);
+          if (depth <= 0) continue;
+          const cx = projection[0] * (view[0] * dx + view[3] * dy + view[6] * dz) / depth - projection[8];
+          const cy = projection[5] * (view[1] * dx + view[4] * dy + view[7] * dz) / depth - projection[9];
+          if (Math.abs(cx) < 1 && Math.abs(cy) < 1) catalogueCandidates++;
+        }
+      }
+      const skyChannels = [[], [], []];
+      for (let y = Math.ceil(height * 0.55); y < height * 0.85; y += 5) {
+        for (let x = Math.ceil(width * 0.2); x < width * 0.8; x += 5) {
+          const offset = 4 * (y * width + x);
+          for (let k = 0; k < 3; k++) skyChannels[k].push(off[offset + k]);
+        }
+      }
+      const skyRgb = skyChannels.map(channel => channel.sort((a, b) => a - b)[Math.floor(channel.length / 2)]);
       const mask = new Uint8Array(width * height);
       let pixels = 0;
       let intensity = 0;
@@ -154,14 +199,16 @@ try {
         }
       }
       return {
-        png, width, height, pixels, intensity, components, pose: cameraRig.pose(),
+        png, width, height, pixels, intensity, components, catalogueCandidates, skyRgb, pose: cameraRig.pose(),
         time: window.viirsTest.temporal.simulationTime,
         sun: window.viirsTest.sky.sunAltitudeDeg,
         moon: window.viirsTest.temporal.solarSystem.moon?.altitudeDeg,
         bortle: window.viirsTest.sky.bortleClass,
+        sqm: window.viirsTest.sky.sqmZenith,
         index: window.viirsTest.sky.automaticEstimate?.relativeIndex ?? null,
         limit: uniforms.u_zenithMagnitudeLimit.value,
         visualMagnitude: uniforms.u_useVisualMagnitude.value,
+        nakedEyeResponse: uniforms.u_nakedEyeResponse.value,
         extinction: uniforms.u_extinctionCoefficient.value,
         shaderHorizon: uniforms.u_horizonEnabled.value,
         horizonQuality: horizon.quality,
@@ -173,6 +220,7 @@ try {
     assert.equal(Date.parse(stats.time), Date.parse(utc));
     assert(stats.sun < -18 && stats.moon < 0, JSON.stringify(stats));
     assert.equal(stats.visualMagnitude, automatic);
+    assert.equal(stats.nakedEyeResponse, true);
     assert(Math.abs(stats.limit - expectedLimit) < 1e-8, JSON.stringify(stats));
     assert(stats.extinction > 0);
     assert.equal(stats.shaderHorizon, 1);
@@ -183,7 +231,7 @@ try {
     return stats;
   }
 
-  async function relocate(lat, lon, bortle) {
+  async function relocate(lat, lon, bortle, sqm) {
     await showDrawer("Ubicació", "location");
     const location = ".drawer-page-location";
     await page.locator(`${location} input[placeholder='-90 a 90']`).fill(String(lat));
@@ -191,17 +239,17 @@ try {
     await page.locator(`${location} input[placeholder='0']`).fill("0");
     await page.locator(`${location} ::-p-text(Reubicar)`).click();
     try {
-      await page.waitForFunction((b) => {
+      await page.waitForFunction((b, m) => {
         const { sky, temporal } = window.viirsTest;
         const horizon = window.__terraLab.sceneHost.getHorizonOcclusionState();
-        return sky.lightPollutionSource === "dataset" && sky.automaticEstimate?.heuristic
-          && Math.abs(sky.bortleClass - b) < 1e-5 && horizon.hasDemBackedProfile
+        return sky.lightPollutionSource === "dataset" && sky.automaticEstimate?.empiricalSupport === true
+          && sky.bortleClass === b && Math.abs(sky.sqmZenith - m) < 0.05 && horizon.hasDemBackedProfile
           && horizon.active.metadata.observerGeneration === temporal?.observerGeneration;
-      }, { timeout: 90_000 }, bortle);
+      }, { timeout: 90_000 }, bortle, sqm);
     } catch (error) {
       const diagnostic = await page.evaluate(() => {
         const { sky, temporal, location, horizonStatus } = window.viirsTest;
-        return { bortle: sky.bortleClass, observerRevision: temporal?.observerGeneration, location, horizonStatus };
+        return { sky, observerRevision: temporal?.observerGeneration, location, horizonStatus };
       });
       throw new Error(`No s'ha pogut preparar l'emplaçament ${lat}, ${lon}: ${JSON.stringify(diagnostic)}`, { cause: error });
     }
@@ -214,32 +262,39 @@ try {
   await send({ type: "set_light_pollution_enabled", enabled: true });
   await showDrawer("Cel", "sky");
   await page.select(automaticSelect, "automatic");
-  await relocate(41.3846, 2.1165, 8.5);
-  await page.waitForFunction(() => document.body.textContent.includes("Model heurístic, no calibrat"));
-  const sky = await page.evaluate(() => window.viirsTest.sky);
-  assert.equal(sky.lightPollutionSource, "dataset");
-  assert.equal(sky.sqmZenith, null);
-  assert.equal(sky.automaticEstimate.heuristic, true);
-  assert.match(sky.automaticEstimate.product, /OpenGeoHub VIIRS.*2024/);
-  assert.equal(sky.automaticEstimate.sampledCoverage, 1);
-  const barcelona = await capture("automatic-barcelona", 3.85, true);
-  await relocate(42.5967, 0.9846, 3);
-  const amitges = await capture("automatic-amitges", 6.6, true);
-  assert.equal(amitges.width, barcelona.width);
-  assert.equal(amitges.height, barcelona.height);
-  assert(amitges.index < barcelona.index / 10);
-  assert(amitges.components > 2 * barcelona.components && amitges.intensity > barcelona.intensity);
-
+  await page.evaluate(() => {
+    const { sceneHost } = window.__terraLab;
+    for (const overlay of ["grid", "compass", "labels", "equator"]) sceneHost.setOverlayVisibility(overlay, false);
+    sceneHost.getDeepSkyRenderer().setVisible(false);
+  });
+  const automaticCapture = async (name) => capture(name, await page.evaluate(() =>
+    window.viirsTest.sky.automaticEstimate.limitingMagnitudeV), true);
+  await relocate(41.38472, 2.11800, 9, 17.43);
+  const barcelona = await automaticCapture("automatic-barcelona");
+  await relocate(41.21746, 0.81820, 4, 21.13);
   await showDrawer("Cel", "sky");
   const panel = (await page.evaluateHandle((selector) =>
     document.querySelector(selector).parentElement.parentElement,
   automaticSelect)).asElement();
   await panel.scrollIntoView();
   const label = await panel.evaluate((element) => element.lastElementChild.innerText);
-  assert.match(label, /Bortle equivalent estimat 3\.0/);
-  assert.match(label, /magnitud límit zenital aproximada 6\.60 V/);
-  assert.match(label, /VIIRS.*2024.*Model heurístic, no calibrat/);
-  if (evidenceDir) await panel.screenshot({ path: join(evidenceDir, "panell-viirs-amitges.png") });
+  assert.match(label, /Bortle equivalent estimat 4.*SQM zenital estimat 21\.1.*aproximada 6\.2 V.*VIIRS.*2024.*Ajust inicial XOCL 2024/);
+  if (evidenceDir) await panel.screenshot({ path: join(evidenceDir, "panell-viirs-torroja.png") });
+  const sky = await page.evaluate(() => window.viirsTest.sky);
+  assert.equal(sky.lightPollutionSource, "dataset");
+  assert.equal(sky.automaticEstimate.heuristic, false);
+  assert.match(sky.automaticEstimate.product, /OpenGeoHub VIIRS.*2024/);
+  assert.equal(sky.automaticEstimate.sampledCoverage, 1);
+  const torroja = await automaticCapture("automatic-torroja");
+  await relocate(42.59679, 0.98448, 3, 21.82);
+  const amitges = await automaticCapture("automatic-amitges");
+  const frames = [barcelona, torroja, amitges];
+  assert(frames.every(frame => frame.width === torroja.width && frame.height === torroja.height));
+  assert(frames.every((frame, i) => i === 0 || frames[i - 1].components < frame.components));
+  assert(frames.every((frame, i) => i === 0 || frames[i - 1].catalogueCandidates < frame.catalogueCandidates));
+  assert(frames.every((frame, i) => i === 0 || frames[i - 1].intensity < frame.intensity));
+  assert(frames.every((frame, i) => i === 0 || frames[i - 1].skyRgb[0] > frame.skyRgb[0]));
+  assert(frames.every(frame => Math.max(...frame.skyRgb) - Math.min(...frame.skyRgb) <= 3));
 
   const manual = [];
   await send({ type: "set_light_pollution_mode", mode: "bortle" });
@@ -261,12 +316,14 @@ try {
     const sky = window.viirsTest.sky;
     return sky.lightPollutionSource === "manual_magnitude" && sky.visibility.zenithMagnitudeLimit === 5.5;
   });
-  await page.select(automaticSelect, "automatic");
-  await relocate(41.212403, 0.807272, 5.911896606);
   await showDrawer("Cel", "sky");
-  const screenshotLocationLabel = await panel.evaluate((element) => element.lastElementChild.innerText);
-  assert.match(screenshotLocationLabel, /Bortle equivalent estimat 5\.9.*5\.14 V.*VIIRS.*2024/);
-  if (evidenceDir) await panel.screenshot({ path: join(evidenceDir, "panell-viirs-coordenades-captura.png") });
+  await page.select(automaticSelect, "automatic");
+  await send({ type: "set_observer_location", lat: 40.4168, lon: -3.7038 });
+  await page.waitForFunction(() => {
+    const sky = window.viirsTest.sky;
+    return sky.automaticEstimate?.empiricalSupport === false && sky.automaticEstimate.heuristic
+      && Number.isFinite(sky.sqmZenith) && document.body.textContent.includes("confiança baixa");
+  });
   await send({ type: "set_observer_location", lat: -70, lon: 0 });
   await waitForCause("out_of_coverage");
   assert.equal(await page.evaluate(() => window.viirsTest.sky.bortleClass), null);

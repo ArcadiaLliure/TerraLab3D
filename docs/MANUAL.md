@@ -153,7 +153,7 @@ Simula la interacció de la llum solar i lunar amb l'atmosfera terrestre (disper
 3. **Contaminació lumínica:**
    - Trieu el mode **Bortle** i seleccioneu una classe entre **1** (cel verge de muntanya o reserva astronòmica) i **9** (centre de gran metròpoli).
    - O trieu el mode **Magnitud** per fixar manualment el límit visual zenital (p. ex. $6.5\text{ mag}$).
-   - **Automàtic (estimat)** consulta la biblioteca local quan canvia l'emplaçament. Hi veureu el Bortle equivalent estimat, la magnitud límit zenital aproximada, OpenGeoHub VIIRS 2024 i «Model heurístic, no calibrat». Si no hi ha cobertura o el recurs és invàlid, el panell en dona el motiu i el cel mostra una simulació base.
+   - **Automàtic (estimat)** consulta la biblioteca local quan canvia l'emplaçament. Hi veureu la brillantor zenital estimada (SQM), la classe Bortle equivalent, la magnitud límit zenital aproximada i OpenGeoHub VIIRS 2024. El panell indica si el punt és dins del domini de l'ajust inicial XOCL o és una extrapolació de confiança baixa. Si no hi ha cobertura o el recurs és invàlid, el panell en dona el motiu i el cel mostra una simulació base.
 
 ![Calaix de control lateral amb la pestanya Cel oberta i paràmetres astronòmics](evidencies/interficie/calaix-pestanyes.png)
 
@@ -179,7 +179,7 @@ La luminància de fons del cel $L_{\text{sky}}$ transmesa al shader en $\text{cd
 
 ### 4.4. Font VIIRS 2024 i estat de l'estimació
 
-El gestor de recursos mostra la variant **OpenGeoHub 2024** de `earth.light_pollution.dvnl`. Permet descarregar-la o importar el GeoTIFF oficial indicant-ne la ruta completa. Comprova la mida i l'MD5 abans de preparar els derivats. Amb `READY`, proveu el mode automàtic a Barcelona i al refugi d'Amitges amb la mateixa hora nocturna. El límit aproximat varia entre 3,85 i 6,60 mag V, respectivament. L'escena utilitza la mateixa extinció per altura que en mode manual. L'SQM i la incertesa del model requereixen validació independent. [Subfita 7.4](tasques/completat/estimacio-viirs-contrast-estel-lar.md) · [Captures de la comparació](evidencies/pas7.4/v1-visual/README.md)
+El gestor de recursos mostra la variant **OpenGeoHub 2024** de `earth.light_pollution.dvnl`. Permet descarregar-la o importar el GeoTIFF oficial indicant-ne la ruta completa. Comprova la mida i l'MD5 abans de preparar els derivats. Amb `READY`, compareu Barcelona, Torroja del Priorat i el refugi d'Amitges amb la mateixa hora nocturna. El límit aproximat és de 3,5, 6,2 i 6,5 mag V, respectivament. El fons artificial és neutre i l'escena conserva la mateixa extinció per altura que en mode manual. [Subfita 7.4](tasques/completat/estimacio-viirs-contrast-estel-lar.md) · [Validació i captures](evidencies/pas7.4/xocl-2024/README.md)
 
 Per executar la branca que esteu consultant, engegueu `python tools/run_terralab3d.py` des de la seva arrel i feu servir la pestanya que s'obre. El llançador carrega el codi d'aquell arbre de treball encara que el Python tingui una altra còpia instal·lada en mode editable. Si el port habitual està ocupat, la nova instància obté un altre port. Si veieu el text antic «Font Automàtica» amb Bortle `N/A`, comproveu que la pestanya correspon a l'arrencada nova.
 

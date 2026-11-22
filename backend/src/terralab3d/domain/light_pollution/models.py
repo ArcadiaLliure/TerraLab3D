@@ -78,12 +78,13 @@ class LightPollutionEstimate:
     relative_index: float | None = None
     sampled_coverage: float | None = None
     heuristic: bool = False
+    empirical_support: bool | None = None
 
     @property
     def available(self) -> bool:
         return (
             self.cause is None
-            and (self.heuristic or self.calibrated)
+            and (self.heuristic or self.calibrated or (self.empirical_support is True and self.sqm_zenith is not None))
             and self.bortle_equivalent is not None
             and self.zenith_magnitude_limit_v is not None
             and self.artificial_brightness_normalized is not None
@@ -108,12 +109,13 @@ class LightPollutionEstimate:
             "product": self.product,
             "sha256": self.source_sha256,
             "modelVersion": self.model_version,
-            "calibrationId": self.calibration_id if self.calibrated else None,
+            "calibrationId": self.calibration_id if self.available else None,
             "limitingMagnitudeV": self.zenith_magnitude_limit_v if self.available else None,
             "uncertaintyMag": self.uncertainty_mag if self.calibrated else None,
             "sampledCoverage": self.sampled_coverage,
             "relativeIndex": self.relative_index,
             "heuristic": self.heuristic and self.available,
+            "empiricalSupport": self.empirical_support if self.available else None,
         }
 
 
