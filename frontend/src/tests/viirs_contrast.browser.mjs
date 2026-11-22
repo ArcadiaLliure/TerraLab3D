@@ -66,6 +66,13 @@ try {
   const catalogues = await page.evaluate(() => window.viirsTest.catalogues);
 
   const send = (message) => page.evaluate((data) => window.viirsTest.socket.send(JSON.stringify(data)), message);
+  const automaticSelect = ".drawer-page-sky select:has(option[value='automatic']):has(option[value='bortle'])";
+  async function showDrawer(title, id) {
+    const selector = `.drawer-page-${id}`;
+    const panel = await page.$(selector);
+    if (!(await panel.isVisible())) await page.click(`button[aria-label="${title}"]`);
+    await page.waitForSelector(selector, { visible: true });
+  }
   const waitForCause = (cause) => page.waitForFunction(
     (expected) => window.viirsTest.sky?.automaticEstimate?.cause === expected,
     { timeout: 30_000 }, cause,
@@ -177,7 +184,12 @@ try {
   }
 
   async function relocate(lat, lon, bortle) {
-    await send({ type: "set_observer_location", lat, lon, extraHeight: 0 });
+    await showDrawer("Ubicació", "location");
+    const location = ".drawer-page-location";
+    await page.locator(`${location} input[placeholder='-90 a 90']`).fill(String(lat));
+    await page.locator(`${location} input[placeholder='-180 a 180']`).fill(String(lon));
+    await page.locator(`${location} input[placeholder='0']`).fill("0");
+    await page.locator(`${location} ::-p-text(Reubicar)`).click();
     try {
       await page.waitForFunction((b) => {
         const { sky, temporal } = window.viirsTest;
@@ -200,11 +212,8 @@ try {
   await send({ type: "set_horizon_settings", enabled: true, rangeMode: "manual", visibleRadiusKm: 25, angularStepDeg: 1 });
   await page.waitForFunction((time) => Date.parse(window.viirsTest.temporal?.simulationTime) === Date.parse(time), {}, utc);
   await send({ type: "set_light_pollution_enabled", enabled: true });
-  await page.evaluate(() => {
-    const select = document.querySelector("option[value='automatic']").parentElement;
-    select.value = "automatic";
-    select.dispatchEvent(new Event("change"));
-  });
+  await showDrawer("Cel", "sky");
+  await page.select(automaticSelect, "automatic");
   await relocate(41.3846, 2.1165, 8.5);
   await page.waitForFunction(() => document.body.textContent.includes("Model heurístic, no calibrat"));
   const sky = await page.evaluate(() => window.viirsTest.sky);
@@ -221,11 +230,10 @@ try {
   assert(amitges.index < barcelona.index / 10);
   assert(amitges.components > 2 * barcelona.components && amitges.intensity > barcelona.intensity);
 
-  await page.click('button[aria-label="Cel"]');
-  const panelHandle = await page.evaluateHandle(() =>
-    document.querySelector(".drawer-page-sky option[value='automatic']").parentElement.parentElement.parentElement,
-  );
-  const panel = panelHandle.asElement();
+  await showDrawer("Cel", "sky");
+  const panel = (await page.evaluateHandle((selector) =>
+    document.querySelector(selector).parentElement.parentElement,
+  automaticSelect)).asElement();
   await panel.scrollIntoView();
   const label = await panel.evaluate((element) => element.lastElementChild.innerText);
   assert.match(label, /Bortle equivalent estimat 3\.0/);
@@ -253,7 +261,12 @@ try {
     const sky = window.viirsTest.sky;
     return sky.lightPollutionSource === "manual_magnitude" && sky.visibility.zenithMagnitudeLimit === 5.5;
   });
-  await send({ type: "set_light_pollution_mode", mode: "automatic" });
+  await page.select(automaticSelect, "automatic");
+  await relocate(41.212403, 0.807272, 5.911896606);
+  await showDrawer("Cel", "sky");
+  const screenshotLocationLabel = await panel.evaluate((element) => element.lastElementChild.innerText);
+  assert.match(screenshotLocationLabel, /Bortle equivalent estimat 5\.9.*5\.14 V.*VIIRS.*2024/);
+  if (evidenceDir) await panel.screenshot({ path: join(evidenceDir, "panell-viirs-coordenades-captura.png") });
   await send({ type: "set_observer_location", lat: -70, lon: 0 });
   await waitForCause("out_of_coverage");
   assert.equal(await page.evaluate(() => window.viirsTest.sky.bortleClass), null);

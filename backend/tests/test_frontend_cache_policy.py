@@ -27,3 +27,30 @@ def test_live_frontend_files_are_never_reused_from_an_old_app_session(tmp_path: 
             await server.stop()
 
     asyncio.run(scenario())
+
+
+def test_parallel_app_sessions_serve_their_own_frontend(tmp_path: Path) -> None:
+    async def scenario() -> None:
+        servers = []
+        try:
+            for label in ("anterior", "actual"):
+                directory = tmp_path / label
+                directory.mkdir()
+                (directory / "bundle.js").write_text(label, encoding="utf-8")
+                port = servers[0].actual_port if servers else 0
+                server = TerraLabServer(directory, WebSocketBridge(), host="127.0.0.1", port=port)
+                await server.start()
+                servers.append(server)
+
+            previous, current = servers
+            assert current.actual_port != previous.actual_port
+            async with ClientSession() as client:
+                for server, label in zip(servers, ("anterior", "actual"), strict=True):
+                    async with client.get(f"{server.url}/bundle.js") as response:
+                        assert response.status == 200
+                        assert await response.text() == label
+        finally:
+            for server in servers:
+                await server.stop()
+
+    asyncio.run(scenario())

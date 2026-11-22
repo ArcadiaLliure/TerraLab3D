@@ -181,6 +181,8 @@ La luminància de fons del cel $L_{\text{sky}}$ transmesa al shader en $\text{cd
 
 El gestor de recursos mostra la variant **OpenGeoHub 2024** de `earth.light_pollution.dvnl`. Permet descarregar-la o importar el GeoTIFF oficial indicant-ne la ruta completa. Comprova la mida i l'MD5 abans de preparar els derivats. Amb `READY`, proveu el mode automàtic a Barcelona i al refugi d'Amitges amb la mateixa hora nocturna. El límit aproximat varia entre 3,85 i 6,60 mag V, respectivament. L'escena utilitza la mateixa extinció per altura que en mode manual. L'SQM i la incertesa del model requereixen validació independent. [Subfita 7.4](tasques/completat/estimacio-viirs-contrast-estel-lar.md) · [Captures de la comparació](evidencies/pas7.4/v1-visual/README.md)
 
+Per executar la branca que esteu consultant, engegueu `python tools/run_terralab3d.py` des de la seva arrel i feu servir la pestanya que s'obre. El llançador carrega el codi d'aquell arbre de treball encara que el Python tingui una altra còpia instal·lada en mode editable. Si el port habitual està ocupat, la nova instància obté un altre port. Si veieu el text antic «Font Automàtica» amb Bortle `N/A`, comproveu que la pestanya correspon a l'arrencada nova.
+
 **Estat de verificació:** la font oficial i els derivats s'han comprovat a la biblioteca configurada; la descàrrega/represa s'ha provat amb un servidor HTTP local i la targeta en un navegador local. Aquesta preparació de dades no canvia el cel. [Subfita 7.1-A](tasques/completat/7.1-a-font-viirs.md).
 
 ---

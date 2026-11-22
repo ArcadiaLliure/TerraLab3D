@@ -101,14 +101,15 @@ class TerraLabServer:
         await self._runner.setup()
 
         try:
+            # El valor per defecte d'asyncio evita compartir un port en Windows.
             self._site = aiohttp.web.TCPSite(
-                self._runner, self._host, self._port, reuse_address=True,
+                self._runner, self._host, self._port,
             )
             await self._site.start()
         except OSError:
             # Si el port està ocupat, recaure en port dinàmic del SO (port=0)
             self._site = aiohttp.web.TCPSite(
-                self._runner, self._host, 0, reuse_address=True,
+                self._runner, self._host, 0,
             )
             await self._site.start()
 

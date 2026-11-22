@@ -88,6 +88,7 @@ Amb VIIRS vàlid, canviar d'emplaçament genera Bortle i magnitud límit aproxim
 - [x] Proves de nucli espacial, V aproximada, massa d'aire, cancel·lació i Bortle manuals.
 - [x] Prova del renderitzador en Chrome. Comparació Barcelona/Amitges, Bortle manual 1/4/7/9, fora de cobertura i desactivació amb Gaia retingut. [Captures i mesures WebGL](../../evidencies/pas7.4/v1-visual/README.md)
 - [x] Validació de la font, comparació amb el píxel únic i P50/P95 de consulta. [Acta de la primera integració](../../evidencies/pas7.4/verificacio-viirs-contrast.md)
+- [x] Arrencada de la branca amb la biblioteca habitual i una altra instància activa. Verificació del canvi d'ubicació des dels controls de Chrome i del panell a les coordenades de la incidència d'arrencada. [Verificació a Windows](../../evidencies/pas7.4/v1-visual/README.md#verificació-de-larrencada-a-windows)
 
 ## Fora d'abast
 

@@ -28,7 +28,7 @@ La prova comprova els uniforms reals de magnitud límit, banda V, extinció i ho
 
 ## Reproducció
 
-Engegueu l'entrypoint habitual amb les dades VIIRS i Gaia preparades i un DEM que cobreixi els emplaçaments. Executeu des de l'arrel del repositori amb l'URL del servidor que s'ha obert:
+Engegueu `python tools/run_terralab3d.py` en un terminal des de l'arrel de la branca amb les dades VIIRS i Gaia preparades i un DEM que cobreixi els emplaçaments. Executeu la prova en un altre terminal amb l'URL que s'ha obert al navegador. Si el port habitual està ocupat, l'aplicació n'assigna un de lliure.
 
 ```powershell
 $env:TERRALAB_VIIRS_TEST_URL = "http://127.0.0.1:14398"
@@ -37,3 +37,9 @@ node frontend/src/tests/viirs_contrast.browser.mjs
 ```
 
 L'assaig configura l'hora, la càmera i els controls de la comparació. Han passat 285 proves de backend, totes les suites de frontend, la compilació i el validador d'esquelet. La comprovació global de tipus i el validador documental conserven les incidències anteriors a la v1. Els valors Bortle i magnitud són heurístics. La mesura WebGL valida el resultat de simulació.
+
+## Verificació de l'arrencada a Windows
+
+`python -m terralab3d` resolia el paquet de `main` per la instal·lació editable i el navegador rebia un frontal amb el missatge «Font Automàtica: unavailable». La configuració anterior també permetia a dues instàncies escoltar al mateix port a Windows. S'ha reproduït el conflicte amb la versió antiga i verificat que el llançador i l'assignació de port corregits serveixen el frontal de la branca amb `main` encara en execució. La instància oberta amb la configuració habitual ha retornat Bortle 5,9 i límit de 5,14 V a 41,212403° N, 0,807272° E amb VIIRS 2024. La prova en Chrome passa pels controls del mode automàtic i de reubicació i torna a reproduir les mesures WebGL de les taules. Han passat 286 proves de backend, inclosa la regressió de ports.
+
+![Panell automàtic a les coordenades de la incidència](panell-viirs-coordenades-captura.png)
