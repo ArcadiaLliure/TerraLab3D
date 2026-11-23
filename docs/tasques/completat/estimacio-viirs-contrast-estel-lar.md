@@ -10,6 +10,8 @@ Des de la ubicació de l'observador, el mode automàtic usa OpenGeoHub VIIRS com
 
 El Bortle equivalent és una classe ordinal aproximada. El càlcul segueix la posició geogràfica durant els desplaçaments, amb peticions agrupades per distància. La Via Làctia en automàtic perd contrast segons el mateix límit visual que reben les estrelles, amb una transició pròpia per a llum difusa. Si les dades no són vàlides o la cobertura és insuficient, el panell n'indica el motiu i el cel mostra la simulació base. Es pot seleccionar Bortle o magnitud manuals, o desactivar la contaminació artificial.
 
+La consulta usa la posició geogràfica de navegació encara que l'elevació DEM continuï pendent. Una reubicació amb canvi d'ancoratge reinicia el desplaçament local abans de calcular el cel al nou lloc. [Prova de reubicació i mode automàtic a Lleida](../../evidencies/navegacio-cel/README.md#navegació-i-canvi-de-nit-a-dia)
+
 ## Fonts a consultar
 
 - [Estudi VIIRS](../../estudis/contaminacio-luminica-viirs.md). Consultat íntegrament.

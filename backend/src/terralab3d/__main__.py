@@ -16,6 +16,7 @@ Seqüència:
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import math
 import os
@@ -94,6 +95,9 @@ async def run() -> int:
     from terralab3d.infrastructure.adapters.file_assets.galactic import ManagedGalacticAssets
     from terralab3d.infrastructure.adapters.planck.adapter import PlanckDustAdapter
     from terralab3d.infrastructure.adapters.ngc_catalog.adapter import NgcCatalogPostProcessor, NgcCatalogAdapter
+    from terralab3d.infrastructure.adapters.iau_star_names import (
+        IAU_STAR_NAMES, IAU_STAR_NAMES_2022, IauStarNamesPostProcessor,
+    )
     from terralab3d.infrastructure.adapters.light_pollution.viirs import (
         VIIRS_RESOURCE_ID, VIIRS_VARIANT_ID, ViirsDerivativesPostProcessor,
     )
@@ -135,6 +139,10 @@ async def run() -> int:
     def on_resource_snapshot(snapshot: DownloadJobSnapshot) -> None:
         if snapshot.resource_id == "sky.stars.full" and snapshot.state is ResourceInstallState.READY:
             asyncio.create_task(star_coordinator.refresh_gaia(), name="activate-gaia-catalog")
+        if snapshot.resource_id == IAU_STAR_NAMES and snapshot.state in {
+            ResourceInstallState.READY, ResourceInstallState.NOT_INSTALLED,
+        }:
+            search_coordinator.invalidate_index()
         if (
             snapshot.resource_id == VIIRS_RESOURCE_ID
             and snapshot.variant_id == VIIRS_VARIANT_ID
@@ -152,6 +160,7 @@ async def run() -> int:
         post_processors={
             ResourceId("sky.planck_dust"): PlanckDustAdapter(),
             ResourceId("sky.ngc"): NgcCatalogPostProcessor(),
+            IAU_STAR_NAMES: IauStarNamesPostProcessor(),
             ResourceId("earth.light_pollution.dvnl"): ViirsDerivativesPostProcessor(),
         },
         on_installation_changed=on_resource_snapshot,
@@ -265,6 +274,7 @@ async def run() -> int:
     elevation_task: asyncio.Task[None] | None = None
     terrain_horizon_view: ObserverProfile | None = None
     navigation_hud_view: ObserverProfile | None = None
+    navigation_location: GeoLocation | None = None
     terrain_horizon_generation = observer_generation
     camera_horizon_projector = PyprojAeqdProjector()
     # Global ENU origin of the wide resident mesh. Flight moves the camera in
@@ -812,6 +822,7 @@ async def run() -> int:
         nonlocal current_observer, observer_generation, elevation_source, elevation_task
         nonlocal terrain_horizon_view, navigation_hud_view, terrain_horizon_generation, terrain_world_observer
         nonlocal terrain_regeneration_task, terrain_regeneration_generation, navigation_horizon_task
+        nonlocal navigation_location
         try:
             lat = float(data.get("lat", 0.0))
             lon = float(data.get("lon", 0.0))
@@ -827,6 +838,7 @@ async def run() -> int:
             terrain_world_observer = current_observer
             terrain_horizon_view = None
             navigation_hud_view = None
+            navigation_location = None
             request_light_pollution(loc)
             terrain_horizon_generation = observer_generation
             elevation_source = "consultant DEM…"
@@ -1008,6 +1020,7 @@ async def run() -> int:
         nonlocal navigation_velocity_east_mps, navigation_velocity_north_mps
         nonlocal navigation_speed_mps
         nonlocal navigation_horizon_task
+        nonlocal navigation_location
         if current_observer.location.elevation_m is None:
             return
         anchor_generation = observer_generation
@@ -1040,6 +1053,7 @@ async def run() -> int:
             horizontal_m,
         )
         flight_location = GeoLocation(float(latitude), float(longitude))
+        navigation_location = flight_location
         request_light_pollution(flight_location, navigation=True)
         # GPS position is cheap to derive from the local ENU pose. Publish it
         # immediately; the slower DEM elevation lookup below must not freeze
@@ -1414,7 +1428,7 @@ async def run() -> int:
     def request_light_pollution(location: GeoLocation | None = None, *, navigation: bool = False) -> None:
         nonlocal last_light_pollution_position
         if sky_composer.light_pollution_enabled and sky_composer.light_pollution_mode == LightPollutionMode.AUTOMATIC:
-            location = location or (navigation_hud_view or current_observer).location
+            location = location or navigation_location or current_observer.location
             if navigation and last_light_pollution_position is not None:
                 previous = last_light_pollution_position
                 lat = (location.latitude_deg - previous.latitude_deg) * 111_320
@@ -1823,7 +1837,7 @@ async def run() -> int:
                 # 3. Objectes NGC / Cel Profund
                 ngc_objects = deep_sky_adapter.load_search_objects()
 
-                # 4. Estrelles importants / Gaia (Named stars)
+                # 4. Referències bàsiques disponibles sense una instal·lació IAU-CSN.
                 named_stars = [
                     {"name": "Sirius", "source_id": "Gaia-1", "ra": 101.28715, "dec": -16.7161},
                     {"name": "Canopus", "source_id": "Gaia-2", "ra": 95.98787, "dec": -52.6957},
@@ -1862,6 +1876,13 @@ async def run() -> int:
                     {"name": "Kochab", "source_id": "Gaia-35", "ra": 222.6764, "dec": 74.1555},
                     {"name": "Denebola", "source_id": "Gaia-36", "ra": 177.2649, "dec": 14.5721},
                 ]
+
+                iau_catalog = resource_repo.resolve_render_asset(IAU_STAR_NAMES, IAU_STAR_NAMES_2022)
+                if iau_catalog is not None:
+                    try:
+                        named_stars = json.loads(iau_catalog.read_text(encoding="utf-8"))
+                    except (OSError, ValueError) as exc:
+                        log.warning("No es pot llegir l'índex local IAU-CSN: %s", exc)
 
                 search_coordinator.build_index(
                     named_stars=named_stars,
@@ -2336,7 +2357,7 @@ async def run() -> int:
 
     # ── 4. Iniciar servidor ───────────────────────────────────────────
     url = await server.start()
-    log.debug("TerraLab3D a punt a %s", url)
+    log.info("TerraLab3D %s a punt a %s", server.revision or "", url)
 
     # ── 5. Obrir navegador ────────────────────────────────────────────
     if os.getenv("TERRALAB3D_NO_BROWSER") != "1":

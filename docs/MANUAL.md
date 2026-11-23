@@ -181,7 +181,7 @@ La luminància de fons del cel $L_{\text{sky}}$ transmesa al shader en $\text{cd
 
 El gestor de recursos mostra la variant **OpenGeoHub 2024** de `earth.light_pollution.dvnl`. Permet descarregar-la o importar el GeoTIFF oficial indicant-ne la ruta completa. Comprova la mida i l'MD5 abans de preparar els derivats. Amb `READY`, compareu Barcelona, Torroja del Priorat i el refugi d'Amitges amb la mateixa hora nocturna. El límit aproximat és de 3,5, 6,2 i 6,5 mag V, respectivament. El fons artificial és neutre i l'escena conserva la mateixa extinció per altura que en mode manual. [Subfita 7.4](tasques/completat/estimacio-viirs-contrast-estel-lar.md) · [Validació i captures](evidencies/pas7.4/xocl-2024/README.md)
 
-Per executar la branca que esteu consultant, engegueu `python tools/run_terralab3d.py` des de la seva arrel i feu servir la pestanya que s'obre. El llançador carrega el codi d'aquell arbre de treball encara que el Python tingui una altra còpia instal·lada en mode editable. Si el port habitual està ocupat, la nova instància obté un altre port. Si veieu el text antic «Font Automàtica» amb Bortle `N/A`, comproveu que la pestanya correspon a l'arrencada nova.
+La pestanya i el registre d'arrencada indiquen el commit de la còpia activa quan l'aplicació s'executa des de Git. `python -m terralab3d` utilitza el paquet vinculat a aquell Python. Podeu consultar-ne la ruta amb `python -m pip show terralab3d-core` o vincular-hi l'arbre de treball que voleu executar amb `python -m pip install --no-deps -e backend` des de la seva arrel. `python tools/run_terralab3d.py` obre directament la còpia que conté el llançador. Si diverses instàncies conviuen, comproveu el commit i el port de la pestanya.
 
 **Estat de verificació:** la font oficial i els derivats s'han comprovat a la biblioteca configurada; la descàrrega/represa s'ha provat amb un servidor HTTP local i la targeta en un navegador local. Aquesta preparació de dades no canvia el cel. [Subfita 7.1-A](tasques/completat/7.1-a-font-viirs.md).
 
@@ -189,7 +189,9 @@ Per executar la branca que esteu consultant, engegueu `python tools/run_terralab
 
 ## 5. 🌌 El Cel: Catàleg Estel·lar Gaia DR3 & Picking d'Inspecció
 
-**Cel → Camp estel·lar** indica si el catàleg actiu és Gaia o el catàleg de reserva. L'inspector identifica també el suplement brillant de reserva incorporat al catàleg base Gaia. A **Gestionar capes → Catàleg d'Estrelles Gaia**, TerraLab3D detecta la biblioteca local. En una biblioteca sense Gaia, **Descàrrega automàtica** consulta l'ESA i activa el camp brillant de tot el cel (`G < 8`) en una sola tesela general. La font «Estrelles amb nom IAU-CSN» és una referència de catàleg amb enllaç a l'original. La seva fitxa indica que no disposa de paquet integrat.
+**Cel → Camp estel·lar** indica si el catàleg actiu és Gaia o el catàleg de reserva. L'inspector identifica també el suplement brillant de reserva incorporat al catàleg base Gaia. A **Gestionar capes → Espai profund → Catàleg d'Estrelles Gaia**, TerraLab3D detecta la biblioteca local. En una biblioteca sense Gaia, **Descàrrega automàtica** consulta l'ESA i activa el camp brillant de tot el cel (`G < 8`) en una sola tesela general.
+
+Al mateix gestor, obriu **Estrelles amb nom IAU-CSN** i premeu **Descàrrega automàtica**. Després de verificar el fitxer de l'edició 2022-04-04, el cercador incorpora els noms, les designacions i les posicions de 339 estrelles de magnitud V ≤ 6,5. Proveu de cercar «Caph» o «HIP 746». El catàleg IAU-CSN amplia la cerca i el camp estel·lar continua governat per Gaia o el catàleg de reserva. [Catàleg IAU-CSN del WGSN, edició 2022-04-04](https://www.pas.rochester.edu/~emamajek/WGSN/IAU-CSN.txt)
 
 ### 5.1. Què fa i per a què serveix
 

@@ -39,6 +39,7 @@ try {
           if (packet.type === "observer_location_changed") window.sceneTest.location = packet;
           if (packet.type === "celestial_frame_transform") window.sceneTest.matrix = packet.matrix3x3;
           if (packet.type === "download_job_snapshot") window.sceneTest.job = packet;
+          if (packet.type === "astronomical_search_result") window.sceneTest.search = packet;
         });
       }
     };
@@ -46,23 +47,35 @@ try {
   await page.goto(url, { waitUntil: "domcontentloaded" });
   const wait = (fn, ...args) => page.waitForFunction(fn, { timeout: 90_000 }, ...args);
   const send = message => page.evaluate(message => window.sceneTest.ws.send(JSON.stringify(message)), message);
+  if (process.env.TERRALAB_EXPECT_REVISION) {
+    assert.equal(await page.title(), `TerraLab3D · ${process.env.TERRALAB_EXPECT_REVISION}`);
+  }
 
   if (process.env.TERRALAB_VERIFY_GAIA_INSTALL === "1") {
     await wait(() => document.body.textContent.includes("Catàleg de reserva"));
+    await send({ type: "astronomical_search_request", requestId: "abans-iau", generation: 1, query: "Caph" });
+    await wait(() => window.sceneTest.search?.requestId === "abans-iau");
+    assert(!await page.evaluate(() => window.sceneTest.search.results.some(result => result.displayName === "Caph")));
     await page.locator("button::-p-text(Gestionar capes)").click();
     await page.locator("button::-p-text(Espai Profund)").click();
-    const iau = await page.waitForSelector('[data-resource-id="sky.stars.iau_csn"]');
-    assert.match(await iau.evaluate(card => card.textContent), /Font de referència/);
+    await page.locator('[data-resource-id="sky.stars.iau_csn"] button::-p-text(Descàrrega automàtica)').click();
+    await wait(() => window.sceneTest.job?.resourceId === "sky.stars.iau_csn" && window.sceneTest.job?.state === "READY");
+    await send({ type: "astronomical_search_request", requestId: "despres-iau", generation: 2, query: "Caph" });
+    await wait(() => window.sceneTest.search?.requestId === "despres-iau"
+      && window.sceneTest.search.results.some(result => result.displayName === "Caph"
+        && result.resourceId === "sky.stars.iau_csn" && result.coordinateSnapshot));
     await page.locator('[data-resource-id="sky.stars.full"] button::-p-text(Descàrrega automàtica)').click();
     await wait(() => window.__terraLab?.sceneHost.getStarFieldRenderer().getResource("stars:general")
       && document.body.textContent.includes("Gaia DR2/DR3"));
+    if (output) await page.screenshot({ path: join(output, "gestor-iau-csn.png") });
     await page.locator('button[aria-label="Tanca el gestor de recursos"]').click();
     assert(await page.evaluate(() => !window.__terraLab.sceneHost.getStarFieldRenderer().getResource("stars:fallback").points.visible));
-    console.log("Gaia activat sense recarregar la pàgina");
+    console.log("IAU-CSN instal·lat i Caph disponible al cercador · Gaia activat sense recarregar");
   } else {
     await wait(() => window.sceneTest.state && document.body.textContent.includes("Gaia DR2/DR3"));
     assert.equal(await page.evaluate(() => window.__terraLab.sceneHost.getStarFieldRenderer().getResource("stars:fallback") !== undefined), false);
-    const night = "2024-12-01T23:00:00.000Z";
+    const night = process.env.TERRALAB_NAV_NIGHT ?? "2024-12-01T23:00:00.000Z";
+    const objectName = process.env.TERRALAB_NAV_OBJECT ?? "M31";
     const day = "2024-12-01T12:00:00.000Z";
     await send({ type: "set_time_playing", enabled: false });
     await send({ type: "set_horizon_settings", enabled: true, rangeMode: "manual", visibleRadiusKm: 25, angularStepDeg: 1 });
@@ -82,17 +95,18 @@ try {
       return { id: planet.id, visible: sceneHost.getSolarSystemRenderer().getBodyObject(planet.id)?.visible };
     });
     assert(planet.visible, `El planeta ${planet.id} és dins el camp i per sobre del relleu`);
-    await wait(() => window.__terraLab.sceneHost.getDeepSkyRenderer().metadata?.objectLabels?.some(label => /\bM31\b/.test(label)));
+    await wait(name => window.__terraLab.sceneHost.getDeepSkyRenderer().metadata?.objectLabels
+      ?.some(label => label.split(" · ").includes(name)), objectName);
     await wait(() => {
       const star = window.__terraLab.sceneHost.getStarFieldRenderer().getResource("stars:general");
       const actual = star.material.uniforms.u_equatorialToENUMatrix.value.elements;
       const matrix = window.sceneTest.matrix;
       return matrix && [0, 3, 6, 1, 4, 7, 2, 5, 8].every((row, index) => Math.abs(matrix[row] - actual[index]) < 1e-7);
     });
-    const target = await page.evaluate(() => {
+    const target = await page.evaluate(name => {
       const { sceneHost, cameraRig } = window.__terraLab;
       const dso = sceneHost.getDeepSkyRenderer();
-      const i = dso.metadata.objectLabels.findIndex(label => /\bM31\b/.test(label));
+      const i = dso.metadata.objectLabels.findIndex(label => label.split(" · ").includes(name));
       const direction = new Float32Array(dso.payloadBuffer, dso.metadata.bufferLayout.equatorialDirections.offset + 12 * i, 3);
       const stars = sceneHost.getStarFieldRenderer().getResource("stars:general");
       const frame = stars.material.uniforms.u_equatorialToENUMatrix.value.elements;
@@ -102,13 +116,13 @@ try {
         altitudeDeg: Math.asin(y) * 180 / Math.PI, horizontalFovDeg: 45, rollDeg: 0 });
       const rect = sceneHost.renderer.domElement.getBoundingClientRect();
       return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
-    });
+    }, objectName);
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     await page.mouse.click(target.x, target.y);
-    await wait(() => document.querySelector(".celestial-selection-label")?.textContent?.includes("M31"));
-    if (output) await page.screenshot({ path: join(output, "seleccio-m31.png") });
+    await wait(name => document.querySelector(".celestial-selection-label")?.textContent?.includes(name), objectName);
+    if (output) await page.screenshot({ path: join(output, `seleccio-${objectName.toLowerCase()}.png`) });
     await page.evaluate(() => document.querySelector("#loc-hud-btn-clear")?.click());
-    await wait(() => !document.querySelector(".celestial-selection-label")?.textContent?.includes("M31"));
+    await wait(() => !document.querySelector(".celestial-selection-label")?.textContent?.trim());
     const groundHorizon = await page.evaluate(() => {
       const h = window.__terraLab.sceneHost.getHorizonOcclusionState();
       return { version: h.active.metadata.version, elevation: h.horizonElevationAtAzimuth(43) };
@@ -151,7 +165,35 @@ try {
     await page.evaluate(() => window.__terraLab.cameraRig.setFlightPose(-16875.44485, 44257.90281, 6100));
     await wait(() => window.sceneTest.sky?.bortleClass === 7 && window.sceneTest.sky?.sqmZenith < 19
       && Math.abs(window.sceneTest.location?.lat - 41.61578) < 0.001);
-    console.log(`Planeta ${planet.id} visible · M31 seleccionada · Terreny diürn ${pixels.join("/")} · Horitzó ${groundHorizon.elevation.toFixed(2)}° → ${flightHorizon.toFixed(2)}° · Lleida Bortle ${await page.evaluate(() => window.sceneTest.sky.bortleClass)}`);
+    const locationDrawer = await page.$(".drawer-page-location");
+    if (!await locationDrawer.isVisible()) await page.locator('button[aria-label="Ubicació"]').click();
+    await page.locator(".drawer-page-location input[placeholder='-90 a 90']").fill("41.61578");
+    await page.locator(".drawer-page-location input[placeholder='-180 a 180']").fill("0.62363");
+    await page.locator(".drawer-page-location button::-p-text(Reubicar)").click();
+    await wait(() => window.sceneTest.location?.navigation === false && window.sceneTest.location.lat === 41.61578);
+    await page.locator('button[aria-label="Cel"]').click();
+    const lightMode = ".drawer-page-sky select:has(option[value='automatic']):has(option[value='bortle'])";
+    await page.select(lightMode, "bortle");
+    await wait(() => window.sceneTest.sky?.lightPollutionMode === "bortle");
+    await page.select(lightMode, "automatic");
+    await wait(() => {
+      const { positionEastM, positionNorthM } = window.__terraLab.cameraRig.getNavigationPose();
+      return positionEastM === 0 && positionNorthM === 0
+        && Math.abs(window.sceneTest.location?.lat - 41.61578) < 0.00001
+        && Math.abs(window.sceneTest.location?.lon - 0.62363) < 0.00001
+        && window.sceneTest.sky?.lightPollutionSource === "dataset"
+        && window.sceneTest.sky?.bortleClass === 7
+        && document.body.textContent.includes("Bortle equivalent estimat 7");
+    });
+    if (output) {
+      const panel = await page.$(lightMode);
+      await panel.scrollIntoView();
+      await page.evaluate(() => window.__terraLab.cameraRig.setPose({
+        azimuthDeg: 180, altitudeDeg: 18, horizontalFovDeg: 85, rollDeg: 0,
+      }));
+      await page.screenshot({ path: join(output, "lleida-viirs-automatic.png") });
+    }
+    console.log(`Planeta ${planet.id} visible · ${objectName} seleccionat · Terreny diürn ${pixels.join("/")} · Horitzó ${groundHorizon.elevation.toFixed(2)}° → ${flightHorizon.toFixed(2)}° · Lleida Bortle ${await page.evaluate(() => window.sceneTest.sky.bortleClass)}`);
   }
   assert.deepEqual(errors, []);
 } finally {

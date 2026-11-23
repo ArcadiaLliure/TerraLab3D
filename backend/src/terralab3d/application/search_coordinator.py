@@ -26,6 +26,9 @@ class AstronomicalSearchCoordinator:
     def set_active_ngc(self, active: bool) -> None:
         self._active_ngc = active
 
+    def invalidate_index(self) -> None:
+        self._is_index_built = False
+
     def build_index(
         self,
         named_stars: Sequence[dict[str, Any]],

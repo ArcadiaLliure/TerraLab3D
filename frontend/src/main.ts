@@ -93,6 +93,7 @@ function main(): void {
   // This anchor belongs to the persistent resident DEM, not to the live
   // observer position reported by the aircraft/HUD.
   let terrainWorldAnchor: TerrainWorldAnchor | null = null;
+  let terrainWorldHeightOffsetM = 0;
 
   const resourceManagerModal = new ResourceManagerModal(resourceManager);
 
@@ -981,7 +982,11 @@ function main(): void {
       if (!navigation) {
         // A manual relocation rebuilds the terrain and re-anchors its ENU
         // world. Camera GPS updates must retain that persistent anchor.
+        const changedAnchor = terrainWorldAnchor?.latitudeDeg !== lat
+          || terrainWorldAnchor.longitudeDeg !== lon || terrainWorldHeightOffsetM !== heightOffset;
         terrainWorldAnchor = { latitudeDeg: lat, longitudeDeg: lon };
+        terrainWorldHeightOffsetM = heightOffset;
+        if (changedAnchor) cameraRig.resetToOrigin(heightOffset);
         lastGroundLightsLat = lat;
         lastGroundLightsLon = lon;
         lastGroundLightsRequestTime = performance.now();
