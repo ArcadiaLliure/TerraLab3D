@@ -2,16 +2,20 @@ import {
   HORIZON_GLSL_FUNCTIONS,
   HORIZON_GLSL_UNIFORMS,
 } from "./horizonOcclusionShader";
+import { EYE_RESPONSE_HALF_MAG, MAGNITUDE_FLUX_EXPONENT, MINIMUM_STAR_ALPHA } from "./starVisibilityConstants";
 
 /** Photometric star shader with the shared terrain-horizon lookup. */
 export const STAR_VERTEX_SHADER = /* glsl */ `
   attribute float magnitude;
+  attribute float visualMagnitude;
   attribute vec3 color;
 
   uniform mat3 u_equatorialToENUMatrix;
   uniform mat3 u_equatorialToViewMatrix;
   uniform vec3 u_equatorialViewAnchor;
   uniform float u_magnitudeLimit;
+  uniform bool u_useVisualMagnitude;
+  uniform bool u_nakedEyeResponse;
   uniform float u_pointScale;
   uniform float u_devicePixelRatio;
   uniform float u_radius;
@@ -40,20 +44,24 @@ export const STAR_VERTEX_SHADER = /* glsl */ `
     }
 
     // Atmospheric extinction remains independent of terrain occlusion.
-    float hAtmosphere = max(-5.0, altitudeDeg);
+    float hAtmosphere = max(0.0, altitudeDeg);
     float denominator = sin(radians(hAtmosphere))
       + 0.50572 * pow(hAtmosphere + 6.07995, -1.6364);
-    float airmass = denominator < 1e-5 ? 40.0 : 1.0 / denominator;
+    float airmass = hAtmosphere >= 90.0 ? 1.0 : 1.0 / denominator;
     float effectiveLimit = u_zenithMagnitudeLimit
       - u_extinctionCoefficient * (airmass - 1.0)
       - u_twilightSuppression;
+    float contrastMagnitude = u_useVisualMagnitude ? visualMagnitude : magnitude;
     vAlpha = 1.0 - smoothstep(
       effectiveLimit - u_fadeWidthMag,
       effectiveLimit,
-      magnitude
+      contrastMagnitude
     );
+    if (u_nakedEyeResponse) {
+      vAlpha /= 1.0 + pow(10.0, ${MAGNITUDE_FLUX_EXPONENT} * (contrastMagnitude - ${EYE_RESPONSE_HALF_MAG}));
+    }
 
-    if (magnitude > u_magnitudeLimit || vAlpha < 0.02) {
+    if (magnitude > u_magnitudeLimit || vAlpha < ${MINIMUM_STAR_ALPHA}) {
       gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
       gl_PointSize = 0.0;
       return;
@@ -74,6 +82,7 @@ export const STAR_VERTEX_SHADER = /* glsl */ `
 `;
 
 export const STAR_FRAGMENT_SHADER = /* glsl */ `
+  uniform bool u_nakedEyeResponse;
   varying vec3 vColor;
   varying float vMagnitude;
   varying float vAlpha;
@@ -85,7 +94,7 @@ export const STAR_FRAGMENT_SHADER = /* glsl */ `
     float dist = sqrt(distSq) * 2.0;
     float coreAlpha = smoothstep(1.0, 0.15, dist);
     float spikeAlpha = 0.0;
-    if (vMagnitude < 1.5) {
+    if (!u_nakedEyeResponse && vMagnitude < 1.5) {
       float spikeWidth = 0.04;
       float dx = abs(coord.x);
       float dy = abs(coord.y);

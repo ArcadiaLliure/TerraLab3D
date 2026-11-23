@@ -151,10 +151,9 @@ void main() {
                 float lpStrength = lpRadiance * u_twilightFactor;
                 skyColor += COLOR_LP_GLOW * lpStrength;
             } else if (u_artificialBrightness > 0.0) {
-                float viewAltNormalized = max(0.0, viewAltDeg) / 90.0;
-                float lpFalloff = pow(1.0 - viewAltNormalized, 2.5);
-                float lpStrength = min(0.8, u_artificialBrightness * u_twilightFactor * lpFalloff);
-                skyColor = mix(skyColor, COLOR_LP_GLOW, lpStrength);
+                // Fons zenital uniforme i neutre en RGB lineal. El límit
+                // fotomètric estel·lar es calcula separadament al backend.
+                skyColor += vec3(0.024 * u_artificialBrightness * u_twilightFactor);
             }
         }
     }

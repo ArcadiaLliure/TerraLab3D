@@ -8,7 +8,10 @@ Mapeig SQM→Bortle: ordinal empíric, NO equivalència exacta.
 
 from __future__ import annotations
 
+from math import log10
+
 from .models import (
+    LightPollutionEstimate,
     LightPollutionMode,
     LightPollutionSource,
     LightPollutionState,
@@ -71,6 +74,11 @@ def sqm_to_bortle(sqm: float) -> int:
     return 9
 
 
+def sqm_to_naked_eye_limit(sqm: float) -> float:
+    """Aproximació NELM d'Unihedron, per a observació a ull nu adaptat a la foscor."""
+    return 7.93 - 5.0 * log10(1.0 + 10.0 ** (4.316 - sqm / 5.0))
+
+
 def artificial_sky_brightness(bortle_class: float) -> float:
     """Calcula la brillantor artificial normalitzada [0, 1].
 
@@ -93,25 +101,19 @@ def resolve_light_pollution_state(
     mode: LightPollutionMode,
     bortle_value: float = 4.0,
     magnitude_limit: float = 6.0,
-    automatic_estimate_bortle: float | None = None,
-    automatic_source: str = "unavailable",
+    automatic_estimate: LightPollutionEstimate | None = None,
 ) -> LightPollutionState:
     """Resol l'estat complet de contaminació lumínica.
 
-    Semàntica de cada mode:
-        AUTOMATIC: Usa automatic_estimate_bortle si disponible.
-                   Si no, retorna source=UNAVAILABLE amb Bortle 1 (conservador).
-        BORTLE: Usa bortle_value directament.
-        MAGNITUDE: Usa magnitude_limit, calcula Bortle equivalent.
-
-    Si enabled=False: retorna Bortle 1 (cel perfecte, cap contaminació).
+    El mode automàtic aplica els paràmetres d'una estimació disponible.
+    La simulació base conserva el seu límit de render i deixa Bortle desconegut.
     """
     if not enabled:
         return LightPollutionState(
             enabled=False,
             mode=mode,
             source=LightPollutionSource.UNAVAILABLE,
-            bortle_class=1.0,
+            bortle_class=None,
             sqm_zenith=None,
             configured_magnitude_limit=None,
             zenith_magnitude_limit=7.6,
@@ -119,19 +121,19 @@ def resolve_light_pollution_state(
         )
 
     if mode == LightPollutionMode.AUTOMATIC:
-        if automatic_estimate_bortle is not None:
-            bortle = clamp_bortle(automatic_estimate_bortle)
+        if automatic_estimate is not None and automatic_estimate.available:
+            assert automatic_estimate.zenith_magnitude_limit_v is not None
+            assert automatic_estimate.artificial_brightness_normalized is not None
             return LightPollutionState(
                 enabled=True,
                 mode=mode,
-                source=LightPollutionSource.DATASET if automatic_source == "dataset" else LightPollutionSource.FALLBACK,
-                bortle_class=bortle,
-                sqm_zenith=None,
+                source=LightPollutionSource.DATASET,
+                bortle_class=automatic_estimate.bortle_equivalent,
+                sqm_zenith=automatic_estimate.sqm_zenith,
                 configured_magnitude_limit=None,
-                zenith_magnitude_limit=bortle_to_zenith_magnitude_limit(bortle),
-                artificial_sky_brightness=artificial_sky_brightness(bortle),
+                zenith_magnitude_limit=automatic_estimate.zenith_magnitude_limit_v,
+                artificial_sky_brightness=automatic_estimate.artificial_brightness_normalized,
             )
-        # Sense dades automàtiques: retorna unavailable amb Bortle 1 conservador
         return LightPollutionState(
             enabled=True,
             mode=mode,

@@ -62,6 +62,8 @@ El catàleg NGC és visible i filtrable, els tipus són distingibles, les dades 
 
 ## Proves i evidències obligatòries
 
+El marcador de selecció i l'inspector mostren el nom del registre clicat. La prova de navegador selecciona M31. [Captura de la selecció](../../evidencies/navegacio-cel/seleccio-m31.png)
+
 - [ ] Fixtures d’almenys una galàxia, nebulosa i dos tipus de cúmul.
 - [ ] Recompte de registres i hash de l’índex.
 - [ ] Captures a diferents FOV i Bortle.

@@ -46,16 +46,17 @@ class AstronomicalSearchIndex:
             if not name:
                 continue
             coord = EquatorialCoordinate(right_ascension_deg=float(s["ra"]), declination_deg=float(s["dec"]))
-            self._add_entry(
-                target_ref=str(s.get("source_id", "")),
-                kind=SearchTargetKind.STAR,
-                display_name=name,
-                search_key=self._calculator.normalize_query(name),
-                is_exact_alias=True,
-                original_alias=name,
-                coordinate_snapshot=coord,
-                resource_id="sky.stars.catalog" # Assumim que les named stars hi són
-            )
+            for alias in (name, *s.get("aliases", [])):
+                self._add_entry(
+                    target_ref=str(s.get("source_id", "")),
+                    kind=SearchTargetKind.STAR,
+                    display_name=name,
+                    search_key=self._calculator.normalize_query(alias),
+                    is_exact_alias=True,
+                    original_alias=alias,
+                    coordinate_snapshot=coord,
+                    resource_id=s.get("resource_id", "sky.stars.catalog"),
+                )
             
         # 3. Objectes NGC/IC (Deep Sky)
         for obj in ngc_objects:

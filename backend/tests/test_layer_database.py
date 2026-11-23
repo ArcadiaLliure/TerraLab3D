@@ -61,6 +61,23 @@ def test_save_writes_versioned_catalog(monkeypatch: pytest.MonkeyPatch, tmp_path
     assert [item["id"] for item in catalog["layers"]] == ["sky.test"]
 
 
+def test_migrates_iau_reference_to_downloadable_variant(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("APPDATA", str(tmp_path))
+    legacy = {**_descriptor(), "id": "sky.stars.iau_csn", "acquisitionKind": "GENERATED_DATASET", "variants": []}
+    path = _write_catalog(tmp_path, [legacy])
+
+    database = LayerDatabase()
+    descriptor = database.get_descriptor(ResourceId("sky.stars.iau_csn"))
+    assert descriptor is not None
+    assert descriptor.acquisition_kind.value == "STATIC_FILE"
+    variant, = descriptor.variants
+    assert str(variant.id) == "wgsn-2022-04-04"
+    assert variant.checksum is not None and variant.checksum.algorithm == "sha256"
+    migrated = path.read_bytes()
+    LayerDatabase()
+    assert path.read_bytes() == migrated
+
+
 def test_public_snapshot_omits_backend_only_parametric_plan(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,

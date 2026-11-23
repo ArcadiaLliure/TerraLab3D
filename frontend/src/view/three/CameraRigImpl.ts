@@ -325,8 +325,8 @@ export class CameraRigImpl implements CameraRig {
     this.setNavigationMode(this.navigationMode === "walk" ? "flight" : "walk");
   }
 
-  resetToOrigin(): void {
-    if (this.gotoTarget) {
+  resetToOrigin(observerHeightOffsetM?: number): void {
+    if (this.gotoTarget && observerHeightOffsetM === undefined) {
       console.debug(`${LOG_PREFIX} [resetToOrigin] [Restabliment ignorat durant un trajecte Goto actiu]`);
       return;
     }
@@ -337,8 +337,11 @@ export class CameraRigImpl implements CameraRig {
     this.velocityNorth = 0;
     this.gotoTarget = null;
 
-    // Ground at origin
-    if (this.terrainSampler?.isReady()) {
+    // Un nou ancoratge encara pot tenir la malla anterior al frontend.
+    if (observerHeightOffsetM !== undefined) {
+      this.keysDown.clear();
+      this.positionUpM = this.walkSettings.eyeHeightM + observerHeightOffsetM;
+    } else if (this.terrainSampler?.isReady()) {
       const sample = this.terrainSampler.sampleGround(0, 0, 100);
       if (sample && sample.valid) {
         this.positionUpM = sample.heightM + this.walkSettings.eyeHeightM;
@@ -788,7 +791,7 @@ export class CameraRigImpl implements CameraRig {
     if (altDeg !== undefined) this.altitudeDeg = clamp(altDeg, -89.9, 89.9);
     this.applyToCamera();
     this.publishNavigationPose();
-    this.notifyPoseChanged();
+    this.publishPoseNow();
   }
 
   private finishGotoFlight(target: FlightGotoTarget): void {

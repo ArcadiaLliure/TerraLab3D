@@ -152,7 +152,8 @@ Simula la interacció de la llum solar i lunar amb l'atmosfera terrestre (disper
 2. **Atmosfera visual:** Activeu la casella *Atmosfera* per activar el càlcul de dispersió continu.
 3. **Contaminació lumínica:**
    - Trieu el mode **Bortle** i seleccioneu una classe entre **1** (cel verge de muntanya o reserva astronòmica) i **9** (centre de gran metròpoli).
-   - O trieu el mode **Magnitud** per fixar manualment el límit instrumental o visual d'extinció estel·lar (ex: $6.5\text{ mag}$).
+   - O trieu el mode **Magnitud** per fixar manualment el límit visual zenital (p. ex. $6.5\text{ mag}$).
+   - **Automàtic (estimat)** consulta la biblioteca local quan canvia l'emplaçament. Hi veureu la brillantor zenital estimada (SQM), la classe Bortle equivalent, la magnitud límit zenital aproximada i OpenGeoHub VIIRS 2024. El panell indica si el punt és dins del domini de l'ajust inicial XOCL o és una extrapolació de confiança baixa. Si no hi ha cobertura o el recurs és invàlid, el panell en dona el motiu i el cel mostra una simulació base.
 
 ![Calaix de control lateral amb la pestanya Cel oberta i paràmetres astronòmics](evidencies/interficie/calaix-pestanyes.png)
 
@@ -176,9 +177,11 @@ La luminància de fons del cel $L_{\text{sky}}$ transmesa al shader en $\text{cd
 
 **Passos d'origen:** [Pas 7 — Cel, atmosfera i Bortle](tasques/completat/pas7.md), [Pas 8.7 — Il·luminació física](tasques/completat/pas8.7.md).
 
-### 4.4. Font VIIRS 2024 en preparació
+### 4.4. Font VIIRS 2024 i estat de l'estimació
 
-El gestor de recursos mostra la variant **OpenGeoHub 2024** de `earth.light_pollution.dvnl`. Permet descarregar-la o importar el GeoTIFF oficial indicant-ne la ruta completa; comprova la mida i l'MD5 abans de preparar els derivats. L'estat `READY` indica que la font i el preprocés estan preparats. Aquestes dades encara no calculen la claror del cel, SQM ni Bortle; els controls manuals descrits a 4.2 continuen governant la visualització.
+El gestor de recursos mostra la variant **OpenGeoHub 2024** de `earth.light_pollution.dvnl`. Permet descarregar-la o importar el GeoTIFF oficial indicant-ne la ruta completa. Comprova la mida i l'MD5 abans de preparar els derivats. Amb `READY`, compareu Barcelona, Torroja del Priorat i el refugi d'Amitges amb la mateixa hora nocturna. El límit aproximat és de 3,5, 6,2 i 6,5 mag V, respectivament. El fons artificial és neutre i l'escena conserva la mateixa extinció per altura que en mode manual. [Subfita 7.4](tasques/completat/estimacio-viirs-contrast-estel-lar.md) · [Validació i captures](evidencies/pas7.4/xocl-2024/README.md)
+
+La pestanya i el registre d'arrencada indiquen el commit de la còpia activa quan l'aplicació s'executa des de Git. `python -m terralab3d` utilitza el paquet vinculat a aquell Python. Podeu consultar-ne la ruta amb `python -m pip show terralab3d-core` o vincular-hi l'arbre de treball que voleu executar amb `python -m pip install --no-deps -e backend` des de la seva arrel. `python tools/run_terralab3d.py` obre directament la còpia que conté el llançador. Si diverses instàncies conviuen, comproveu el commit i el port de la pestanya.
 
 **Estat de verificació:** la font oficial i els derivats s'han comprovat a la biblioteca configurada; la descàrrega/represa s'ha provat amb un servidor HTTP local i la targeta en un navegador local. Aquesta preparació de dades no canvia el cel. [Subfita 7.1-A](tasques/completat/7.1-a-font-viirs.md).
 
@@ -186,9 +189,13 @@ El gestor de recursos mostra la variant **OpenGeoHub 2024** de `earth.light_poll
 
 ## 5. 🌌 El Cel: Catàleg Estel·lar Gaia DR3 & Picking d'Inspecció
 
+**Cel → Camp estel·lar** indica si el catàleg actiu és Gaia o el catàleg de reserva. L'inspector identifica també el suplement brillant de reserva incorporat al catàleg base Gaia. A **Gestionar capes → Espai profund → Catàleg d'Estrelles Gaia**, TerraLab3D detecta la biblioteca local. En una biblioteca sense Gaia, **Descàrrega automàtica** consulta l'ESA i activa el camp brillant de tot el cel (`G < 8`) en una sola tesela general.
+
+Al mateix gestor, obriu **Estrelles amb nom IAU-CSN** i premeu **Descàrrega automàtica**. Després de verificar el fitxer de l'edició 2022-04-04, el cercador incorpora els noms, les designacions i les posicions de 339 estrelles de magnitud V ≤ 6,5. Proveu de cercar «Caph» o «HIP 746». El catàleg IAU-CSN amplia la cerca i el camp estel·lar continua governat per Gaia o el catàleg de reserva. [Catàleg IAU-CSN del WGSN, edició 2022-04-04](https://www.pas.rochester.edu/~emamajek/WGSN/IAU-CSN.txt)
+
 ### 5.1. Què fa i per a què serveix
 
-Projecta milions d'estrelles procedents del catàleg astromètric **Gaia DR3** de l'Agència Espacial Europea (ESA), calculant per a cadascuna la posició exacta, la magnitud aparent fotomètrica i el color real de cos negre basat en la temperatura efectiva. Permet fer clic sobre qualsevol estrella per inspeccionar-ne les dades telemètriques al HUD.
+Projecta les estrelles que conté la biblioteca instal·lada. El catàleg general que es pot descarregar inclou prop de 63.000 fonts de **Gaia DR3** de l'Agència Espacial Europea (ESA). El camp usa les coordenades i magnituds del catàleg i aproxima el color mitjançant l'índex BP−RP, si està disponible. En clicar una estrella, el HUD mostra les dades de la font seleccionada.
 
 ### 5.2. Com s'utilitza
 
@@ -281,7 +288,7 @@ Representa l'estructura a gran escala de la nostra galàxia i de l'univers profu
 
 Les textures galàctiques s'orienten transformant de l'equador ICRS a les coordenades del pla galàctic mitjançant la matriu de rotació de la IAU (amb el pol nord galàctic a $\alpha = 192.85948^\circ, \delta = 27.12825^\circ$):
 $$\begin{pmatrix} \cos b \cos(l - 33^\circ) \\ \cos b \sin(l - 33^\circ) \\ \sin b \end{pmatrix} = \begin{pmatrix} -0.054876 & -0.873437 & -0.483835 \\ 0.494109 & -0.444830 & 0.746982 \\ -0.867666 & -0.198076 & 0.455984 \end{pmatrix} \begin{pmatrix} \cos \delta \cos \alpha \\ \cos \delta \sin \alpha \\ \sin \delta \end{pmatrix}$$
-El shader ajusta la brillantor i el contrast de la Via Làctia en funció de la classe Bortle de contaminació lumínica.
+En mode automàtic, el contrast de la Via Làctia baixa de manera contínua amb el mateix límit visual zenital que controla les estrelles. En els modes manuals, el shader parteix de la brillantor normalitzada del cel. En tots dos casos, el crepuscle redueix el contrast de la panoràmica. Si seleccioneu un objecte del cel profund, el marcador i l'inspector mostren el nom de catàleg.
 
 **Passos d'origen:** [Pas 10 — Via Làctia i Planck](tasques/completat/pas10.md), [Pas 11 — Cel profund NGC/IC](tasques/completat/pas11.md), [Pas 12 — Cerca astronòmica](tasques/completat/pas12.md).
 

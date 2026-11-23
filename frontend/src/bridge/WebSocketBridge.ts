@@ -766,7 +766,7 @@ export class WebSocketBridge {
   // ─── Skyglow Direccional (Pas 7.1-C) ────────────────────────────
 
   public requestSkyglowSnapshot(lat: number, lon: number, elevationM?: number): void {
-    this.sendMessage({ type: "request_skyglow_snapshot", lat, lon, elevationM });
+    this.sendMessage({ type: "request_skyglow_snapshot", lat, lon, ...(elevationM === undefined ? {} : { elevationM }) });
   }
 
   // ─── Navigation messages (Phase 3.5) ────────────────────────────

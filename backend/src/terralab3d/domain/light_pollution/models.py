@@ -67,7 +67,56 @@ class LightPollutionEstimate:
     """
     sqm_zenith: float | None = None
     bortle_equivalent: float | None = None
-    source: str = "unavailable"
+    zenith_magnitude_limit_v: float | None = None
+    artificial_brightness_normalized: float | None = None
+    calibration_id: str | None = None
+    uncertainty_mag: float | None = None
+    cause: str | None = "not_requested"
+    product: str | None = None
+    source_sha256: str | None = None
+    model_version: str | None = None
+    relative_index: float | None = None
+    sampled_coverage: float | None = None
+    heuristic: bool = False
+    empirical_support: bool | None = None
+
+    @property
+    def available(self) -> bool:
+        return (
+            self.cause is None
+            and (self.heuristic or self.calibrated or (self.empirical_support is True and self.sqm_zenith is not None))
+            and self.bortle_equivalent is not None
+            and self.zenith_magnitude_limit_v is not None
+            and self.artificial_brightness_normalized is not None
+        )
+
+    @property
+    def calibrated(self) -> bool:
+        return (
+            self.cause is None
+            and not self.heuristic
+            and bool(self.product and self.source_sha256 and self.model_version and self.calibration_id)
+            and self.sqm_zenith is not None
+            and self.bortle_equivalent is not None
+            and self.zenith_magnitude_limit_v is not None
+            and self.artificial_brightness_normalized is not None
+            and self.uncertainty_mag is not None
+        )
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "cause": self.cause,
+            "product": self.product,
+            "sha256": self.source_sha256,
+            "modelVersion": self.model_version,
+            "calibrationId": self.calibration_id if self.available else None,
+            "limitingMagnitudeV": self.zenith_magnitude_limit_v if self.available else None,
+            "uncertaintyMag": self.uncertainty_mag if self.calibrated else None,
+            "sampledCoverage": self.sampled_coverage,
+            "relativeIndex": self.relative_index,
+            "heuristic": self.heuristic and self.available,
+            "empiricalSupport": self.empirical_support if self.available else None,
+        }
 
 
 @dataclass(frozen=True, slots=True)

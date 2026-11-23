@@ -26,6 +26,7 @@ Completar aquesta vertical funcional de punta a punta, mantenint la separació d
 - [Pas 2 — Ubicació geogràfica de l'observador i orientació local](pas2.md)
 
 **En depenen:**
+- [Subfita 7.4 — Estimació VIIRS i contrast estel·lar](estimacio-viirs-contrast-estel-lar.md)
 - [Pas 16 — Terreny 3D retingut, tiles, LOD i picking](pas16.md)
 - [Pas 22 — Trajectòries i visibilitat sobre l'horitzó real](pas22-trajectories-visibilitat.md)
 - [Pas 38 — Homologació final, recuperació i rendiment](../pendent/pas38-homologacio-final.md)
@@ -283,3 +284,5 @@ DEM compartien `renderOrder=-1000`: la passada atmosfèrica, amb depth test
 desactivat, podia tapar completament la silueta. L’atmosfera es dibuixa ara com a
 fons a `-2000`; la cortina DEM es dibuixa després, escriu profunditat i queda per
 davant del cel. Una prova d’integració fixa aquest ordre.
+
+La navegació recalcula el perfil quan la posició o l'altura del punt de vista canvien prou. La malla principal roman disponible durant l'actualització i el detall local es renova amb un llindar propi. La il·luminació segueix la revisió temporal de l'escena durant els canvis d'hora. [Prova de vol, perfil i canvi de nit a dia](../../evidencies/navegacio-cel/README.md)

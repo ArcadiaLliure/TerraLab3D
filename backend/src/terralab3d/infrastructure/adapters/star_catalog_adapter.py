@@ -38,7 +38,7 @@ def _read_tile_npz(path: Path) -> dict[str, np.ndarray]:
         mag_key = "phot_g_mean_mag" if "phot_g_mean_mag" in data else "mag"
         mag = np.asarray(data.get(mag_key, np.empty(0, dtype=np.float32)), dtype=np.float32)
         bp_rp = np.asarray(
-            data.get("bp_rp", np.full(len(ra), 0.8, dtype=np.float32)),
+            data.get("bp_rp", np.full(len(ra), np.nan, dtype=np.float32)),
             dtype=np.float32,
         )
         source_id = np.asarray(
@@ -54,7 +54,7 @@ def _normalize_arrays(payload: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
     dec = np.asarray(payload.get("dec", np.empty(0)), dtype=np.float64)
     mag = np.asarray(payload.get("mag", np.empty(0)), dtype=np.float32)
     bp_rp = np.asarray(
-        payload.get("bp_rp", np.full(len(mag), 0.8, dtype=np.float32)),
+        payload.get("bp_rp", np.full(len(mag), np.nan, dtype=np.float32)),
         dtype=np.float32,
     )
     source_id = np.asarray(
@@ -81,8 +81,8 @@ def _normalize_arrays(payload: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
         bp_rp = bp_rp[valid]
         source_id = source_id[valid]
 
-    # BP-RP NaN → fallback 0.8
-    bp_rp = np.nan_to_num(bp_rp, nan=0.8, posinf=2.5, neginf=-0.5).astype(np.float32)
+    # El color de visualització té un fallback propi. Aquí conservem l'absència.
+    bp_rp = np.where(np.isfinite(bp_rp), bp_rp, np.nan)
 
     # Ordenar per magnitud
     if mag.size > 1 and bool(np.any(mag[1:] < mag[:-1])):

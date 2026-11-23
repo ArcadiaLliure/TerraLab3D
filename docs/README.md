@@ -42,6 +42,7 @@ Estats admesos:
 | 7.1-A | [Font OpenGeoHub/VIIRS i preprocés](tasques/completat/7.1-a-font-viirs.md) | `completat` |
 | 7.1-B | [Camp emissiu georeferenciat](tasques/completat/7.1-b-emissio.md) | `completat` |
 | 7.1-C | [Dispersió artificial atmosfèrica de punt fix](tasques/completat/7.1-c-dispersio.md) | `completat` |
+| 7.4 | [Estimació VIIRS i contrast estel·lar amb ajust XOCL](tasques/completat/estimacio-viirs-contrast-estel-lar.md) | `completat` |
 | 8 | [Sol, Lluna i planetes amb posicions i aparença reals](tasques/completat/pas8.md) | `completat` |
 | 8.5 | [Superfície lunar LRO/LOLA, orientació i libració](tasques/completat/pas8.5.md) | `completat` |
 | 8.6 | [Planetes, anells i satèl·lits naturals](tasques/completat/pas8.6.md) | `completat` |
@@ -91,9 +92,9 @@ Els números 18 i 20 queden reservats com a traça històrica: meteorologia s'ha
 | 37 | [Nomenclàtor GeoNames empaquetat](tasques/pendent/pas37-geonames-empaquetat.md) | `pendent` | 19, 29 |
 | 38 | [Homologació final, recuperació i rendiment](tasques/pendent/pas38-homologacio-final.md) | `pendent` | 1–17, 19–37 |
 
-## Millora transversal VIIRS (estudiada, implementació pendent)
+## Millora transversal VIIRS
 
-S'ha completat l'[estudi científic i arquitectònic de contaminació lumínica VIIRS](estudis/contaminacio-luminica-viirs.md) i s'ha obert la [tasca pendent d'estimació VIIRS i contrast estel·lar](tasques/pendent/estimacio-viirs-contrast-estel-lar.md). És una **millora transversal madura**, encara **fora de l'ordre executable numerat**: requereix el recurs validat del Pas 24 i la seva incorporació formal al pla abans de programar-se. No equival a reobrir ni a desmarcar el Pas 7; tampoc autoritza substituir les tasques pendents actuals. **El punt de represa continua essent el Pas 24**. El futur model C/C++ de cúpules queda exclòs de la millora simplificada.
+La [subfita 7.4 d'estimació VIIRS i contrast estel·lar](tasques/completat/estimacio-viirs-contrast-estel-lar.md) deriva Bortle i magnitud límit de la brillantor zenital amb un ajust inicial a la XOCL 2024. La [validació i comparació en Chrome](evidencies/pas7.4/xocl-2024/README.md) inclouen Barcelona, Torroja i Amitges. La validació científica independent es vincula a la [subfita 7.1-D](tasques/pendent/7.1-d-zenit-sqm.md).
 
 ## Idees per madurar
 
@@ -136,3 +137,4 @@ La pluja d'idees va aportar 25 propostes prou tancades per fusionar amb el pla i
 
 - [`manifests/`](manifests/) conté manifests reproduïbles de recursos científics.
 - [`reference-scenarios/`](reference-scenarios/) conté escenaris i captures de comparació visual.
+- [Navegació, relleu i cel](evidencies/navegacio-cel/README.md) recull les proves de vol, il·luminació i catàleg Gaia.

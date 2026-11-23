@@ -30,6 +30,7 @@ Completar la vertical de «catàleg de recursos i descàrregues persistents» de
 - [Pas 12 — Cerca astronòmica, focus i seguiment](../completat/pas12.md)
 
 **En depenen:**
+- [Subfita 7.4 — Estimació VIIRS i contrast estel·lar](../completat/estimacio-viirs-contrast-estel-lar.md)
 - [Pas 25 — Gestor de capes Cel/Terra](pas25-gestor-capes.md)
 - [Pas 26 — Vista de recursos del Sistema Solar](pas26-recursos-sistema-solar.md)
 - [Pas 27 — Carta de recursos d'espai profund](pas27-recursos-espai-profund.md)
@@ -60,6 +61,7 @@ Catàleg versionat → selecció de variant/bundle → `DownloadJob` persistent 
 
 - [x] Backend i frontend ja modelen recursos, adquisició, instal·lació i progrés bàsic.
 - [x] Existeixen modal central, cards de recurs i base de dades de capes.
+- [x] Gaia brillant es pot descarregar via TAP i IAU-CSN es pot descarregar i verificar des del mateix gestor. [Verificació al navegador](../../evidencies/navegacio-cel/README.md#descàrrega-i-procedència-de-gaia)
 - [ ] Els treballs no cobreixen encara tot el cicle persistent, reanudable, verificat i recuperable després d'un reinici.
 - [ ] Formalitzar esquemes versionats de catàleg, instal·lació i treball, amb migracions i invariants.
 - [ ] Persistir cues, temporals, offsets, ETag/Last-Modified, intents i últim error de manera transaccional.

@@ -68,6 +68,7 @@ export interface StarResourceMetadata {
     readonly magnitudes: StarBufferLayoutEntry;
     readonly colors: StarBufferLayoutEntry;
     readonly catalogIndices: StarBufferLayoutEntry;
+    readonly visualMagnitudes?: StarBufferLayoutEntry;
   };
 }
 

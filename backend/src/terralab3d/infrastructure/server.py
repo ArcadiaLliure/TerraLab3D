@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
+import subprocess
 from pathlib import Path
 from typing import Any
 from datetime import datetime
@@ -20,6 +22,20 @@ from terralab3d.application.ports.solar_system_assets import SolarSystemAssetPor
 from terralab3d.infrastructure.adapters.file_assets.galactic import ManagedGalacticAssets
 
 log = logging.getLogger("terralab3d.server")
+
+
+def _checkout_revision(dist_dir: Path) -> str | None:
+    checkout = dist_dir.parent.parent
+    if not (checkout / ".git").exists():
+        return None
+    try:
+        revision = subprocess.check_output(
+            ["git", "rev-parse", "--short", "HEAD"], cwd=checkout,
+            stderr=subprocess.DEVNULL, text=True, timeout=3,
+        ).strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return revision if re.fullmatch(r"[0-9a-f]{7,40}", revision) else None
 
 
 class TerraLabServer:
@@ -43,6 +59,7 @@ class TerraLabServer:
         self._galactic_assets = galactic_assets
         self._host = host
         self._port = port
+        self.revision = _checkout_revision(dist_dir)
         self._actual_port = 0
         self._app: aiohttp.web.Application | None = None
         self._runner: aiohttp.web.AppRunner | None = None
@@ -90,6 +107,7 @@ class TerraLabServer:
                 self._serve_galactic_asset,
             )
         self._app.router.add_get("/", self._serve_index)
+        self._app.router.add_get("/index.html", self._serve_index)
         self._app.router.add_static(
             "/", self._dist_dir, show_index=False,
         )
@@ -101,14 +119,15 @@ class TerraLabServer:
         await self._runner.setup()
 
         try:
+            # El valor per defecte d'asyncio evita compartir un port en Windows.
             self._site = aiohttp.web.TCPSite(
-                self._runner, self._host, self._port, reuse_address=True,
+                self._runner, self._host, self._port,
             )
             await self._site.start()
         except OSError:
             # Si el port està ocupat, recaure en port dinàmic del SO (port=0)
             self._site = aiohttp.web.TCPSite(
-                self._runner, self._host, 0, reuse_address=True,
+                self._runner, self._host, 0,
             )
             await self._site.start()
 
@@ -131,9 +150,12 @@ class TerraLabServer:
 
     async def _serve_index(
         self, request: aiohttp.web.Request,
-    ) -> aiohttp.web.FileResponse:
+    ) -> aiohttp.web.Response:
         """Serveix index.html per a la ruta arrel."""
-        return aiohttp.web.FileResponse(self._dist_dir / "index.html")
+        index = await asyncio.to_thread((self._dist_dir / "index.html").read_text, encoding="utf-8")
+        if self.revision:
+            index = index.replace("<title>TerraLab3D</title>", f"<title>TerraLab3D · {self.revision}</title>")
+        return aiohttp.web.Response(text=index, content_type="text/html")
 
     async def _serve_moon_asset(
         self, request: aiohttp.web.Request,

@@ -302,6 +302,13 @@ async function run(): Promise<void> {
   const darkBortle1 = galacticVisibilityFactor(environment(0, 1));
   const brightBortle8 = galacticVisibilityFactor(environment(0.7, 8));
   const daylight = galacticVisibilityFactor(environment(1, 1));
+  const automatic = (limit: number, twilightFactor = 1): SkyEnvironmentSnapshot => ({
+    ...environment(0, 4), lightPollutionMode: "automatic", lightPollutionSource: "dataset", twilightFactor,
+    visibility: { ...environment(0, 4).visibility, zenithMagnitudeLimit: limit },
+  });
+  check(galacticVisibilityFactor(automatic(4.5)) === 0, "urban NELM washes out the diffuse Milky Way");
+  check(galacticVisibilityFactor(automatic(6.5)) > galacticVisibilityFactor(automatic(6.2)), "Milky Way follows the automatic stellar limit");
+  check(galacticVisibilityFactor(automatic(6.5, 0)) === 0, "twilight is applied once in automatic mode");
   check(darkBortle1 > brightBortle8, "light pollution attenuates diffuse galactic layers");
   near(daylight, 0, 1e-12, "daylight attenuation emerges continuously from sky brightness");
 

@@ -1,4 +1,5 @@
 import type { SkyEnvironmentSnapshot } from "../../../contracts/sky_environment_contracts";
+import { lightPollutionStatus } from "../lightPollutionStatus";
 import type {
   MoonSurfaceResourceDescriptor,
   SatelliteCatalogManifest,
@@ -456,14 +457,14 @@ export class SkyPage {
     
     // Status info for Automatic mode or equivalents
     this.lpSourceLabel = document.createElement("div");
-    this.lpSourceLabel.style.cssText = "font-size: 9px; color: var(--color-text-muted); margin-top: 4px;";
+    this.lpSourceLabel.style.cssText = "font-size: 11px; line-height: 1.4; color: var(--color-text-bright); margin-top: 6px;";
     group.appendChild(this.lpSourceLabel);
 
     this.element.appendChild(group);
   }
 
   private buildStarGroup() {
-    const [group, titleRow] = this.createGroup("Camp Estel·lar Gaia");
+    const [group, titleRow] = this.createGroup("Camp estel·lar");
 
     this.starsToggleBtn = this.createToggleButton("Visible", "Ocult", true, (state) => {
       this.starsVisible = state;
@@ -473,7 +474,7 @@ export class SkyPage {
 
     const sourceRow = document.createElement("div");
     sourceRow.style.cssText = "font-size: 10px; display: flex; justify-content: space-between;";
-    sourceRow.innerHTML = "<span>Font de dades:</span>";
+    sourceRow.innerHTML = "<span>Catàleg actiu:</span>";
     this.starSourceLabel = document.createElement("span");
     this.starSourceLabel.style.cssText = "font-weight: 600; color: var(--color-text-bright);";
     this.starSourceLabel.textContent = "Carregant...";
@@ -482,7 +483,7 @@ export class SkyPage {
 
     const countRow = document.createElement("div");
     countRow.style.cssText = "font-size: 10px; display: flex; justify-content: space-between;";
-    countRow.innerHTML = "<span>Estrelles a VRAM:</span>";
+    countRow.innerHTML = "<span>Fonts del catàleg base:</span>";
     this.starCountLabel = document.createElement("span");
     this.starCountLabel.style.cssText = "font-weight: 600; color: var(--color-text-bright);";
     this.starCountLabel.textContent = "0";
@@ -559,44 +560,7 @@ export class SkyPage {
       this.updateConditionalVisibility();
     }
     
-    let info = "";
-    if (snapshot.lightPollutionMode === "automatic") {
-      info = `Font Automàtica: ${snapshot.lightPollutionSource}. Bortle actiu: ${snapshot.bortleClass?.toFixed(1) || 'N/A'}`;
-    } else if (snapshot.lightPollutionMode === "magnitude") {
-      info = `Bortle equivalent (aproximat): ${snapshot.bortleClass?.toFixed(1)}`;
-    } else {
-      info = `Magnitud zenital efectiva: ${snapshot.visibility.zenithMagnitudeLimit.toFixed(1)}`;
-    }
-    
-    // Only update if not overridden by skyglow status
-    if (!this.lastSkyglowEstimate) {
-      this.lpSourceLabel.textContent = info;
-    }
-  }
-
-  private lastSkyglowEstimate: any = null;
-
-  public updateSkyglowStatus(status: import("../../../contracts/skyglow_contracts").SkyglowStatus): void {
-    if (status.phase === "completed" && status.zenithEstimate) {
-      this.lastSkyglowEstimate = status.zenithEstimate;
-      
-      let info = "";
-      if (status.zenithEstimate.uncalibrated) {
-        info = "SQM no disponible: pendent de calibratge (7.1-D)";
-      } else {
-        info = `Zenit: ${status.zenithEstimate.sqmZenithMagArcsec2.toFixed(2)} mag/arcsec² | Bortle Estimat: ${status.zenithEstimate.bortleEquivalent}`;
-      }
-      
-      this.lpSourceLabel.textContent = info;
-      
-      // Update the automatic slider block if we are in automatic mode and we have calibrated data
-      if (this.lpModeSelect.value === "automatic" && !status.zenithEstimate.uncalibrated) {
-        this.lpBortleValue.textContent = status.zenithEstimate.bortleEquivalent.toFixed(1);
-        this.lpBortleInput.value = status.zenithEstimate.bortleEquivalent.toString();
-      } else if (this.lpModeSelect.value === "automatic" && status.zenithEstimate.uncalibrated) {
-        this.lpBortleValue.textContent = "—";
-      }
-    }
+    this.lpSourceLabel.textContent = lightPollutionStatus(snapshot, true);
   }
 
   public updateSolarSystem(snapshot: SolarSystemSnapshot): void {
@@ -650,20 +614,22 @@ export class SkyPage {
     effectiveSource: string;
     generalStarCount: number;
     fallbackStarCount: number;
-    deepResidentCount: number;
   }): void {
     if (status.effectiveSource === "gaia") {
       this.starSourceLabel.textContent = "Gaia DR2/DR3";
       this.starSourceLabel.style.color = "#4ade80"; // verd
       this.starCountLabel.textContent = status.generalStarCount.toLocaleString();
     } else if (status.effectiveSource === "fallback") {
-      this.starSourceLabel.textContent = "Catàleg Fallback (~9000)";
+      this.starSourceLabel.textContent = "Catàleg de reserva";
+      this.starSourceLabel.title = status.gaiaAvailability === "available" || status.gaiaAvailability === "loading"
+        ? "Gaia s'està preparant" : "Gaia no està actiu en aquesta sessió";
       this.starSourceLabel.style.color = "#facc15"; // groc
       this.starCountLabel.textContent = status.fallbackStarCount.toLocaleString();
     } else {
-      this.starSourceLabel.textContent = status.gaiaAvailability;
+      this.starSourceLabel.textContent = "Sense catàleg actiu";
       this.starCountLabel.textContent = "0";
     }
+    if (status.effectiveSource !== "fallback") this.starSourceLabel.title = "";
   }
 
   public mount(container: HTMLElement): void {

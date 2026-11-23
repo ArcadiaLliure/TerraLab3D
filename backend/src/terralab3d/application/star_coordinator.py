@@ -37,6 +37,7 @@ from terralab3d.domain.stars.calculations import (
     bp_rp_to_rgb_uint8,
     compute_celestial_transform_matrix,
     ra_dec_to_unit_vectors,
+    visual_contrast_magnitudes,
 )
 from terralab3d.infrastructure.adapters.star_catalog_adapter import (
     FallbackStarCatalogAdapter,
@@ -74,6 +75,7 @@ class StarCoordinator:
         self,
         gaia_path: str | None = None,
     ) -> None:
+        self._gaia_path = gaia_path
         self._adapter = create_star_catalog_adapter(gaia_path)
         self._resource_publisher: ResourcePublisher | None = None
         self._status_publisher: StatusPublisher | None = None
@@ -153,14 +155,26 @@ class StarCoordinator:
         # Re-enviar recursos carregats (re-construint el buffer des del batch en RAM)
         for res_id, batch in list(self._batches.items()):
             descriptor = self._resources.get(res_id)
-            if descriptor:
+            if descriptor and not (descriptor.role is StarResourceRole.FALLBACK and self._effective_source == "gaia"):
                 await self._build_and_publish_resource(
                     resource_id=res_id,
                     role=descriptor.role,
                     batch=batch,
+                    replay_version=descriptor.version,
                 )
                 
         # Re-enviar l'estat actual
+        await self._publish_status()
+
+    async def refresh_gaia(self) -> None:
+        """Activa la instal·lació que s'acaba de preparar, dins la mateixa sessió."""
+        if self._disposed or self._effective_source == "gaia":
+            return
+        adapter = await asyncio.to_thread(create_star_catalog_adapter, self._gaia_path)
+        if not isinstance(adapter, GaiaStarCatalogAdapter) or self._disposed or self._effective_source == "gaia":
+            return
+        self._adapter = adapter
+        await self._load_gaia_general()
         await self._publish_status()
 
     async def update_celestial_transform(
@@ -369,26 +383,14 @@ class StarCoordinator:
         """Carrega i publica el catàleg general Gaia."""
         t0 = time.perf_counter()
 
-        # Primer, carregar fallback per tenir cel visible immediatament
-        fallback_adapter = FallbackStarCatalogAdapter()
-        fallback_batch = fallback_adapter.load_fallback_catalog()
-        if fallback_batch is not None:
-            self._fallback_star_count = len(fallback_batch)
-            await self._build_and_publish_resource(
-                resource_id="stars:fallback",
-                role=StarResourceRole.FALLBACK,
-                batch=fallback_batch,
-            )
-            self._effective_source = "fallback"
-            await self._publish_status()
-
-        # Ara carregar Gaia general
-        batch = self._adapter.load_general_catalog(mag_limit=8.0)
-        if batch is None:
+        batch = await asyncio.to_thread(self._adapter.load_general_catalog, mag_limit=8.0)
+        if batch is None or not len(batch):
             log.warning(
                 "MGP: [StarCoordinator] [_load_gaia_general] "
                 "[No s'ha pogut carregar general Gaia — mantenint fallback]"
             )
+            if not self._fallback_star_count:
+                await self._load_fallback()
             return
 
         self._general_star_count = len(batch)
@@ -413,6 +415,7 @@ class StarCoordinator:
         role: StarResourceRole,
         batch: StarBatch,
         extra_metadata: dict[str, Any] | None = None,
+        replay_version: str | None = None,
     ) -> None:
         """Construeix buffers GPU i publica via bridge.
 
@@ -439,7 +442,7 @@ class StarCoordinator:
         catalog_indices = np.arange(n, dtype=np.uint32)  # [N] uint32
 
         # Construir buffer binari concatenat:
-        # [positions_f32 | magnitudes_f32 | colors_u8 | padding | indices_u32]
+        # [positions_f32 | magnitudes_f32 | colors_u8 | padding | indices_u32 | visual_f32?]
         pos_bytes = positions.tobytes()       # N*12 bytes
         mag_bytes = magnitudes.tobytes()      # N*4 bytes
         col_bytes = colors.tobytes()          # N*3 bytes
@@ -450,15 +453,18 @@ class StarCoordinator:
 
         idx_bytes = catalog_indices.tobytes() # N*4 bytes
 
-        total_bytes = len(pos_bytes) + len(mag_bytes) + len(col_bytes) + padding_len + len(idx_bytes)
-        buffer = pos_bytes + mag_bytes + col_bytes + padding_bytes + idx_bytes
+        visual = visual_contrast_magnitudes(magnitudes, batch.bp_rp, batch.source_id)
+        visual_bytes = visual.tobytes() if visual is not None else b""
+        buffer = pos_bytes + mag_bytes + col_bytes + padding_bytes + idx_bytes + visual_bytes
+        total_bytes = len(buffer)
 
         # Hash del contingut
         content_hash = hashlib.sha256(buffer).hexdigest()[:16]
 
         # Versionar
-        self._resource_version += 1
-        version = str(self._resource_version)
+        if replay_version is None:
+            self._resource_version += 1
+        version = replay_version or str(self._resource_version)
 
         descriptor = StarResourceDescriptor(
             resource_id=resource_id,
@@ -501,6 +507,11 @@ class StarCoordinator:
             }
             if extra_metadata:
                 metadata.update(extra_metadata)
+            if visual_bytes:
+                metadata["bufferLayout"]["visualMagnitudes"] = {
+                    "offset": idx_offset + len(idx_bytes), "length": len(visual_bytes),
+                    "dtype": "float32", "components": 1,
+                }
             await self._resource_publisher(resource_id, version, metadata, buffer)
 
         log.debug(

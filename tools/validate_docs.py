@@ -167,10 +167,17 @@ def parse_step_file(doc: Path, errors: list[str]) -> dict | None:
         elif "**Depèn de:**" in dep_text:
             dep_de_part = dep_text
 
-        for m in re.finditer(r"pas([0-9]+(?:\.[0-9]+)?)[^)]*\.md", dep_de_part):
-            depends_on.append(m.group(1))
-        for m in re.finditer(r"pas([0-9]+(?:\.[0-9]+)?)[^)]*\.md", en_dep_part):
-            depended_by.append(m.group(1))
+        for part, ids in ((dep_de_part, depends_on), (en_dep_part, depended_by)):
+            for match in LINK_PATTERN.finditer(part):
+                target = local_target(match.group(1))
+                if target is None or not target.endswith(".md"):
+                    continue
+                linked_doc = (doc.parent / target).resolve()
+                if not linked_doc.is_relative_to(DOCS) or not linked_doc.is_file():
+                    continue
+                linked_heading = H1_PATTERN.search(linked_doc.read_text(encoding="utf-8"))
+                if linked_heading and linked_heading.group(1) not in ids:
+                    ids.append(linked_heading.group(1))
 
     return {
         "path": doc,

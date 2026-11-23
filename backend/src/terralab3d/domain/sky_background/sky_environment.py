@@ -8,7 +8,7 @@ from typing import Any
 from terralab3d.domain.atmosphere.calculations import twilight_suppression
 from terralab3d.domain.atmosphere.models import AtmosphereState
 from terralab3d.domain.light_pollution.calculations import resolve_light_pollution_state
-from terralab3d.domain.light_pollution.models import LightPollutionMode
+from terralab3d.domain.light_pollution.models import LightPollutionEstimate, LightPollutionMode, LightPollutionSource
 from terralab3d.domain.sky_background.solar_direction import twilight_factor, twilight_phase
 from terralab3d.domain.sky_background.sky_palette import sky_light_palette
 from terralab3d.domain.sky_background.visibility import SkyVisibilityCalculator, SkyVisibilityState
@@ -46,6 +46,8 @@ class SkyEnvironmentSnapshot:
     sky_diffuse_intensity: float
     solar_disc_transmission: float = 1.0
     sky_eclipse_dimming_factor: float = 1.0
+    automatic_estimate: LightPollutionEstimate | None = None
+    artificial_brightness_normalized: float = 0.0
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -65,12 +67,15 @@ class SkyEnvironmentSnapshot:
             "bortleClass": self.bortle_class,
             "sqmZenith": self.sqm_zenith,
             "configuredMagnitudeLimit": self.configured_magnitude_limit,
+            "automaticEstimate": self.automatic_estimate.to_dict() if self.automatic_estimate else None,
+            "artificialBrightnessNormalized": self.artificial_brightness_normalized,
             "visibility": {
                 "zenithMagnitudeLimit": self.visibility.zenith_magnitude_limit,
                 "extinctionCoefficient": self.visibility.extinction_coefficient,
                 "twilightSuppression": self.visibility.twilight_suppression,
                 "fadeWidthMag": self.visibility.fade_width_mag,
                 "skyBrightnessNormalized": self.visibility.sky_brightness_normalized,
+                "useVisualMagnitude": self.light_pollution_source == LightPollutionSource.DATASET.value,
             },
             "zenithColorLinear": list(self.zenith_color_linear),
             "horizonColorLinear": list(self.horizon_color_linear),
@@ -90,12 +95,10 @@ class SkyEnvironmentComposer:
         self.light_pollution_mode = LightPollutionMode.BORTLE
         self.bortle_value = 4.0
         self.magnitude_limit = 6.0
-        self.automatic_bortle: float | None = None
-        self.automatic_source = "unavailable"
+        self.automatic_estimate = LightPollutionEstimate()
 
-    def set_automatic_estimate(self, bortle: float | None, source: str) -> None:
-        self.automatic_bortle = bortle
-        self.automatic_source = source
+    def set_automatic_estimate(self, estimate: LightPollutionEstimate) -> None:
+        self.automatic_estimate = estimate
 
     def compose(
         self,
@@ -116,8 +119,7 @@ class SkyEnvironmentComposer:
             mode=self.light_pollution_mode,
             bortle_value=self.bortle_value,
             magnitude_limit=self.magnitude_limit,
-            automatic_estimate_bortle=self.automatic_bortle,
-            automatic_source=self.automatic_source,
+            automatic_estimate=self.automatic_estimate,
         )
         atmosphere = AtmosphereState()
         normal_suppression = (
@@ -167,6 +169,12 @@ class SkyEnvironmentComposer:
             bortle_class=light_pollution.bortle_class,
             sqm_zenith=light_pollution.sqm_zenith,
             configured_magnitude_limit=light_pollution.configured_magnitude_limit,
+            artificial_brightness_normalized=light_pollution.artificial_sky_brightness,
+            automatic_estimate=(
+                self.automatic_estimate
+                if light_pollution.enabled and light_pollution.mode == LightPollutionMode.AUTOMATIC
+                else None
+            ),
             visibility=visibility,
             zenith_color_linear=tuple(value * color_scale for value in palette.zenith_color_linear),
             horizon_color_linear=tuple(value * color_scale for value in palette.horizon_color_linear),

@@ -16,6 +16,9 @@ from terralab3d.domain.resources.models import (
     ResourceCategory,
     ChecksumSpec,
 )
+from terralab3d.infrastructure.adapters.iau_star_names import (
+    IAU_STAR_NAMES, IAU_STAR_NAMES_2022, IAU_STAR_NAMES_SHA256, IAU_STAR_NAMES_URL,
+)
 
 CATALOG_SCHEMA_VERSION = 2
 VIIRS_2024_CITATION = "Hengl, T. (2025). Annual time series of global VIIRS nighttime lights (v0.4). Zenodo. DOI: 10.5281/zenodo.17294744."
@@ -43,7 +46,7 @@ class LayerDatabase:
     def load(self) -> None:
         if not self.db_path.exists():
             self._seed_database()
-            self._descriptors = self._migrate_light_pollution_catalog(self._descriptors)
+            self._descriptors = self._migrate_catalog(self._descriptors)
             self.save()
         else:
             with open(self.db_path, "r", encoding="utf-8") as f:
@@ -53,7 +56,7 @@ class LayerDatabase:
             for item in self._descriptor_items(catalog):
                 desc = self._parse_descriptor(item)
                 descriptors[desc.id] = desc
-            migrated = self._migrate_light_pollution_catalog(descriptors)
+            migrated = self._migrate_catalog(descriptors)
             self._descriptors = migrated
             if migrated != descriptors:
                 backup_path = self.db_path.with_suffix(".json.bak")
@@ -70,6 +73,31 @@ class LayerDatabase:
                     finally:
                         staged_backup.unlink(missing_ok=True)
                 self.save()
+
+    @classmethod
+    def _migrate_catalog(cls, descriptors: Dict[ResourceId, ResourceDescriptor]) -> Dict[ResourceId, ResourceDescriptor]:
+        descriptors = cls._migrate_light_pollution_catalog(descriptors)
+        current = descriptors.get(IAU_STAR_NAMES)
+        if current is None and ResourceId("sky.stars.full") not in descriptors:
+            return descriptors
+        variant = ResourceVariant(
+            id=IAU_STAR_NAMES_2022, title="IAU-CSN · Edició 2022-04-04",
+            source_url=IAU_STAR_NAMES_URL, format="txt", expected_bytes=71800,
+            checksum=ChecksumSpec(algorithm="sha256", value=IAU_STAR_NAMES_SHA256),
+        )
+        variants = (variant, *(v for v in current.variants if v.id != variant.id)) if current else (variant,)
+        descriptors[IAU_STAR_NAMES] = ResourceDescriptor(
+            id=IAU_STAR_NAMES, name="Estrelles amb nom IAU-CSN",
+            description="339 estrelles amb V ≤ 6,5. Afegeix noms, designacions i posicions al cercador.",
+            domain=ResourceDomain.SKY, category=ResourceCategory.DEEP_SKY,
+            provider="IAU Division C / WGSN", acquisition_kind=AcquisitionKind.STATIC_FILE,
+            citation="IAU Catalog of Star Names, edició 2022-04-04.",
+            license="Creative Commons Attribution 4.0 (CC BY 4.0)",
+            original_source_url=IAU_STAR_NAMES_URL, variants=variants,
+            credits=("IAU Division C Working Group on Star Names.",),
+            metadata=(("licenseUrl", "https://creativecommons.org/licenses/by/4.0/"),),
+        )
+        return descriptors
 
     def save(self) -> None:
         catalog = {

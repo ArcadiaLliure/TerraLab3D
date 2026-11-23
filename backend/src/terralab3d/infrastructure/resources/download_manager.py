@@ -11,6 +11,7 @@ import os
 import time
 import uuid
 from pathlib import Path
+from collections.abc import Callable
 from typing import Dict, Mapping, Set
 from urllib.parse import unquote, urlsplit
 
@@ -41,6 +42,8 @@ from terralab3d.infrastructure.resources.acquirers import (
     publish_verified_file,
 )
 
+from terralab3d.infrastructure.resources.gaia_acquirer import GaiaTapAcquirer
+
 log = logging.getLogger("terralab3d.resources.downloader")
 
 
@@ -60,11 +63,13 @@ class DownloadJobManager:
         repository: ResourceInstallationRepository,
         bridge: WebSocketBridge,
         post_processors: Mapping[ResourceId, ResourcePostProcessor] | None = None,
+        on_installation_changed: Callable[[DownloadJobSnapshot], None] | None = None,
     ) -> None:
         self._catalog = catalog
         self._repository = repository
         self._bridge = bridge
         self._post_processors = dict(post_processors or {})
+        self._on_installation_changed = on_installation_changed
         self._active_tasks: Dict[str, asyncio.Task] = {}
         self._cancelled_jobs: Set[str] = set()
         self._last_snapshot_time: Dict[str, float] = {}
@@ -73,6 +78,7 @@ class DownloadJobManager:
             "STATIC_FILE": StaticFileAcquirer(self, self._repository, self._bridge, self._post_processors),
             "HTTP_BUNDLE": HttpBundleAcquirer(self, self._repository, self._bridge, self._post_processors),
             "PARAMETRIC_DOWNLOAD": ParametricRasterAcquirer(self, self._repository, self._bridge, self._post_processors),
+            "TAP_QUERY": GaiaTapAcquirer(self, self._repository, self._bridge, self._post_processors),
         }
 
     def start_download(self, resource_id: ResourceId, variant_id: VariantId) -> str:
@@ -261,12 +267,12 @@ class DownloadJobManager:
 
         self._repository.clear_resource_state(resource_id, variant_id)
         
-        asyncio.create_task(self._bridge.send_download_job_snapshot(DownloadJobSnapshot(
+        asyncio.create_task(self._send_snapshot(DownloadJobSnapshot(
             job_id=job_id, resource_id=resource_id, variant_id=variant_id,
             state=ResourceInstallState.NOT_INSTALLED, downloaded_bytes=0,
             total_bytes=None, progress=0, current_file=None,
             error_code=None, error_message=None
-        )))
+        ), force=True))
 
     async def _send_snapshot(self, snapshot: DownloadJobSnapshot, force: bool = False) -> None:
         now = time.monotonic()
@@ -274,6 +280,8 @@ class DownloadJobManager:
         # Limitar a ~4 FPS (0.25 segons)
         if force or (now - last) >= 0.25:
             self._last_snapshot_time[snapshot.job_id] = now
+            if self._on_installation_changed is not None:
+                self._on_installation_changed(snapshot)
             await self._bridge.send_download_job_snapshot(snapshot)
 
     async def _download_worker(self, job_id: str, resource_id: ResourceId, variant_id: VariantId) -> None:

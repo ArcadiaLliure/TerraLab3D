@@ -50,7 +50,7 @@ export function buildInspectionModel(state: CelestialSelectionState, sceneHost: 
     const metadata = renderer.metadata;
     const payloadBuffer = renderer.payloadBuffer;
     let raDeg = null, decDeg = null, magnitude = null, majorAxisArcmin = null, minorAxisArcmin = null, familyCode = null;
-    let objectLabel = "NGC";
+    let objectLabel = target.displayName ?? "NGC/IC";
     
     if (metadata && payloadBuffer) {
       const idx = renderer.catalogIndexToBufferIndex.get(target.catalogIndex);
@@ -78,7 +78,7 @@ export function buildInspectionModel(state: CelestialSelectionState, sceneHost: 
          familyCode = fam[idx]!;
          
          const labels = (metadata.objectLabels as string[] | undefined) ?? [];
-         objectLabel = labels[idx] || "NGC";
+         objectLabel = labels[idx] || objectLabel;
       }
     }
     

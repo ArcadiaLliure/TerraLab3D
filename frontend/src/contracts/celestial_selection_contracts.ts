@@ -25,6 +25,7 @@ export interface DeepSkyTargetRef {
   readonly resourceId: string;
   readonly resourceVersion: string;
   readonly catalogIndex: number;
+  readonly displayName?: string;
   readonly raDeg?: number;
   readonly decDeg?: number;
 }

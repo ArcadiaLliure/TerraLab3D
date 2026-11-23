@@ -2,7 +2,9 @@
 
 > **Data de l'estudi:** 2026-11-22. **Estat:** estudi documental complet; implementació pendent. **Base:** branca `main` de TerraLab3D, auditada mitjançant lectura del codi i dels documents. **Tipus d'evidència:** inspecció estàtica i bibliografia; no s'han executat ni proves de runtime ni calibratges de camp.
 >
-> **Tasca executable associada:** [Estimació VIIRS i contrast estel·lar](../tasques/pendent/estimacio-viirs-contrast-estel-lar.md). No modifica el punt de represa del pla principal.
+> **Tasca associada:** [Estimació VIIRS i contrast estel·lar](../tasques/completat/estimacio-viirs-contrast-estel-lar.md).
+>
+> **Aplicació posterior:** la subfita 7.4 aprova una v1 visual amb dos ancoratges i el producte OpenGeoHub VIIRS 2024 verificat a 7.1-A/B. Publica Bortle i magnitud límit heurístics amb qualificació visible. Els criteris d'aquest estudi per a una estimació científicament calibrada es mantenen com a treball futur. L'auditoria que segueix descriu l'estat anterior a la implementació.
 
 ## 1. Objectiu, límits i terminologia
 
