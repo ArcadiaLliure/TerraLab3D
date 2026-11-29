@@ -1,0 +1,100 @@
+{
+  "instant": "2025-12-15T22:35:00.000Z",
+  "lat": 41.212403,
+  "lon": 0.807272,
+  "heightM": 377.6,
+  "pose": {
+    "azimuthDeg": 142.1,
+    "altitudeDeg": 31.6,
+    "horizontalFovDeg": 67.7,
+    "rollDeg": 0
+  },
+  "viewport": {
+    "width": 1280,
+    "height": 760,
+    "deviceScaleFactor": 1
+  },
+  "limits": {
+    "referenceArcsec": 12,
+    "referenceMagnitude": 0.25,
+    "variableMagnitude": null,
+    "projectionPixels": 2
+  },
+  "references": {
+    "Ori": [
+      "Betelgeuse",
+      "Rigel",
+      "Bellatrix",
+      "Saiph",
+      "Mintaka",
+      "Alnilam",
+      "Alnitak",
+      "Meissa"
+    ],
+    "UMa": [
+      "Dubhe",
+      "Merak",
+      "Phecda",
+      "Megrez",
+      "Alioth",
+      "Mizar",
+      "Alkaid"
+    ],
+    "UMi": [
+      "Polaris",
+      "Kochab",
+      "Pherkad"
+    ],
+    "Cas": [
+      "Caph",
+      "Schedar",
+      "Navi",
+      "Ruchbah",
+      "Segin"
+    ],
+    "Cyg": [
+      "Deneb",
+      "Sadr",
+      "Albireo"
+    ],
+    "Tau": [
+      "Aldebaran",
+      "Elnath"
+    ],
+    "Leo": [
+      "Regulus",
+      "Denebola",
+      "Algieba"
+    ],
+    "Sco": [
+      "Antares",
+      "Shaula",
+      "Sargas"
+    ],
+    "Cru": [
+      "Acrux",
+      "Mimosa",
+      "Gacrux",
+      "Imai"
+    ],
+    "Aur": [
+      "Capella",
+      "Menkalinan"
+    ],
+    "Gem": [
+      "Castor",
+      "Pollux"
+    ]
+  },
+  "additional": [
+    "Sirius",
+    "Canopus",
+    "Arcturus",
+    "Vega",
+    "Procyon",
+    "Achernar",
+    "Altair",
+    "Spica",
+    "Fomalhaut"
+  ]
+}
