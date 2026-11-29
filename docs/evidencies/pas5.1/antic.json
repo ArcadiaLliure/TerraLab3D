@@ -1,0 +1,18 @@
+{
+  "status": {
+    "type": "star_catalog_status",
+    "gaiaAvailability": "ready",
+    "effectiveSource": "gaia",
+    "generalStarCount": 62752,
+    "fallbackStarCount": 0,
+    "deepResidentCount": 0
+  },
+  "starCount": 62752,
+  "bytes": 1694304,
+  "hash": "6f6e8ed91be32930",
+  "retransmissions": 0,
+  "frameP50": 5.5,
+  "frameP95": 6.099999999627471,
+  "drawCalls": 496,
+  "gpu": "WebKit WebGL"
+}

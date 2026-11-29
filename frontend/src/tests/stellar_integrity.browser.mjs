@@ -36,9 +36,8 @@ try {
   await page.evaluate(s => {
     const send = data => window.catalogTest.ws.send(JSON.stringify(data));
     send({type:"set_observer_location",lat:s.lat,lon:s.lon});
-    send({type:"timeline_drag_started"});
+    send({type:"set_time_playing",enabled:false});
     send({type:"set_simulation_time",currentTimeIso:s.instant});
-    send({type:"timeline_drag_finished"});
     window.__terraLab.cameraRig.setPose(s.pose);
   }, scenario);
   await page.waitForFunction(instant => Date.parse(window.catalogTest.time) === Date.parse(instant),{timeout:60000},scenario.instant);

@@ -43,6 +43,7 @@ from terralab3d.infrastructure.resources.acquirers import (
 )
 
 from terralab3d.infrastructure.resources.gaia_acquirer import GaiaTapAcquirer
+from terralab3d.infrastructure.resources.simbad_acquirer import SimbadTapAcquirer
 
 log = logging.getLogger("terralab3d.resources.downloader")
 
@@ -78,6 +79,7 @@ class DownloadJobManager:
             "STATIC_FILE": StaticFileAcquirer(self, self._repository, self._bridge, self._post_processors),
             "HTTP_BUNDLE": HttpBundleAcquirer(self, self._repository, self._bridge, self._post_processors),
             "PARAMETRIC_DOWNLOAD": ParametricRasterAcquirer(self, self._repository, self._bridge, self._post_processors),
+            "SIMBAD": SimbadTapAcquirer(self, self._repository, self._bridge, self._post_processors),
             "TAP_QUERY": GaiaTapAcquirer(self, self._repository, self._bridge, self._post_processors),
         }
 
@@ -296,7 +298,7 @@ class DownloadJobManager:
             await self._fail_job(job_id, resource_id, variant_id, "NOT_FOUND", "Variant no trobada")
             return
             
-        acquirer = self._acquirers.get(descriptor.acquisition_kind.value)
+        acquirer = self._acquirers.get("SIMBAD" if resource_id == "sky.stars.simbad" else descriptor.acquisition_kind.value)
         if not acquirer:
             await self._fail_job(job_id, resource_id, variant_id, "NO_ACQUIRER", f"No hi ha acquirer per {descriptor.acquisition_kind.value}")
             return

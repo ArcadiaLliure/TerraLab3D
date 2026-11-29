@@ -12,6 +12,7 @@ dependencies = [
     "astropy>=6.1",
     "hpgeom>=1.3",
     "numpy>=2.0",
+    "scipy>=1.12",  # Índex esfèric cKDTree per reconciliar catàlegs residents.
     "skyfield==1.55",
     "skyfield-data==7.0.0",
     "spiceypy==7.0.0",

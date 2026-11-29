@@ -571,6 +571,7 @@ export interface CelestialFrameTransformMessage {
 // ─── Star Picking resolved (Pas 6) ──────────────────────────────────
 
 export interface StarPickResolvedPayloadStar {
+  readonly photometry?: import("./star_picking_contracts").StarPhotometry;
   readonly kind: "star";
   readonly resourceId: string;
   readonly resourceVersion: string;
@@ -660,6 +661,7 @@ export interface DownloadJobSnapshotMessage extends DownloadJobSnapshot {
 // ─── Astronomical Search (Pas 12) ────────────────────────────────────
 
 export interface AstronomicalSearchResultPayload {
+  readonly star?: import("./star_picking_contracts").ResolvedStar;
   readonly targetRef: string;
   readonly kind: "star" | "body" | "deep_sky" | "coordinate" | "constellation";
   readonly displayName: string;

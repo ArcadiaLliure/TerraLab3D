@@ -455,7 +455,7 @@ export class ResourceManagerModal {
                 } else {
                     const autoDownloadSupported = desc.acquisitionKind !== "EXTERNAL_FILE"
                         && desc.acquisitionKind !== "GENERATED_DATASET"
-                        && (desc.acquisitionKind !== "TAP_QUERY" || (desc.id === "sky.stars.full" && variant.id === "dr3")) &&
+                        && (desc.acquisitionKind !== "TAP_QUERY" || (desc.id === "sky.stars.full" && variant.id === "dr3") || desc.id === "sky.stars.simbad") &&
                         (!(desc.acquisitionKind === "HTTP_BUNDLE" || desc.acquisitionKind === "STATIC_FILE") || !!variant.sourceUrl || (variant.sourceUrls && variant.sourceUrls.length > 0));
                     if (autoDownloadSupported) {
                         const dlBtn = document.createElement("button");

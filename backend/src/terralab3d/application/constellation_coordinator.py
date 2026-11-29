@@ -99,7 +99,7 @@ class ConstellationCoordinator:
             self._history.append_node(constellation_id, ConstellationNode(
                 node_id=f"node:{uuid.uuid4()}",
                 coordinate=coordinate,
-                source_id=str(star.source_id),
+                source_id=star.identity or str(star.source_id),
                 resource_id=star.resource_id,
                 resource_version=star.version,
                 catalog_index=star.catalog_index,

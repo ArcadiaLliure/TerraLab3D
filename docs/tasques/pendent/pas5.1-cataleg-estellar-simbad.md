@@ -1,6 +1,6 @@
 # Pas 5.1 — Catàleg estel·lar SIMBAD, integritat astromètrica i fotometria visual
 
-> **Estat:** pendent. **Estat funcional:** pendent de verificació i implementació de la millora. **Origen:** correcció transversal del Pas 5 detectada durant l'observació d'Orió. **Abast vigent:** substituir el fallback sintètic per un catàleg real de SIMBAD, reconciliar-lo amb Gaia DR3 i homologar la integritat astromètrica, fotomètrica i visual del camp estel·lar.
+> **Estat:** pendent. **Estat funcional:** parcial. Adquisició local, reconciliació, recurs binari i resolució d’identitat implementats. Homologació en curs. **Origen:** correcció transversal del Pas 5 detectada durant l'observació d'Orió. **Abast vigent:** substituir el fallback sintètic per un catàleg real de SIMBAD, reconciliar-lo amb Gaia DR3 i homologar la integritat astromètrica, fotomètrica i visual del camp estel·lar.
 
 ## Descripció funcional
 
@@ -81,8 +81,8 @@ Mapa inicial, subjecte a verificació del repositori i de l'oracle. No implica c
 
 | Element | Classificació | Destinació / actuació |
 |---|---|---|
-| [`generate_fallback_catalog.py`](../../../tools/generate_fallback_catalog.py) | `REWRITE` / `DISCARD` | Retirar el generador sintètic de producció i substituir-lo per un procés reproduïble de dades reals. |
-| [`fallback_catalog.npz`](../../../backend/src/terralab3d/data/fallback_catalog.npz) | `REWRITE` | Substituir el dataset sintètic pel nou snapshot validat. |
+| [`generate_fallback_catalog.py`](https://github.com/ArcadiaLliure/TerraLab3D/blob/cd816278483970dff98cecf7eb6f9eba8cc46054/tools/generate_fallback_catalog.py) | `REWRITE` / `DISCARD` | Retirar el generador sintètic de producció i substituir-lo per un procés reproduïble de dades reals. |
+| [`fallback_catalog.npz`](https://github.com/ArcadiaLliure/TerraLab3D/blob/cd816278483970dff98cecf7eb6f9eba8cc46054/backend/src/terralab3d/data/fallback_catalog.npz) | `REWRITE` | Substituir el dataset sintètic pel nou snapshot validat. |
 | Adquisició SIMBAD | `NEW` | Generador a `tools/` i adaptador d'infraestructura quan sigui necessari. |
 | [`star_catalog_adapter.py`](../../../backend/src/terralab3d/infrastructure/adapters/star_catalog_adapter.py) | `ADAPT` | Lectura de catàlegs, retirada de `_merge_bright_supplement()` i integració amb la política de reconciliació. |
 | [`catalogs.py`](../../../backend/src/terralab3d/application/ports/catalogs.py) | `ADAPT` | Contractes mínims del port estel·lar. |
@@ -248,15 +248,15 @@ Afegir la referència Wenger et al. (2000), *The SIMBAD astronomical database*, 
 - [x] Caracteritzar el commit d'origen, l'oracle i la ruta real del Pas 5; completar el mapa `REUSE`/`EXTRACT`/`ADAPT`/`REWRITE`/`DISCARD`/`NEW` i els permalinks.
 - [ ] Reproduir la incidència d'Orió i establir les mètriques de base; traçar cada estrella de referència des del catàleg fins al píxel i identificar les causes reals.
 - [x] Auditar el contingut binari de reserva, no només el generador, i verificar les coordenades i la fotometria de les entrades afectades.
-- [ ] Verificar la llicència, drets sobre camps, extracció massiva, atribució i condicions de distribució comercial de SIMBAD i registrar els bloquejos.
-- [ ] Inspeccionar l'esquema TAP i fixar l'ADQL efectiu, tipus estel·lars, política de sistemes múltiples i particions.
+- [x] Verificar la llicència, drets sobre camps, extracció massiva, atribució i condicions de distribució comercial de SIMBAD i registrar els bloquejos.
+- [x] Inspeccionar l'esquema TAP i fixar l'ADQL efectiu, tipus estel·lars, política de sistemes múltiples i particions.
 - [ ] Implementar adquisició robusta i regenerador reproduïble, validació, checksums i manifest.
 - [ ] Adquirir un snapshot real autoritzat i auditar la cobertura i la qualitat; justificar el límit de magnitud definitiu.
-- [ ] Decidir empaquetament o recurs gestionat segons ADR 0005 i implementar la ruta local amb recuperació.
-- [ ] Eliminar totes les fonts sintètiques de producció i retirar el fallback antic sense trencar documents històrics.
+- [x] Decidir empaquetament o recurs gestionat segons ADR 0005 i implementar la ruta local amb recuperació.
+- [x] Eliminar totes les fonts sintètiques de producció i retirar el fallback antic sense trencar documents històrics.
 - [ ] Adaptar models, ports i identitats; preservar les bandes i metadades de procedència.
 - [ ] Implementar la reconciliació determinista SIMBAD–Gaia, incloent-hi ambigüitats, sistemes múltiples i solapaments amb tiles profundes.
-- [ ] Eliminar el llindar global de magnitud mínima i garantir la suplementació per identitat.
+- [x] Eliminar el llindar global de magnitud mínima i garantir la suplementació per identitat.
 - [ ] Adaptar `StarCoordinator`, publicació binària, lifecycle, estat efectiu i visibilitat dels recursos.
 - [ ] Implementar política fotomètrica i color; validar la paritat del render i el picking.
 - [ ] Integrar cerca, inspecció, focus, seguiment i referències persistents; migrar únicament quan sigui necessari.
@@ -264,7 +264,7 @@ Afegir la referència Wenger et al. (2000), *The SIMBAD astronomical database*, 
 - [ ] Verificar els quatre escenaris de disponibilitat, actualitzacions, cancel·lació, corrupció i recuperació.
 - [ ] Executar proves unitàries, integració real, regressions i homologació visual de les constel·lacions de referència.
 - [ ] Mesurar càrrega, reconciliació, RAM, GPU, bridge, picking i frame time; recollir evidències.
-- [ ] Incorporar les atribucions i condicions de reutilització al README principal.
+- [x] Incorporar les atribucions i condicions de reutilització al README principal.
 - [ ] Actualitzar inventari, manual, dependències, document del pas i pla; validar enllaços i estructura.
 
 ## Proves i evidències obligatòries
@@ -351,6 +351,10 @@ Actualitzar les referències necessàries al Pas 5 i als altres passos afectats 
 ## Auditoria de branca
 
 El [registre d’evidències](../../evidencies/pas5.1/README.md) fixa el mapa de transformació, les diferències del binari històric i els permalinks de l’oracle. El mirall oficial del CfA respon a `TAP_SCHEMA`. `otypedef.path` identifica la jerarquia estel·lar i `h_link` enllaça objectes. `flux` conserva sistema, qualitat i bibcode per mesura. La font de Sirius en V, per exemple, és `2002yCat.2237....0D`. El CDS publica la base sota ODbL. L’article 2.4 distingeix els drets sobre el contingut i les condicions del CDS remeten a les llicències dels contribuïdors. Fins a verificar les procedències individuals, l’adquisició és local a petició i les distribucions de la branca exclouen els registres de SIMBAD i Gaia.
+
+### Resultat de l’adquisició
+
+El mirall ha retornat 8.306 files amb V ≤ 6,5 i 32.505 entre 6,5 i 8. Es conserva el límit visual inicial, que ja cobreix tota l’esfera abans de carregar Gaia. Els candidats de la jerarquia estel·lar de SIMBAD mantenen el tipus i la qualitat. El domini exclou magnituds de qualitat E i esclats històrics. Hi ha 46 referències V diferents i 18 mesures V sense bibcode. Els drets sobre la compilació consten al README. La redistribució comercial d’aquest conjunt de mesures continua pendent.
 
 ## Treball pendent
 

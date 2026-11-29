@@ -146,6 +146,8 @@ def resolve_resource_install_dir(resource_id: str) -> Path:
         d = root / "data" / "sky" / "milky-way"
     elif resource_id.startswith("sky.ngc"):
         d = root / "data" / "sky" / "ngc"
+    elif resource_id == "sky.stars.simbad":
+        d = root / "data" / "sky" / "simbad"
     elif resource_id.startswith("sky.stars") or resource_id.startswith("celestial.gaia"):
         d = root / "data" / "sky" / "gaia"
     elif resource_id.startswith("solar.saturn"):

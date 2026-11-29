@@ -1,19 +1,10 @@
-"""Adaptadors de catàleg estel·lar per a TerraLab3D.
-
-Implementa StarCatalogPort amb dos adaptadors:
-- GaiaStarCatalogAdapter: catàleg Gaia real (tiles NPZ i manifest) + suplement d'estrelles brillants del fallback (< min_mag)
-- FallbackStarCatalogAdapter: catàleg fallback inclòs (~9000 estrelles)
-
-El descobriment de la ruta Gaia es fa via `resolve_gaia_data_dir()`, que llegeix
-la llibreria de dades configurada per l'usuari (ex. `I:\\TerraLab\\data\\sky\\gaia`).
-"""
-
+"""Lectura local dels catàlegs SIMBAD i Gaia i de les tesel·les profundes."""
 from __future__ import annotations
 
-import hashlib
+import zipfile
+from dataclasses import replace
 import logging
 import math
-import os
 from pathlib import Path
 from typing import Iterator
 
@@ -23,6 +14,7 @@ from terralab3d.domain.stars.models import (
     GaiaAvailability,
     StarBatch,
 )
+from terralab3d.infrastructure.adapters.simbad_catalog import read_snapshot, snapshot_path
 from terralab3d.infrastructure.app_paths import resolve_gaia_data_dir
 
 log = logging.getLogger("terralab3d.catalog")
@@ -41,10 +33,10 @@ def _read_tile_npz(path: Path) -> dict[str, np.ndarray]:
             data.get("bp_rp", np.full(len(ra), np.nan, dtype=np.float32)),
             dtype=np.float32,
         )
-        source_id = np.asarray(
-            data.get("source_id", np.full(len(ra), -1, dtype=np.int64)),
-            dtype=np.int64,
-        )
+        ids = data.get("source_id", np.full(len(ra), -1, dtype=np.int64))
+        if ids.dtype.kind not in ("i","u"):
+            raise ValueError("Els identificadors Gaia requereixen enters de 64 bits")
+        source_id = np.asarray(ids, dtype=np.int64)
     return {"ra": ra, "dec": dec, "mag": mag, "bp_rp": bp_rp, "source_id": source_id}
 
 
@@ -62,7 +54,9 @@ def _normalize_arrays(payload: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
         dtype=np.int64,
     )
 
-    row_count = min(len(ra), len(dec), len(mag), len(bp_rp), len(source_id))
+    row_count = len(ra)
+    if any(a.ndim != 1 or len(a) != row_count for a in (ra,dec,mag,bp_rp,source_id)):
+        raise ValueError("Columnes Gaia desalineades")
     if row_count <= 0:
         return _empty_arrays()
 
@@ -73,7 +67,7 @@ def _normalize_arrays(payload: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
     source_id = source_id[:row_count]
 
     # Filtrar no finits
-    valid = np.isfinite(ra) & np.isfinite(dec) & np.isfinite(mag)
+    valid = (ra >= 0) & (ra < 360) & (abs(dec) <= 90) & np.isfinite(mag)
     if not np.all(valid):
         ra = ra[valid]
         dec = dec[valid]
@@ -103,64 +97,6 @@ def _empty_arrays() -> dict[str, np.ndarray]:
         "mag": np.empty(0, dtype=np.float32),
         "bp_rp": np.empty(0, dtype=np.float32),
         "source_id": np.empty(0, dtype=np.int64),
-    }
-
-
-def _merge_bright_supplement(
-    gaia_arrays: dict[str, np.ndarray],
-    fallback_arrays: dict[str, np.ndarray],
-) -> dict[str, np.ndarray]:
-    """Combina Gaia amb les estrelles del fallback més brillants que la min_mag de Gaia.
-
-    En catàlegs Gaia DR2/DR3, estrelles molts brillants (mag < ~1.73 com Sirius, Rigel, Betelgeuse)
-    estan saturades i falten. Aquesta funció les afegeix des del catàleg fallback.
-    """
-    gaia_mags = gaia_arrays.get("mag", np.empty(0))
-    if gaia_mags.size == 0:
-        return gaia_arrays
-
-    min_gaia_mag = float(np.min(gaia_mags))
-    fb_mags = fallback_arrays.get("mag", np.empty(0))
-    fb_mask = fb_mags < (min_gaia_mag - 1e-4)
-
-    if not np.any(fb_mask):
-        log.debug(
-            "MGP: [catalog] [_merge_bright_supplement] "
-            "[Gaia té estrelles fins mag %.2f; no cal suplement]",
-            min_gaia_mag,
-        )
-        return gaia_arrays
-
-    # Extraure suplement bright stars
-    supp_ra = fallback_arrays["ra"][fb_mask]
-    supp_dec = fallback_arrays["dec"][fb_mask]
-    supp_mag = fallback_arrays["mag"][fb_mask]
-    supp_bprp = fallback_arrays["bp_rp"][fb_mask]
-    supp_sid = fallback_arrays["source_id"][fb_mask]
-
-    n_supp = supp_ra.size
-    log.debug(
-        "MGP: [catalog] [_merge_bright_supplement] "
-        "[Afegint %d estrelles brillants del fallback (mag < %.2f: Sirius, Betelgeuse...)]",
-        n_supp, min_gaia_mag,
-    )
-
-    # Concatenar suplement + Gaia (suplement primer perquè són més brillants)
-    merged_ra = np.concatenate([supp_ra, gaia_arrays["ra"]])
-    merged_dec = np.concatenate([supp_dec, gaia_arrays["dec"]])
-    merged_mag = np.concatenate([supp_mag, gaia_arrays["mag"]])
-    merged_bprp = np.concatenate([supp_bprp, gaia_arrays["bp_rp"]])
-    merged_sid = np.concatenate([supp_sid, gaia_arrays["source_id"]])
-
-    # Reordenar per magnitud
-    order = np.argsort(merged_mag, kind="mergesort")
-
-    return {
-        "ra": merged_ra[order],
-        "dec": merged_dec[order],
-        "mag": merged_mag[order],
-        "bp_rp": merged_bprp[order],
-        "source_id": merged_sid[order],
     }
 
 
@@ -194,11 +130,7 @@ def _exact_cone_mask(
 # ─── Fallback Adapter ─────────────────────────────────────────────────
 
 class FallbackStarCatalogAdapter:
-    """Catàleg fallback inclòs — sempre disponible."""
-
-    def __init__(self) -> None:
-        self._data: dict[str, np.ndarray] | None = None
-        self._path = Path(__file__).resolve().parents[2] / "data" / "fallback_catalog.npz"
+    """Lector local SIMBAD. L'absència del recurs és recuperable des del gestor."""
 
     def get_availability(self) -> GaiaAvailability:
         return GaiaAvailability.NOT_CONFIGURED
@@ -206,35 +138,13 @@ class FallbackStarCatalogAdapter:
     def load_general_catalog(self, *, mag_limit: float = 8.0) -> StarBatch | None:
         return None
 
-    def load_fallback_catalog(self) -> StarBatch | None:
-        if self._data is not None:
-            return _arrays_to_batch(self._data)
-
-        if not self._path.exists():
-            log.warning(
-                "MGP: [FallbackAdapter] [load_fallback_catalog] "
-                "[Fitxer fallback no trobat: %s]",
-                self._path,
-            )
-            return None
-
+    @staticmethod
+    def load_simbad() -> list[dict]:
         try:
-            raw = _read_tile_npz(self._path)
-            self._data = _normalize_arrays(raw)
-            n = len(self._data["ra"])
-            log.debug(
-                "MGP: [FallbackAdapter] [load_fallback_catalog] "
-                "[Fallback carregat: %d estrelles]",
-                n,
-            )
-            return _arrays_to_batch(self._data)
-        except Exception as exc:
-            log.error(
-                "MGP: [FallbackAdapter] [load_fallback_catalog] "
-                "[Error carregant fallback: %s]",
-                exc,
-            )
-            return None
+            return read_snapshot(snapshot_path())[1]
+        except (OSError, ValueError, TypeError, KeyError, zipfile.BadZipFile) as exc:
+            log.warning("SIMBAD local no disponible: %s", exc)
+            return []
 
     def query_cone(
         self, ra_deg: float, dec_deg: float, radius_deg: float, mag_limit: float,
@@ -243,7 +153,7 @@ class FallbackStarCatalogAdapter:
         return iter(())
 
     def close(self) -> None:
-        self._data = None
+        pass
 
 
 # ─── Gaia Adapter ─────────────────────────────────────────────────────
@@ -259,8 +169,9 @@ class GaiaStarCatalogAdapter:
         self._gaia_dir: Path | None = None
         self._availability = GaiaAvailability.NOT_CONFIGURED
         self._manifest = None
-        self._general_data: dict[str, np.ndarray] | None = None
+        self._general_data: StarBatch | None = None
         self._closed = False
+        self._general_namespace = "gaia-local"
 
         if gaia_path is None:
             # Resoldre automàticament des de la llibreria de dades
@@ -329,7 +240,7 @@ class GaiaStarCatalogAdapter:
         if self._closed:
             return None
         if self._general_data is not None:
-            return _arrays_to_batch(self._general_data)
+            return self._general_data
         if self._availability not in (
             GaiaAvailability.AVAILABLE,
             GaiaAvailability.READY,
@@ -357,19 +268,6 @@ class GaiaStarCatalogAdapter:
             raw = _read_tile_npz(path)
             normalized = _normalize_arrays(raw)
 
-            # Carregar el suplement d'estrelles brillants (< min_mag Gaia) des del catàleg fallback
-            fallback_adapter = FallbackStarCatalogAdapter()
-            fb_batch = fallback_adapter.load_fallback_catalog()
-            if fb_batch is not None:
-                fb_arrays = {
-                    "ra": fb_batch.ra,
-                    "dec": fb_batch.dec,
-                    "mag": fb_batch.mag,
-                    "bp_rp": fb_batch.bp_rp,
-                    "source_id": fb_batch.source_id,
-                }
-                normalized = _merge_bright_supplement(normalized, fb_arrays)
-
             # Aplicar límit de magnitud si s'indica
             if mag_limit < 99.0:
                 mask = normalized["mag"] <= float(mag_limit) + 1e-6
@@ -377,7 +275,12 @@ class GaiaStarCatalogAdapter:
                     for key in normalized:
                         normalized[key] = normalized[key][mask]
 
-            self._general_data = normalized
+            batch = _arrays_to_batch(normalized)
+            if batch is None:
+                return None
+            # Nom versionat generat per l'adquisició oficial del gestor.
+            self._general_namespace = "gaia-dr3" if path.name.startswith("tile_all-gaia-dr3-") else "gaia-local"
+            self._general_data = replace(batch, namespace=self._general_namespace)
             self._availability = GaiaAvailability.READY
             n = len(normalized["ra"])
             log.debug(
@@ -385,7 +288,7 @@ class GaiaStarCatalogAdapter:
                 "[General carregat: %d estrelles, mag ≤ %.1f]",
                 n, mag_limit,
             )
-            return _arrays_to_batch(normalized)
+            return self._general_data
 
         except Exception as exc:
             self._availability = GaiaAvailability.ERROR
@@ -393,9 +296,6 @@ class GaiaStarCatalogAdapter:
                 "MGP: [GaiaAdapter] [load_general_catalog] [Error: %s]", exc
             )
             return None
-
-    def load_fallback_catalog(self) -> StarBatch | None:
-        return None
 
     def query_cone(
         self, ra_deg: float, dec_deg: float, radius_deg: float, mag_limit: float,
@@ -431,7 +331,7 @@ class GaiaStarCatalogAdapter:
                 }
                 batch = _arrays_to_batch(batch_arrays)
                 if batch is not None:
-                    yield batch
+                    yield replace(batch, namespace="gaia-local")
 
             except Exception as exc:
                 log.warning(

@@ -137,8 +137,10 @@ async def run() -> int:
     galactic_assets = ManagedGalacticAssets(resource_repo)
 
     def on_resource_snapshot(snapshot: DownloadJobSnapshot) -> None:
-        if snapshot.resource_id == "sky.stars.full" and snapshot.state is ResourceInstallState.READY:
-            asyncio.create_task(star_coordinator.refresh_gaia(), name="activate-gaia-catalog")
+        if snapshot.resource_id in {"sky.stars.full", "sky.stars.simbad"} and snapshot.state in {
+            ResourceInstallState.READY, ResourceInstallState.NOT_INSTALLED,
+        }:
+            asyncio.create_task(star_coordinator.refresh_catalog(), name="activate-star-catalog")
         if snapshot.resource_id == IAU_STAR_NAMES and snapshot.state in {
             ResourceInstallState.READY, ResourceInstallState.NOT_INSTALLED,
         }:
@@ -1326,20 +1328,7 @@ async def run() -> int:
                 purpose=data["purpose"],
             )
             resp = star_pick_resolver.resolve(req)
-            star_dict = None
-            if resp.resolved:
-                star_dict = {
-                    "kind": "star",
-                    "resourceId": resp.resolved.resource_id,
-                    "resourceVersion": resp.resolved.version,
-                    "catalogIndex": resp.resolved.catalog_index,
-                    "sourceId": str(resp.resolved.source_id),
-                    "raDeg": resp.resolved.ra_deg,
-                    "decDeg": resp.resolved.dec_deg,
-                    "magnitude": resp.resolved.magnitude,
-                    "bpRp": resp.resolved.bp_rp,
-                    "sourceRole": resp.resolved.source_role,
-                }
+            star_dict = resp.resolved.to_wire() if resp.resolved else None
             await bridge.send_star_pick_resolved(
                 request_id=resp.request_id,
                 generation=resp.generation,
@@ -1490,7 +1479,15 @@ async def run() -> int:
         })
     
     # Pas 12: Cerca astronòmica
-    search_coordinator = AstronomicalSearchCoordinator(bridge.send_astronomical_search_result)
+    async def publish_search(request_id, generation, status, results):
+        for result in results:
+            if result["kind"] == "star":
+                star = star_coordinator.resolve_identity(result["targetRef"])
+                if star:
+                    result["star"] = star.to_wire()
+        await bridge.send_astronomical_search_result(request_id, generation, status, results)
+
+    search_coordinator = AstronomicalSearchCoordinator(publish_search)
 
     async def publish_solar_system(snapshot: SolarSystemSnapshot) -> int:
         """Publish one coherent science state to bodies, sky and local lighting."""
@@ -1772,6 +1769,8 @@ async def run() -> int:
     bridge.on("request_apparent_trajectory", _handle_request_apparent_trajectory)
     bridge.on("request_angular_separation", _handle_request_angular_separation)
 
+    indexed_catalog = None
+
     async def _handle_astronomical_search_request(data: dict[str, Any]) -> None:
         try:
             req_id = data["requestId"]
@@ -1779,8 +1778,12 @@ async def run() -> int:
             query = data["query"]
             limit = data.get("limit", 20)
             
+            nonlocal indexed_catalog
+            if indexed_catalog != star_coordinator.catalog_version:
+                search_coordinator.invalidate_index()
+                indexed_catalog = star_coordinator.catalog_version
             # Poblar index dinàmicament just abans de la primera cerca
-            if latest_solar_system and not search_coordinator.is_index_built:
+            if not search_coordinator.is_index_built:
                 planets_data = []
                 indexed_ids = set()
                 
@@ -1799,10 +1802,10 @@ async def run() -> int:
                         indexed_ids.add(defn.body_id)
 
                 # 2. Afegir cossos principals del sistema solar (Sol, Lluna, Planetes, etc.)
-                all_bodies = [latest_solar_system.sun, latest_solar_system.moon]
-                if latest_solar_system.planets:
+                all_bodies = [latest_solar_system.sun, latest_solar_system.moon] if latest_solar_system else []
+                if latest_solar_system and latest_solar_system.planets:
                     all_bodies.extend(latest_solar_system.planets)
-                if latest_solar_system.satellites:
+                if latest_solar_system and latest_solar_system.satellites:
                     all_bodies.extend(latest_solar_system.satellites)
                     
                 for b in all_bodies:
@@ -1837,46 +1840,7 @@ async def run() -> int:
                 # 3. Objectes NGC / Cel Profund
                 ngc_objects = deep_sky_adapter.load_search_objects()
 
-                # 4. Referències bàsiques disponibles sense una instal·lació IAU-CSN.
-                named_stars = [
-                    {"name": "Sirius", "source_id": "Gaia-1", "ra": 101.28715, "dec": -16.7161},
-                    {"name": "Canopus", "source_id": "Gaia-2", "ra": 95.98787, "dec": -52.6957},
-                    {"name": "Rigil Kentaurus", "source_id": "Gaia-3", "ra": 219.9021, "dec": -60.833},
-                    {"name": "Arcturus", "source_id": "Gaia-4", "ra": 213.9153, "dec": 19.1824},
-                    {"name": "Vega", "source_id": "Gaia-5", "ra": 279.23473, "dec": 38.78369},
-                    {"name": "Capella", "source_id": "Gaia-6", "ra": 79.1723, "dec": 45.998},
-                    {"name": "Rigel", "source_id": "Gaia-7", "ra": 78.63446, "dec": -8.20164},
-                    {"name": "Procyon", "source_id": "Gaia-8", "ra": 114.8255, "dec": 5.225},
-                    {"name": "Achernar", "source_id": "Gaia-9", "ra": 24.4285, "dec": -57.2367},
-                    {"name": "Betelgeuse", "source_id": "Gaia-10", "ra": 88.7929, "dec": 7.40706},
-                    {"name": "Hadar", "source_id": "Gaia-11", "ra": 210.9559, "dec": -60.373},
-                    {"name": "Altair", "source_id": "Gaia-12", "ra": 297.6958, "dec": 8.8683},
-                    {"name": "Aldebaran", "source_id": "Gaia-13", "ra": 68.98016, "dec": 16.5093},
-                    {"name": "Spica", "source_id": "Gaia-14", "ra": 201.2983, "dec": -11.1613},
-                    {"name": "Antares", "source_id": "Gaia-15", "ra": 247.3519, "dec": -26.432},
-                    {"name": "Pollux", "source_id": "Gaia-16", "ra": 116.3289, "dec": 28.0262},
-                    {"name": "Fomalhaut", "source_id": "Gaia-17", "ra": 344.4127, "dec": -29.6222},
-                    {"name": "Deneb", "source_id": "Gaia-18", "ra": 310.3579, "dec": 45.2803},
-                    {"name": "Regulus", "source_id": "Gaia-19", "ra": 152.0929, "dec": 11.9672},
-                    {"name": "Adhara", "source_id": "Gaia-20", "ra": 104.6565, "dec": -28.9721},
-                    {"name": "Castor", "source_id": "Gaia-21", "ra": 113.6494, "dec": 31.8883},
-                    {"name": "Shaula", "source_id": "Gaia-22", "ra": 263.4022, "dec": -37.0984},
-                    {"name": "Bellatrix", "source_id": "Gaia-23", "ra": 81.2827, "dec": 6.3497},
-                    {"name": "Elnath", "source_id": "Gaia-24", "ra": 81.573, "dec": 28.6075},
-                    {"name": "Miaplacidus", "source_id": "Gaia-25", "ra": 139.7554, "dec": -69.7172},
-                    {"name": "Alnilam", "source_id": "Gaia-26", "ra": 84.0534, "dec": -1.2019},
-                    {"name": "Alnitak", "source_id": "Gaia-27", "ra": 85.1897, "dec": -1.9426},
-                    {"name": "Alioth", "source_id": "Gaia-28", "ra": 193.5073, "dec": 55.9598},
-                    {"name": "Dubhe", "source_id": "Gaia-29", "ra": 165.932, "dec": 61.751},
-                    {"name": "Mirfak", "source_id": "Gaia-30", "ra": 51.0807, "dec": 49.8612},
-                    {"name": "Alkaid", "source_id": "Gaia-31", "ra": 206.8852, "dec": 49.3133},
-                    {"name": "Polaris", "source_id": "Gaia-32", "ra": 37.9546, "dec": 89.2641},
-                    {"name": "Mizar", "source_id": "Gaia-33", "ra": 200.9814, "dec": 54.9254},
-                    {"name": "Algol", "source_id": "Gaia-34", "ra": 47.0422, "dec": 40.9556},
-                    {"name": "Kochab", "source_id": "Gaia-35", "ra": 222.6764, "dec": 74.1555},
-                    {"name": "Denebola", "source_id": "Gaia-36", "ra": 177.2649, "dec": 14.5721},
-                ]
-
+                named_stars = []
                 iau_catalog = resource_repo.resolve_render_asset(IAU_STAR_NAMES, IAU_STAR_NAMES_2022)
                 if iau_catalog is not None:
                     try:
@@ -1885,7 +1849,7 @@ async def run() -> int:
                         log.warning("No es pot llegir l'índex local IAU-CSN: %s", exc)
 
                 search_coordinator.build_index(
-                    named_stars=named_stars,
+                    named_stars=star_coordinator.search_stars(named_stars),
                     ngc_objects=ngc_objects,
                     planets=planets_data,
                     constellations=constellation_catalog.search_records(),

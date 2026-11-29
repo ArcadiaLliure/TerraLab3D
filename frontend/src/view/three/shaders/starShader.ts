@@ -32,7 +32,7 @@ export const STAR_VERTEX_SHADER = /* glsl */ `
 
   void main() {
     vColor = color;
-    vMagnitude = magnitude;
+    vMagnitude = u_useVisualMagnitude ? visualMagnitude : magnitude;
     vec3 posWorld = u_equatorialToENUMatrix * position;
     float altitudeDeg = degrees(asin(clamp(posWorld.y / length(posWorld), -1.0, 1.0)));
 
@@ -51,7 +51,7 @@ export const STAR_VERTEX_SHADER = /* glsl */ `
     float effectiveLimit = u_zenithMagnitudeLimit
       - u_extinctionCoefficient * (airmass - 1.0)
       - u_twilightSuppression;
-    float contrastMagnitude = u_useVisualMagnitude ? visualMagnitude : magnitude;
+    float contrastMagnitude = vMagnitude;
     vAlpha = 1.0 - smoothstep(
       effectiveLimit - u_fadeWidthMag,
       effectiveLimit,
@@ -61,7 +61,7 @@ export const STAR_VERTEX_SHADER = /* glsl */ `
       vAlpha /= 1.0 + pow(10.0, ${MAGNITUDE_FLUX_EXPONENT} * (contrastMagnitude - ${EYE_RESPONSE_HALF_MAG}));
     }
 
-    if (magnitude > u_magnitudeLimit || vAlpha < ${MINIMUM_STAR_ALPHA}) {
+    if (vMagnitude > u_magnitudeLimit || vAlpha < ${MINIMUM_STAR_ALPHA}) {
       gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
       gl_PointSize = 0.0;
       return;
@@ -75,8 +75,8 @@ export const STAR_VERTEX_SHADER = /* glsl */ `
       + u_equatorialToViewMatrix * (position - u_equatorialViewAnchor);
     vec4 mvPosition = vec4(viewDirection * u_radius, 1.0);
     gl_Position = projectionMatrix * mvPosition;
-    float baseSize = max(1.8, (7.0 - magnitude) * 1.8);
-    if (magnitude < 1.0) baseSize += (1.0 - magnitude) * 4.0;
+    float baseSize = max(1.8, (7.0 - vMagnitude) * 1.8);
+    if (vMagnitude < 1.0) baseSize += (1.0 - vMagnitude) * 4.0;
     gl_PointSize = clamp(baseSize * u_pointScale * u_devicePixelRatio, 1.0, 64.0);
   }
 `;
@@ -92,15 +92,15 @@ export const STAR_FRAGMENT_SHADER = /* glsl */ `
     float distSq = dot(coord, coord);
     if (distSq > 0.25) discard;
     float dist = sqrt(distSq) * 2.0;
-    float coreAlpha = smoothstep(1.0, 0.15, dist);
+    float coreAlpha = (1.0 - smoothstep(0.15, 1.0, dist));
     float spikeAlpha = 0.0;
     if (!u_nakedEyeResponse && vMagnitude < 1.5) {
       float spikeWidth = 0.04;
       float dx = abs(coord.x);
       float dy = abs(coord.y);
       float spikeIntensity = (1.5 - vMagnitude) * 0.7;
-      float spikeX = smoothstep(spikeWidth, 0.0, dy) * smoothstep(0.48, 0.0, dx);
-      float spikeY = smoothstep(spikeWidth, 0.0, dx) * smoothstep(0.48, 0.0, dy);
+      float spikeX = (1.0 - smoothstep(0.0, spikeWidth, dy)) * (1.0 - smoothstep(0.0, 0.48, dx));
+      float spikeY = (1.0 - smoothstep(0.0, spikeWidth, dx)) * (1.0 - smoothstep(0.0, 0.48, dy));
       spikeAlpha = (spikeX + spikeY) * spikeIntensity;
     }
     float finalAlpha = clamp(coreAlpha + spikeAlpha, 0.0, 1.0);

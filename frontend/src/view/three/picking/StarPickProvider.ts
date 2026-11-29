@@ -219,7 +219,8 @@ export class StarPickProvider {
         if (mag === undefined) continue;
 
         // Rebutjar per magnitud (límit dur del catàleg)
-        if (mag > magnitudeLimit) continue;
+        const contrastMagnitude = visibilityState.useVisualMagnitude ? entry.visualMagnitudesArray?.[starIdx] ?? mag : mag;
+        if (contrastMagnitude > magnitudeLimit) continue;
 
         // Posició equatorial
         const eqX = entry.equatorialPositions[starIdx * 3];
@@ -236,7 +237,6 @@ export class StarPickProvider {
         // Avaluar altitud i visibilitat fotomètrica real (Pas 7)
         // Altitud: asin(world.y / radius)
         const altitudeDeg = Math.asin(Math.max(-1.0, Math.min(1.0, _worldPos.y))) * (180.0 / Math.PI);
-        const contrastMagnitude = visibilityState.useVisualMagnitude ? entry.visualMagnitudesArray?.[starIdx] ?? mag : mag;
         const evalResult = StarVisibilityEvaluator.evaluate(
           contrastMagnitude, altitudeDeg, visibilityState, this.deps.usesNakedEyeResponse?.(),
         );
@@ -271,8 +271,8 @@ export class StarPickProvider {
         const dist = Math.sqrt(dx * dx + dy * dy);
 
         // Mida visual i hit radius
-        const visualRadius = computeStarVisualRadiusCssPx(mag, pointScale, dpr);
-        const hitRadius = computeStarHitRadiusCssPx(mag, pointScale, dpr);
+        const visualRadius = computeStarVisualRadiusCssPx(contrastMagnitude, pointScale, dpr);
+        const hitRadius = computeStarHitRadiusCssPx(contrastMagnitude, pointScale, dpr);
 
         const effectiveRadius = fixedRadiusCssPx ?? hitRadius;
         if (dist > effectiveRadius) continue;
@@ -290,7 +290,7 @@ export class StarPickProvider {
           visualRadiusCssPx: visualRadius,
           hitRadiusCssPx: hitRadius,
           normalizedDist,
-          magnitude: mag,
+          magnitude: contrastMagnitude,
           rolePriority: ROLE_PRIORITY[entry.role] ?? 99,
           screenXCssPx: screenX,
           screenYCssPx: screenY,

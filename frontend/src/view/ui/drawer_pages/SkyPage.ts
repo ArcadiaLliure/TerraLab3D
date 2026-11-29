@@ -615,21 +615,16 @@ export class SkyPage {
     generalStarCount: number;
     fallbackStarCount: number;
   }): void {
-    if (status.effectiveSource === "gaia") {
-      this.starSourceLabel.textContent = "Gaia DR2/DR3";
-      this.starSourceLabel.style.color = "#4ade80"; // verd
-      this.starCountLabel.textContent = status.generalStarCount.toLocaleString();
-    } else if (status.effectiveSource === "fallback") {
-      this.starSourceLabel.textContent = "Catàleg de reserva";
-      this.starSourceLabel.title = status.gaiaAvailability === "available" || status.gaiaAvailability === "loading"
-        ? "Gaia s'està preparant" : "Gaia no està actiu en aquesta sessió";
-      this.starSourceLabel.style.color = "#facc15"; // groc
-      this.starCountLabel.textContent = status.fallbackStarCount.toLocaleString();
-    } else {
-      this.starSourceLabel.textContent = "Sense catàleg actiu";
-      this.starCountLabel.textContent = "0";
-    }
-    if (status.effectiveSource !== "fallback") this.starSourceLabel.title = "";
+    const sources: Record<string, string> = {
+      "simbad+gaia": "SIMBAD (V ≤ 6,5) + Gaia", simbad: "SIMBAD local (V ≤ 6,5)",
+      gaia: "Gaia · SIMBAD no disponible", none: "Sense catàleg · instal·leu SIMBAD al gestor",
+    };
+    this.starSourceLabel.textContent = sources[status.effectiveSource] ?? "Preparant el camp estel·lar";
+    this.starSourceLabel.title = status.effectiveSource === "gaia"
+      ? "El camp pot perdre estrelles brillants. Instal·leu SIMBAD des del gestor de recursos."
+      : "La selecció amb V publicada té cobertura desigual.";
+    this.starSourceLabel.style.color = status.effectiveSource.includes("simbad") ? "#4ade80" : "#facc15";
+    this.starCountLabel.textContent = (status.generalStarCount + status.fallbackStarCount).toLocaleString();
   }
 
   public mount(container: HTMLElement): void {

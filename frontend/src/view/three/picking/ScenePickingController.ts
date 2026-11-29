@@ -233,7 +233,7 @@ export class ScenePickingController {
       this.deps.selectionController.updateStarTargetWithSourceId(
          msg.star.resourceId,
          msg.star.catalogIndex,
-         msg.star.sourceId
+         msg.star.sourceId, msg.star
       );
       console.debug(
         `${LOG_PREFIX} [handleResolveResponse] [Select resolved: sourceId=${msg.star.sourceId} RA=${msg.star.raDeg.toFixed(4)} Dec=${msg.star.decDeg.toFixed(4)} G=${msg.star.magnitude.toFixed(2)}]`,
