@@ -219,7 +219,8 @@ export class StarPickProvider {
         if (mag === undefined) continue;
 
         // Rebutjar per magnitud (límit dur del catàleg)
-        const contrastMagnitude = visibilityState.useVisualMagnitude ? entry.visualMagnitudesArray?.[starIdx] ?? mag : mag;
+        const useVisual = this.deps.usesNakedEyeResponse?.() ?? visibilityState.useVisualMagnitude;
+        const contrastMagnitude = useVisual ? entry.visualMagnitudesArray?.[starIdx] ?? mag : mag;
         if (contrastMagnitude > magnitudeLimit) continue;
 
         // Posició equatorial

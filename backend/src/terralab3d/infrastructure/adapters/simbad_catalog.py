@@ -5,6 +5,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import tempfile
 import zipfile
 from pathlib import Path
@@ -38,15 +39,34 @@ def read_snapshot(path: Path):
     rows = json.loads(payload)
     if not 0 < len(rows) == manifest["count"] < 50000:
         raise ValueError("Cardinalitat SIMBAD incorrecta")
+    def finite(value):
+        return type(value) in (int, float) and math.isfinite(value)
+
+    def gaia_alias(value):
+        return re.fullmatch(r"Gaia DR3 [1-9][0-9]{0,18}", value) and int(value[9:]) < 2**63
+
+    def valid_child(child):
+        return (isinstance(child, dict) and isinstance(child.get("name"), str) and child["name"].strip()
+                and (child["gaia"] is None or isinstance(child["gaia"], str) and gaia_alias(child["gaia"]))
+                and all(child[k] is None or finite(child[k]) for k in ("ra", "dec", "pmra", "pmdec"))
+                and (child["ra"] is None or 0 <= child["ra"] < 360)
+                and (child["dec"] is None or -90 <= child["dec"] <= 90))
+
     seen = set()
     for row in rows:
         key = row["key"]
         if (not isinstance(key, str) or not key.startswith("simbad:") or key in seen
+                or not all(isinstance(row.get(k), str) and row[k].strip() for k in ("main_id", "path", "otype"))
+                or not all(finite(row[k]) for k in ("ra", "dec", "v"))
                 or not 0 <= row["ra"] < 360 or not -90 <= row["dec"] <= 90
-                or not math.isfinite(row["v"]) or row["v"] > 6.5
-                or any(value is not None and not math.isfinite(value) for value in
+                or not finite(row["v"]) or row["v"] > 6.5
+                or any(value is not None and not finite(value) for value in
                        (row[k] for k in ("b", "pmra", "pmdec", "coo_err_maj", "pm_err_maj", "plx_value")))
-                or not isinstance(row["aliases"], list) or not isinstance(row["children"], list)):
+                or not isinstance(row["aliases"], list) or not all(isinstance(a, str) and
+                    (not a.startswith("Gaia DR3 ") or gaia_alias(a)) for a in row["aliases"])
+                or not isinstance(row["children"], list) or not all(valid_child(c) for c in row["children"])
+                or any(row.get(k) is not None and not isinstance(row[k], str)
+                       for k in ("vqual","bqual","vref","bref","coo_bibcode","pm_bibcode","sp_type"))):
             raise ValueError("Fila SIMBAD invàlida o repetida")
         seen.add(key)
     return manifest, rows

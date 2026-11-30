@@ -20,7 +20,8 @@ from __future__ import annotations
 
 import asyncio
 import uuid
-from terralab3d.domain.stars.reconciliation import reconcile, ResidentCatalog
+from terralab3d.domain.stars.reconciliation import ARCSEC, directions, reconcile, ResidentCatalog
+from scipy.spatial import cKDTree
 from terralab3d.domain.stars.photometry import visual_values
 import hashlib
 import logging
@@ -124,10 +125,7 @@ class StarCoordinator:
         self._pick_resolver = resolver
 
     async def start(self) -> None:
-        """Inicia la càrrega del catàleg. Seqüència:
-        1. fallback visible si Gaia no disponible
-        2. Gaia general loading → ready
-        """
+        """Carrega les fonts locals disponibles i publica el catàleg resident."""
         if self._started or self._disposed:
             return
         self._started = True
@@ -169,6 +167,10 @@ class StarCoordinator:
         self._resident = resident
         batch = resident.batch
         self._identity_index = {batch.identity(i):i for i in range(len(batch))} if batch else {}
+        if batch is not None:
+            for index, source_id in enumerate(batch.source_id):
+                if source_id > 0:
+                    self._identity_index[f"{batch.namespace}:{int(source_id)}"] = index
         with_gaia = resident.counts["gaia"] > 0
         with_simbad = bool(batch and batch.simbad)
         self._effective_source = ("simbad+gaia" if with_simbad else "gaia") if with_gaia else ("simbad" if with_simbad else "none")
@@ -186,6 +188,8 @@ class StarCoordinator:
 
     def resolve_identity(self, identity):
         from terralab3d.domain.stars.star_pick_models import StarPickRequest
+        if identity.startswith("Gaia DR3 "):
+            identity = "gaia-dr3:" + identity[9:].strip()
         index = self._identity_index.get(identity)
         if index is None or not self._pick_resolver or not self.catalog_version:
             return None
@@ -210,12 +214,26 @@ class StarCoordinator:
                         identities[alias] = None
                     else:
                         identities[alias] = item
+        # La referència IAU i SIMBAD publiquen coordenades J2000. Un àlies pot
+        # descriure el sistema sencer mentre el nom IAU pertany a un component.
+        by_identity = {item["source_id"]: index for item, index in zip(named, batch.simbad)} if batch else {}
+        gaia_tree = cKDTree(directions(batch.ra, batch.dec)) if batch is not None and not batch.simbad else None
         for star in iau:
-            candidates = {id(item):item for alias in star["aliases"] if (item := identities.get(alias)) is not None}
-            if len(candidates) == 1:
-                item = next(iter(candidates.values()))
+            position = directions([star["ra"]], [star["dec"]])[0]
+            candidates = {id(item): item for alias in [star["name"], *star["aliases"]]
+                          if (item := identities.get(alias)) is not None}
+            verified = []
+            for item in candidates.values():
+                row = batch.simbad[by_identity[item["source_id"]]]
+                if np.linalg.norm(directions([row["ra"]], [row["dec"]])[0] - position) <= 12 * ARCSEC:
+                    verified.append(item)
+            if len(verified) == 1:
+                item = verified[0]
                 item["name"] = star["name"]
                 item["aliases"] = list(dict.fromkeys([*item["aliases"], *star["aliases"]]))
+            elif gaia_tree is not None and len(near := gaia_tree.query_ball_point(position, ARCSEC)) == 1:
+                index = near[0]
+                named.append(dict(star, source_id=batch.identity(index), ra=batch.ra[index], dec=batch.dec[index]))
             else:
                 named.append(star)
         return named
@@ -403,7 +421,6 @@ class StarCoordinator:
         role: StarResourceRole,
         batch: StarBatch,
         extra_metadata: dict[str, Any] | None = None,
-        replay_version: str | None = None,
     ) -> None:
         """Construeix buffers GPU i publica via bridge.
 
@@ -449,8 +466,7 @@ class StarCoordinator:
         content_hash = hashlib.sha256(buffer).hexdigest()[:16]
 
         # Versionar
-        if replay_version is None:
-            self._resource_version += 1
+        self._resource_version += 1
         version = f"{self._session_id}-{self._resource_version}"
 
         descriptor = StarResourceDescriptor(

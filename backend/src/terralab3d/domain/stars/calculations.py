@@ -208,14 +208,14 @@ def _ensure_lut() -> np.ndarray:
 
 
 def visual_contrast_magnitudes(
-    magnitudes: np.ndarray, bp_rp: np.ndarray, source_ids: np.ndarray,
+    magnitudes: np.ndarray, bp_rp: np.ndarray, gaia_mask: np.ndarray,
 ) -> np.ndarray | None:
     """V aproximada en el domini Gaia DR3 (taules 5.9–5.10, dispersió 0,03017 mag).
 
     Les mostres sense color vàlid, fora del domini i el catàleg de reserva
     conserven la magnitud original, com a aproximació explícita de render.
     """
-    valid = (source_ids > 0) & (magnitudes < 13) & (bp_rp > -0.5) & (bp_rp < 5.0)
+    valid = np.asarray(gaia_mask, dtype=bool) & (magnitudes < 13) & (bp_rp > -0.5) & (bp_rp < 5.0)
     if not np.any(valid):
         return None
     color = bp_rp[valid]

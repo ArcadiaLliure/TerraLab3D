@@ -1779,9 +1779,19 @@ async def run() -> int:
             limit = data.get("limit", 20)
             
             nonlocal indexed_catalog
-            if indexed_catalog != star_coordinator.catalog_version:
+            identity = star_coordinator.resolve_identity(query.strip())
+            if identity:
+                await publish_search(req_id, gen, "ok", [{
+                    "targetRef": identity.identity, "kind": "star",
+                    "displayName": (identity.photometry or {}).get("name") or identity.identity,
+                    "availability": "available", "score": 100,
+                    "coordinateSnapshot": {"raDeg": identity.ra_deg, "decDeg": identity.dec_deg},
+                }])
+                return
+            catalog_key = (star_coordinator.catalog_version, latest_solar_system is not None)
+            if indexed_catalog != catalog_key:
                 search_coordinator.invalidate_index()
-                indexed_catalog = star_coordinator.catalog_version
+                indexed_catalog = catalog_key
             # Poblar index dinàmicament just abans de la primera cerca
             if not search_coordinator.is_index_built:
                 planets_data = []

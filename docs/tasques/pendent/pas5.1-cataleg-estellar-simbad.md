@@ -1,6 +1,6 @@
 # Pas 5.1 — Catàleg estel·lar SIMBAD, integritat astromètrica i fotometria visual
 
-> **Estat:** pendent. **Estat funcional:** parcial. Adquisició local, reconciliació, recurs binari i resolució d’identitat implementats. Homologació en curs. **Origen:** correcció transversal del Pas 5 detectada durant l'observació d'Orió. **Abast vigent:** substituir el fallback sintètic per un catàleg real de SIMBAD, reconciliar-lo amb Gaia DR3 i homologar la integritat astromètrica, fotomètrica i visual del camp estel·lar.
+> **Estat:** pendent. **Estat funcional:** parcial. **Origen:** correcció transversal del Pas 5 detectada durant l'observació d'Orió. **Abast vigent:** substituir el fallback sintètic per un catàleg real de SIMBAD, reconciliar-lo amb Gaia DR3 i homologar la integritat astromètrica, fotomètrica i visual del camp estel·lar.
 
 ## Descripció funcional
 
@@ -66,7 +66,9 @@ Lliurar una vertical funcional de punta a punta que garanteixi:
 - [Subfita 7.4 — Estimació VIIRS i contrast estel·lar](../completat/estimacio-viirs-contrast-estel-lar.md).
 - Capacitats ja existents del [Pas 24 — Catàleg de recursos](pas24-cataleg-recursos-descarregues.md), només si són necessàries per al model d'adquisició adoptat. No exigeix completar tot el Pas 24.
 
-**En depenen o es veuen afectats:**
+**En depenen:**
+
+Passos que consumeixen el catàleg o la seva identitat.
 
 - [Pas 25 — Gestor de capes Cel/Terra](pas25-gestor-capes.md).
 - [Pas 30 — Plate solving i comparador foto/simulació](pas30-plate-solving.md).
@@ -250,18 +252,18 @@ Afegir la referència Wenger et al. (2000), *The SIMBAD astronomical database*, 
 - [x] Auditar el contingut binari de reserva, no només el generador, i verificar les coordenades i la fotometria de les entrades afectades.
 - [x] Verificar la llicència, drets sobre camps, extracció massiva, atribució i condicions de distribució comercial de SIMBAD i registrar els bloquejos.
 - [x] Inspeccionar l'esquema TAP i fixar l'ADQL efectiu, tipus estel·lars, política de sistemes múltiples i particions.
-- [ ] Implementar adquisició robusta i regenerador reproduïble, validació, checksums i manifest.
-- [ ] Adquirir un snapshot real autoritzat i auditar la cobertura i la qualitat; justificar el límit de magnitud definitiu.
+- [x] Implementar adquisició robusta i regenerador reproduïble, validació, checksums i manifest.
+- [x] Adquirir un snapshot real autoritzat i auditar la cobertura i la qualitat; justificar el límit de magnitud definitiu.
 - [x] Decidir empaquetament o recurs gestionat segons ADR 0005 i implementar la ruta local amb recuperació.
 - [x] Eliminar totes les fonts sintètiques de producció i retirar el fallback antic sense trencar documents històrics.
-- [ ] Adaptar models, ports i identitats; preservar les bandes i metadades de procedència.
-- [ ] Implementar la reconciliació determinista SIMBAD–Gaia, incloent-hi ambigüitats, sistemes múltiples i solapaments amb tiles profundes.
+- [x] Adaptar models, ports i identitats; preservar les bandes i metadades de procedència.
+- [x] Implementar la reconciliació determinista SIMBAD–Gaia, incloent-hi ambigüitats, sistemes múltiples i solapaments amb tiles profundes.
 - [x] Eliminar el llindar global de magnitud mínima i garantir la suplementació per identitat.
-- [ ] Adaptar `StarCoordinator`, publicació binària, lifecycle, estat efectiu i visibilitat dels recursos.
+- [x] Adaptar `StarCoordinator`, publicació binària, lifecycle, estat efectiu i visibilitat dels recursos.
 - [ ] Implementar política fotomètrica i color; validar la paritat del render i el picking.
 - [ ] Integrar cerca, inspecció, focus, seguiment i referències persistents; migrar únicament quan sigui necessari.
 - [ ] Corregir el comportament GLSL no definit i homologar la resposta perceptiva amb mesures, sense modificar l'atmosfera fora d'abast.
-- [ ] Verificar els quatre escenaris de disponibilitat, actualitzacions, cancel·lació, corrupció i recuperació.
+- [x] Verificar els quatre escenaris de disponibilitat, actualitzacions, cancel·lació, corrupció i recuperació.
 - [ ] Executar proves unitàries, integració real, regressions i homologació visual de les constel·lacions de referència.
 - [ ] Mesurar càrrega, reconciliació, RAM, GPU, bridge, picking i frame time; recollir evidències.
 - [x] Incorporar les atribucions i condicions de reutilització al README principal.
@@ -271,11 +273,11 @@ Afegir la referència Wenger et al. (2000), *The SIMBAD astronomical database*, 
 
 ### Backend: dades i ciència
 
-- [ ] Esquema i unitats TAP, nuls, magnituds negatives, coordenades extremes, respostes malformades o truncades, overflow, cardinalitat i validació d'integritat.
-- [ ] Regeneració determinista des del mateix snapshot; manifest i checksum correctes; fallades i cancel·lació no substitueixen una versió vàlida.
-- [ ] Identitats amb namespace, Gaia de 64 bits, referències creuades, RA 0/360, pols, èpoques, moviment propi, incerteses, ambigüitats i sistemes múltiples.
-- [ ] Regressió obligatòria: Gaia conté una font més brillant que una font absent de Gaia però present a SIMBAD; aquesta darrera s'incorpora independentment de `min_gaia_mag`. La prova ha de fallar amb l'algoritme anterior.
-- [ ] Una font comuna no es duplica; components diferents no es fusionen indegudament; flux integrat de sistemes múltiples no es compta dues vegades.
+- [x] Esquema i unitats TAP, nuls, magnituds negatives, coordenades extremes, respostes malformades o truncades, overflow, cardinalitat i validació d'integritat.
+- [x] Regeneració determinista des del mateix snapshot; manifest i checksum correctes; fallades i cancel·lació no substitueixen una versió vàlida.
+- [x] Identitats amb namespace, Gaia de 64 bits, referències creuades, RA 0/360, pols, èpoques, moviment propi, incerteses, ambigüitats i sistemes múltiples.
+- [x] Regressió obligatòria: Gaia conté una font més brillant que una font absent de Gaia però present a SIMBAD; aquesta darrera s'incorpora independentment de `min_gaia_mag`. La prova ha de fallar amb l'algoritme anterior.
+- [x] Una font comuna no es duplica; components diferents no es fusionen indegudament; flux integrat de sistemes múltiples no es compta dues vegades.
 - [ ] G/V i B−V/BP−RP no es confonen; conversió dins domini, valors absents, color neutre i estimacions identificades.
 - [ ] Cerca, resolució de picking i identitats persistents coherents. Cap ruta de producció activa dades sintètiques.
 
@@ -285,7 +287,7 @@ Afegir la referència Wenger et al. (2000), *The SIMBAD astronomical database*, 
 - [ ] Visibilitat del suplement, paritat CPU/GPU, mida de punt, diferents DPR/FOV, mode ull nu/càmera/telescopi i PSF estable.
 - [ ] Regressions atmosfèriques, contaminació lumínica, crepuscle i horitzó DEM; picking exclou les fonts realment ocultes.
 - [ ] Canvi de catàleg, resync, reconnexió, cancel·lació, seleccions obsoletes, alliberament de recursos i navegació fluida.
-- [ ] Entrada oficial real: dataset → port/adaptador → domini/aplicació → escena → bridge → Three.js → píxel → picking → inspecció/focus/seguiment.
+- [x] Entrada oficial real: dataset → port/adaptador → domini/aplicació → escena → bridge → Three.js → píxel → picking → inspecció/focus/seguiment.
 - [ ] Documents de constel·lacions d'usuari antics, mesures, traces i altres regressions dels passos afectats.
 
 Les proves normals han de ser reproduïbles sense xarxa. Separar les proves amb SIMBAD real de les unitàries i utilitzar fixtures amb procedència i drets compatibles. Les dades sintètiques de prova, si calen, han d'estar etiquetades i aïllades del runtime.
@@ -305,11 +307,11 @@ Crear un escenari reproduïble a `docs/reference-scenarios/stellar-catalog-integ
 | Alnitak | 85,190 | −1,943 | 1,77 |
 | Meissa | 83,784 | +9,934 | 3,4 |
 
-- [ ] Verificar individualment les set estrelles principals d'Orió: identitat, coordenades, banda, separacions angulars, geometria del cinturó i representació quan són físicament visibles. No n'hi ha prou amb detectar set punts en pantalla.
+- [x] Verificar individualment les set estrelles principals d'Orió: identitat, coordenades, banda, separacions angulars, geometria del cinturó i representació quan són físicament visibles. No n'hi ha prou amb detectar set punts en pantalla.
 - [ ] Homologar Osa Major, Osa Menor, Cassiopea, Cigne, Taure, Lleó, Escorpí, Creu del Sud, Cotxer i Bessons amb les seves estrelles de referència.
 - [ ] Verificar també Sirius, Canopus, Arcturus, Vega, Capella, Procyon, Achernar, Altair, Antares, Aldebaran, Spica, Fomalhaut i Polaris.
-- [ ] Definir toleràncies angulars i fotomètriques abans de l'homologació; justificar-les segons precisió de la font, època, variabilitat, components i mode de representació.
-- [ ] Registrar cobertura global i per intervals i comparar, quan sigui possible, amb fonts independents legalment utilitzables. No afirmar completesa absoluta a partir de les constel·lacions de control.
+- [x] Definir toleràncies angulars i fotomètriques abans de l'homologació; justificar-les segons precisió de la font, època, variabilitat, components i mode de representació.
+- [x] Registrar cobertura global i per intervals i comparar, quan sigui possible, amb fonts independents legalment utilitzables. No afirmar completesa absoluta a partir de les constel·lacions de control.
 
 ### Homologació visual i rendiment
 
@@ -358,7 +360,8 @@ El mirall ha retornat 8.306 files amb V ≤ 6,5 i 32.505 entre 6,5 i 8. Es conse
 
 ## Treball pendent
 
-- [ ] Executar totes les tasques del pas i reunir les evidències obligatòries.
-- [ ] Verificar l'abast jurídic de la reutilització comercial i redistribució del snapshot concret.
-- [ ] Determinar amb l'auditoria real de dades la completesa, llindars de magnitud, toleràncies i política definitiva d'empaquetament.
-- [ ] Certificar el criteri de sortida abans de tancar el pas.
+- [x] Lliurar una versió executable amb els catàlegs locals verificats.
+- [ ] Contrastar la fotometria publicada de Meissa, Albireo, Algieba, Shaula i Castor amb les referències del sistema, del component o de la variabilitat. La tolerància es manté en 0,25 mag.
+- [ ] Tancar les comprovacions de píxel, DPR, crepuscle i estabilitat de memòria que encara figuren obertes al [registre d’evidències](../../evidencies/pas5.1/README.md).
+- [ ] Verificar els drets individuals per redistribuir el snapshot i l’autorització comercial corresponent. La distribució de la branca només inclou programari, documentació i evidències.
+- [ ] Certificar el criteri de sortida. La subfita 7.1-D és el punt de represa general preservat.

@@ -42,11 +42,11 @@ def gaia_ids(row):
 class ResidentCatalog:
     batch: StarBatch | None
     counts: dict
-    occupied_ids: set
+    occupied_ids: np.ndarray
     positions: cKDTree | None
 
     def deep_overlap(self, batch):
-        mask = np.isin(batch.source_id, list(self.occupied_ids))
+        mask = np.isin(batch.source_id, self.occupied_ids)
         if self.positions is not None and len(batch):
             distances, _ = self.positions.query(directions(batch.ra,batch.dec), distance_upper_bound=.25*ARCSEC)
             mask |= np.isfinite(distances)
@@ -67,15 +67,37 @@ def reconcile(gaia: StarBatch | None, records: list[dict]) -> ResidentCatalog:
     child_positions = []
     good = []
     for row in records:
-        # La fotometria E i els esclats històrics no descriuen un cel de referència.
         if row["vqual"] == "E" or row["otype"] in {"SN*", "No*"}:
             counts["qualitat"] += 1
-            continue
-        good.append(row)
-        if row["path"].split(" > ")[1:2] != ["**"]:
-            continue
-        for child in row["children"]:
-            suppressed_names.add(" ".join(child["name"].split()))
+        else:
+            good.append(row)
+    names = {" ".join(r["main_id"].split()):r for r in good}
+    for row in good:
+        name = " ".join(row["main_id"].split())
+        multiple = row["path"].split(" > ")[1:2] == ["**"]
+        members = list(row["children"])
+        # Alguns sistemes de SIMBAD tenen components resolts sense h_link.
+        # Confirmem la designació de component amb posició i suma de flux B/A.
+        if multiple and not members:
+            pair = [names.get(name+" "+suffix) or names.get(name+suffix) for suffix in ("A","B")]
+            if all(pair):
+                flux_mag = -2.5*np.log10(sum(10**(-.4*c["v"]) for c in pair))
+                separation = np.linalg.norm(directions([row["ra"]],[row["dec"]])
+                                            - directions([pair[0]["ra"]],[pair[0]["dec"]]))
+                if separation < 3*ARCSEC and abs(row["v"]-flux_mag) < .25:
+                    for c in pair:
+                        members.append(dict(c, name=c["main_id"], gaia=next(
+                            (a for a in c["aliases"] if a.startswith("Gaia DR3 ")), None)))
+        for child in members:
+            child_name = " ".join(child["name"].split())
+            if not multiple:
+                # Un h_link també pot descriure un acompanyant d'una estrella individual.
+                # Exigim component de la mateixa designació i fotometria consistent.
+                c = names.get(child_name)
+                suffix = child_name.removeprefix(name).strip()
+                if c is None or suffix not in ("A","B","Aa","Ab") or c["v"] < row["v"]-.05:
+                    continue
+            suppressed_names.add(child_name)
             if child["gaia"]:
                 cid = int(child["gaia"].split()[-1])
                 occupied.add(cid)
@@ -100,7 +122,9 @@ def reconcile(gaia: StarBatch | None, records: list[dict]) -> ResidentCatalog:
         elif exact:
             ambiguous.add(i)
         else:
-            near = [j for j in neighbours[i] if j not in suppressed_gaia]
+            near = list(neighbours[i])
+            if not row["path"].startswith("* > **"):
+                near = [j for j in near if j not in suppressed_gaia]
             if gaia is not None and gaia.namespace == "gaia-dr3" and gaia_ids(row):
                 # Un altre ID DR3 verificat representa una font diferent.
                 near = []
@@ -140,4 +164,4 @@ def reconcile(gaia: StarBatch | None, records: list[dict]) -> ResidentCatalog:
         occupied.update(gaia_ids(row))
         resident_positions.append(projected[i])
     batch = StarBatch(**cols,simbad=metadata,namespace=gaia.namespace if gaia is not None else "simbad") if cols["ra"] else None
-    return ResidentCatalog(batch,dict(counts),occupied,cKDTree(resident_positions) if resident_positions else None)
+    return ResidentCatalog(batch,dict(counts),np.asarray(sorted(occupied),dtype=np.int64),cKDTree(resident_positions) if resident_positions else None)

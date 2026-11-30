@@ -112,8 +112,7 @@ class AstronomicalSearchIndex:
         if not norm_query:
             return []
 
-        results: list[SearchResult] = []
-        seen_refs = set()
+        best: dict[str, SearchResult] = {}
 
         for entry in self._entries:
             if entry["kind"] not in query.kinds:
@@ -135,17 +134,15 @@ class AstronomicalSearchIndex:
                 
             if score > 0:
                 target_ref = entry["target_ref"]
-                if target_ref in seen_refs:
+                if target_ref in best and best[target_ref].score >= score:
                     continue
-                seen_refs.add(target_ref)
                 
                 # Política de dataset absent:
                 availability = "available"
                 if entry["kind"] == SearchTargetKind.DEEP_SKY and not active_ngc:
                     availability = "unavailable"
                     
-                results.append(
-                    SearchResult(
+                best[target_ref] = SearchResult(
                         target_ref=target_ref,
                         kind=entry["kind"],
                         display_name=entry["display_name"],
@@ -156,8 +153,8 @@ class AstronomicalSearchIndex:
                         matched_alias=entry["original_alias"] if entry["original_alias"] != entry["display_name"] else None,
                         angular_radius_deg=entry.get("angular_radius_deg"),
                     )
-                )
 
+        results = list(best.values())
         # Ordenar per score (descendent) i després alfabèticament per nom per tie-break
         results.sort(key=lambda x: (-x.score, x.display_name))
         

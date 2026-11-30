@@ -19,4 +19,4 @@ if __name__ == "__main__":
     if args.replay and not args.archive:
         parser.error("--replay requereix --archive")
     print(json.dumps(acquire_catalog(args.output or snapshot_path(), Event(), archive=args.archive, replay=args.replay),
-                     ensure_ascii=False, indent=2))
+                     ensure_ascii=True, indent=2))

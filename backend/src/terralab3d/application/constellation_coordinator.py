@@ -199,6 +199,8 @@ class ConstellationCoordinator:
                 "raDeg": node.coordinate.right_ascension_deg,
                 "decDeg": node.coordinate.declination_deg,
                 "sourceId": node.source_id,
+                "historicalCoordinate": bool(node.resource_id == "stars:fallback" or
+                                             (node.source_id or "").startswith("-")),
                 "starName": node.star_name,
                 "startsNewStroke": node.starts_new_stroke,
             }
