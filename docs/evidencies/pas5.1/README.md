@@ -14,6 +14,12 @@ REUSE del manifest, consultes de con, índex de pick i bridge. EXTRACT de la dec
 
 El binari històric SHA-256 `19211e2f80c37be484fec8881ab4f9427bf8587995e23435aef17059ab694ad0` conté 8.951 registres. Inclou (83,858°, −5,910°) i (88,596°, −1,202°) per les entrades comentades com Alnilam i Saiph. El mínim del general Gaia local de 62.723 files és G=1,731607. L'adaptador antic comparava les magnituds manuals amb aquest valor, independentment de la posició o identitat.
 
+## Incidència de biblioteca local
+
+El 30 de novembre de 2026, la biblioteca configurada contenia `data/sky/gaia` (62.723 fonts), però no `data/sky/simbad/catalog.zip`. No cal cap directori genèric `stars`: els adaptadors resolen Gaia i SIMBAD als seus directoris propis. El snapshot local verificat s'ha instal·lat a la ruta esperada, sense afegir dades al repositori. La còpia té 804.443 bytes i SHA-256 `69d2ad5f85bd2965d8700cd1a5578363e0e24fc5ebd433d784047adb61fdb452`; el checksum del contingut normalitzat és `74189b0b7f63a67ec4115dd8a43112d923edf99d915e9518d0909d798cfcba83`.
+
+Amb l'arrel resolta pel punter habitual de l'usuari, `read_snapshot()` i `FallbackStarCatalogAdapter.load_simbad()` retornen 8.306 fonts; `GaiaStarCatalogAdapter.load_general_catalog()` retorna 62.723. El gestor local registra `sky.stars.simbad::johnson-v65` com a `READY`. L'entrypoint oficial, arrencat des del worktree `simbad_stars`, ha respost HTTP 200. La instància anterior s'havia iniciat abans de disposar del snapshot a l'arrel seleccionada; cal recarregar la pàgina amb el servidor reiniciat.
+
 ## Prova manual amb la biblioteca preparada
 
 En aquest equip Windows, la biblioteca privada `real-viirs` conté SIMBAD, Gaia general i profund, les capes del terreny i VIIRS. Les dades de les proves són a la carpeta temporal de l'usuari. Per arrencar el worktree en una sessió nova de PowerShell executeu

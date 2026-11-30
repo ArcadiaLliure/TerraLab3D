@@ -362,6 +362,8 @@ El mirall ha retornat 8.306 files amb V ≤ 6,5 i 32.505 entre 6,5 i 8. Es conse
 
 SIMBAD sol representa 8.142 fonts locals. Amb el general DR3 hi ha 62.693 fonts residents. Les set estrelles principals d’Orió compleixen els controls astromètrics i fotomètrics. S’ha verificat la selecció al píxel de les vuit entrades d’Orió, la representació de 34 estrelles de les altres deu constel·lacions i una consulta de càmera de 66.435 fonts profundes. La substitució de la geometria i la reconnexió s’han observat amb l’entrypoint oficial. El registre conserva les diferències fotomètriques, les proves fallides i les incidències documentals prèvies. [Arrencada manual, valors i evidències](../../evidencies/pas5.1/README.md)
 
+El 30 de novembre s'ha corregit una incidència de biblioteca local: SIMBAD no existia sota `data/sky/simbad` de l'arrel configurada, tot i que Gaia era present sota `data/sky/gaia`. El snapshot privat verificat s'ha instal·lat localment; el lector confirma 8.306 fonts, Gaia 62.723 i el gestor marca SIMBAD `READY`. Les dades no s'inclouen al commit. Cal reiniciar o recarregar el servidor iniciat abans de la instal·lació.
+
 ## Treball pendent
 
 - [x] Lliurar una versió executable amb els catàlegs locals verificats.

@@ -7,6 +7,7 @@ Llegeix la configuració de la llibreria de dades de l'usuari des de:
 
 Estructura de la llibreria de dades (layout TerraLab3D):
 - root / "data" / "sky" / "gaia"
+- root / "data" / "sky" / "simbad"
 - root / "data" / "sky" / "ngc"
 - root / "data" / "sky" / "milky-way"
 - root / "data" / "sky" / "solar-system"

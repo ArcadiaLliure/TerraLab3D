@@ -22,7 +22,8 @@ def main():
     with tempfile.TemporaryDirectory() as profile:
         env = dict(os.environ, TERRALAB_DATA_ROOT=str(args.library.resolve()),
                    PYTHONPATH=str((args.checkout/"backend/src").resolve()),
-                   TERRALAB_STATE_ROOT=profile, APPDATA=profile, PYTHONUTF8="1", TERRALAB3D_NO_BROWSER="1")
+                   TERRALAB_STATE_ROOT=str(Path(profile) / "state"),
+                   PYTHONUTF8="1", TERRALAB3D_NO_BROWSER="1")
         log = Path(profile)/"servidor.log"
         with log.open("wb") as stream:
             process = subprocess.Popen([sys.executable,"-u","-m","terralab3d"],cwd=args.checkout,
