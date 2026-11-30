@@ -130,6 +130,10 @@ try {
     for (const name of scenario.references.Ori) {
       const star=await search(name);
       assert(star,"La cerca resident no troba "+name);
+      await page.evaluate(async pose=>{
+        window.__terraLab.cameraRig.setPose(pose);
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      },scenario.pose);
       const point=await project(star);
       assert(point.delta>0,"Cap flux al píxel projectat de "+name+" "+JSON.stringify(point));
       const t=performance.now();

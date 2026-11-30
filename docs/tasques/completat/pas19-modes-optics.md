@@ -31,6 +31,7 @@ Completar la vertical funcional de «modes d'observació: ull nu, càmera fotogr
 - [Pas 13 — Picking real, hover, selecció i inspecció](pas13.md)
 
 **En depenen:**
+- [Pas 5.1](../pendent/pas5.1-cataleg-estellar-simbad.md)
 - [Subfita 7.4 — Estimació VIIRS i contrast estel·lar](estimacio-viirs-contrast-estel-lar.md)
 - [Pas 30 — Plate solving i comparador foto/simulació](../pendent/pas30-plate-solving.md)
 - [Pas 37 — Nomenclàtor GeoNames empaquetat](../pendent/pas37-geonames-empaquetat.md)

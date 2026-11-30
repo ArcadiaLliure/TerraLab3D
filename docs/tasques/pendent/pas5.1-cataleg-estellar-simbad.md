@@ -248,7 +248,7 @@ Afegir la referència Wenger et al. (2000), *The SIMBAD astronomical database*, 
 ## Tasques
 
 - [x] Caracteritzar el commit d'origen, l'oracle i la ruta real del Pas 5; completar el mapa `REUSE`/`EXTRACT`/`ADAPT`/`REWRITE`/`DISCARD`/`NEW` i els permalinks.
-- [ ] Reproduir la incidència d'Orió i establir les mètriques de base; traçar cada estrella de referència des del catàleg fins al píxel i identificar les causes reals.
+- [x] Reproduir la incidència d'Orió i establir les mètriques de base; traçar cada estrella de referència des del catàleg fins al píxel i identificar les causes reals.
 - [x] Auditar el contingut binari de reserva, no només el generador, i verificar les coordenades i la fotometria de les entrades afectades.
 - [x] Verificar la llicència, drets sobre camps, extracció massiva, atribució i condicions de distribució comercial de SIMBAD i registrar els bloquejos.
 - [x] Inspeccionar l'esquema TAP i fixar l'ADQL efectiu, tipus estel·lars, política de sistemes múltiples i particions.
@@ -267,7 +267,7 @@ Afegir la referència Wenger et al. (2000), *The SIMBAD astronomical database*, 
 - [ ] Executar proves unitàries, integració real, regressions i homologació visual de les constel·lacions de referència.
 - [ ] Mesurar càrrega, reconciliació, RAM, GPU, bridge, picking i frame time; recollir evidències.
 - [x] Incorporar les atribucions i condicions de reutilització al README principal.
-- [ ] Actualitzar inventari, manual, dependències, document del pas i pla; validar enllaços i estructura.
+- [x] Actualitzar inventari, manual, dependències, document del pas i pla; validar enllaços i estructura.
 
 ## Proves i evidències obligatòries
 
@@ -278,12 +278,12 @@ Afegir la referència Wenger et al. (2000), *The SIMBAD astronomical database*, 
 - [x] Identitats amb namespace, Gaia de 64 bits, referències creuades, RA 0/360, pols, èpoques, moviment propi, incerteses, ambigüitats i sistemes múltiples.
 - [x] Regressió obligatòria: Gaia conté una font més brillant que una font absent de Gaia però present a SIMBAD; aquesta darrera s'incorpora independentment de `min_gaia_mag`. La prova ha de fallar amb l'algoritme anterior.
 - [x] Una font comuna no es duplica; components diferents no es fusionen indegudament; flux integrat de sistemes múltiples no es compta dues vegades.
-- [ ] G/V i B−V/BP−RP no es confonen; conversió dins domini, valors absents, color neutre i estimacions identificades.
+- [x] G/V i B−V/BP−RP no es confonen; conversió dins domini, valors absents, color neutre i estimacions identificades.
 - [ ] Cerca, resolució de picking i identitats persistents coherents. Cap ruta de producció activa dades sintètiques.
 
 ### Frontend i integració
 
-- [ ] Buffer binari real amb posicions, magnituds, colors i índexs; verificació de layouts, versions, quantitats i hash de contingut.
+- [x] Buffer binari real amb posicions, magnituds, colors i índexs; verificació de layouts, versions, quantitats i hash de contingut.
 - [ ] Visibilitat del suplement, paritat CPU/GPU, mida de punt, diferents DPR/FOV, mode ull nu/càmera/telescopi i PSF estable.
 - [ ] Regressions atmosfèriques, contaminació lumínica, crepuscle i horitzó DEM; picking exclou les fonts realment ocultes.
 - [ ] Canvi de catàleg, resync, reconnexió, cancel·lació, seleccions obsoletes, alliberament de recursos i navegació fluida.
@@ -309,7 +309,7 @@ Crear un escenari reproduïble a `docs/reference-scenarios/stellar-catalog-integ
 
 - [x] Verificar individualment les set estrelles principals d'Orió: identitat, coordenades, banda, separacions angulars, geometria del cinturó i representació quan són físicament visibles. No n'hi ha prou amb detectar set punts en pantalla.
 - [ ] Homologar Osa Major, Osa Menor, Cassiopea, Cigne, Taure, Lleó, Escorpí, Creu del Sud, Cotxer i Bessons amb les seves estrelles de referència.
-- [ ] Verificar també Sirius, Canopus, Arcturus, Vega, Capella, Procyon, Achernar, Altair, Antares, Aldebaran, Spica, Fomalhaut i Polaris.
+- [x] Verificar també Sirius, Canopus, Arcturus, Vega, Capella, Procyon, Achernar, Altair, Antares, Aldebaran, Spica, Fomalhaut i Polaris.
 - [x] Definir toleràncies angulars i fotomètriques abans de l'homologació; justificar-les segons precisió de la font, època, variabilitat, components i mode de representació.
 - [x] Registrar cobertura global i per intervals i comparar, quan sigui possible, amb fonts independents legalment utilitzables. No afirmar completesa absoluta a partir de les constel·lacions de control.
 
@@ -317,9 +317,9 @@ Crear un escenari reproduïble a `docs/reference-scenarios/stellar-catalog-integ
 
 Reproduir la incidència amb els paràmetres llegibles de la captura: latitud 41,212403°, longitud 0,807272°, alçada efectiva aproximada 377,6 m, azimut 142,1°, altitud de càmera 31,6°, FOV horitzontal 67,7°, hora 23:35 CET (22:35 UTC). La data simulada no és inequívoca; recuperar-la o fixar-ne una d'equivalent documentada. Utilitzar exactament el mateix instant i configuració abans/després.
 
-- [ ] Captures del catàleg antic, SIMBAD sol, SIMBAD + Gaia, amb i sense traçat de constel·lacions; inspecció de les estrelles principals.
+- [x] Captures del catàleg antic, SIMBAD sol, SIMBAD + Gaia, amb i sense traçat de constel·lacions; inspecció de les estrelles principals.
 - [ ] Cel fosc, cel urbà, crepuscle i oclusió per terreny. Les estrelles brillants destaquen sense excepcions artificials ni discos exagerats.
-- [ ] Mode instrumental amb zoom i fonts profundes; vídeo de navegació, canvi de font i picking.
+- [x] Mode instrumental amb zoom i fonts profundes; vídeo de navegació, canvi de font i picking.
 - [ ] Mesures comparables de temps de càrrega i reconciliació, RSS, memòria GPU estimada, draw calls, P50/P95 de frame time, latència de picking, bytes del bridge i temps de resync.
 - [ ] Verificar que el catàleg no es retransmet per frame/tick, i que no hi ha fuites després de canvi de versió o `dispose()`.
 
@@ -357,6 +357,10 @@ El [registre d’evidències](../../evidencies/pas5.1/README.md) fixa el mapa de
 ### Resultat de l’adquisició
 
 El mirall ha retornat 8.306 files amb V ≤ 6,5 i 32.505 entre 6,5 i 8. Es conserva el límit visual inicial, que ja cobreix tota l’esfera abans de carregar Gaia. Els candidats de la jerarquia estel·lar de SIMBAD mantenen el tipus i la qualitat. El domini exclou magnituds de qualitat E i esclats històrics. Hi ha 46 referències V diferents i 18 mesures V sense bibcode. Els drets sobre la compilació consten al README. La redistribució comercial d’aquest conjunt de mesures continua pendent.
+
+## Fita executable del 30 de novembre de 2026
+
+SIMBAD sol representa 8.142 fonts locals. Amb el general DR3 hi ha 62.693 fonts residents. Les set estrelles principals d’Orió compleixen els controls astromètrics i fotomètrics. S’ha verificat la selecció al píxel de les vuit entrades d’Orió, la representació de 34 estrelles de les altres deu constel·lacions i una consulta de càmera de 66.435 fonts profundes. La substitució de la geometria i la reconnexió s’han observat amb l’entrypoint oficial. El registre conserva les diferències fotomètriques, les proves fallides i les incidències documentals prèvies. [Arrencada manual, valors i evidències](../../evidencies/pas5.1/README.md)
 
 ## Treball pendent
 

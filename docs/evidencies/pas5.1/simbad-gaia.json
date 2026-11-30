@@ -1,0 +1,249 @@
+{
+  "status": {
+    "type": "star_catalog_status",
+    "gaiaAvailability": "ready",
+    "effectiveSource": "simbad+gaia",
+    "reconciliation": {
+      "gaia": 62723,
+      "simbad": 8306,
+      "exactes": 7827,
+      "astrometriques": 122,
+      "suplements": 88,
+      "ambigues": 105,
+      "components_gaia": 118,
+      "components_simbad": 138,
+      "qualitat": 26
+    },
+    "generalStarCount": 62693,
+    "fallbackStarCount": 0,
+    "deepResidentCount": 0
+  },
+  "starCount": 62693,
+  "bytes": 1692712,
+  "hash": "ef2be929fc58e240",
+  "retransmissions": 0,
+  "frameP50": 5.900000000372529,
+  "frameP95": 7.400000000372529,
+  "verifiedHash": "ef2be929fc58e240",
+  "estimatedAttributeBytes": 2006176,
+  "drawCalls": 495,
+  "gpu": "WebKit WebGL",
+  "effectiveHeight": 377.6505615234375,
+  "orio": {
+    "Betelgeuse": {
+      "delta": 234,
+      "x": 475.6548745034246,
+      "y": 140.53260139026054,
+      "pickMs": 58.24550000000454,
+      "band": "V publicada"
+    },
+    "Rigel": {
+      "delta": 234,
+      "x": 689.3935386660334,
+      "y": 265.87667730751343,
+      "pickMs": 51.758499999996275,
+      "band": "V publicada"
+    },
+    "Bellatrix": {
+      "delta": 234,
+      "x": 572.0688559425791,
+      "y": 103.46192932367705,
+      "pickMs": 42.74669999999605,
+      "band": "V publicada"
+    },
+    "Saiph": {
+      "delta": 231,
+      "x": 598.1990324626764,
+      "y": 331.3890298006036,
+      "pickMs": 50.983399999997346,
+      "band": "V publicada"
+    },
+    "Mintaka": {
+      "delta": 223,
+      "x": 590.7537221727806,
+      "y": 197.58219964636626,
+      "pickMs": 46.7361000000019,
+      "band": "V de fotometria Tycho transformada"
+    },
+    "Alnilam": {
+      "delta": 234,
+      "x": 583.4053301762895,
+      "y": 215.06029730864415,
+      "pickMs": 54.4375,
+      "band": "V publicada"
+    },
+    "Alnitak": {
+      "delta": 234,
+      "x": 574.2197636000357,
+      "y": 230.9204137964401,
+      "pickMs": 43.44969999999739,
+      "band": "V publicada"
+    },
+    "Meissa": {
+      "delta": 174,
+      "x": 519.2380191070072,
+      "y": 74.37595259117415,
+      "pickMs": 45.972200000003795,
+      "band": "V publicada"
+    }
+  },
+  "constellations": {
+    "UMa": {
+      "Dubhe": {
+        "delta": 234,
+        "band": "V publicada"
+      },
+      "Merak": {
+        "delta": 215,
+        "band": "V publicada"
+      },
+      "Phecda": {
+        "delta": 220,
+        "band": "V publicada"
+      },
+      "Megrez": {
+        "delta": 189,
+        "band": "V publicada"
+      },
+      "Alioth": {
+        "delta": 234,
+        "band": "V publicada"
+      },
+      "Mizar": {
+        "delta": 234,
+        "band": "V de fotometria Tycho transformada"
+      },
+      "Alkaid": {
+        "delta": 234,
+        "band": "V publicada"
+      }
+    },
+    "UMi": {
+      "Polaris": {
+        "delta": 223,
+        "band": "V publicada"
+      },
+      "Kochab": {
+        "delta": 225,
+        "band": "V publicada"
+      },
+      "Pherkad": {
+        "delta": 200,
+        "band": "V de fotometria Tycho transformada"
+      }
+    },
+    "Cas": {
+      "Caph": {
+        "delta": 223,
+        "band": "V publicada"
+      },
+      "Schedar": {
+        "delta": 225,
+        "band": "V publicada"
+      },
+      "* gam Cas": {
+        "delta": 220,
+        "band": "V publicada"
+      },
+      "Ruchbah": {
+        "delta": 215,
+        "band": "V publicada"
+      },
+      "Segin": {
+        "delta": 178,
+        "band": "V publicada"
+      }
+    },
+    "Cyg": {
+      "Deneb": {
+        "delta": 234,
+        "band": "V publicada"
+      },
+      "Sadr": {
+        "delta": 227,
+        "band": "V publicada"
+      },
+      "Albireo": {
+        "delta": 234,
+        "band": "V publicada"
+      }
+    },
+    "Tau": {
+      "Aldebaran": {
+        "delta": 234,
+        "band": "V publicada"
+      },
+      "Elnath": {
+        "delta": 234,
+        "band": "V publicada"
+      }
+    },
+    "Leo": {
+      "Regulus": {
+        "delta": 234,
+        "band": "V publicada"
+      },
+      "Denebola": {
+        "delta": 229,
+        "band": "V publicada"
+      },
+      "Algieba": {
+        "delta": 227,
+        "band": "V de fotometria Tycho transformada"
+      }
+    },
+    "Sco": {
+      "Antares": {
+        "delta": 234,
+        "band": "V publicada"
+      },
+      "Shaula": {
+        "delta": 234,
+        "band": "V de fotometria Tycho transformada"
+      },
+      "Sargas": {
+        "delta": 234,
+        "band": "V de fotometria Tycho transformada"
+      }
+    },
+    "Cru": {
+      "Acrux": {
+        "delta": 234,
+        "band": "V de fotometria Tycho transformada"
+      },
+      "Mimosa": {
+        "delta": 234,
+        "band": "V publicada"
+      },
+      "Gacrux": {
+        "delta": 234,
+        "band": "V publicada"
+      },
+      "Imai": {
+        "delta": 212,
+        "band": "V de fotometria Tycho transformada"
+      }
+    },
+    "Aur": {
+      "Capella": {
+        "delta": 234,
+        "band": "V publicada"
+      },
+      "Menkalinan": {
+        "delta": 234,
+        "band": "V publicada"
+      }
+    },
+    "Gem": {
+      "Castor": {
+        "delta": 234,
+        "band": "V publicada"
+      },
+      "Pollux": {
+        "delta": 234,
+        "band": "V publicada"
+      }
+    }
+  },
+  "resyncMs": 2316.8928999999916
+}

@@ -51,6 +51,7 @@ def audit(snapshot, gaia_dir, iau_path, legacy_dir):
     groups = scene["references"]
     groups["controls"] = scene["additional"]
     stats = {}
+    orion_vectors = {}
     total = Counter()
     keys = {a:i for i,r in batch.simbad.items() for a in [r["main_id"], *r["aliases"]]}
     for name,(ra,dec,v,aliases) in iau.items():
@@ -65,11 +66,23 @@ def audit(snapshot, gaia_dir, iau_path, legacy_dir):
         i = identified[0]
         total["identitat_i_posicio"] += 1
         r=batch.simbad[i]
+        if name in groups["Ori"]:
+            orion_vectors[name] = (xyz, candidates.data[i])
         delta=abs(r["v"]-v)
         if delta<=scene["limits"]["referenceMagnitude"]:
             total["dins_tolerancia_V"] += 1
         stats[name] = {"arcsec":round(float(np.linalg.norm(candidates.data[i]-xyz)/ARCSEC),3),
                        "delta_V":round(delta,3), "tipus":r["otype"],"dins_tolerancia_V":delta<=scene["limits"]["referenceMagnitude"]}
+        if delta > scene["limits"]["referenceMagnitude"]:
+            stats[name]["referencia_V"] = r["vref"]
+            stats[name]["qualitat_V"] = r["vqual"]
+    belt = {}
+    for a,b in (("Mintaka","Alnilam"), ("Alnilam","Alnitak"), ("Mintaka","Alnitak")):
+        if a in orion_vectors and b in orion_vectors:
+            angles = [np.arctan2(np.linalg.norm(np.cross(u,v)), np.dot(u,v))
+                      for u,v in zip(orion_vectors[a],orion_vectors[b],strict=True)]
+            belt[a+"–"+b] = {"separacio_resident_graus":round(float(np.degrees(angles[1])),6),
+                             "residu_IAU_arcsec":round(float(abs(angles[1]-angles[0])/ARCSEC),3)}
     selected = {k:{n:stats.get(n,{"font":"SIMBAD", "designacio_resident":n in keys,
                                   "control_IAU_2022":False}) for n in names} for k,names in groups.items()}
     old = np.load(io.BytesIO(subprocess.check_output(["git","show",
@@ -88,7 +101,7 @@ def audit(snapshot, gaia_dir, iau_path, legacy_dir):
     gaia_dir = Path(gaia_dir) if gaia_dir else None
     return {"counts":resident.counts, "residents":len(batch), "manifest":{
             k:manifest[k] for k in ("count","sha256","queried_at","magnitude_bins","regions_ra_sindec","types","missing_b","inputs","queries")},
-            "comparacio_IAU":dict(total), "constellacions":selected, "orio_abans_arcsec":orion,
+            "comparacio_IAU":dict(total), "constellacions":selected, "orio_abans_arcsec":orion, "cinturo_orio":belt,
             "timings_ms":{"simbad":round((loaded-started)*1000,1),"gaia":round((before-loaded)*1000,1),
                           "reconciliacio":round((after-before)*1000,1)},
             "rss_bytes_proces_auditoria":psutil.Process(os.getpid()).memory_info().rss,

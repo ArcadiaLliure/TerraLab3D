@@ -1,0 +1,643 @@
+{
+  "counts": {
+    "gaia": 62723,
+    "simbad": 8306,
+    "exactes": 7827,
+    "astrometriques": 122,
+    "suplements": 88,
+    "ambigues": 105,
+    "components_gaia": 118,
+    "components_simbad": 138,
+    "qualitat": 26
+  },
+  "residents": 62693,
+  "manifest": {
+    "count": 8306,
+    "sha256": "74189b0b7f63a67ec4115dd8a43112d923edf99d915e9518d0909d798cfcba83",
+    "queried_at": "2026-11-29T17:36:36.372850+00:00",
+    "magnitude_bins": {
+      "2.5<V≤4": 429,
+      "4<V≤6.5": 7777,
+      "6.5<V≤8 (consulta de control)": 32505,
+      "V≤2.5": 100
+    },
+    "regions_ra_sindec": {
+      "0,0": 230,
+      "0,1": 245,
+      "0,2": 292,
+      "0,3": 407,
+      "1,0": 400,
+      "1,1": 463,
+      "1,2": 473,
+      "1,3": 329,
+      "2,0": 603,
+      "2,1": 261,
+      "2,2": 238,
+      "2,3": 273,
+      "3,0": 527,
+      "3,1": 244,
+      "3,2": 246,
+      "3,3": 252,
+      "4,0": 428,
+      "4,1": 341,
+      "4,2": 374,
+      "4,3": 377,
+      "5,0": 271,
+      "5,1": 280,
+      "5,2": 296,
+      "5,3": 456
+    },
+    "types": {
+      "*": 3256,
+      "**": 587,
+      "AB*": 27,
+      "Ae*": 1,
+      "BS*": 1,
+      "BS?": 1,
+      "BY*": 18,
+      "Be*": 202,
+      "C*": 21,
+      "Ce*": 9,
+      "EB*": 29,
+      "EB?": 2,
+      "El*": 6,
+      "El?": 4,
+      "Em*": 16,
+      "Er*": 9,
+      "HB*": 41,
+      "HXB": 2,
+      "LM*": 1,
+      "LP*": 142,
+      "LP?": 42,
+      "Mi*": 20,
+      "OH*": 1,
+      "Or*": 2,
+      "PM*": 2207,
+      "Pe*": 23,
+      "Pu*": 143,
+      "RC*": 2,
+      "RG*": 100,
+      "RR?": 1,
+      "RS*": 29,
+      "RV*": 1,
+      "S*": 12,
+      "SB*": 765,
+      "SN*": 1,
+      "Sy*": 3,
+      "TT*": 3,
+      "V*": 16,
+      "V*?": 1,
+      "WR*": 5,
+      "XB*": 1,
+      "Y*?": 3,
+      "Y*O": 19,
+      "a2*": 152,
+      "bC*": 47,
+      "bC?": 12,
+      "cC*": 33,
+      "dS*": 129,
+      "gD*": 16,
+      "pA*": 5,
+      "s*b": 74,
+      "s*r": 37,
+      "s*y": 5,
+      "sg*": 21
+    },
+    "missing_b": 19,
+    "inputs": {
+      "coverage": "0f0bef9d75a628d938e255f6faa80597f67b07b79bc6b013ce4420ed0e4e7b0f",
+      "extension": "8e15df3df5a9f257544330f38860f769d473f6280f2c4bc886a9fefd5dea630c",
+      "stars": "b41a4e1a80786ad06b70f7c8ad2d096bee77e61cc0b209a5e8ebd4f4d84f3f7a",
+      "systems": "986176bb3acdabac787797cbb4dd6d0d7f75e38527ec05f48fc5e36e1938823b"
+    },
+    "queries": {
+      "coverage": "SELECT COUNT(*) AS n FROM flux v JOIN basic b ON b.oid=v.oidref JOIN otypedef t ON t.otype=b.otype WHERE v.filter='V' AND v.system='V' AND (t.path='*' OR t.path LIKE '* > %') AND v.flux<=6.5",
+      "extension": "SELECT COUNT(*) AS n FROM flux v JOIN basic b ON b.oid=v.oidref JOIN otypedef t ON t.otype=b.otype WHERE v.filter='V' AND v.system='V' AND (t.path='*' OR t.path LIKE '* > %') AND v.flux>6.5 AND v.flux<=8",
+      "stars": "SELECT b.oid,b.main_id,b.ra,b.dec,b.pmra,b.pmdec,b.plx_value,b.coo_err_maj,b.pm_err_maj,\nb.coo_bibcode,b.pm_bibcode,b.sp_type,b.otype,t.path,i.ids,v.flux AS v,v.qual AS vqual,\nv.bibcode AS vref,blue.flux AS bmag,blue.qual AS bqual,blue.bibcode AS bref FROM flux v JOIN basic b ON b.oid=v.oidref JOIN otypedef t ON t.otype=b.otype JOIN ids i ON i.oidref=b.oid\n        LEFT OUTER JOIN flux blue ON blue.oidref=b.oid AND blue.filter='B' AND blue.system='V'\n        WHERE v.filter='V' AND v.system='V' AND (t.path='*' OR t.path LIKE '* > %') AND v.flux<=6.5",
+      "systems": "SELECT DISTINCT b.oid AS parent,c.oid AS child,c.main_id AS child_name,c.ra,c.dec,c.pmra,c.pmdec,i.id AS gaia\n        FROM flux v JOIN basic b ON b.oid=v.oidref JOIN otypedef t ON t.otype=b.otype JOIN h_link h ON h.parent=b.oid JOIN basic c ON c.oid=h.child\n        JOIN otypedef ct ON ct.otype=c.otype LEFT OUTER JOIN ident i ON i.oidref=c.oid AND i.id LIKE 'Gaia DR3 %'\n        WHERE v.filter='V' AND v.system='V' AND (t.path='*' OR t.path LIKE '* > %') AND v.flux<=6.5 AND (ct.path='*' OR ct.path LIKE '* > %')\n        AND (h.membership IS NULL OR h.membership>=90)"
+    }
+  },
+  "comparacio_IAU": {
+    "control_iau": 339,
+    "identitat_i_posicio": 310,
+    "dins_tolerancia_V": 296
+  },
+  "constellacions": {
+    "Ori": {
+      "Betelgeuse": {
+        "arcsec": 0.0,
+        "delta_V": 0.03,
+        "tipus": "s*r",
+        "dins_tolerancia_V": true
+      },
+      "Rigel": {
+        "arcsec": 0.001,
+        "delta_V": 0.05,
+        "tipus": "s*b",
+        "dins_tolerancia_V": true
+      },
+      "Bellatrix": {
+        "arcsec": 0.002,
+        "delta_V": 0.0,
+        "tipus": "*",
+        "dins_tolerancia_V": true
+      },
+      "Saiph": {
+        "arcsec": 0.031,
+        "delta_V": 0.01,
+        "tipus": "s*b",
+        "dins_tolerancia_V": true
+      },
+      "Mintaka": {
+        "arcsec": 0.07,
+        "delta_V": 0.16,
+        "tipus": "**",
+        "dins_tolerancia_V": true
+      },
+      "Alnilam": {
+        "arcsec": 0.001,
+        "delta_V": 0.0,
+        "tipus": "s*b",
+        "dins_tolerancia_V": true
+      },
+      "Alnitak": {
+        "arcsec": 0.002,
+        "delta_V": 0.03,
+        "tipus": "**",
+        "dins_tolerancia_V": true
+      },
+      "Meissa": {
+        "arcsec": 0.044,
+        "delta_V": 0.27,
+        "tipus": "**",
+        "dins_tolerancia_V": false,
+        "referencia_V": "2002yCat.2237....0D",
+        "qualitat_V": "C"
+      }
+    },
+    "UMa": {
+      "Dubhe": {
+        "arcsec": 0.001,
+        "delta_V": 0.02,
+        "tipus": "SB*",
+        "dins_tolerancia_V": true
+      },
+      "Merak": {
+        "arcsec": 1.415,
+        "delta_V": 0.03,
+        "tipus": "PM*",
+        "dins_tolerancia_V": true
+      },
+      "Phecda": {
+        "arcsec": 1.473,
+        "delta_V": 0.03,
+        "tipus": "Em*",
+        "dins_tolerancia_V": true
+      },
+      "Megrez": {
+        "arcsec": 1.662,
+        "delta_V": 0.0,
+        "tipus": "PM*",
+        "dins_tolerancia_V": true
+      },
+      "Alioth": {
+        "arcsec": 1.796,
+        "delta_V": 0.01,
+        "tipus": "a2*",
+        "dins_tolerancia_V": true
+      },
+      "Mizar": {
+        "arcsec": 1.988,
+        "delta_V": 0.01,
+        "tipus": "SB*",
+        "dins_tolerancia_V": true
+      },
+      "Alkaid": {
+        "arcsec": 1.963,
+        "delta_V": 0.01,
+        "tipus": "PM*",
+        "dins_tolerancia_V": true
+      }
+    },
+    "UMi": {
+      "Polaris": {
+        "arcsec": 0.0,
+        "delta_V": 0.11,
+        "tipus": "cC*",
+        "dins_tolerancia_V": true
+      },
+      "Kochab": {
+        "arcsec": 0.001,
+        "delta_V": 0.01,
+        "tipus": "*",
+        "dins_tolerancia_V": true
+      },
+      "Pherkad": {
+        "arcsec": 0.437,
+        "delta_V": 0.002,
+        "tipus": "dS*",
+        "dins_tolerancia_V": true
+      }
+    },
+    "Cas": {
+      "Caph": {
+        "arcsec": 8.874,
+        "delta_V": 0.01,
+        "tipus": "dS*",
+        "dins_tolerancia_V": true
+      },
+      "Schedar": {
+        "arcsec": 0.951,
+        "delta_V": 0.01,
+        "tipus": "PM*",
+        "dins_tolerancia_V": true
+      },
+      "* gam Cas": {
+        "font": "SIMBAD",
+        "designacio_resident": true,
+        "control_IAU_2022": false
+      },
+      "Ruchbah": {
+        "arcsec": 4.797,
+        "delta_V": 0.02,
+        "tipus": "EB*",
+        "dins_tolerancia_V": true
+      },
+      "Segin": {
+        "arcsec": 0.607,
+        "delta_V": 0.02,
+        "tipus": "Be*",
+        "dins_tolerancia_V": true
+      }
+    },
+    "Cyg": {
+      "Deneb": {
+        "arcsec": 0.001,
+        "delta_V": 0.0,
+        "tipus": "sg*",
+        "dins_tolerancia_V": true
+      },
+      "Sadr": {
+        "arcsec": 0.05,
+        "delta_V": 0.0,
+        "tipus": "*",
+        "dins_tolerancia_V": true
+      },
+      "Albireo": {
+        "arcsec": 0.247,
+        "delta_V": 0.29,
+        "tipus": "**",
+        "dins_tolerancia_V": false,
+        "referencia_V": "2014JAVSO..42..443M",
+        "qualitat_V": "C"
+      }
+    },
+    "Tau": {
+      "Aldebaran": {
+        "arcsec": 0.001,
+        "delta_V": 0.01,
+        "tipus": "LP?",
+        "dins_tolerancia_V": true
+      },
+      "Elnath": {
+        "arcsec": 0.001,
+        "delta_V": 0.0,
+        "tipus": "PM*",
+        "dins_tolerancia_V": true
+      }
+    },
+    "Leo": {
+      "Regulus": {
+        "arcsec": 0.002,
+        "delta_V": 0.04,
+        "tipus": "PM*",
+        "dins_tolerancia_V": true
+      },
+      "Denebola": {
+        "arcsec": 0.001,
+        "delta_V": 0.01,
+        "tipus": "dS*",
+        "dins_tolerancia_V": true
+      },
+      "Algieba": {
+        "arcsec": 0.002,
+        "delta_V": 0.38,
+        "tipus": "PM*",
+        "dins_tolerancia_V": false,
+        "referencia_V": "2002A&A...384..180F",
+        "qualitat_V": "D"
+      }
+    },
+    "Sco": {
+      "Antares": {
+        "arcsec": 0.002,
+        "delta_V": 0.15,
+        "tipus": "s*r",
+        "dins_tolerancia_V": true
+      },
+      "Shaula": {
+        "arcsec": 0.002,
+        "delta_V": 0.45,
+        "tipus": "bC*",
+        "dins_tolerancia_V": false,
+        "referencia_V": "2000A&A...355L..27H",
+        "qualitat_V": "D"
+      },
+      "Sargas": {
+        "arcsec": 0.017,
+        "delta_V": 0.01,
+        "tipus": "*",
+        "dins_tolerancia_V": true
+      }
+    },
+    "Cru": {
+      "Acrux": {
+        "arcsec": 0.008,
+        "delta_V": 0.05,
+        "tipus": "*",
+        "dins_tolerancia_V": true
+      },
+      "Mimosa": {
+        "arcsec": 0.052,
+        "delta_V": 0.0,
+        "tipus": "bC*",
+        "dins_tolerancia_V": true
+      },
+      "Gacrux": {
+        "arcsec": 0.002,
+        "delta_V": 0.05,
+        "tipus": "PM*",
+        "dins_tolerancia_V": true
+      },
+      "Imai": {
+        "arcsec": 0.603,
+        "delta_V": 0.002,
+        "tipus": "Pu*",
+        "dins_tolerancia_V": true
+      }
+    },
+    "Aur": {
+      "Capella": {
+        "arcsec": 0.002,
+        "delta_V": 0.0,
+        "tipus": "SB*",
+        "dins_tolerancia_V": true
+      },
+      "Menkalinan": {
+        "arcsec": 0.002,
+        "delta_V": 0.0,
+        "tipus": "SB*",
+        "dins_tolerancia_V": true
+      }
+    },
+    "Gem": {
+      "Castor": {
+        "arcsec": 0.135,
+        "delta_V": 0.4,
+        "tipus": "**",
+        "dins_tolerancia_V": false,
+        "referencia_V": "2014JAVSO..42..443M",
+        "qualitat_V": "C"
+      },
+      "Pollux": {
+        "arcsec": 0.001,
+        "delta_V": 0.02,
+        "tipus": "PM*",
+        "dins_tolerancia_V": true
+      }
+    },
+    "controls": {
+      "Sirius": {
+        "arcsec": 0.001,
+        "delta_V": 0.01,
+        "tipus": "SB*",
+        "dins_tolerancia_V": true
+      },
+      "Canopus": {
+        "arcsec": 0.001,
+        "delta_V": 0.12,
+        "tipus": "*",
+        "dins_tolerancia_V": true
+      },
+      "Arcturus": {
+        "arcsec": 0.001,
+        "delta_V": 0.0,
+        "tipus": "RG*",
+        "dins_tolerancia_V": true
+      },
+      "Vega": {
+        "arcsec": 0.001,
+        "delta_V": 0.0,
+        "tipus": "dS*",
+        "dins_tolerancia_V": true
+      },
+      "Procyon": {
+        "arcsec": 0.026,
+        "delta_V": 0.03,
+        "tipus": "SB*",
+        "dins_tolerancia_V": true
+      },
+      "Achernar": {
+        "arcsec": 0.001,
+        "delta_V": 0.01,
+        "tipus": "Be*",
+        "dins_tolerancia_V": true
+      },
+      "Altair": {
+        "arcsec": 0.001,
+        "delta_V": 0.0,
+        "tipus": "dS*",
+        "dins_tolerancia_V": true
+      },
+      "Spica": {
+        "arcsec": 0.002,
+        "delta_V": 0.01,
+        "tipus": "bC*",
+        "dins_tolerancia_V": true
+      },
+      "Fomalhaut": {
+        "arcsec": 0.001,
+        "delta_V": 0.01,
+        "tipus": "PM*",
+        "dins_tolerancia_V": true
+      }
+    }
+  },
+  "orio_abans_arcsec": {
+    "Betelgeuse": {
+      "reserva": 0.32,
+      "gaia": 1118.41,
+      "general_antic": 0.32
+    },
+    "Rigel": {
+      "reserva": 2.11,
+      "gaia": 9.53,
+      "general_antic": 2.11
+    },
+    "Bellatrix": {
+      "reserva": 1.36,
+      "gaia": 1554.07,
+      "general_antic": 1.36
+    },
+    "Saiph": {
+      "reserva": 2705.25,
+      "gaia": 0.02,
+      "general_antic": 0.02
+    },
+    "Mintaka": {
+      "reserva": 1.25,
+      "gaia": 0.07,
+      "general_antic": 0.07
+    },
+    "Alnilam": {
+      "reserva": 3977.85,
+      "gaia": 1462.97,
+      "general_antic": 1462.97
+    },
+    "Alnitak": {
+      "reserva": 1.89,
+      "gaia": 736.17,
+      "general_antic": 736.17
+    },
+    "Meissa": {
+      "reserva": 7907.9,
+      "gaia": 0.05,
+      "general_antic": 0.05
+    }
+  },
+  "cinturo_orio": {
+    "Mintaka–Alnilam": {
+      "separacio_resident_graus": 1.386019,
+      "residu_IAU_arcsec": 0.067
+    },
+    "Alnilam–Alnitak": {
+      "separacio_resident_graus": 1.356012,
+      "residu_IAU_arcsec": 0.0
+    },
+    "Mintaka–Alnitak": {
+      "separacio_resident_graus": 2.736133,
+      "residu_IAU_arcsec": 0.066
+    }
+  },
+  "timings_ms": {
+    "simbad": 112.3,
+    "gaia": 19.9,
+    "reconciliacio": 149.2
+  },
+  "rss_bytes_proces_auditoria": 111767552,
+  "referencies_per_camp": {
+    "bref": {
+      "2002A&A...384..180F": 590,
+      "1962RGOB...64..103C": 1,
+      "2014JAVSO..42..443M": 34,
+      "desconeguda": 37,
+      "2000A&A...355L..27H": 5401,
+      "2002yCat.2237....0D": 1570,
+      "1991A&AS...89..415O": 416,
+      "1987A&AS...71..561O": 8,
+      "1993A&AS..100..591O": 57,
+      "1997JApA...18..161Y": 49,
+      "1986A&AS...65..405O": 3,
+      "1985A&AS...59..461O": 2,
+      "1985A&AS...61..331O": 7,
+      "2006AJ....132..111J": 21,
+      "2011A&A...531A..92R": 20,
+      "1986EgUBV........0M": 1,
+      "1966CoLPL...4...99J": 4,
+      "1978A&AS...34....1N": 4,
+      "1987A&AS...68..211O": 2,
+      "1966ArA.....4..137H": 1,
+      "1984A&AS...57..357O": 3,
+      "2013ApJ...762....9S": 1,
+      "2013ApJ...764..114H": 2,
+      "2014ApJ...794...36H": 2,
+      "2012yCat.1322....0Z": 13,
+      "2010A&A...520A.103K": 2,
+      "2006A&A...460..695T": 1,
+      "1965LowOB...6..167A": 2,
+      "1969ArA.....5..161L": 9,
+      "1967ArA.....4..375L": 12,
+      "1968ArA.....4..425L": 3,
+      "1969ArA.....5..149L": 15,
+      "1969ArA.....5..231L": 5,
+      "1982A&AS...47..221R": 3,
+      "1979A&AS...36...83L": 1,
+      "1985A&AS...61..387K": 1,
+      "2010JDSO....6...30B": 1,
+      "1997HIP...C......0E": 1,
+      "2012MNRAS.426.2359M": 1
+    },
+    "vref": {
+      "2002A&A...384..180F": 594,
+      "1962RGOB...64..103C": 1,
+      "2014JAVSO..42..443M": 34,
+      "2001AJ....122.3466M": 2,
+      "2000A&A...355L..27H": 5399,
+      "desconeguda": 18,
+      "2002yCat.2237....0D": 1559,
+      "1991A&AS...89..415O": 416,
+      "1987A&AS...71..561O": 8,
+      "1993A&AS..100..591O": 57,
+      "2009ApJ...694.1085V": 21,
+      "1997JApA...18..161Y": 50,
+      "1986A&AS...65..405O": 3,
+      "1985A&AS...59..461O": 2,
+      "1985A&AS...61..331O": 7,
+      "2006AJ....132..111J": 21,
+      "2011A&A...531A..92R": 20,
+      "1954ArA.....1..425A": 2,
+      "1986EgUBV........0M": 1,
+      "1966CoLPL...4...99J": 4,
+      "1978A&AS...34....1N": 4,
+      "1987A&AS...68..211O": 2,
+      "1966ArA.....4..137H": 1,
+      "1984A&AS...57..357O": 3,
+      "2013ApJ...762....9S": 1,
+      "2013ApJ...764..114H": 2,
+      "2014ApJ...794...36H": 2,
+      "2012yCat.1322....0Z": 9,
+      "2010A&A...520A.103K": 2,
+      "2006A&A...460..695T": 1,
+      "1965LowOB...6..167A": 2,
+      "2014ApJ...796..127C": 2,
+      "2013MNRAS.431..240O": 1,
+      "1969ArA.....5..161L": 9,
+      "2017MNRAS.469.3688D": 1,
+      "1967ArA.....4..375L": 12,
+      "1968ArA.....4..425L": 3,
+      "1969ArA.....5..149L": 15,
+      "1969ArA.....5..231L": 5,
+      "2017AJ....154...87K": 1,
+      "1982A&AS...47..221R": 3,
+      "2012AJ....143...68H": 1,
+      "1979A&AS...36...83L": 1,
+      "1985A&AS...61..387K": 1,
+      "2010JDSO....6...30B": 1,
+      "1997HIP...C......0E": 1,
+      "2012MNRAS.426.2359M": 1
+    },
+    "coo_bibcode": {
+      "2002A&A...384..180F": 175,
+      "2001AJ....122.3466M": 2,
+      "desconeguda": 3,
+      "2000A&A...355L..27H": 7,
+      "2018yCat.1345....0G": 113,
+      "1999A&A...349..389V": 2,
+      "2020yCat.1350....0G": 7650,
+      "2007A&A...474..653V": 349,
+      "2012yCat.1322....0Z": 3,
+      "2014yCat....1.2023S": 1,
+      "2020MNRAS.492.4325S": 1
+    },
+    "pm_bibcode": {
+      "2000A&A...355L..27H": 21,
+      "2002A&A...384..180F": 148,
+      "desconeguda": 23,
+      "2020yCat.1350....0G": 7661,
+      "2007A&A...474..653V": 346,
+      "2018yCat.1345....0G": 102,
+      "2012yCat.1322....0Z": 4,
+      "2005AJ....129.1483L": 1
+    }
+  }
+}

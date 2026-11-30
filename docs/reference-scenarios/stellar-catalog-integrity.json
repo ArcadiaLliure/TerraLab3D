@@ -48,7 +48,7 @@
     "Cas": [
       "Caph",
       "Schedar",
-      "Navi",
+      "* gam Cas",
       "Ruchbah",
       "Segin"
     ],
@@ -96,5 +96,117 @@
     "Altair",
     "Spica",
     "Fomalhaut"
-  ]
+  ],
+  "visibilityScenarios": {
+    "UMa": {
+      "instant": "2025-05-15T22:35:00.000Z",
+      "lat": 41.212403,
+      "lon": 0.807272,
+      "pose": {
+        "azimuthDeg": 320.055,
+        "altitudeDeg": 66.817,
+        "horizontalFovDeg": 70,
+        "rollDeg": 0
+      }
+    },
+    "UMi": {
+      "instant": "2025-05-15T22:35:00.000Z",
+      "lat": 41.212403,
+      "lon": 0.807272,
+      "pose": {
+        "azimuthDeg": 4.146,
+        "altitudeDeg": 52.038,
+        "horizontalFovDeg": 70,
+        "rollDeg": 0
+      }
+    },
+    "Cas": {
+      "instant": "2025-11-15T22:35:00.000Z",
+      "lat": 41.212403,
+      "lon": 0.807272,
+      "pose": {
+        "azimuthDeg": 334.717,
+        "altitudeDeg": 67.285,
+        "horizontalFovDeg": 70,
+        "rollDeg": 0
+      }
+    },
+    "Cyg": {
+      "instant": "2025-07-15T22:35:00.000Z",
+      "lat": 41.212403,
+      "lon": 0.807272,
+      "pose": {
+        "azimuthDeg": 88.353,
+        "altitudeDeg": 67.72,
+        "horizontalFovDeg": 70,
+        "rollDeg": 0
+      }
+    },
+    "Tau": {
+      "instant": "2025-01-15T22:35:00.000Z",
+      "lat": 41.212403,
+      "lon": 0.807272,
+      "pose": {
+        "azimuthDeg": 228.014,
+        "altitudeDeg": 65.138,
+        "horizontalFovDeg": 70,
+        "rollDeg": 0
+      }
+    },
+    "Leo": {
+      "instant": "2025-03-15T22:35:00.000Z",
+      "lat": 41.212403,
+      "lon": 0.807272,
+      "pose": {
+        "azimuthDeg": 161.625,
+        "altitudeDeg": 63.382,
+        "horizontalFovDeg": 70,
+        "rollDeg": 0
+      }
+    },
+    "Sco": {
+      "instant": "2025-07-15T22:35:00.000Z",
+      "lat": -32.0,
+      "lon": 0.807272,
+      "pose": {
+        "azimuthDeg": 249.159,
+        "altitudeDeg": 76.691,
+        "horizontalFovDeg": 70,
+        "rollDeg": 0
+      }
+    },
+    "Cru": {
+      "instant": "2025-05-15T22:35:00.000Z",
+      "lat": -32.0,
+      "lon": 0.807272,
+      "pose": {
+        "azimuthDeg": 203.732,
+        "altitudeDeg": 57.411,
+        "horizontalFovDeg": 70,
+        "rollDeg": 0
+      }
+    },
+    "Aur": {
+      "instant": "2025-02-15T22:35:00.000Z",
+      "lat": 41.212403,
+      "lon": 0.807272,
+      "pose": {
+        "azimuthDeg": 292.424,
+        "altitudeDeg": 60.438,
+        "horizontalFovDeg": 70,
+        "rollDeg": 0
+      }
+    },
+    "Gem": {
+      "instant": "2025-03-15T22:35:00.000Z",
+      "lat": 41.212403,
+      "lon": 0.807272,
+      "pose": {
+        "azimuthDeg": 261.939,
+        "altitudeDeg": 57.448,
+        "horizontalFovDeg": 70,
+        "rollDeg": 0
+      }
+    }
+  }
 }

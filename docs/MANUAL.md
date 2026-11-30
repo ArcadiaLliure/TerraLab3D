@@ -189,48 +189,23 @@ La pestanya i el registre d'arrencada indiquen el commit de la còpia activa qua
 
 ## 5. 🌌 El Cel: Catàleg Estel·lar Gaia DR3 & Picking d'Inspecció
 
-**Cel → Camp estel·lar** indica si el catàleg actiu és Gaia o el catàleg de reserva. L'inspector identifica també el suplement brillant de reserva incorporat al catàleg base Gaia. A **Gestionar capes → Espai profund → Catàleg d'Estrelles Gaia**, TerraLab3D detecta la biblioteca local. En una biblioteca sense Gaia, **Descàrrega automàtica** consulta l'ESA i activa el camp brillant de tot el cel (`G < 8`) en una sola tesela general.
+**Cel → Camp estel·lar** mostra quina font alimenta el cel. Per preparar una biblioteca, obriu **Gestionar capes → Espai Profund**, trieu el catàleg SIMBAD i premeu **Descàrrega automàtica**. El gestor consulta el CDS i verifica la integritat de la selecció abans d'activar-la. Després de la primera descàrrega, la biblioteca permet observar el cel sense connexió. Si falten totes dues fonts, el camp queda buit.
 
-Al mateix gestor, obriu **Estrelles amb nom IAU-CSN** i premeu **Descàrrega automàtica**. Després de verificar el fitxer de l'edició 2022-04-04, el cercador incorpora els noms, les designacions i les posicions de 339 estrelles de magnitud V ≤ 6,5. Proveu de cercar «Caph» o «HIP 746». El catàleg IAU-CSN amplia la cerca i el camp estel·lar continua governat per Gaia o el catàleg de reserva. [Catàleg IAU-CSN del WGSN, edició 2022-04-04](https://www.pas.rochester.edu/~emamajek/WGSN/IAU-CSN.txt)
+### 5.1. Fonts del camp estel·lar
 
-### 5.1. Què fa i per a què serveix
+SIMBAD selecciona objectes estel·lars amb magnitud visual V ≤ 6,5. Els objectes amb qualitat fotomètrica E, les supernoves i les noves històriques queden fora del render. Les mesures provenen de diferents publicacions i la selecció té buits. La fitxa **Catàleg d'Estrelles Gaia** permet incorporar el catàleg general DR3 amb G < 8. Les biblioteques que ja contenen tesel·les profundes les poden utilitzar en mode càmera. Les coincidències entre catàlegs es resolen primer per identificador i després per posició, moviment propi i incertesa. Els candidats ambigus es compten al diagnòstic.
 
-Projecta les estrelles que conté la biblioteca instal·lada. El catàleg general que es pot descarregar inclou prop de 63.000 fonts de **Gaia DR3** de l'Agència Espacial Europea (ESA). El camp usa les coordenades i magnituds del catàleg i aproxima el color mitjançant l'índex BP−RP, si està disponible. En clicar una estrella, el HUD mostra les dades de la font seleccionada.
+### 5.2. Cerca i inspecció
 
-### 5.2. Com s'utilitza
+Activeu la capa d'estrelles i cerqueu «Alnilam», una designació com «HIP 746» o un identificador Gaia DR3 disponible. També podeu clicar el punt visible. L'inspector mostra la identitat, les coordenades ICRS, la procedència i les mesures disponibles. **Centrar** porta l'objecte al centre de la vista i **Seguir** hi manté la càmera mentre avança el temps. El recurs opcional **Estrelles amb nom IAU-CSN** amplia la nomenclatura amb 339 entrades de l'edició de 2022. [Catàleg IAU-CSN](https://www.pas.rochester.edu/~emamajek/WGSN/IAU-CSN.txt)
 
-1. Assegureu-vos que la capa d'**Estrelles** està activa a la pestanya **Cel**.
-2. Feu clic sobre qualsevol estrella visible al cel 3D.
-3. El HUD mostrarà a l'instant:
-   - **Nom / Identificador de catàleg:** Ex: *Alpha Canis Majoris (Sirius)* o `Gaia DR3 302...`.
-   - **Coordenades equatorials (ICRS):** Ascensió Recta ($\alpha$) i Declinació ($\delta$).
-   - **Magnitud aparent ($G$ / $V$)** i índex de color fotomètric.
-4. Premeu el botó **Seguint ✓** per mantenir l'estrella centrada mentre avança el temps.
+### 5.3. Bandes fotomètriques i modes d’observació
 
-### 5.3. Com funciona per dins: Geometria de Buffers i Colorimètria
+A ull nu, la brillantor i el picking utilitzen V publicada quan se'n disposa. Per a Gaia amb G < 13 i −0,5 < BP−RP < 5, s'estima V mitjançant la relació fotomètrica de DR3. Si manca el color adequat, G fa d'aproximació. En mode instrumental es conserva G quan la font prové de Gaia i V per al suplement SIMBAD. La magnitud és de catàleg i una estrella variable pot tenir una brillantor diferent en l'instant observat.
 
-#### 1. Buffers de GPU Retinguts
+El color usa una taula BP−RP de Gaia o una aproximació de temperatura a partir de Johnson B−V dins del seu domini. Les entrades sense color utilitzable queden blanques. La foscor del cel, l'extinció i el relleu condicionen la visibilitat. Cada recurs viatja en un buffer binari en carregar-se o en resincronitzar la vista. La rotació del cel actualitza la transformació del recurs resident.
 
-Les estrelles s'emmagatzemen a la memòria de la targeta gràfica en un únic `BufferGeometry` persistent amb atributs entrellaçats:
-
-- `position`: Vector unitari cartesià $\vec{P} = (\cos \delta \cos \alpha, \cos \delta \sin \alpha, \sin \delta)$ en espai ICRS.
-- `magnitude`: Magnitud fotomètrica en banda $G$ de Gaia en precisió `Float32`.
-- `color`: Tripleta RGB de color físic en `Float32`.
-- `catalogIndex`: Identificador únic en `Uint32` per al picking ràpid.
-
-#### 2. Càlcul del Color Estel·lar a partir de l'Índex de Color ($B - V$)
-
-L'índex de color fotomètric $B - V$ es converteix en **Temperatura Efectiva ($T_{\text{eff}}$)** en Kelvin utilitzant la relació analítica de Ballesteros:
-$$T_{\text{eff}} = 4600 \text{ K} \left( \frac{1}{0.92(B - V) + 1.70} + \frac{1}{0.92(B - V) + 0.62} \right)$$
-A partir de $T_{\text{eff}}$, la distribució espectral s'obté integrant la **Llei de Radiació de Planck**:
-$$B_\lambda(T) = \frac{2 h c^2}{\lambda^5 \left( e^{\frac{h c}{\lambda k_B T}} - 1 \right)}$$
-ponderada per les funcions de concordança de color estàndard CIE 1931 $(\bar{x}(\lambda), \bar{y}(\lambda), \bar{z}(\lambda))$ i convertida a l'espai de color sRGB lineal, garantint que les estrelles de tipus espectral O/B es mostrin blanc-blavoses ($10.000\text{ K} - 30.000\text{ K}$), les de tipus G groguenques ($5.800\text{ K}$) i les de tipus M ataronjades o vermelloses ($3.000\text{ K}$).
-
-#### 3. Indexació Espacial de Picking en Temps $O(1)$
-
-Per evitar consultes lentes per pas de raig (*raycasting*) sobre milions de vèrtexs, el mòdul `StarPickProvider` empra una estructura de partició espacial basada en **Hash de Cub-Esfera** (*cube-sphere hash*). El raig de la càmera es projecta a la cel·la de l'esfera, resolent la col·lisió de selecció en menys de $1\text{ ms}$ sense bloquejar la renderització.
-
-**Passos d'origen:** [Pas 5 — Camp estel·lar Gaia](tasques/completat/pas5.md), [Pas 6 — Picking estel·lar](tasques/completat/pas6.md), [Pas 13 — Selecció i inspecció](tasques/completat/pas13.md).
+[Pas 5.1 i límits verificats](tasques/pendent/pas5.1-cataleg-estellar-simbad.md) · [Picking](tasques/completat/pas6.md) · [Inspecció i seguiment](tasques/completat/pas13.md)
 
 ---
 
