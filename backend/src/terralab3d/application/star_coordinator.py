@@ -1,7 +1,7 @@
 """Coordinador d'estrelles per a TerraLab3D.
 
 Orquestra:
-- Càrrega del catàleg general Gaia o fallback
+- Càrrega del catàleg local SIMBAD
 - Construcció de buffers binaris GPU-ready
 - Publicació de recursos via bridge
 - Transformació equatorial→ENU
@@ -67,7 +67,7 @@ class StarCoordinator:
     """Coordinador de dades estel·lars per a TerraLab3D.
 
     Gestiona:
-    - Descobriment i càrrega de Gaia/fallback
+    - Càrrega de SIMBAD; Gaia només amb ruta explícita per a controls històrics
     - Conversió a buffers GPU binaris (una vegada per versió)
     - Publicació incremental sense fer desaparèixer recursos
     - Transformació equatorial→ENU
@@ -336,7 +336,7 @@ class StarCoordinator:
             return {
                 "state": "unavailable", "deepQueryRevision": revision,
                 "selectedStarCount": 0, "truncated": False,
-                "message": "Gaia no està disponible; es manté el catàleg resident.",
+                "message": "El mode SIMBAD manté el catàleg resident fins a V ≤ 6,5; no carrega fonts profundes Gaia.",
             }
         if not all(np.isfinite(value) for value in (ra_deg, dec_deg, radius_deg, photometric_limit)):
             raise ValueError("La consulta Gaia requereix coordenades i límits finits")

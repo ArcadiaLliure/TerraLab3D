@@ -137,7 +137,7 @@ async def run() -> int:
     galactic_assets = ManagedGalacticAssets(resource_repo)
 
     def on_resource_snapshot(snapshot: DownloadJobSnapshot) -> None:
-        if snapshot.resource_id in {"sky.stars.full", "sky.stars.simbad"} and snapshot.state in {
+        if snapshot.resource_id == "sky.stars.simbad" and snapshot.state in {
             ResourceInstallState.READY, ResourceInstallState.NOT_INSTALLED,
         }:
             asyncio.create_task(star_coordinator.refresh_catalog(), name="activate-star-catalog")

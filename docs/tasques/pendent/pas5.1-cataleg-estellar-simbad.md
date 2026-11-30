@@ -1,10 +1,12 @@
 # Pas 5.1 — Catàleg estel·lar SIMBAD, integritat astromètrica i fotometria visual
 
-> **Estat:** pendent. **Estat funcional:** parcial. **Origen:** correcció transversal del Pas 5 detectada durant l'observació d'Orió. **Abast vigent:** substituir el fallback sintètic per un catàleg real de SIMBAD, reconciliar-lo amb Gaia DR3 i homologar la integritat astromètrica, fotomètrica i visual del camp estel·lar.
+> **Estat:** pendent. **Estat funcional:** parcial. **Origen:** correcció transversal del Pas 5 detectada durant l'observació d'Orió. **Abast vigent:** utilitzar exclusivament el catàleg local SIMBAD i homologar la integritat astromètrica, fotomètrica i visual del camp estel·lar.
+
+**Decisió del propietari, 30 de novembre de 2026:** «sólo quiero SIMBAD». L'arrencada ordinària carrega només SIMBAD encara que Gaia estigui instal·lat. Si SIMBAD falta o és invàlid, no hi ha substitució per Gaia. Els modes instrumentals no incorporen les tesel·les Gaia. El codi i les evidències de reconciliació es conserven com a controls històrics amb ruta Gaia explícita, fora de l'arrencada de l'aplicació. Les tasques i mesures anteriors de combinació documenten el treball ja realitzat; no descriuen el mode actiu.
 
 ## Descripció funcional
 
-TerraLab3D representa un firmament constituït per fonts astronòmiques reals, identificables i de procedència verificable, fins i tot quan Gaia no està disponible. SIMBAD proporciona el catàleg base local i complementa les fonts brillants absents o inadequadament representades a Gaia. Quan ambdós catàlegs estan disponibles, l'aplicació els reconcilia sense duplicar estrelles ni perdre la profunditat instrumental de Gaia.
+TerraLab3D representa un firmament constituït exclusivament per fonts del catàleg local SIMBAD, identificables i de procedència verificable. La selecció actual arriba a Johnson V ≤ 6,5. La política de sistemes múltiples evita sumar la fotometria integrada del sistema i els seus components com a fonts independents.
 
 L'usuari pot observar, cercar, seleccionar, centrar i seguir les estrelles amb les eines existents. El panell «Camp estel·lar» indica la font efectiva, la cobertura i les degradacions. L'inspector diferencia les magnituds segons la banda i identifica les estimacions quan escau. No hi ha consultes remotes per frame, moviment de càmera o tick temporal.
 
@@ -46,7 +48,7 @@ Lliurar una vertical funcional de punta a punta que garanteixi:
 
 1. Un catàleg base estel·lar real, local i verificable, independent de la disponibilitat de Gaia durant la sessió.
 2. La supressió de les fonts procedimentals de totes les rutes de producció.
-3. La suplementació de Gaia per identitat astronòmica, no per un llindar de magnitud mínim global.
+3. L'ús exclusiu de SIMBAD en el camp visible i instrumental, independentment de la presència de Gaia a la biblioteca.
 4. La diferenciació de la fotometria per bandes i la coherència entre representació, visibilitat, picking i inspecció.
 5. La conservació dels contractes de recursos persistents, del rendiment i de les funcionalitats existents.
 6. La traçabilitat jurídica de les dades i les atribucions explícites al `README.md` principal.
@@ -110,7 +112,7 @@ Mapa inicial, subjecte a verificació del repositori i de l'oracle. No implica c
 flowchart TD
     S[SIMBAD TAP] --> A[Adquisició i validació offline]
     A --> C[Snapshot SIMBAD i manifest]
-    G[Gaia local i tiles profundes] --> R[Reconciliació en domini / aplicació]
+    G[Gaia: controls històrics] -. ruta explícita de prova .-> R[Selecció en domini / aplicació]
     C --> R
     N[IAU-CSN: nomenclatura] --> R
     R --> B[Catàleg resident amb procedència]
@@ -120,7 +122,7 @@ flowchart TD
     T --> I[Inspecció / focus / seguiment]
 ```
 
-Els datasets persistents de SIMBAD i Gaia es mantenen separats. La reconciliació s'efectua quan canvia una versió de catàleg, no per frame. La política de domini és pura i comprovable; els adaptadors fan I/O, l'aplicació coordina i l'escena publica recursos neutrals. El renderer no consulta serveis astronòmics ni decideix la identitat física de les fonts.
+Els datasets persistents de SIMBAD i Gaia es mantenen separats. L'aplicació ordinària selecciona únicament SIMBAD. La reconciliació amb Gaia es conserva als controls històrics i exigeix una ruta Gaia explícita. La selecció s'efectua quan canvia una versió de catàleg, no per frame. La política de domini és pura i comprovable; els adaptadors fan I/O, l'aplicació coordina i l'escena publica recursos neutrals. El renderer no consulta serveis astronòmics ni decideix la identitat física de les fonts.
 
 ### 1. Auditoria de llicències i procedència
 
@@ -184,7 +186,9 @@ Evolucionar `StarCatalogPort`, `StarBatch`, resolució de picking i contractes b
 
 No convertir `source_id` Gaia de 64 bits a float ni a `Number` de JavaScript si pot perdre precisió. Mantenir `catalogIndex` com a `Uint32Array` intern de picking, separat de la identitat persistent. Utilitzar un namespace explícit; no deduir la font només del signe d'un identificador. La metadata extensa queda al backend o a un índex local, fora del buffer GPU.
 
-### 5. Reconciliació SIMBAD–Gaia
+### 5. Reconciliació SIMBAD–Gaia (controls històrics)
+
+Aquesta política es conserva com a regressió tècnica de la implementació anterior. L'arrencada ordinària no incorpora Gaia.
 
 Retirar la suplementació per `min_gaia_mag`. Aplicar una política jeràrquica i determinista:
 
@@ -228,8 +232,8 @@ Auditar documents persistents de constel·lacions d'usuari, mesures, seleccions 
 | Disponibilitat | Comportament observable |
 |---|---|
 | SIMBAD disponible, Gaia absent | Cel real local fins al límit verificat; cerca/picking/focus/seguiment actius; font i limitacions visibles. |
-| SIMBAD i Gaia disponibles | Catàleg reconciliat, estrelles brillants recuperades, profunditat Gaia conservada i font efectiva indicada. |
-| Gaia disponible, SIMBAD absent/corrupte | Cel Gaia en mode degradat; advertir possible manca de fonts brillants i oferir recuperació segons la política d'empaquetament. |
+| SIMBAD i Gaia disponibles | Només SIMBAD, fins a V ≤ 6,5; Gaia no entra al camp resident ni als modes instrumentals. |
+| Gaia disponible, SIMBAD absent/corrupte | Camp estel·lar buit; oferir la recuperació de SIMBAD al gestor. |
 | Cap catàleg vàlid | Error recuperable visible; la resta de l'aplicació continua operativa; cap estrella fictícia. |
 | Actualització/cancel·lació/error de xarxa | Mantenir la versió vàlida anterior; descartar temporals i revisions obsoletes; feedback real. |
 
@@ -331,8 +335,8 @@ El pas queda completat només quan:
 
 - El cel base funciona amb fonts astronòmiques reals i dades locals sense Gaia; no hi ha estrelles procedimentals de producció.
 - Les set estrelles principals d'Orió i els altres escenaris astronòmics de control superen les toleràncies justificades. Les limitacions de cobertura són visibles i documentades.
-- SIMBAD i Gaia es reconcilien per identitat i qualitat, sense duplicació artificial ni llindar global de magnitud mínima; els casos múltiples i ambigus tenen política explícita.
-- Es preserven la profunditat Gaia, bandes fotomètriques, identitat, cerca, picking, focus, seguiment, documents i les regressions ambientals i instrumentals.
+- El camp visible i instrumental només conté fonts SIMBAD encara que Gaia estigui instal·lat; els sistemes múltiples tenen política explícita de fotometria integrada.
+- Es preserven les bandes fotomètriques, identitat, cerca, picking, focus, seguiment, documents i les regressions ambientals i instrumentals dins del límit SIMBAD verificat. La profunditat Gaia es retira del mode actiu per ordre del propietari.
 - L'aplicació arrenca amb l'entrypoint oficial, el lifecycle i la recuperació funcionen i els recursos són persistents i binaris.
 - El snapshot i els camps utilitzats tenen drets de distribució compatibles amb l'ús previst, o autorització suficient; el README principal conté les atribucions i es compleixen els avisos addicionals aplicables.
 - Les proves, mesures de rendiment i evidències visuals són reproduïbles, i les desviacions tenen acceptació explícita quan és necessària.
@@ -366,6 +370,7 @@ El 30 de novembre s'ha corregit una incidència de biblioteca local: SIMBAD no e
 
 ## Treball pendent
 
+- [x] Aplicar el mode exclusiu SIMBAD per ordre del propietari: arrencada amb Gaia present, cap consulta profunda Gaia, cerca/picking d'Orió i reconnexió verificats. [Evidència actual](../../evidencies/pas5.1/simbad-exclusiu.json).
 - [x] Lliurar una versió executable amb els catàlegs locals verificats.
 - [ ] Contrastar la fotometria publicada de Meissa, Albireo, Algieba, Shaula i Castor amb les referències del sistema, del component o de la variabilitat. La tolerància es manté en 0,25 mag.
 - [ ] Tancar les comprovacions de píxel, DPR, crepuscle i estabilitat de memòria que encara figuren obertes al [registre d’evidències](../../evidencies/pas5.1/README.md).

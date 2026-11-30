@@ -1,0 +1,26 @@
+{
+  "gaiaInstalled": true,
+  "modes": {
+    "telescope": {
+      "source": "simbad",
+      "gaia": 0,
+      "stars": 8142,
+      "deepResource": false,
+      "deepState": "idle"
+    },
+    "camera": {
+      "source": "simbad",
+      "gaia": 0,
+      "stars": 8142,
+      "deepResource": false,
+      "deepState": "unavailable"
+    },
+    "eye": {
+      "source": "simbad",
+      "gaia": 0,
+      "stars": 8142,
+      "deepResource": false,
+      "deepState": "idle"
+    }
+  }
+}

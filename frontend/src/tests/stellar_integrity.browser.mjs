@@ -82,6 +82,12 @@ try {
   });
   assert.equal(metrics.retransmissions,0);
   assert.equal(metrics.hash,metrics.verifiedHash);
+  if (label === "simbad-exclusiu") {
+    assert.equal(metrics.status.effectiveSource, "simbad");
+    assert.equal(metrics.status.reconciliation.gaia, 0);
+    assert.equal(metrics.status.deepResidentCount, 0);
+    assert.equal(metrics.starCount, metrics.status.reconciliation.suplements);
+  }
   await page.evaluate(() => window.__setConstellationsVisible(false));
   await page.screenshot({path:resolve(output,label+".png")});
   await page.evaluate(() => { window.__getConstellationController().setShowAll(true); window.__setConstellationsVisible(true); window.__terraLab.sceneHost.renderFrame(); });

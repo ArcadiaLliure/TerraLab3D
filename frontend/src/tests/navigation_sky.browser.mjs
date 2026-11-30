@@ -91,17 +91,17 @@ try {
       return entry.version;
     });
     await page.locator('[data-resource-id="sky.stars.full"] button::-p-text(Descàrrega automàtica)').click();
-    await wait(() => window.__terraLab?.sceneHost.getStarFieldRenderer().getResource("stars:general")
-      && window.sceneTest.catalog?.effectiveSource === "simbad+gaia");
-    assert(await page.evaluate(version => window.sceneTest.disposed &&
-      window.__terraLab.sceneHost.getStarFieldRenderer().getResource("stars:general").version !== version, original));
+    await wait(() => window.sceneTest.job?.resourceId === "sky.stars.full" && window.sceneTest.job?.state === "READY");
+    assert(await page.evaluate(version => !window.sceneTest.disposed &&
+      window.sceneTest.catalog?.effectiveSource === "simbad" &&
+      window.__terraLab.sceneHost.getStarFieldRenderer().getResource("stars:general").version === version, original));
     await video?.stop();
     if (output) await page.screenshot({ path: join(output, localGaia ? "gestor-gaia-local.png" : "gestor-iau-csn.png") });
     await page.locator('button[aria-label="Tanca el gestor de recursos"]').click();
     assert(await page.evaluate(() => !window.__terraLab.sceneHost.getStarFieldRenderer().getResource("stars:fallback")));
-    console.log("SIMBAD → SIMBAD + Gaia sense recarregar. La geometria anterior ha emès dispose.");
+    console.log("Gaia instal·lat: el camp continua exclusivament SIMBAD amb la mateixa geometria.");
   } else {
-    await wait(() => window.sceneTest.state && ["gaia","simbad+gaia"].includes(window.sceneTest.catalog?.effectiveSource));
+    await wait(() => window.sceneTest.state && window.sceneTest.catalog?.effectiveSource === "simbad");
     assert.equal(await page.evaluate(() => window.__terraLab.sceneHost.getStarFieldRenderer().getResource("stars:fallback") !== undefined), false);
     const night = process.env.TERRALAB_NAV_NIGHT ?? "2024-12-01T23:00:00.000Z";
     const objectName = process.env.TERRALAB_NAV_OBJECT ?? "M31";

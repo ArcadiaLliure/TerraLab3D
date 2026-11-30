@@ -58,6 +58,8 @@ La representació pot incloure:
 
 La quantitat d’estrelles visibles s’adapta a les condicions d’observació i als paràmetres seleccionats per l’usuari.
 
+A la branca `simbad_stars`, el camp estel·lar utilitza exclusivament el snapshot local SIMBAD amb V ≤ 6,5. Gaia instal·lat no s'activa ni aporta fonts profundes en els modes instrumentals. [Preparació i límits](docs/MANUAL.md).
+
 ### Sistema solar
 
 L’aplicació mostra la posició aparent dels principals objectes del sistema solar:
@@ -335,7 +337,7 @@ L’objectiu és reunir en una mateixa escena interactiva el territori, l’hori
 
 ## Crèdits i Llicències
 
-* **CDS/SIMBAD**. This research has made use of the SIMBAD database, operated at CDS, Strasbourg, France. TerraLab3D selecciona estrelles amb V ≤ 6,5, conserva referències de les mesures i reconcilia la selecció local amb Gaia. La base està disponible sota ODbL 1.0. La redistribució comercial dels continguts individuals del snapshot continua pendent de verificació. La fitxa del gestor permet obtenir-lo directament del CDS. [SIMBAD](https://simbad.cfa.harvard.edu/simbad/) · [Wenger et al. (2000), A&AS 143, 9–22](https://doi.org/10.1051/aas:2000332) · [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) · [Condicions del CDS](https://cds.unistra.fr/legals/) · [Regenerador de la selecció](tools/generate_simbad_star_catalog.py).
+* **CDS/SIMBAD**. This research has made use of the SIMBAD database, operated at CDS, Strasbourg, France. TerraLab3D selecciona estrelles amb V ≤ 6,5 i conserva referències de les mesures. És l'única font del camp estel·lar en l'arrencada ordinària d'aquesta branca. La base està disponible sota ODbL 1.0. La redistribució comercial dels continguts individuals del snapshot continua pendent de verificació. La fitxa del gestor permet obtenir-lo directament del CDS. [SIMBAD](https://simbad.cfa.harvard.edu/simbad/) · [Wenger et al. (2000), A&AS 143, 9–22](https://doi.org/10.1051/aas:2000332) · [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) · [Condicions del CDS](https://cds.unistra.fr/legals/) · [Regenerador de la selecció](tools/generate_simbad_star_catalog.py).
 * **Fotometria i color**. La conversió de G a V utilitza la calibració publicada de Gaia DR3. L’aproximació de color de Johnson B−V utilitza la temperatura de Ballesteros. Les mesures B i V conserven la referència bibliogràfica individual al snapshot. [Gaia DR3, relacions fotomètriques](https://gea.esac.esa.int/archive/documentation/GDR3/Data_processing/chap_cu5pho/cu5pho_sec_photSystem/cu5pho_ssec_photRelations.html) · [Ballesteros (2012)](https://arxiv.org/abs/1201.1809).
 * **IAU Catalog of Star Names**. Noms adoptats pel Working Group on Star Names de la IAU, edició 2022-04-04, utilitzats en la nomenclatura i els controls independents d’astrometria. [IAU-CSN](https://www.pas.rochester.edu/~emamajek/WGSN/IAU-CSN.txt) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 

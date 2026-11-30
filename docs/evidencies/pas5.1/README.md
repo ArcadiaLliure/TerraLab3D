@@ -22,20 +22,33 @@ Amb l'arrel resolta pel punter habitual de l'usuari, `read_snapshot()` i `Fallba
 
 ## Prova manual amb la biblioteca preparada
 
-En aquest equip Windows, la biblioteca privada `real-viirs` conté SIMBAD, Gaia general i profund, les capes del terreny i VIIRS. Les dades de les proves són a la carpeta temporal de l'usuari. Per arrencar el worktree en una sessió nova de PowerShell executeu
+La versió vigent utilitza exclusivament SIMBAD per ordre del propietari. En aquest equip, el punter de biblioteca de l'usuari resol `I:\TerraLab`, que conté el snapshot SIMBAD, les capes del terreny i VIIRS. Per arrencar el codi d'aquesta branca amb la biblioteca habitual en una sessió de PowerShell executeu:
 
 ```powershell
 Set-Location F:/Python/TerraLab3D-simbad
-$lab = Join-Path $env:TEMP 'terralab-simbad-homologacio'
-$env:TERRALAB_DATA_ROOT = Join-Path $lab 'real-viirs'
-$env:TERRALAB_STATE_ROOT = Join-Path $lab 'manual-state'
+Remove-Item Env:TERRALAB_DATA_ROOT -ErrorAction SilentlyContinue
+Remove-Item Env:TERRALAB_STATE_ROOT -ErrorAction SilentlyContinue
 $env:PYTHONPATH = (Resolve-Path backend/src).Path
 python -m terralab3d
 ```
 
-Obriu l'URL local que anuncia el procés. A **Cel → Camp estel·lar** apareix SIMBAD + Gaia. Atureu el rellotge i seleccioneu 2025-12-15 22.35 UTC a 41,212403° N i 0,807272° E. Orienteu la vista a 142,1° d'azimut i 31,6° d'altitud amb un camp horitzontal de 67,7°. Cerqueu Alnilam, cliqueu el punt i consulteu la banda i l'origen a l'inspector. Per provar el cel sense Gaia, escolliu `real-simbad` com a arrel abans d'arrencar. Per provar el general amb els enters DR3 verificats, escolliu `real-dr3`. En una instal·lació nova, el [manual](../../MANUAL.md) explica l'adquisició al gestor.
+Obriu l'URL local que anuncia el procés. A **Cel → Camp estel·lar** apareix **SIMBAD local (V ≤ 6,5)** i **8.142** fonts. Atureu el rellotge i seleccioneu 2025-12-15 22.35 UTC a 41,212403° N i 0,807272° E. Orienteu la vista a 142,1° d'azimut i 31,6° d'altitud amb un camp horitzontal de 67,7°. Cerqueu Alnilam, cliqueu el punt i consulteu la banda i l'origen a l'inspector. En una instal·lació nova, el [manual](../../MANUAL.md) explica l'adquisició al gestor.
 
-## Mostra i conciliació
+## Verificació del mode exclusiu SIMBAD
+
+El 30 de novembre de 2026 s'ha verificat l'entrypoint de `F:\Python\TerraLab3D-simbad` amb la biblioteca habitual i Gaia general ja instal·lat. El navegador rep `effectiveSource: simbad`, 8.306 registres SIMBAD d'entrada, zero fonts Gaia i 8.142 fonts residents després d'excloure 138 components i 26 registres per qualitat o transitoris. Orió conserva cerca, senyal al framebuffer, picking de les vuit identitats i fotometria V. La recàrrega reprodueix el mateix hash del buffer (`03ccb185c2697c0c`) en 2.088 ms. S'han mesurat P50 6,2 ms i P95 9,0 ms en 60 frames; són una mostra, no una prova sostinguda de memòria.
+
+- `node frontend/src/tests/stellar_integrity.browser.mjs URL simbad-exclusiu docs/evidencies/pas5.1`: superat. [Mesures i picking](simbad-exclusiu.json) · [Orió](simbad-exclusiu.png) · [Traçat](simbad-exclusiu-tracat.png) · [Inspector](simbad-exclusiu-inspeccio.png).
+- `node frontend/src/tests/simbad_only.browser.mjs URL docs/evidencies/pas5.1`: superat. Confirma Gaia instal·lat al gestor, SIMBAD exclusiu en `eye`, `camera` i `telescope`, i cap recurs `stars:deep:camera`, també després de demanar profunditat V=12. [Modes](simbad-exclusiu-modes.json) · [Panell del catàleg](simbad-exclusiu-cataleg.png).
+- `PYTHONPATH=backend/src python -m pytest -q backend/tests/test_simbad_step51.py backend/tests/test_observation_step19.py backend/tests/test_galactic_step10.py`: 31 superades i una fallada inicial de preparació de la nova fixture (faltava crear el directori Gaia). Després de corregir la fixture, `python -m pytest -q backend/tests/test_simbad_step51.py::test_simbad_exclusiu_amb_gaia_instal_lat`: una superada. El control impedeix construir l'adaptador Gaia, verifica cerca i picking SIMBAD, refresc, absència de profunditat i camp buit quan falta SIMBAD.
+
+El codi de reconciliació i la prova de quatre disponibilitats amb ruta Gaia explícita continuen com a controls tècnics històrics. L'aplicació ordinària no passa aquesta ruta. Les proves de descàrrega íntegra no s'han repetit; no s'han descarregat nous catàlegs.
+
+Els tres scripts de navegador modificats passen `node --check`. Els validadors `python tools/validate_docs.py` i `python tools/check_doc_links.py` continuen informant, respectivament, de les 13 incidències documentals i els sis enllaços trencats previs dels passos 7.1/7.2; cap afecta els documents modificats en aquesta fita.
+
+## Mostra i conciliació històrica
+
+Les mesures combinades següents són anteriors a la decisió de fer servir exclusivament SIMBAD. Es conserven com a traçabilitat i no descriuen el mode actiu.
 
 L'adquisició del 29 de novembre de 2026 comprèn 100 fonts amb V ≤ 2,5, 429 amb 2,5 < V ≤ 4 i 7.777 amb 4 < V ≤ 6,5. Falten 19 mesures B. Els 24 sectors de la mateixa àrea contenen de 230 a 603 objectes. La consulta de control compta 32.505 fonts més entre 6,5 i 8. La selecció exigeix fotometria V publicada, de manera que la densitat varia amb la cobertura bibliogràfica. Els informes contenen les consultes, els recomptes per regió i tipus i la comparació independent amb 339 entrades IAU-CSN.
 

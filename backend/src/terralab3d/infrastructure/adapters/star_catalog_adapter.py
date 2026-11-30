@@ -351,12 +351,14 @@ class GaiaStarCatalogAdapter:
 def create_star_catalog_adapter(
     gaia_path: str | Path | None = None,
 ) -> GaiaStarCatalogAdapter | FallbackStarCatalogAdapter:
-    """Crea l'adaptador de catàleg apropiat.
+    """Utilitza només SIMBAD en l'arrencada ordinària.
 
-    Sense arguments, resol automàticament la ruta Gaia via `resolve_gaia_data_dir()`.
-    Si Gaia està disponible a la llibreria de dades (ex. `I:\\TerraLab\\data\\sky\\gaia`),
-    retorna GaiaStarCatalogAdapter. Si no, retorna FallbackStarCatalogAdapter.
+    La ruta Gaia explícita es conserva per als controls de reconciliació històrics.
+    Tenir Gaia instal·lat a la biblioteca no l'activa al camp estel·lar.
     """
+    if gaia_path is None:
+        return FallbackStarCatalogAdapter()
+
     adapter = GaiaStarCatalogAdapter(gaia_path)
     if adapter.get_availability() in (
         GaiaAvailability.NOT_CONFIGURED,
