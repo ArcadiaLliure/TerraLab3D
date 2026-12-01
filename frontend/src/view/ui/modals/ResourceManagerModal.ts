@@ -15,6 +15,7 @@ export class ResourceManagerModal {
     private activeCategoryEarth: string = "elevation";
     private simbadMagnitude: number | null = null;
     private gaiaMagnitude: number | null = null;
+    private pendingResourceId: string | null = null;
     
     constructor(private manager: ResourceManager) {
         this.element = document.createElement("div");
@@ -91,8 +92,10 @@ export class ResourceManagerModal {
         this.element.appendChild(this.contentBox);
 
         this.unsubCatalog = this.manager.subscribeCatalog(() => {
+            this.selectRequestedResource();
             this.renderTabs();
             this.renderList();
+            this.scrollToRequestedResource();
         });
         this.unsubJobs = this.manager.subscribeJobs(() => this.renderList());
         
@@ -504,17 +507,30 @@ export class ResourceManagerModal {
 
     public open(resourceId?: string): void {
         document.body.appendChild(this.element);
-        if (resourceId) {
-            const descriptor = this.manager.getDescriptor(resourceId);
-            if (descriptor) {
-                this.activeDomain = descriptor.domain;
-                if (descriptor.domain === "sky") this.activeCategorySky = descriptor.category;
-                else this.activeCategoryEarth = descriptor.category;
-                this.renderTabs(); this.renderList();
-                this.element.querySelector(`[data-resource-id="${resourceId}"]`)?.scrollIntoView({block:"center"});
-            }
-        }
+        this.pendingResourceId = resourceId ?? null;
+        this.selectRequestedResource();
+        this.renderTabs(); this.renderList();
+        this.scrollToRequestedResource();
         this.manager.requestCatalog();
+    }
+
+    private selectRequestedResource(): void {
+        if (!this.pendingResourceId) return;
+        const descriptor = this.manager.getDescriptor(this.pendingResourceId);
+        if (!descriptor) return;
+        this.activeDomain = descriptor.domain;
+        if (descriptor.domain === "sky") this.activeCategorySky = descriptor.category;
+        else this.activeCategoryEarth = descriptor.category;
+    }
+
+    private scrollToRequestedResource(): void {
+        if (!this.pendingResourceId || !this.element.isConnected) return;
+        const card = Array.from(this.listContainer.querySelectorAll<HTMLElement>("[data-resource-id]"))
+            .find(element => element.dataset.resourceId === this.pendingResourceId);
+        if (card) {
+            card.scrollIntoView({block:"center"});
+            this.pendingResourceId = null;
+        }
     }
 
     private renderSimbad(container: HTMLElement, descriptor: ResourceDescriptor): void {
@@ -600,7 +616,7 @@ export class ResourceManagerModal {
         input.value = String(this.gaiaMagnitude ?? state.manifestData?.requestedMagnitudeLimit ?? manifest?.magnitudeLimit ?? 15);
         input.disabled = active; input.oninput = () => {this.gaiaMagnitude = input.valueAsNumber;}; label.appendChild(input);
         const detail = document.createElement("div"); detail.setAttribute("role","status");
-        detail.textContent = (state.error === "No hi ha adquirent per TAP_QUERY"
+        detail.textContent = (["No hi ha adquirent per TAP_QUERY","No hi ha acquirer per TAP_QUERY"].includes(state.error ?? "")
             ? "L'intent anterior va fallar. Podeu tornar a iniciar la descàrrega per lots."
             : state.error) || this.manager.getJobState(`${descriptor.id}_dr3`)?.currentFile ||
             "Només s'adquireixen regions i intervals pendents. Reduir l'objectiu no esborra dades ja instal·lades.";
@@ -630,6 +646,7 @@ export class ResourceManagerModal {
     }
 
     public close(): void {
+        this.pendingResourceId = null;
         this.element.remove();
     }
 

@@ -195,7 +195,7 @@ El catàleg i la selecció es mantenen disponibles durant la navegació sobre el
 
 Cada fila SIMBAD i Gaia té el botó **Baixar** dins del desplegable, amb el mateix format que les altres capes. Obre la fitxa del gestor per establir la magnitud màxima, també quan el catàleg ja és instal·lat. Baixar no selecciona aquella fila. Les opcions sense dades vàlides no es poden activar. Tecles ↑/↓ i Inici/Fi recorren les files, ←/→ permeten arribar a Baixar, Retorn selecciona i Esc tanca el desplegable.
 
-![Selector de catàlegs amb Baixar a les files](evidencies/pas5.1/selector-catalegs-combinat.png)
+![Selector de catàlegs amb Baixar actiu a les files](evidencies/pas5.1/biblioteca-profunditat/selector-catalegs-combinat.png)
 
 Per ampliar la biblioteca SIMBAD, obriu **Gestionar capes → Espai Profund → Estrelles SIMBAD per magnitud**, establiu **Magnitud V màxima** —per exemple, `8`— i premeu **Descarrega per lots**. El gestor inclou totes les estrelles disponibles més brillants que el límit: una ampliació de 8 a 10 afegeix l'interval 8 < V ≤ 10. **Pausar** i **Reprendre per lots** conserven els lots verificats. Reduir la magnitud demanada no esborra dades ja instal·lades. El Sol es controla a Sistema Solar: no forma part de SIMBAD.
 

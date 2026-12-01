@@ -7,6 +7,7 @@ Fita de l'1 de desembre de 2026 a `integration/navegacio-simbad`, directori habi
 | Causa | Correcció |
 |---|---|
 | El gestor tractava Gaia local com una fila només informativa; Baixar instal·lat estava desactivat. | Baixar obre la fitxa Gaia o SIMBAD, amb entrada de magnitud i accions també amb dades instal·lades. |
+| Obrir Baixar abans de rebre les metadades de capes deixava el gestor a la categoria inicial. | Conserva la fitxa demanada, selecciona la categoria i hi desplaça la vista quan arriba el catàleg real. |
 | L'eliminació de variants TAP sense URL retornava abans de gestionar els fitxers. | Eliminació confirmada dels fitxers de la instal·lació activa Gaia, amb comprovació de confinament a la seva carpeta. Prova destructiva només en directori temporal. |
 | El general, SIMBAD resident, el renderer, el control manual i la programació de consultes imposaven 8 en diverses rutes. | General sense filtre implícit; pressupost explícit de memòria per recompte i consultes locals per camp als tres modes. Visibilitat física separada de disponibilitat. |
 | Càmera amb un límit fotogràfic alt però visibilitat/picking encara amb llindar d'ull nu. | Reutilització del límit autoritatiu del model fotogràfic existent, preservant extinció i crepuscle. |
@@ -86,6 +87,8 @@ Chrome headless, SwiftShader, viewport 1.280×850, data simulada 2025-12-15 22:3
 
 La prova ha superat gestió Gaia, Baixar instal·lat, recompte complet, rescan, magnitud G=16 enviada al gestor, píxel i selecció real. Intercepta totes les peticions de descàrrega i prohibeix eliminar recursos reals. [Resultat JSON](biblioteca-profunditat.json).
 
+`node frontend/src/tests/resource_manager_stars.browser.mjs URL docs/evidencies/pas5.1/biblioteca-profunditat`: **superat** amb dos snapshots reals retinguts i després alliberats; Baixar obre automàticament la fitxa Gaia. Verifica recompte, profunditat, descripció vigent i absència de missatges tècnics heretats. No inicia descàrregues ni eliminacions. [Resultat i text de la fitxa](gestor-metadades-retardades.json). La captura del gestor s'ha actualitzat amb aquesta prova.
+
 | Mode | G | V estimada | Diferència màxima de píxel activat/desactivat (8 bits) |
 |---|---:|---:|---:|
 | Ull nu, llindar manual 10 | 8,18744 | 8,48687 | 4 |
@@ -110,12 +113,16 @@ Temps locals de la passada superada, des de consulta fins a publicació (amb mem
 - Una primera prova va donar píxel nul a G=10 en càmera sense seguiment: recursos profunds absents de les traces. Es va corregir la inclusió.
 - Es van produir timeouts en reprendre consultes després de canvis i recàrregues. Es conserven [estat 1](consulta-cancel-lada-primera.json), [estat 2](consulta-cancel-lada-segona.json) i [estat 3](consulta-cancel-lada-tercera.json). Les regressions de debounce i revisions s'han corregit.
 - La primera comprovació de traces després de reconfigurar càmera va llegir el recurs abans de la nova consulta i va fallar. [Estat](traces-consulta-encara-pendent.json). La prova ara espera el recurs vigent i busca la mateixa direcció, sense reutilitzar un índex antic.
-- El test històric del selector s'ha llançat contra una sessió ja triada manualment i ha fallat l'expectativa `automaticSelection=true`; aquesta expectativa exigeix servidor acabat d'iniciar. Es torna a comprovar a la instància final nova.
+- El test històric del selector s'ha llançat contra una sessió ja triada manualment i ha fallat l'expectativa `automaticSelection=true`; aquesta expectativa exigeix servidor acabat d'iniciar. Repetit a la instància nova de `64e75fd`: **superat**, Combinat inicial automàtic, SIMBAD 40.416 / Gaia 62.723 / Combinat 62.943, recàrrega, teclat i dos Baixar que obren el gestor amb peticions interceptades. [Resultat](selector-catalegs.json) · [Captura](selector-catalegs-combinat.png).
+- La captura ràpida del gestor va fallar en esperar l'entrada Gaia quan les metadades encara no havien arribat. S'ha corregit la navegació pendent. Dues execucions de la regressió nova van detectar el missatge antic `No hi ha acquirer per TAP_QUERY`, conservat a l'estat d'un intent anterior: ara es mostra una explicació llegible i l'acció actual continua disponible. La passada final ha superat totes les comprovacions.
 - `python tools/validate_docs.py` i `python tools/check_doc_links.py`: executats després de completar aquest registre. Conserven les 13 incidències documentals i 6 enllaços trencats previs de 7.1/7.2, sense incidències noves d'aquest abast. `git diff --check`: superat.
 - No s'han repetit les bateries completes de navegació, terreny, constel·lacions, DPR/FOV ni estabilitat sostinguda. Les evidències de la integració anterior es conserven; els criteris científics oberts de 5.1 continuen oberts.
+- En desconnectar un navegador de prova, asyncio/Proactor ha registrat `ConnectionResetError: WinError 10054`. L'aplicació ha continuat responent; no s'ha declarat absent aquest avís ni s'ha modificat el transport fora de l'abast.
 
 ## Atribucions i lliurament
 
 Les atribucions SIMBAD/CDS, Gaia/ESA/DPAC, mirall ARI, IAU-CSN i conversions fotomètriques consten a la secció existent del [README principal](../../../../README.md). La branca només distribueix codi, proves i evidències. No inclou NPZ/SQLite estel·lars, diaris d'adquisició privats ni permisos comercials inventats. Es conserva la llicència del codi. La redistribució dels continguts SIMBAD i l'autorització comercial Gaia continuen pendents.
 
 Per provar-ho: des de `F:/Python/TerraLab3D`, executeu `python tools/run_terralab3d.py` i obriu l'URL anunciada. **Cel → Camp estel·lar → desplegable → Baixar Gaia** obre el gestor. Comproveu el total i G=15; indiqueu l'objectiu desitjat, per exemple 16, abans de prémer **Descarrega per lots**. El camp a ull nu continua depenent de l'ambient; per comprovar dades febles explícitament, ajusteu el llindar manual o useu càmera. Les dades instal·lades no es retallen en reduir l'objectiu.
+
+Commit funcional consolidat: `64e75fd0787597efcfab232ec78fb7557e488bf4`. L'entrypoint s'ha tornat a iniciar al directori habitual, sense `TERRALAB_DATA_ROOT` ni `TERRALAB_STATE_ROOT`, utilitzant el punter de biblioteca de l'usuari. La instància anuncia `TerraLab3D 64e75fd` a `http://127.0.0.1:14398`. `main` i `origin/main` continuen a `cd816278483970dff98cecf7eb6f9eba8cc46054`.

@@ -17,6 +17,8 @@ Les quatre disponibilitats tenen proves backend amb adaptadors i fitxers tempora
 
 La captura anterior conserva la fita inicial del selector. La [correcció posterior de gestió i profunditat](biblioteca-profunditat/README.md) manté **Baixar actiu també amb dades instal·lades** i obre la fitxa del gestor per configurar V o G; no selecciona aquella fila. Les opcions sense dades vàlides no es poden activar. El teclat permet navegar entre files i accions, seleccionar i tancar el desplegable amb Esc. Esc dins del combo conserva el mode instrumental.
 
+La repetició a `64e75fd`, amb servidor nou, ha superat les mateixes tres seleccions, recàrrega, teclat i les dues peticions de descàrrega interceptades: [resultat vigent](biblioteca-profunditat/selector-catalegs.json) i [captura vigent](biblioteca-profunditat/selector-catalegs-combinat.png).
+
 ## Recomptes amb la biblioteca local
 
 | Concepte | Valor |
