@@ -1,6 +1,6 @@
 # Integritat del camp estel·lar
 
-La [descàrrega per lots i magnitud configurable](lots-simbad.md) és la fita vigent: 40.811 registres instal·lats fins a V ≤ 8, amb 40.416 fonts residents. La [recerca de capacitat de l'API](capacitat-api-simbad.md) conserva els límits mesurats i el recompte dels candidats per ampliar la cobertura.
+La fita vigent és el [selector SIMBAD/Gaia/Combinat](selector-catalegs.md), amb Baixar a les files i selecció automàtica segons disponibilitat. La [descàrrega per lots i magnitud configurable](lots-simbad.md) ha instal·lat 40.811 registres fins a V ≤ 8, amb 40.416 fonts SIMBAD residents. La [recerca de capacitat de l'API](capacitat-api-simbad.md) conserva els límits mesurats i el recompte dels candidats per ampliar la cobertura. Les seccions anteriors al selector conserven les mesures de les polítiques i versions històriques.
 
 Origen `cd816278483970dff98cecf7eb6f9eba8cc46054`. L'[escenari fixat](../../reference-scenarios/stellar-catalog-integrity.json) adopta el 15 de desembre de 2025 perquè Orió és visible al sud-est a l'hora de la incidència. Les comparacions utilitzen el mateix instant, càmera, resolució i DPR. Per a les posicions de control arrodonides a 0,001° reservem 12″ per arrodoniment, moviment propi i diferències entre fotocentre i component. Per a V de control, 0,25 mag en fonts estables i comprovació de banda i referència en variables o sistemes de fotometria integrada. La projecció de control admet 2 píxels. Registrem temps per percentils, sense imposar un pressupost nou després de mesurar.
 
@@ -24,7 +24,7 @@ Amb l'arrel resolta pel punter habitual de l'usuari, `read_snapshot()` i `Fallba
 
 ## Prova manual amb la biblioteca preparada
 
-La versió vigent utilitza exclusivament SIMBAD per ordre del propietari. En aquest equip, el punter de biblioteca de l'usuari resol `I:\TerraLab`, que conté el snapshot SIMBAD, les capes del terreny i VIIRS. Per arrencar el codi d'aquesta branca amb la biblioteca habitual en una sessió de PowerShell executeu:
+La versió vigent permet SIMBAD, Gaia o Combinat, amb Combinat inicial quan hi ha tots dos. En aquest equip, el punter de biblioteca de l'usuari resol `I:\TerraLab`, que conté els catàlegs SIMBAD i Gaia, les capes del terreny i VIIRS. Per arrencar el codi d'aquesta branca amb la biblioteca habitual en una sessió de PowerShell executeu:
 
 ```powershell
 Set-Location F:/Python/TerraLab3D-simbad
@@ -34,9 +34,9 @@ $env:PYTHONPATH = (Resolve-Path backend/src).Path
 python -m terralab3d
 ```
 
-Obriu l'URL local que anuncia el procés. A **Cel → Camp estel·lar** apareix **SIMBAD local (V ≤ 8)** i **40.416** fonts després de l'ampliació. Atureu el rellotge i seleccioneu 2025-12-15 22.35 UTC a 41,212403° N i 0,807272° E. Orienteu la vista a 142,1° d'azimut i 31,6° d'altitud amb un camp horitzontal de 67,7°. Cerqueu Alnilam, cliqueu el punt i consulteu la banda i l'origen a l'inspector. En una instal·lació nova, el [manual](../../MANUAL.md) explica l'adquisició al gestor.
+Obriu l'URL local que anuncia el procés. A **Cel → Camp estel·lar** apareix **Combinat** i **62.943** fonts. Desplegueu el combo per veure les tres opcions i els dos Baixar. SIMBAD mostra **40.416** fonts i Gaia **62.723**. Atureu el rellotge i seleccioneu 2025-12-15 22.35 UTC a 41,212403° N i 0,807272° E. Orienteu la vista a 142,1° d'azimut i 31,6° d'altitud amb un camp horitzontal de 67,7°. Cerqueu Alnilam, cliqueu el punt i consulteu la banda i l'origen a l'inspector. En una instal·lació nova, el [manual](../../MANUAL.md) explica l'adquisició al gestor.
 
-## Verificació del mode exclusiu SIMBAD
+## Verificació històrica del mode exclusiu SIMBAD
 
 El 30 de novembre de 2026 s'ha verificat l'entrypoint de `F:\Python\TerraLab3D-simbad` amb la biblioteca habitual i Gaia general ja instal·lat. El navegador rep `effectiveSource: simbad`, 8.306 registres SIMBAD d'entrada, zero fonts Gaia i 8.142 fonts residents després d'excloure 138 components i 26 registres per qualitat o transitoris. Orió conserva cerca, senyal al framebuffer, picking de les vuit identitats i fotometria V. La recàrrega reprodueix el mateix hash del buffer (`03ccb185c2697c0c`) en 2.088 ms. S'han mesurat P50 6,2 ms i P95 9,0 ms en 60 frames; són una mostra, no una prova sostinguda de memòria.
 
@@ -44,13 +44,13 @@ El 30 de novembre de 2026 s'ha verificat l'entrypoint de `F:\Python\TerraLab3D-s
 - `node frontend/src/tests/simbad_only.browser.mjs URL docs/evidencies/pas5.1`: superat. Confirma Gaia instal·lat al gestor, SIMBAD exclusiu en `eye`, `camera` i `telescope`, i cap recurs `stars:deep:camera`, també després de demanar profunditat V=12. [Modes](simbad-exclusiu-modes.json) · [Panell del catàleg](simbad-exclusiu-cataleg.png).
 - `PYTHONPATH=backend/src python -m pytest -q backend/tests/test_simbad_step51.py backend/tests/test_observation_step19.py backend/tests/test_galactic_step10.py`: 31 superades i una fallada inicial de preparació de la nova fixture (faltava crear el directori Gaia). Després de corregir la fixture, `python -m pytest -q backend/tests/test_simbad_step51.py::test_simbad_exclusiu_amb_gaia_instal_lat`: una superada. El control impedeix construir l'adaptador Gaia, verifica cerca i picking SIMBAD, refresc, absència de profunditat i camp buit quan falta SIMBAD.
 
-El codi de reconciliació i la prova de quatre disponibilitats amb ruta Gaia explícita continuen com a controls tècnics històrics. L'aplicació ordinària no passa aquesta ruta. Les proves de descàrrega íntegra no s'han repetit; no s'han descarregat nous catàlegs.
+Aquestes mesures corresponen a l'ordre del 30 de novembre. L'aclariment de l'1 de desembre substitueix el valor per defecte exclusiu pel selector amb disponibilitat real. Les proves `simbad_only` i l'escenari `simbad-exclusiu` ara seleccionen SIMBAD explícitament. Les proves de descàrrega íntegra no s'han repetit en aquesta fita; no s'han descarregat nous catàlegs.
 
 Els tres scripts de navegador modificats passen `node --check`. Els validadors `python tools/validate_docs.py` i `python tools/check_doc_links.py` continuen informant, respectivament, de les 13 incidències documentals i els sis enllaços trencats previs dels passos 7.1/7.2; cap afecta els documents modificats en aquesta fita.
 
 ## Mostra i conciliació històrica
 
-Les mesures combinades següents són anteriors a la decisió de fer servir exclusivament SIMBAD. Es conserven com a traçabilitat i no descriuen el mode actiu.
+Les mesures combinades següents corresponen al snapshot inicial V ≤ 6,5. Es conserven com a traçabilitat; el [selector actual](selector-catalegs.md) usa la biblioteca ampliada fins a V ≤ 8 i té recomptes diferents.
 
 L'adquisició del 29 de novembre de 2026 comprèn 100 fonts amb V ≤ 2,5, 429 amb 2,5 < V ≤ 4 i 7.777 amb 4 < V ≤ 6,5. Falten 19 mesures B. Els 24 sectors de la mateixa àrea contenen de 230 a 603 objectes. La consulta de control compta 32.505 fonts més entre 6,5 i 8. La selecció exigeix fotometria V publicada, de manera que la densitat varia amb la cobertura bibliogràfica. Els informes contenen les consultes, els recomptes per regió i tipus i la comparació independent amb 339 entrades IAU-CSN.
 

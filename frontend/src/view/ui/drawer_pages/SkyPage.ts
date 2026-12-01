@@ -8,6 +8,7 @@ import type {
 import type {
   AstronomicalSearchResultPayload,
   StarTrailsSnapshotMessage,
+  StarCatalogStatusMessage,
 } from "../../../contracts/bridge_messages";
 import type { WebSocketBridge } from "../../../bridge/WebSocketBridge";
 
@@ -42,6 +43,7 @@ export interface SkyPageOptions {
 }
 
 import { ResourceBackedLayerRow } from "../components/ResourceBackedLayerRow";
+import { StarCatalogCombo } from "../components/StarCatalogCombo";
 import { SearchWidget } from "../components/SearchWidget";
 import { StarTrailsPanel } from "../components/StarTrailsPanel";
 import {
@@ -59,6 +61,7 @@ export class SkyPage {
   
   // Elements UI que s'actualitzen dinàmicament
   private starSourceLabel!: HTMLSpanElement;
+  private starCatalogCombo!: StarCatalogCombo;
   private starCountLabel!: HTMLSpanElement;
   private starsToggleBtn!: HTMLButtonElement;
   private starsVisible = true;
@@ -473,8 +476,10 @@ export class SkyPage {
     titleRow.appendChild(this.starsToggleBtn);
 
     const sourceRow = document.createElement("div");
-    sourceRow.style.cssText = "font-size: 10px; display: flex; justify-content: space-between;";
+    sourceRow.style.cssText = "font-size:10px;display:flex;flex-direction:column;gap:4px;";
     sourceRow.innerHTML = "<span>Catàleg actiu:</span>";
+    this.starCatalogCombo = new StarCatalogCombo(this.resourceManager, mode => this.bridge.setStarCatalogMode(mode));
+    sourceRow.appendChild(this.starCatalogCombo.element);
     this.starSourceLabel = document.createElement("span");
     this.starSourceLabel.style.cssText = "font-weight: 600; color: var(--color-text-bright);";
     this.starSourceLabel.textContent = "Carregant...";
@@ -609,17 +614,11 @@ export class SkyPage {
     this.moonSurfaceStatusLabel.title = resource.detail ?? resource.credits.join(" · ");
   }
 
-  public updateStarCatalogStatus(status: {
-    gaiaAvailability: string;
-    effectiveSource: string;
-    generalStarCount: number;
-    fallbackStarCount: number;
-    simbadMagnitudeLimit?: number;
-    residentMagnitudeLimit?: number;
-  }): void {
+  public updateStarCatalogStatus(status: StarCatalogStatusMessage): void {
+    this.starCatalogCombo.update(status);
     const sources: Record<string, string> = {
-      "simbad+gaia": "SIMBAD (V ≤ 6,5) + Gaia", simbad: "SIMBAD local (V ≤ 6,5)",
-      gaia: "Gaia · SIMBAD no disponible", none: "Sense catàleg · instal·leu SIMBAD al gestor",
+      "simbad+gaia": "SIMBAD + Gaia · Johnson V / Gaia G", simbad: "SIMBAD local",
+      gaia: "Gaia · banda G", none: "Sense catàleg local disponible",
     };
     this.starSourceLabel.textContent = sources[status.effectiveSource] ?? "Preparant el camp estel·lar";
     if (status.effectiveSource === "simbad") {
@@ -628,7 +627,7 @@ export class SkyPage {
       this.starSourceLabel.textContent = `SIMBAD local (V ≤ ${base.toLocaleString("ca")})`;
     }
     this.starSourceLabel.title = status.effectiveSource === "gaia"
-      ? "El camp pot perdre estrelles brillants. Instal·leu SIMBAD des del gestor de recursos."
+      ? "Fotometria Gaia G; V estimada quan la relació de color és aplicable."
       : `Biblioteca SIMBAD fins a V ≤ ${status.simbadMagnitudeLimit ?? 6.5}. La selecció amb V publicada té cobertura desigual.`;
     this.starSourceLabel.style.color = status.effectiveSource.includes("simbad") ? "#4ade80" : "#facc15";
     this.starCountLabel.textContent = (status.generalStarCount + status.fallbackStarCount).toLocaleString();
@@ -639,6 +638,7 @@ export class SkyPage {
   }
 
   public dispose(): void {
+    this.starCatalogCombo.dispose();
     this.milkyWayRow.destroy();
     this.planckDustRow.destroy();
     this.ngcRow.destroy();

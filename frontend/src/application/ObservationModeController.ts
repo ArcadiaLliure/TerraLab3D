@@ -57,7 +57,8 @@ export class ObservationModeController {
     private readonly panel: OpticsPanelImpl,
     private readonly hud: ObservationHUD,
   ) {
-    window.addEventListener("keydown", this.onGlobalKeyDown, true);
+    // Els controls oberts poden consumir Esc abans de l'acció global.
+    window.addEventListener("keydown", this.onGlobalKeyDown);
     this.sceneHost.renderer.domElement.addEventListener("wheel", this.onInstrumentWheel, { capture: true, passive: false });
     this.sceneHost.getImagingPreviewLayerRenderer().attachRotationInteraction(
       this.sceneHost.renderer.domElement,
@@ -156,7 +157,7 @@ export class ObservationModeController {
   dispose(): void {
     this.cancelDeepQuery();
     if (this.cameraMutationTimer !== null) window.clearTimeout(this.cameraMutationTimer);
-    window.removeEventListener("keydown", this.onGlobalKeyDown, true);
+    window.removeEventListener("keydown", this.onGlobalKeyDown);
     this.sceneHost.renderer.domElement.removeEventListener("wheel", this.onInstrumentWheel, true);
     this.sceneHost.getImagingPreviewLayerRenderer().detachRotationInteraction();
     this.trailRenderer.setCameraPreview(false, 0, 8.0);
@@ -231,7 +232,9 @@ export class ObservationModeController {
     this.sceneHost.getStarFieldRenderer().disposeResource("stars:deep:camera");
     this.pendingDeepTimer = window.setTimeout(() => {
       this.pendingDeepTimer = null;
-      if (this.snapshot !== snapshot || snapshot.mode !== "camera") return;
+      // Un canvi d'estat de descàrrega no invalida el mateix camp científic.
+      if (this.snapshot?.observationRevision !== snapshot.observationRevision ||
+        this.snapshot?.mode !== "camera" || this.lastDeepKey !== key) return;
       const equatorial = setThreeFromAzimuthAltitude(this.direction, pose.azimuthDeg, pose.altitudeDeg)
         .applyMatrix3(this.transform.threeToEquatorial).normalize();
       const raDeg = (THREE.MathUtils.radToDeg(Math.atan2(equatorial.y, equatorial.x)) + 360) % 360;
@@ -257,5 +260,12 @@ export class ObservationModeController {
     this.deepActive = false;
     this.bridge.cancelCameraDepth(revision);
     this.sceneHost.getStarFieldRenderer().disposeResource("stars:deep:camera");
+  }
+
+  onStarCatalogChanged(): void {
+    this.cancelDeepQuery();
+    this.lastDeepKey = "";
+    this.sceneHost.getStarFieldRenderer().disposeResource("stars:deep:camera");
+    this.scheduleDeepQuery(this.cameraRig.pose());
   }
 }

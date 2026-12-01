@@ -290,6 +290,13 @@ export interface RequestResourceDownloadMessage {
   readonly magnitudeLimit?: number;
 }
 
+export type StarCatalogMode = "simbad" | "gaia" | "combined";
+
+export interface SetStarCatalogModeMessage {
+  readonly type: "set_star_catalog_mode";
+  readonly mode: StarCatalogMode;
+}
+
 export interface ImportLocalResourceMessage {
   readonly type: "import_local_resource";
   readonly resourceId: string;
@@ -434,6 +441,7 @@ export type FrontendMessage =
   | RequestAngularSeparationMessage
   | RequestCatalogSnapshotMessage
   | RequestResourceDownloadMessage
+  | SetStarCatalogModeMessage
   | ImportLocalResourceMessage
   | PauseDownloadMessage
   | CancelDownloadMessage
@@ -561,6 +569,11 @@ export interface StarCatalogStatusMessage {
   readonly deepResidentCount: number;
   readonly simbadMagnitudeLimit?: number;
   readonly residentMagnitudeLimit?: number;
+  readonly catalogMode?: StarCatalogMode | null;
+  readonly availableCatalogs?: { readonly simbad: boolean; readonly gaia: boolean };
+  readonly automaticSelection?: boolean;
+  readonly catalogVersion?: string | null;
+  readonly selectionError?: string | null;
   readonly errorMessage?: string;
 }
 

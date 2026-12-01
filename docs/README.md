@@ -6,9 +6,11 @@ Consulta també les [normes d'arquitectura i execució](normes-arquitectura.md) 
 
 ## Punt de represa
 
-> **Punt de treball de `simbad_stars`** — [Pas 5.1, catàleg estel·lar SIMBAD](tasques/pendent/pas5.1-cataleg-estellar-simbad.md). Correcció del Pas 5 per ordre del propietari. Camp exclusivament SIMBAD per ordre del 30 de novembre de 2026; versió local disponible per a prova manual, amb l’homologació fotomètrica i de redistribució obertes. [Arrencada i evidències](evidencies/pas5.1/README.md).
+> **Punt de treball de `simbad_stars`** — [Pas 5.1, catàleg estel·lar SIMBAD](tasques/pendent/pas5.1-cataleg-estellar-simbad.md). Correcció del Pas 5 per ordre del propietari. Selector SIMBAD/Gaia/Combinat, amb Combinat per defecte quan tots dos són disponibles, segons l'aclariment de l'1 de desembre de 2026. Versió local disponible per a prova manual, amb l’homologació fotomètrica i de redistribució obertes. [Arrencada i evidències](evidencies/pas5.1/README.md).
 
 La [recerca de capacitat SIMBAD de l'1 de desembre](evidencies/pas5.1/capacitat-api-simbad.md) ha comptat 5.141.332 candidats amb posició i V finita. La descàrrega incremental amb magnitud configurable ja ha obtingut 40.811 registres fins a V ≤ 8, amb 40.416 fonts residents. L'homologació de més profunditat i de volums grans continua pendent. [Lots, proves i limitacions](evidencies/pas5.1/lots-simbad.md).
+
+El [selector verificat al navegador](evidencies/pas5.1/selector-catalegs.md) ofereix **Baixar** a les mateixes files SIMBAD i Gaia. La [visió adaptativa amb zoom](tasques/idees-per-madurar/visio-adaptativa-estrelles.md) és una proposta pendent de decisió, sense canvi de la visibilitat física actual.
 
 > **Punt de represa general anterior: [Subfita 7.1-D — SQM zenital i Bortle de referència](tasques/pendent/7.1-d-zenit-sqm.md).** La [subfita 7.1-C](tasques/completat/7.1-c-dispersio.md) ha verificat la dispersió artificial de punt fix (estat `parcial`, pendent calibratge, amb [evidències](evidencies/pas7.1-c/certificacio-skyglow-2026-09-21.txt)). La pròxima tasca executable és la Subfita 7.1-D per calibrar la dispersió contra mesures SQM zenitals i establir el Bortle de referència. El [Pas 24](tasques/pendent/pas24-cataleg-recursos-descarregues.md) continua parcial a la seqüència general.
 
@@ -136,7 +138,7 @@ La taula registra la destinació actual de cadascun dels vuit pendents històric
 
 ## Procedència i criteri del brainstorming
 
-La pluja d'idees va aportar 25 propostes prou tancades per fusionar amb el pla i 12 dossiers amb preguntes obertes. La reclassificació posterior de meteorologia eleva a 13 els dossiers actuals per madurar. Aquesta consolidació conserva decisions funcionals, elimina repeticions i instruccions de “crear des de zero”, i les vincula al codi real disponible. TerraLab és només oracle de comportament al [commit auditat `1fbcf088a0bfc1f832fc0f2a8ba2808e3e783a7d`](https://github.com/ArcadiaLliure/TerraLab/tree/1fbcf088a0bfc1f832fc0f2a8ba2808e3e783a7d); TerraLab3D no en depèn en execució.
+La pluja d'idees va aportar 25 propostes prou tancades per fusionar amb el pla i 12 dossiers amb preguntes obertes. Amb la reclassificació de meteorologia i la proposta de visió adaptativa hi ha 14 dossiers per madurar. Aquesta consolidació conserva decisions funcionals, elimina repeticions i instruccions de “crear des de zero”, i les vincula al codi real disponible. TerraLab és només oracle de comportament al [commit auditat `1fbcf088a0bfc1f832fc0f2a8ba2808e3e783a7d`](https://github.com/ArcadiaLliure/TerraLab/tree/1fbcf088a0bfc1f832fc0f2a8ba2808e3e783a7d); TerraLab3D no en depèn en execució.
 
 ## Evidències i dades de referència
 

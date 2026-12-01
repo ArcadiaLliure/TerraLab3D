@@ -44,6 +44,10 @@ try {
   page.on("pageerror", error => console.error(error.message));
   await page.goto(url);
   await page.waitForFunction(() => window.catalogTest.packets.length && window.__terraLab, {timeout:90000});
+  if (label === "simbad-exclusiu") {
+    await page.evaluate(() => window.catalogTest.ws.send(JSON.stringify({type:"set_star_catalog_mode",mode:"simbad"})));
+    await page.waitForFunction(() => window.catalogTest.status?.catalogMode === "simbad", {timeout:90000});
+  }
   await page.evaluate(s => {
     const send = data => window.catalogTest.ws.send(JSON.stringify(data));
     send({type:"set_observer_location",lat:s.lat,lon:s.lon});

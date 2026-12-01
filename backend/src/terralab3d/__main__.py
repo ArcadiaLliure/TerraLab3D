@@ -137,7 +137,7 @@ async def run() -> int:
     galactic_assets = ManagedGalacticAssets(resource_repo)
 
     def on_resource_snapshot(snapshot: DownloadJobSnapshot) -> None:
-        if snapshot.resource_id == "sky.stars.simbad" and snapshot.state in {
+        if snapshot.resource_id in {"sky.stars.simbad", "sky.stars.full"} and snapshot.state in {
             ResourceInstallState.READY, ResourceInstallState.NOT_INSTALLED,
         }:
             asyncio.create_task(star_coordinator.refresh_catalog(), name="activate-star-catalog")
@@ -1156,6 +1156,9 @@ async def run() -> int:
         constellation_catalog,
     )
     star_coordinator = StarCoordinator()
+    async def _handle_set_star_catalog_mode(data):
+        await star_coordinator.set_catalog_mode(data.get("mode"))
+    bridge.on("set_star_catalog_mode", _handle_set_star_catalog_mode)
     star_coordinator.set_pick_resolver(star_pick_resolver)
     star_coordinator.set_publishers(
         resource_publisher=bridge.send_binary_resource,

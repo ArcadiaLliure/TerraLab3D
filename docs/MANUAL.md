@@ -189,7 +189,13 @@ La pestanya i el registre d'arrencada indiquen el commit de la còpia activa qua
 
 ## 5. 🌌 El Cel: Catàleg Estel·lar SIMBAD & Picking d'Inspecció
 
-**Cel → Camp estel·lar** mostra el límit del camp base SIMBAD. Per preparar o ampliar una biblioteca, obriu **Gestionar capes → Espai Profund → Estrelles SIMBAD per magnitud**, establiu **Magnitud V màxima** —per exemple, `8`— i premeu **Descarrega per lots**. El gestor inclou totes les estrelles disponibles més brillants que el límit: una ampliació de 8 a 10 afegeix l'interval 8 < V ≤ 10. **Pausar** i **Reprendre per lots** conserven els lots verificats. Reduir la magnitud demanada no esborra dades ja instal·lades. El Sol es controla a Sistema Solar: no forma part de SIMBAD.
+**Cel → Camp estel·lar → Catàleg actiu** desplega **SIMBAD**, **Gaia** i **Combinat**. En iniciar l'aplicació, se selecciona Combinat si tots dos catàlegs locals són vàlids, SIMBAD si només hi ha SIMBAD, o Gaia si només hi ha Gaia. Sense cap catàleg, el camp queda buit. Una selecció manual es conserva mentre el servidor continua obert, incloses les recàrregues del navegador; reiniciar el servidor recupera la selecció automàtica.
+
+Cada fila SIMBAD i Gaia té el botó **Baixar** dins del desplegable, amb el mateix format que les altres capes. Si el catàleg ja és vàlid, el botó es manté visible i desactivat. Baixar no selecciona aquella fila. Les opcions sense dades vàlides no es poden activar. Tecles ↑/↓ i Inici/Fi recorren les files, ←/→ permeten arribar a Baixar, Retorn selecciona i Esc tanca el desplegable.
+
+![Selector de catàlegs amb Baixar a les files](evidencies/pas5.1/selector-catalegs-combinat.png)
+
+Per ampliar la biblioteca SIMBAD, obriu **Gestionar capes → Espai Profund → Estrelles SIMBAD per magnitud**, establiu **Magnitud V màxima** —per exemple, `8`— i premeu **Descarrega per lots**. El gestor inclou totes les estrelles disponibles més brillants que el límit: una ampliació de 8 a 10 afegeix l'interval 8 < V ≤ 10. **Pausar** i **Reprendre per lots** conserven els lots verificats. Reduir la magnitud demanada no esborra dades ja instal·lades. El Sol es controla a Sistema Solar: no forma part de SIMBAD.
 
 El catàleg anterior continua actiu durant l'ampliació i només es publica la cobertura nova quan tots els lots són vàlids. Després de la descàrrega, la biblioteca funciona sense connexió. La prova real fins a V ≤ 8 ha obtingut 40.811 registres i 40.416 fonts residents.
 
@@ -197,9 +203,9 @@ El catàleg anterior continua actiu durant l'ampliació i només es publica la c
 
 ### 5.1. Fonts del camp estel·lar
 
-La biblioteca incremental es desa a `data/sky/simbad/catalog.sqlite` de l'arrel configurada. El snapshot anterior `catalog.zip` es conserva com a punt de partida i per a compatibilitat. Els objectes amb qualitat fotomètrica E, les supernoves i les noves històriques queden fora del render. Els components d'un sistema amb fotometria integrada no es representen simultàniament amb el sistema. Les mesures provenen de diferents publicacions i la selecció té buits. La presència o instal·lació de Gaia no afegeix estrelles.
+La biblioteca incremental es desa a `data/sky/simbad/catalog.sqlite` de l'arrel configurada. El snapshot anterior `catalog.zip` es conserva com a punt de partida i per a compatibilitat. Els objectes amb qualitat fotomètrica E, les supernoves i les noves històriques queden fora del render. Els components d'un sistema amb fotometria integrada no es representen simultàniament amb el sistema. Les mesures provenen de diferents publicacions i la selecció té buits. Gaia resideix separat a `data/sky/gaia`. Combinat reconcilia identificadors i astrometria i exclou ambigüitats; no suma directament les dues llistes. Amb aquesta biblioteca: SIMBAD 40.416 fonts, Gaia 62.723, Combinat 62.943.
 
-El camp base resident arriba fins a V ≤ 8 o fins al límit descarregat si és inferior. Quan la biblioteca conté fonts més febles, les consultes instrumentals de càmera poden carregar-les localment per camp fins a la cobertura adquirida. Aquesta ruta s'ha comprovat amb fixtures a V=9; l'homologació real i el rendiment de biblioteques més profundes que V=8 continuen pendents. No es consulta SIMBAD durant el render. El gestor accepta magnituds numèriques entre −27 i 100; no representa estrelles sense fotometria disponible amb magnituds inventades.
+El camp base SIMBAD arriba fins a V ≤ 8 o fins al límit descarregat si és inferior; el general Gaia històric usa G < 8. En SIMBAD sol, les consultes instrumentals de càmera poden carregar fonts locals més febles fins a la cobertura adquirida; aquesta ruta s'ha comprovat amb fixtures a V=9. Gaia i Combinat usen les tesel·les profundes Gaia locals. Canviar de catàleg retira la profunditat anterior i renova la consulta de càmera. L'homologació real de SIMBAD més profund que V=8 i la seva combinació profunda amb Gaia continuen pendents. No es consulta SIMBAD durant el render. El gestor accepta magnituds numèriques entre −27 i 100; no representa estrelles sense fotometria disponible amb magnituds inventades.
 
 ### 5.2. Cerca i inspecció
 
@@ -207,9 +213,9 @@ Activeu la capa d'estrelles i cerqueu «Alnilam», una designació com «HIP 746
 
 ### 5.3. Bandes fotomètriques i modes d’observació
 
-A ull nu i en mode instrumental, la brillantor i el picking utilitzen Johnson V publicada a SIMBAD. La magnitud és de catàleg i una estrella variable pot tenir una brillantor diferent en l'instant observat.
+A ull nu i en mode instrumental, la brillantor i el picking comparteixen la magnitud visual del catàleg actiu. SIMBAD aporta Johnson V publicada; Gaia conserva G i BP−RP, amb V estimada dins del domini de conversió i origen indicat. Combinat prioritza V publicada per a les fonts reconciliades. La magnitud és de catàleg i una estrella variable pot tenir una brillantor diferent en l'instant observat.
 
-El color usa una aproximació de temperatura a partir de Johnson B−V dins del seu domini. Les entrades sense color utilitzable queden blanques. La foscor del cel, l'extinció i el relleu condicionen la visibilitat. Cada recurs viatja en un buffer binari en carregar-se o en resincronitzar la vista. La rotació del cel actualitza la transformació del recurs resident.
+El color diferencia Johnson B−V de Gaia BP−RP i usa la conversió disponible dins del seu domini. Les entrades sense color utilitzable queden blanques. La foscor del cel, l'extinció i el relleu condicionen la visibilitat. Cada recurs viatja en un buffer binari en carregar-se o en resincronitzar la vista. La rotació del cel actualitza la transformació del recurs resident. La [visió adaptativa amb zoom](tasques/idees-per-madurar/visio-adaptativa-estrelles.md) és una proposta, encara no disponible.
 
 [Pas 5.1 i límits verificats](tasques/pendent/pas5.1-cataleg-estellar-simbad.md) · [Picking](tasques/completat/pas6.md) · [Inspecció i seguiment](tasques/completat/pas13.md)
 
@@ -463,7 +469,7 @@ El traçat de referència deriva de d3-celestial sota BSD-3-Clause. L'avís comp
 | :--- | :--- | :--- |
 | **Temps i Sideral** | IAU SOFA / IERS Conventions (GMST, LST) | $\le 10^{-6}\text{ s}$ d'error temporal |
 | **Efemèrides Planetàries** | JPL DE440 / SPICE kernels | $\le 0.05''$ d'arc topocèntric |
-| **Catàleg Estel·lar** | CDS/SIMBAD, Johnson V i límit configurable | Qualitat astromètrica heterogènia; controls i toleràncies al [Pas 5.1](tasques/pendent/pas5.1-cataleg-estellar-simbad.md) |
+| **Catàleg Estel·lar** | CDS/SIMBAD (Johnson V) i Gaia (G/BP−RP), fonts seleccionables | Qualitat astromètrica heterogènia, reconciliació i bandes diferenciades; controls i toleràncies al [Pas 5.1](tasques/pendent/pas5.1-cataleg-estellar-simbad.md) |
 | **Superfície Lunar** | NASA LRO/LOLA 8K albedo & topography | Precisió d'albedo 8-bit, libració $< 0.01^\circ$ |
 | **Topografia i Elevació** | Models Digitals d'Elevació (DEM) locals | Interpolació bilineal sub-mètrica |
 | **Òptica i Mesures** | Fórmules analítiques de cercle màxim i Girard | $\le 10^{-5}\text{ deg}$ d'error angular |

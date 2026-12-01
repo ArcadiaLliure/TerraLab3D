@@ -146,6 +146,7 @@ function main(): void {
   let lastTrajectoryHorizonKey = "";
   let lastTrajectoryCenterMs = 0;
   let skyPage: SkyPage;
+  let lastStarCatalogVersion: string | null | undefined;
   let earthPage: EarthPage;
 
   let lastSkyglowMetadata: any = null;
@@ -1054,6 +1055,18 @@ function main(): void {
       });
     },
     onStarCatalogStatus(status) {
+      if (lastStarCatalogVersion !== undefined && lastStarCatalogVersion !== status.catalogVersion) {
+        starPickProvider.disposeIndex("stars:deep:camera");
+        const selected = selectionController.getState().selectedTarget;
+        if (selected?.kind === "star" && selected.resourceId === "stars:deep:camera") selectionController.clearSelection();
+        observationController?.onStarCatalogChanged();
+      }
+      if (status.catalogVersion === null) {
+        sceneHost.getStarFieldRenderer().disposeResource("stars:general");
+        starPickProvider.disposeIndex("stars:general");
+        if (selectionController.getState().selectedTarget?.kind === "star") selectionController.clearSelection();
+      }
+      lastStarCatalogVersion = status.catalogVersion;
       skyPage.updateStarCatalogStatus(status);
       for (const [id, empty] of [["stars:general", status.effectiveSource === "none"],
         ["stars:deep:camera", status.deepResidentCount === 0]] as const) {

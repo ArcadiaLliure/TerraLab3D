@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import zipfile
+import sqlite3
 from dataclasses import replace
 import logging
 import math
@@ -146,7 +147,7 @@ class FallbackStarCatalogAdapter:
             if general is not None:
                 return general
             return read_snapshot(snapshot_path())[1]
-        except (OSError, ValueError, TypeError, KeyError, zipfile.BadZipFile) as exc:
+        except (OSError, ValueError, TypeError, KeyError, zipfile.BadZipFile, sqlite3.Error) as exc:
             log.warning("SIMBAD local no disponible: %s", exc)
             return []
 

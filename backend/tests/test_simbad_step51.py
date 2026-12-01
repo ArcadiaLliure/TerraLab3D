@@ -103,13 +103,8 @@ def test_simbad_exclusiu_amb_gaia_instal_lat(tmp_path, monkeypatch):
     install_gaia_result(b"source_id,ra,dec,phot_g_mean_mag,bp_rp\n9007199254741009,12,0,0,1\n", gaia, Event())
     publish_snapshot(snapshot_path(), [star("Control", 10)], {}, Event())
 
-    def reject_gaia(*args, **kwargs):
-        pytest.fail("El mode SIMBAD no ha d'obrir Gaia encara que estigui instal·lat")
-
-    monkeypatch.setattr(GaiaStarCatalogAdapter, "__init__", reject_gaia)
-
     async def exercise():
-        coordinator = StarCoordinator()
+        coordinator = StarCoordinator(catalog_mode="simbad")
         resolver = StarPickResolver()
         coordinator.set_pick_resolver(resolver)
         await coordinator.start()
@@ -126,8 +121,8 @@ def test_simbad_exclusiu_amb_gaia_instal_lat(tmp_path, monkeypatch):
         assert coordinator.get_status().effective_source == "simbad"
         snapshot_path().unlink()
         await coordinator.refresh_catalog()
-        assert coordinator.get_status().effective_source == "none"
-        assert "stars:general" not in coordinator._resources
+        assert coordinator.get_status().effective_source == "gaia"
+        assert coordinator._preferred_mode is None
         await coordinator.shutdown()
 
     asyncio.run(exercise())
@@ -138,7 +133,7 @@ def test_quatre_disponibilitats_versions_i_buffer(tmp_path, monkeypatch):
     gaia = tmp_path/"data/sky/gaia"
     gaia.mkdir(parents=True)
     async def exercise():
-        c = StarCoordinator(str(gaia))
+        c = StarCoordinator()
         resolver = StarPickResolver()
         c.set_pick_resolver(resolver)
         packets = []

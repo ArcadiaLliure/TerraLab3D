@@ -1,6 +1,6 @@
 # Descàrrega SIMBAD per lots i magnitud màxima
 
-Fita de l'1 de desembre de 2026 a `simbad_stars`, per ordre expressa del propietari. El camp continua exclusivament SIMBAD. S'ha ampliat la biblioteca real de V ≤ 6,5 a V ≤ 8 a través del gestor de recursos de l'entrypoint oficial.
+Fita de l'1 de desembre de 2026 a `simbad_stars`, per ordre expressa del propietari. S'ha ampliat la biblioteca real de V ≤ 6,5 a V ≤ 8 a través del gestor de recursos de l'entrypoint oficial. Les mesures d'aquest informe corresponen al mode exclusiu SIMBAD d'aquell moment. L'aclariment posterior incorpora el [selector SIMBAD/Gaia/Combinat](selector-catalegs.md); no altera els lots adquirits ni les mesures conservades aquí.
 
 ## Resultat local
 

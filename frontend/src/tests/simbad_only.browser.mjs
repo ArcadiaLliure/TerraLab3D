@@ -31,6 +31,8 @@ try {
   await page.goto(url);
   const wait = (predicate, arg) => page.waitForFunction(predicate, { timeout: 60000 }, arg);
   await wait(() => window.simbadTest.catalog && window.simbadTest.observation && window.__terraLab);
+  await page.evaluate(() => window.simbadTest.ws.send(JSON.stringify({ type: "set_star_catalog_mode", mode: "simbad" })));
+  await wait(() => window.simbadTest.catalog.catalogMode === "simbad");
   await page.evaluate(() => window.simbadTest.ws.send(JSON.stringify({ type: "request_catalog_snapshot" })));
   await wait(() => window.simbadTest.resources);
   const installed = await page.evaluate(() => window.simbadTest.resources.installedStates);

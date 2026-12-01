@@ -1,7 +1,7 @@
 """Coordinador d'estrelles per a TerraLab3D.
 
 Orquestra:
-- Càrrega del catàleg local SIMBAD
+- Selecció de SIMBAD, Gaia o el catàleg combinat
 - Construcció de buffers binaris GPU-ready
 - Publicació de recursos via bridge
 - Transformació equatorial→ENU
@@ -23,6 +23,7 @@ import uuid
 from terralab3d.domain.stars.reconciliation import ARCSEC, directions, reconcile, ResidentCatalog
 from scipy.spatial import cKDTree
 from terralab3d.domain.stars.photometry import visual_values
+from terralab3d.domain.stars.catalog_selection import CATALOG_MODES, select_catalog_mode
 import hashlib
 import logging
 import time
@@ -32,6 +33,7 @@ import numpy as np
 
 from terralab3d.domain.stars.models import (
     CelestialFrameTransform,
+    GaiaAvailability,
     StarBatch,
     StarCatalogStatus,
     StarResourceDescriptor,
@@ -44,7 +46,6 @@ from terralab3d.domain.stars.calculations import (
 from terralab3d.infrastructure.adapters.star_catalog_adapter import (
     FallbackStarCatalogAdapter,
     GaiaStarCatalogAdapter,
-    create_star_catalog_adapter,
 )
 
 # Import condicional per evitar circular — el resolver s'injecta via set_pick_resolver
@@ -67,7 +68,7 @@ class StarCoordinator:
     """Coordinador de dades estel·lars per a TerraLab3D.
 
     Gestiona:
-    - Càrrega de SIMBAD; Gaia només amb ruta explícita per a controls històrics
+    - Selecció autoritativa del catàleg i reconciliació del mode combinat
     - Conversió a buffers GPU binaris (una vegada per versió)
     - Publicació incremental sense fer desaparèixer recursos
     - Transformació equatorial→ENU
@@ -76,9 +77,18 @@ class StarCoordinator:
     def __init__(
         self,
         gaia_path: str | None = None,
+        *, catalog_mode: str | None = None,
     ) -> None:
+        if catalog_mode is not None and catalog_mode not in CATALOG_MODES:
+            raise ValueError("Mode de catàleg estel·lar desconegut")
         self._gaia_path = gaia_path
-        self._adapter = create_star_catalog_adapter(gaia_path)
+        self._adapter = FallbackStarCatalogAdapter()
+        self._preferred_mode = catalog_mode
+        self._catalog_mode = None
+        self._available_catalogs = {"simbad": False, "gaia": False}
+        self._gaia_availability = GaiaAvailability.NOT_CONFIGURED
+        self._simbad_magnitude_limit = 0.0
+        self._selection_error = None
         self._resource_publisher: ResourcePublisher | None = None
         self._status_publisher: StatusPublisher | None = None
         self._transform_publisher: TransformPublisher | None = None
@@ -148,14 +158,25 @@ class StarCoordinator:
     async def refresh_catalog(self):
         self._reload_revision += 1
         revision = self._reload_revision
+        preferred = self._preferred_mode
+        if preferred is None:
+            self._selection_error = None
 
         def prepare():
-            adapter = create_star_catalog_adapter(self._gaia_path)
+            adapter = GaiaStarCatalogAdapter(self._gaia_path)
             base = adapter.load_general_catalog(mag_limit=8)
             rows = FallbackStarCatalogAdapter.load_simbad()
-            return adapter, reconcile(base, rows)
+            available = {"simbad": bool(rows), "gaia": base is not None and len(base)>0}
+            availability = adapter.get_availability()
+            limit = FallbackStarCatalogAdapter().magnitude_limit if rows else 0.0
+            mode = select_catalog_mode(preferred, **available)
+            if mode not in ("gaia", "combined"):
+                adapter.close()
+                adapter = FallbackStarCatalogAdapter()
+            return adapter, reconcile(base if mode in ("gaia","combined") else None,
+                                      rows if mode in ("simbad","combined") else []), available, mode, availability, limit
 
-        adapter, resident = await asyncio.to_thread(prepare)
+        adapter, resident, available, mode, availability, limit = await asyncio.to_thread(prepare)
         if self._disposed or revision != self._reload_revision:
             adapter.close()
             return
@@ -165,6 +186,13 @@ class StarCoordinator:
         self._adapter.close()
         self._adapter = adapter
         self._resident = resident
+        self._available_catalogs = available
+        self._catalog_mode = mode
+        self._gaia_availability = availability
+        self._simbad_magnitude_limit = limit
+        if preferred is not None and mode != preferred:
+            self._preferred_mode = None
+            self._selection_error = "El catàleg seleccionat ja no està disponible; s'ha activat el catàleg local disponible."
         batch = resident.batch
         self._identity_index = {batch.identity(i):i for i in range(len(batch))} if batch else {}
         if batch is not None:
@@ -181,6 +209,22 @@ class StarCoordinator:
         else:
             await self._build_and_publish_resource("stars:general", StarResourceRole.GENERAL, batch)
         await self._publish_status()
+
+    async def set_catalog_mode(self, mode):
+        available = {**self._available_catalogs, "combined": all(self._available_catalogs.values())}
+        if not isinstance(mode,str) or mode not in CATALOG_MODES or not available[mode]:
+            self._selection_error = "Catàleg no disponible. Baixeu-lo abans de seleccionar-lo."
+            await self._publish_status()
+            return False
+        self._preferred_mode = mode
+        self._selection_error = None
+        if mode == self._catalog_mode:
+            # Tornar al mode vigent també invalida un altre canvi encara en curs.
+            self._reload_revision += 1
+            await self._publish_status()
+        else:
+            await self.refresh_catalog()
+        return True
 
     @property
     def catalog_version(self):
@@ -290,7 +334,7 @@ class StarCoordinator:
     def get_status(self) -> StarCatalogStatus:
         """Retorna l'estat actual del catàleg."""
         return StarCatalogStatus(
-            gaia_availability=self._adapter.get_availability(),
+            gaia_availability=self._gaia_availability,
             effective_source=self._effective_source,
             general_star_count=self._general_star_count,
             fallback_star_count=self._fallback_star_count,
@@ -536,8 +580,13 @@ class StarCoordinator:
                 "generalStarCount": status.general_star_count,
                 "fallbackStarCount": status.fallback_star_count,
                 "deepResidentCount": status.deep_resident_count,
-                "simbadMagnitudeLimit": getattr(self._adapter, "magnitude_limit", None),
-                "residentMagnitudeLimit": min(8, getattr(self._adapter, "magnitude_limit", 8)),
+                "simbadMagnitudeLimit": self._simbad_magnitude_limit,
+                "residentMagnitudeLimit": min(8,self._simbad_magnitude_limit) if self._catalog_mode=="simbad" else 8,
+                "catalogMode": self._catalog_mode,
+                "availableCatalogs": dict(self._available_catalogs),
+                "automaticSelection": self._preferred_mode is None,
+                "catalogVersion": self.catalog_version.version if self.catalog_version else None,
+                "selectionError": self._selection_error,
             })
 
 
