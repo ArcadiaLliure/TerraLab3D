@@ -22,7 +22,6 @@ import math
 import os
 import signal
 import sys
-import threading
 import uuid
 import webbrowser
 from dataclasses import replace
@@ -243,14 +242,12 @@ async def run() -> int:
         HorizonRangeMode,
         HorizonRequest,
     )
-    from terralab3d.domain.horizon.calculations import resolve_visible_radius_m
+    from terralab3d.domain.horizon.calculations import geometric_horizon_elevation_deg, resolve_visible_radius_m
     from terralab3d.application.elevation_coordinator import ElevationCoordinator
     from terralab3d.application.flight_terrain_refresh import (
         decide_flight_profile_refresh,
-        decide_flight_stream_continuation,
-        decide_visibility_window_refresh,
     )
-    from terralab3d.application.horizon_coordinator import HorizonCoordinator, pack_terrain_mesh
+    from terralab3d.application.horizon_coordinator import HorizonCoordinator
     from terralab3d.application.terrain_mesh_builder import TerrainMeshBuilder
     from terralab3d.infrastructure.adapters.dem import (
         PyprojAeqdProjector,
@@ -291,6 +288,8 @@ async def run() -> int:
         return math.hypot(latitude_delta_m, longitude_delta_m)
 
     async def publish_horizon_profile(metadata: dict[str, object], payload: bytes) -> int:
+        if metadata.get("role") == "terrain_mesh" and metadata.get("cleared"):
+            metadata = {**metadata, "observerGeneration": observer_generation}
         await bridge.send_binary_resource(
             str(metadata["resourceId"]),
             str(metadata["version"]),
@@ -386,9 +385,9 @@ async def run() -> int:
                 f"+x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs"
             )
             land_cover_coordinator.request_coverage(
-                center_x=terrain_stream_center_east_m,
-                center_y=terrain_stream_center_north_m,
-                radius_m=max(100.0, terrain_stream_radius_m),
+                center_x=navigation_pose_east_m,
+                center_y=navigation_pose_north_m,
+                radius_m=resolve_visible_radius_m(horizon_settings, current_observer.effective_height_m),
                 resolution_m=10.0,
                 crs=aeqd_crs,
                 mode="categorical",
@@ -459,24 +458,26 @@ async def run() -> int:
     bridge.on("set_ground_lights_config", _handle_set_ground_lights_config)
     bridge.on("request_skyglow_snapshot", _handle_request_skyglow_snapshot)
 
-    terrain_stream_builder = TerrainMeshBuilder(elevation_adapter, camera_horizon_projector)
-    terrain_stream_task: asyncio.Task[None] | None = None
-    terrain_stream_cancel: threading.Event | None = None
-    terrain_stream_generation = 0
-    terrain_stream_center_east_m = 0.0
-    terrain_stream_center_north_m = 0.0
-    terrain_stream_radius_m = 0.0
-    terrain_detail_center = (0.0, 0.0)
-    terrain_stream_velocity_east_mps = 0.0
-    terrain_stream_velocity_north_mps = 0.0
+    from terralab3d.application.terrain_tiles import TerrainTileStream
+
+    terrain_tiles = TerrainTileStream(
+        TerrainMeshBuilder(elevation_adapter, camera_horizon_projector),
+        bridge.send_binary_resource, bridge.send,
+    )
+    terrain_surface_center: tuple[float, float] | None = None
+    navigation_fov_deg = 60.0
+    navigation_landing_requested = False
     navigation_pose_east_m = 0.0
     navigation_pose_north_m = 0.0
     navigation_velocity_east_mps = 0.0
     navigation_velocity_north_mps = 0.0
     navigation_speed_mps = 0.0
-    terrain_regeneration_task: asyncio.Task[None] | None = None
-    terrain_regeneration_generation = 0
     navigation_horizon_task: asyncio.Task[None] | None = None
+    navigation_dem_task: asyncio.Task[None] | None = None
+    last_navigation_dem: ObserverProfile | None = None
+
+    def has_resident_terrain() -> bool:
+        return bool(terrain_tiles.layout and terrain_tiles.layout["keys"]) or horizon_coordinator.has_active_terrain
 
     def new_horizon_request(
         *,
@@ -516,127 +517,28 @@ async def run() -> int:
         )
 
     def cancel_visual_stream(*, reset_center: bool) -> None:
-        """Invalidate a background detail build without disturbing the wide mesh."""
-
-        nonlocal terrain_stream_cancel, terrain_stream_generation
-        nonlocal terrain_stream_center_east_m, terrain_stream_center_north_m
-        nonlocal terrain_stream_radius_m, terrain_detail_center
-        nonlocal terrain_stream_velocity_east_mps, terrain_stream_velocity_north_mps
-        
+        nonlocal terrain_surface_center
+        terrain_tiles.stop(reset=reset_center)
         land_cover_coordinator.cancel()
-        terrain_stream_generation += 1
-        if terrain_stream_cancel is not None:
-            terrain_stream_cancel.set()
-        terrain_stream_cancel = None
         if reset_center:
-            terrain_detail_center = (0.0, 0.0)
-            terrain_stream_center_east_m = 0.0
-            terrain_stream_center_north_m = 0.0
-            terrain_stream_radius_m = 0.0
-            terrain_stream_velocity_east_mps = 0.0
-            terrain_stream_velocity_north_mps = 0.0
-
-    def visual_stream_lead_distance_m(speed_mps: float) -> float:
-        """Lead distance from measured mesh preparation, bounded for stable swaps."""
-
-        metrics = horizon_coordinator.metrics()
-        prepare_seconds = max(
-            float(metrics.get("terrainMeshBuildP95Ms", 0.0)),
-            float(metrics.get("terrainMeshBuildP50Ms", 0.0)),
-            1_000.0,
-        ) / 1_000.0
-        lead_seconds = min(35.0, max(8.0, prepare_seconds * 3.0))
-        return min(10_000.0, max(1_500.0, speed_mps * lead_seconds))
+            terrain_surface_center = None
 
     async def request_visual_stream_chunk(
-        east_m: float,
-        north_m: float,
-        velocity_east_mps: float,
-        velocity_north_mps: float,
-        speed_mps: float,
-        observer: ObserverProfile,
-        *,
-        force: bool = False,
+        east_m: float, north_m: float, observer: ObserverProfile, *, force: bool = False,
     ) -> None:
-        """Prepare the configured observer-centred range without clearing old meshes."""
-
-        nonlocal terrain_stream_task, terrain_stream_cancel, terrain_stream_generation
-        nonlocal terrain_stream_center_east_m, terrain_stream_center_north_m
-        nonlocal terrain_stream_radius_m, terrain_detail_center
-        nonlocal terrain_stream_velocity_east_mps, terrain_stream_velocity_north_mps
-        profile = horizon_coordinator.active_profile
-        if (
-            profile is None
-            or terrain_world_observer.location.elevation_m is None
-            or profile.terrain_elevation_m is None
-        ):
+        nonlocal terrain_surface_center
+        if not horizon_enabled:
             return
-        observer_eye_m = observer.effective_height_m + OBSERVER_EYE_HEIGHT_M
-        requested_radius_m = resolve_visible_radius_m(horizon_settings, observer_eye_m)
-        lead_distance_m = visual_stream_lead_distance_m(speed_mps)
-        if terrain_stream_task is not None and not terrain_stream_task.done():
-            # A normal sweep keeps useful in-flight work. Explicit regeneration
-            # is the exception: it must replace a build made with stale UI settings.
-            if force:
-                decision_reason = "forced"
-            else:
-                continuation = decide_flight_stream_continuation(
-                    active_velocity_east_mps=terrain_stream_velocity_east_mps,
-                    active_velocity_north_mps=terrain_stream_velocity_north_mps,
-                    current_velocity_east_mps=velocity_east_mps,
-                    current_velocity_north_mps=velocity_north_mps,
-                )
-                if continuation.keep_active_build or terrain_stream_cancel is None:
-                    return
-                decision_reason = continuation.reason
-            active_task = terrain_stream_task
-            cancel_visual_stream(reset_center=False)
-            log.debug(
-                "MGP: [__main__.py] [visual_stream] "
-                "[cancel·lat chunk inservible reason=%s]",
-                decision_reason,
-            )
-            try:
-                await active_task
-            except asyncio.CancelledError:
-                pass
-
-        distance_to_center_m = math.hypot(
-            east_m - terrain_stream_center_east_m,
-            north_m - terrain_stream_center_north_m,
-        )
-        if terrain_stream_radius_m <= 0.0:
-            # The first completed wide mesh is centred at the world origin.
-            terrain_stream_radius_m = profile.visible_radius_m
-        window_decision = decide_visibility_window_refresh(
-            distance_from_loaded_center_m=distance_to_center_m,
-            loaded_radius_m=terrain_stream_radius_m,
-            requested_radius_m=requested_radius_m,
-            lead_distance_m=lead_distance_m,
-            force=force,
-        )
-        # El relleu proper té una escala de mostreig pròpia. El radi general
-        # de l'horitzó no és la distància que cal recórrer per actualitzar-la.
-        detail_distance = math.hypot(east_m - terrain_detail_center[0], north_m - terrain_detail_center[1])
-        detail_step = max(60.0, min(800.0, abs(observer.height_offset_m) * 0.25))
-        detail_only = not window_decision.should_refresh
-        if detail_only and detail_distance < detail_step:
-            return
-        mesh_radius_m = min(requested_radius_m, max(500.0, detail_step * 4)) if detail_only else requested_radius_m
-
-        terrain_stream_generation += 1
-        generation = terrain_stream_generation
-        cancel_event = threading.Event()
-        terrain_stream_cancel = cancel_event
-        terrain_stream_velocity_east_mps = velocity_east_mps
-        terrain_stream_velocity_north_mps = velocity_north_mps
-        # Prediction decides when to start. The scientific and visual centre
-        # is always the observer position that caused this sweep.
-        target_east_m = east_m
-        target_north_m = north_m
-        terrain_request = HorizonRequest(
-            request_id=f"terrain-stream-{generation}-{uuid.uuid4().hex[:8]}",
-            generation=generation,
+        eye = observer.effective_height_m + OBSERVER_EYE_HEIGHT_M
+        ground = observer.location.elevation_m
+        if ground is None:
+            reference = last_navigation_dem or terrain_world_observer
+            ground = reference.location.elevation_m
+        clearance = 0.0 if navigation_landing_requested else max(0.0, eye - (ground or 0.0))
+        radius = resolve_visible_radius_m(horizon_settings, eye)
+        request = HorizonRequest(
+            request_id="terrain-tiles",
+            generation=0,
             observer_generation=observer_generation,
             settings_generation=horizon_settings_generation,
             latitude_deg=terrain_world_observer.location.latitude_deg,
@@ -646,96 +548,19 @@ async def run() -> int:
             settings=horizon_settings,
             build_terrain_mesh=True,
         )
-
-        async def build_and_publish() -> None:
-            nonlocal terrain_stream_center_east_m, terrain_stream_center_north_m
-            nonlocal terrain_stream_radius_m, terrain_detail_center, terrain_stream_task
-            try:
-                terrain = await asyncio.to_thread(
-                    terrain_stream_builder.build,
-                    terrain_request,
-                    profile,
-                    cancel_event,
-                    None,
-                    center_east_m=target_east_m,
-                    center_north_m=target_north_m,
-                    visual_radius_m=mesh_radius_m,
-                )
-            except DemSamplingCancelled:
-                return
-            except Exception:
-                log.exception(
-                    "MGP: [__main__.py] [visual_stream] [No s'ha pogut preparar el bloc DEM]"
-                )
-                return
-            if generation != terrain_stream_generation or cancel_event.is_set():
-                return
-            metadata, payload = pack_terrain_mesh(
-                profile,
-                terrain,
-                role="terrain_stream_chunk",
-                resource_id="earth.terrain.stream",
-            )
-            metadata.update({
-                "version": generation,
-                "contentKey": f"terrain-stream-{generation}",
-                "visibleRadiusM": mesh_radius_m,
-                "observerGeneration": terrain_request.observer_generation,
-                "latitudeDeg": observer.location.latitude_deg,
-                "longitudeDeg": observer.location.longitude_deg,
-                "settingsGeneration": terrain_request.settings_generation,
-                "streamCenterEastM": target_east_m,
-                "streamCenterNorthM": target_north_m,
-                "streamLeadDistanceM": lead_distance_m,
-            })
-            await bridge.send_binary_resource(
-                "earth.terrain.stream", str(generation), metadata, payload,
-            )
-            if generation != terrain_stream_generation or cancel_event.is_set():
-                return
-            terrain_detail_center = (target_east_m, target_north_m)
-            if not detail_only:
-                terrain_stream_center_east_m = target_east_m
-                terrain_stream_center_north_m = target_north_m
-                terrain_stream_radius_m = requested_radius_m
-            log.debug(
-                "MGP: [__main__.py] [visual_stream] "
-                "[chunk=%d reason=%s radius_km=%.1f center_east_m=%.1f "
-                "center_north_m=%.1f lead_m=%.1f vertices=%d]",
-                generation,
-                window_decision.reason,
-                requested_radius_m / 1_000.0,
-                target_east_m,
-                target_north_m,
-                lead_distance_m,
-                terrain.vertex_count,
-            )
-            latest_view = navigation_hud_view
-            if latest_view is not None and (navigation_pose_east_m, navigation_pose_north_m) != (target_east_m, target_north_m):
-                terrain_stream_task = None
-                await request_visual_stream_chunk(
-                    navigation_pose_east_m, navigation_pose_north_m,
-                    navigation_velocity_east_mps, navigation_velocity_north_mps,
-                    navigation_speed_mps, latest_view,
-                )
-
-        terrain_stream_task = asyncio.create_task(
-            build_and_publish(), name=f"terrain-visual-stream-{generation}",
-        )
-
-        if current_surface_mode == "categorical" and not detail_only:
+        terrain_tiles.update(request, east_m, north_m, clearance, radius, navigation_fov_deg)
+        if current_surface_mode == "categorical" and (
+            force or terrain_surface_center is None
+            or math.hypot(east_m - terrain_surface_center[0], north_m - terrain_surface_center[1]) >= 4_000.0
+        ):
+            terrain_surface_center = east_m, north_m
             aeqd_crs = (
-                f"+proj=aeqd +lat_0={terrain_world_observer.location.latitude_deg} "
-                f"+lon_0={terrain_world_observer.location.longitude_deg} "
+                f"+proj=aeqd +lat_0={request.latitude_deg} +lon_0={request.longitude_deg} "
                 f"+x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs"
             )
             land_cover_coordinator.request_coverage(
-                center_x=target_east_m,
-                center_y=target_north_m,
-                radius_m=requested_radius_m,
-                resolution_m=10.0,
-                crs=aeqd_crs,
-                mode="categorical",
+                center_x=east_m, center_y=north_m, radius_m=radius, resolution_m=10.0,
+                crs=aeqd_crs, mode="categorical",
             )
 
     async def broadcast_location(
@@ -757,19 +582,40 @@ async def run() -> int:
             source=source or elevation_source,
             height_offset=visible_observer.height_offset_m,
             navigation=navigation,
+            geometric_horizon_deg=geometric_horizon(
+                visible_observer.effective_height_m + OBSERVER_EYE_HEIGHT_M,
+            ),
         )
+
+    def horizon_earth_radius_m() -> float:
+        return EARTH_RADIUS_M * (
+            horizon_settings.effective_earth_radius_factor
+            if horizon_settings.atmospheric_refraction_enabled else 1.0
+        )
+
+    def geometric_horizon(eye_height_m: float) -> float:
+        return geometric_horizon_elevation_deg(eye_height_m, horizon_earth_radius_m())
 
     async def resolve_current_elevation(expected: ObserverProfile) -> None:
         nonlocal current_observer, observer_generation, elevation_source
         nonlocal terrain_horizon_view, navigation_hud_view, terrain_horizon_generation
-        nonlocal terrain_world_observer, terrain_stream_radius_m
+        nonlocal terrain_world_observer
         result = await elevation_coordinator.resolve(expected.location)
         if result is None or current_observer != expected:
             return
         sample = result.sample
         if not sample.available:
-            elevation_source = "no disponible — horitzó pla fallback"
+            elevation_source = "DEM no disponible"
             await broadcast_location()
+            if current_observer != expected:
+                return
+            request = new_horizon_request(build_terrain_mesh=False)
+            await bridge.send_horizon_status({
+                "type": "horizon_status", "phase": "fallback", "progress": None,
+                "generation": request.generation, "observerGeneration": request.observer_generation,
+                "settingsGeneration": request.settings_generation,
+            })
+            await request_visual_stream_chunk(0.0, 0.0, expected, force=True)
             return
         current_observer = ObserverProfile(
             observer_id=expected.observer_id,
@@ -790,13 +636,16 @@ async def run() -> int:
         terrain_horizon_generation = observer_generation
         await horizon_coordinator.activate_observer_fallback(new_horizon_request())
         await broadcast_location()
-        await broadcast_time(force_celestial_transform=True)
         if horizon_enabled:
-            horizon_coordinator.request(new_horizon_request())
-            terrain_stream_radius_m = resolve_visible_radius_m(
-                horizon_settings,
-                current_observer.effective_height_m + OBSERVER_EYE_HEIGHT_M,
-            )
+            await request_visual_stream_chunk(0.0, 0.0, current_observer, force=True)
+            # La malla inicial té prioritat d'E/S sobre els milions de punts del perfil fi.
+            mesh_task = terrain_tiles.task
+            initial_profile = new_horizon_request(build_terrain_mesh=False)
+            if mesh_task is not None:
+                await asyncio.shield(mesh_task)
+            if horizon_enabled and initial_profile.generation == horizon_request_generation:
+                horizon_coordinator.request(initial_profile)
+        await broadcast_time(force_celestial_transform=True)
         log.debug(
             "MGP: [__main__.py] [resolve_current_elevation] "
             "[Elevació DEM real elevation_m=%.2f source=%s observer_generation=%d duration_ms=%.2f]",
@@ -821,12 +670,17 @@ async def run() -> int:
     async def _handle_set_location(data: dict[str, Any]) -> None:
         nonlocal current_observer, observer_generation, elevation_source, elevation_task
         nonlocal terrain_horizon_view, navigation_hud_view, terrain_horizon_generation, terrain_world_observer
-        nonlocal terrain_regeneration_task, terrain_regeneration_generation, navigation_horizon_task
+        nonlocal navigation_horizon_task, navigation_dem_task, last_navigation_dem
         nonlocal navigation_location
+        nonlocal navigation_pose_east_m, navigation_pose_north_m, navigation_speed_mps
+        nonlocal navigation_landing_requested
+        nonlocal navigation_velocity_east_mps, navigation_velocity_north_mps
         try:
             lat = float(data.get("lat", 0.0))
             lon = float(data.get("lon", 0.0))
             height = float(data.get("extraHeight", 0.0))
+            if not math.isfinite(height):
+                raise ValueError("L'alçada addicional ha de ser un nombre finit")
 
             loc = GeoLocation(latitude_deg=lat, longitude_deg=lon)
             current_observer = ObserverProfile(
@@ -839,6 +693,10 @@ async def run() -> int:
             terrain_horizon_view = None
             navigation_hud_view = None
             navigation_location = None
+            last_navigation_dem = None
+            navigation_pose_east_m = navigation_pose_north_m = navigation_speed_mps = 0.0
+            navigation_landing_requested = False
+            navigation_velocity_east_mps = navigation_velocity_north_mps = 0.0
             request_light_pollution(loc)
             terrain_horizon_generation = observer_generation
             elevation_source = "consultant DEM…"
@@ -847,10 +705,10 @@ async def run() -> int:
             if navigation_horizon_task is not None:
                 navigation_horizon_task.cancel()
                 navigation_horizon_task = None
+            if navigation_dem_task is not None:
+                navigation_dem_task.cancel()
+                navigation_dem_task = None
             cancel_visual_stream(reset_center=True)
-            terrain_regeneration_generation += 1
-            if terrain_regeneration_task is not None and not terrain_regeneration_task.done():
-                terrain_regeneration_task.cancel()
             await horizon_coordinator.activate_observer_fallback(new_horizon_request())
             await broadcast_location()
             await broadcast_time()
@@ -868,16 +726,12 @@ async def run() -> int:
             await bridge.send_location_error(str(e))
             log.warning("Error a l'actualitzar la ubicació: %s", e)
 
-    def request_horizon_for_live_observer(*, force_recalculate: bool) -> tuple[ObserverProfile, int, bool] | None:
+    async def request_horizon_for_live_observer(*, force_recalculate: bool) -> None:
         """Capture one immutable live centre for the next scientific sweep."""
 
         nonlocal terrain_horizon_view, terrain_horizon_generation
-        nonlocal terrain_stream_radius_m
         live_observer = navigation_hud_view or terrain_horizon_view or current_observer
-        if live_observer.location.elevation_m is None:
-            return None
-        retain_world_mesh = horizon_coordinator.has_active_terrain
-        if retain_world_mesh:
+        if live_observer.location.elevation_m is not None:
             terrain_horizon_view = live_observer
             terrain_horizon_generation += 1
             horizon_coordinator.request(new_horizon_request(
@@ -885,54 +739,13 @@ async def run() -> int:
                 build_terrain_mesh=False,
                 observer=live_observer,
             ))
-            return live_observer, terrain_horizon_generation, True
-        horizon_coordinator.request(new_horizon_request(
-            force_recalculate=force_recalculate,
-            build_terrain_mesh=True,
-            observer=terrain_world_observer,
-        ))
-        terrain_stream_radius_m = resolve_visible_radius_m(
-            horizon_settings,
-            terrain_world_observer.effective_height_m + OBSERVER_EYE_HEIGHT_M,
+        await request_visual_stream_chunk(
+            navigation_pose_east_m, navigation_pose_north_m, live_observer, force=True,
         )
-        return live_observer, observer_generation, False
-
-    async def regenerate_live_visibility(
-        generation: int,
-        live_observer: ObserverProfile,
-        profile_observer_generation: int,
-        retain_world_mesh: bool,
-        east_m: float,
-        north_m: float,
-        velocity_east_mps: float,
-        velocity_north_mps: float,
-        speed_mps: float,
-    ) -> None:
-        """Finish the forced live profile, then add its configured visual range."""
-
-        try:
-            await horizon_coordinator.wait_idle()
-            if generation != terrain_regeneration_generation or not retain_world_mesh:
-                return
-            profile = horizon_coordinator.active_profile
-            if profile is None or profile.observer_generation != profile_observer_generation:
-                return
-            await request_visual_stream_chunk(
-                east_m,
-                north_m,
-                velocity_east_mps,
-                velocity_north_mps,
-                speed_mps,
-                live_observer,
-                force=True,
-            )
-        except asyncio.CancelledError:
-            return
 
     # ── 3.1. Lògica d'Estrelles (Fase 5 i Pas 6) ─────────────────────
     async def _handle_set_horizon_settings(data: dict[str, Any]) -> None:
         nonlocal horizon_settings, horizon_settings_generation, horizon_enabled
-        nonlocal terrain_regeneration_task, terrain_regeneration_generation
         try:
             horizon_enabled = bool(data.get("enabled", horizon_enabled))
             horizon_settings = HorizonProfileSettings(
@@ -949,12 +762,12 @@ async def run() -> int:
                 memory_budget_bytes=int(data.get("memoryBudgetBytes", horizon_settings.memory_budget_bytes)),
             ).validated()
             horizon_settings_generation += 1
-            terrain_regeneration_generation += 1
-            if terrain_regeneration_task is not None and not terrain_regeneration_task.done():
-                terrain_regeneration_task.cancel()
-            if horizon_enabled and current_observer.location.elevation_m is not None:
-                request_horizon_for_live_observer(force_recalculate=False)
+            await broadcast_location(navigation_hud_view, navigation=navigation_hud_view is not None)
+            live_observer = navigation_hud_view or current_observer
+            if horizon_enabled and (has_resident_terrain() or live_observer.location.elevation_m is not None):
+                await request_horizon_for_live_observer(force_recalculate=False)
             else:
+                cancel_visual_stream(reset_center=True)
                 horizon_coordinator.cancel()
                 await horizon_coordinator.activate_observer_fallback(new_horizon_request())
         except (TypeError, ValueError) as exc:
@@ -969,38 +782,19 @@ async def run() -> int:
             })
 
     async def _handle_recalculate_horizon(data: dict[str, Any]) -> None:
-        nonlocal terrain_regeneration_task, terrain_regeneration_generation
-        if horizon_enabled and current_observer.location.elevation_m is not None:
-            requested = request_horizon_for_live_observer(force_recalculate=True)
-            if requested is None:
-                return
-            live_observer, profile_generation, retain_world_mesh = requested
-            terrain_regeneration_generation += 1
-            generation = terrain_regeneration_generation
-            if terrain_regeneration_task is not None and not terrain_regeneration_task.done():
-                terrain_regeneration_task.cancel()
-            terrain_regeneration_task = asyncio.create_task(
-                regenerate_live_visibility(
-                    generation,
-                    live_observer,
-                    profile_generation,
-                    retain_world_mesh,
-                    navigation_pose_east_m,
-                    navigation_pose_north_m,
-                    navigation_velocity_east_mps,
-                    navigation_velocity_north_mps,
-                    navigation_speed_mps,
-                ),
-                name=f"terrain-live-regeneration-{generation}",
-            )
+        live_observer = navigation_hud_view or current_observer
+        if horizon_enabled and (has_resident_terrain() or live_observer.location.elevation_m is not None):
+            await request_horizon_for_live_observer(force_recalculate=True)
         else:
             await horizon_coordinator.activate_observer_fallback(new_horizon_request())
 
     async def _handle_cancel_horizon(data: dict[str, Any]) -> None:
-        nonlocal terrain_regeneration_task, terrain_regeneration_generation, navigation_horizon_task
-        terrain_regeneration_generation += 1
-        if terrain_regeneration_task is not None and not terrain_regeneration_task.done():
-            terrain_regeneration_task.cancel()
+        nonlocal navigation_horizon_task
+        status = terrain_tiles.status
+        cancel_visual_stream(reset_center=False)
+        if status and status["phase"] == "loading":
+            terrain_tiles.status = {**status, "phase": "cancelled", "progress": None}
+            await bridge.send(terrain_tiles.status)
         if navigation_horizon_task is not None:
             navigation_horizon_task.cancel()
             navigation_horizon_task = None
@@ -1015,27 +809,25 @@ async def run() -> int:
         added predictively; the last position still gets a detailed profile.
         """
 
-        nonlocal terrain_horizon_view, navigation_hud_view, terrain_horizon_generation
+        nonlocal navigation_hud_view
         nonlocal navigation_pose_east_m, navigation_pose_north_m
         nonlocal navigation_velocity_east_mps, navigation_velocity_north_mps
-        nonlocal navigation_speed_mps
-        nonlocal navigation_horizon_task
-        nonlocal navigation_location
-        if current_observer.location.elevation_m is None:
-            return
+        nonlocal navigation_speed_mps, navigation_fov_deg, navigation_landing_requested
+        nonlocal navigation_location, navigation_dem_task
         anchor_generation = observer_generation
         try:
             east_m = float(data.get("positionEastM", 0.0))
             north_m = float(data.get("positionNorthM", 0.0))
             up_m = float(data.get("positionUpM", 0.0))
             requested_speed_mps = max(0.0, float(data.get("speedMps", 0.0)))
+            fov_deg = float(data.get("fovDeg", 60.0))
             velocity_east_mps = float(data.get("velocityEastMps", 0.0))
             velocity_north_mps = float(data.get("velocityNorthMps", 0.0))
         except (TypeError, ValueError):
             return
         if not all(math.isfinite(value) for value in (
             east_m, north_m, up_m, requested_speed_mps,
-            velocity_east_mps, velocity_north_mps,
+            velocity_east_mps, velocity_north_mps, fov_deg,
         )):
             return
         navigation_pose_east_m = east_m
@@ -1043,8 +835,10 @@ async def run() -> int:
         navigation_velocity_east_mps = velocity_east_mps
         navigation_velocity_north_mps = velocity_north_mps
         navigation_speed_mps = requested_speed_mps
+        navigation_fov_deg = fov_deg
+        navigation_landing_requested = data.get("landingRequested") is True
         horizontal_m = math.hypot(east_m, north_m)
-        base_ground_m = float(current_observer.location.elevation_m)
+        base_ground_m = float(current_observer.location.elevation_m or 0.0)
         azimuth_deg = math.degrees(math.atan2(east_m, north_m)) % 360.0
         latitude, longitude = camera_horizon_projector.project(
             current_observer.location.latitude_deg,
@@ -1054,6 +848,13 @@ async def run() -> int:
         )
         flight_location = GeoLocation(float(latitude), float(longitude))
         navigation_location = flight_location
+        radius_m = horizon_earth_radius_m()
+        theta = min(horizontal_m / radius_m, math.pi * 0.49)
+        eye_height_m = (radius_m + base_ground_m + up_m) / math.cos(theta) - radius_m
+        provisional_view = ObserverProfile(
+            current_observer.observer_id, flight_location, eye_height_m - OBSERVER_EYE_HEIGHT_M,
+        )
+        navigation_hud_view = provisional_view
         request_light_pollution(flight_location, navigation=True)
         # GPS position is cheap to derive from the local ENU pose. Publish it
         # immediately; the slower DEM elevation lookup below must not freeze
@@ -1061,50 +862,51 @@ async def run() -> int:
         await bridge.send_navigation_coordinates_changed(
             flight_location.latitude_deg,
             flight_location.longitude_deg,
+            eye_height_m,
+            geometric_horizon(eye_height_m),
         )
-        sample = await asyncio.to_thread(elevation_adapter.elevation, flight_location)
-        if anchor_generation != observer_generation or not sample.available or sample.elevation_m is None:
+        if anchor_generation != observer_generation:
             return
-        effective_radius_m = EARTH_RADIUS_M * (
-            horizon_settings.effective_earth_radius_factor
-            if horizon_settings.atmospheric_refraction_enabled
-            else 1.0
-        )
-        theta = min(horizontal_m / effective_radius_m, math.pi * 0.5)
-        terrain_local_up_m = (
-            (effective_radius_m + float(sample.elevation_m)) * math.cos(theta)
-            - (effective_radius_m + base_ground_m)
-        )
-        camera_clearance_m = up_m - terrain_local_up_m
-        height_offset_m = camera_clearance_m - OBSERVER_EYE_HEIGHT_M
-        next_view = ObserverProfile(
-            observer_id=current_observer.observer_id,
-            location=GeoLocation(flight_location.latitude_deg, flight_location.longitude_deg, sample.elevation_m),
-            height_offset_m=height_offset_m,
-        )
+        if navigation_dem_task is None or navigation_dem_task.done():
+            navigation_dem_task = asyncio.create_task(update_navigation_dem(anchor_generation))
+        if horizon_enabled and (terrain_tiles.request is not None or terrain_world_observer.location.elevation_m is not None):
+            await request_visual_stream_chunk(east_m, north_m, provisional_view)
 
-        previous_hud = navigation_hud_view
-        if previous_hud is None or observer_distance_m(next_view, previous_hud) >= 10.0 or (
-            abs(next_view.effective_height_m - previous_hud.effective_height_m) >= 2.0
-        ):
+    async def update_navigation_dem(anchor_generation: int) -> None:
+        nonlocal navigation_hud_view, last_navigation_dem, navigation_horizon_task
+        while anchor_generation == observer_generation and navigation_hud_view is not None:
+            sampled_view = navigation_hud_view
+            sample = await asyncio.to_thread(elevation_adapter.elevation, sampled_view.location)
+            latest = navigation_hud_view
+            if anchor_generation != observer_generation or latest is None:
+                return
+            if observer_distance_m(sampled_view, latest) > 5.0:
+                continue
+            ground_m = sample.elevation_m if sample.available else None
+            next_view = ObserverProfile(
+                latest.observer_id,
+                GeoLocation(latest.location.latitude_deg, latest.location.longitude_deg, ground_m),
+                latest.effective_height_m - (ground_m or 0.0),
+            )
             navigation_hud_view = next_view
-            await broadcast_location(
-                next_view,
-                source=sample.source_id or elevation_source,
-                navigation=True,
-            )
-
-        if navigation_horizon_task is None or navigation_horizon_task.done():
-            navigation_horizon_task = asyncio.create_task(refresh_navigation_horizon(anchor_generation))
-        if horizon_coordinator.has_active_terrain:
-            await request_visual_stream_chunk(
-                east_m,
-                north_m,
-                velocity_east_mps,
-                velocity_north_mps,
-                requested_speed_mps,
-                next_view,
-            )
+            previous = last_navigation_dem
+            if (previous is None or observer_distance_m(next_view, previous) >= 10.0
+                    or abs(next_view.effective_height_m - previous.effective_height_m) >= 2.0
+                    or (previous.location.elevation_m is None) != (ground_m is None)):
+                last_navigation_dem = next_view
+                await broadcast_location(
+                    next_view, source=sample.source_id or "DEM no disponible", navigation=True,
+                )
+                if anchor_generation != observer_generation:
+                    return
+            if ground_m is not None and (navigation_horizon_task is None or navigation_horizon_task.done()):
+                navigation_horizon_task = asyncio.create_task(refresh_navigation_horizon(anchor_generation))
+            if horizon_enabled and ground_m is not None:
+                await request_visual_stream_chunk(
+                    navigation_pose_east_m, navigation_pose_north_m, next_view,
+                )
+            if navigation_hud_view is next_view:
+                return
 
     async def refresh_navigation_horizon(anchor_generation: int) -> None:
         nonlocal terrain_horizon_view, terrain_horizon_generation
@@ -1113,11 +915,12 @@ async def run() -> int:
             if anchor_generation != observer_generation or not horizon_enabled:
                 return
             next_view = navigation_hud_view
-            previous = terrain_horizon_view
-            # The first request owns the base mesh. A navigation profile may
-            # replace its horizon only once the world mesh is resident.
-            if next_view is None or previous is None or not horizon_coordinator.has_active_terrain:
+            previous = terrain_horizon_view or current_observer
+            if next_view is None or next_view.location.elevation_m is None:
                 return
+            await request_visual_stream_chunk(
+                navigation_pose_east_m, navigation_pose_north_m, next_view,
+            )
             metrics = horizon_coordinator.metrics()
             decision = decide_flight_profile_refresh(
                 distance_since_profile_m=observer_distance_m(next_view, previous),
@@ -1356,6 +1159,7 @@ async def run() -> int:
             await horizon_coordinator.activate_observer_fallback(new_horizon_request())
         else:
             await horizon_coordinator.publish_active()
+            await terrain_tiles.replay()
         await broadcast_location()
         # Cada entrada/reconnexió comença en ull nu; els paràmetres dels
         # instruments es conserven, però el mode actiu no és persistent.
@@ -1597,6 +1401,7 @@ async def run() -> int:
         ApparentTrajectorySampler(
             ephemeris_adapter if isinstance(ephemeris_adapter, SpiceEphemerisAdapter) else None,
             horizon_profile=lambda: horizon_coordinator.active_profile,
+            geometric_horizon=geometric_horizon,
         ),
         bridge.send_apparent_trajectory,
     )
@@ -1909,7 +1714,7 @@ async def run() -> int:
         return ScientificObserver(
             latitude_deg=observer.location.latitude_deg,
             longitude_deg=observer.location.longitude_deg,
-            elevation_m=observer.effective_height_m,
+            elevation_m=observer.effective_height_m + OBSERVER_EYE_HEIGHT_M,
         )
 
     def preview_solar_system(
@@ -2426,22 +2231,17 @@ async def run() -> int:
         await trajectory_coordinator.close()
     if lunar_limb_provider is not None:
         lunar_limb_provider.close()
-    if terrain_regeneration_task is not None and not terrain_regeneration_task.done():
-        terrain_regeneration_task.cancel()
-        try:
-            await terrain_regeneration_task
-        except asyncio.CancelledError:
-            pass
+    tile_task = terrain_tiles.task
     cancel_visual_stream(reset_center=False)
-    if terrain_stream_task is not None:
-        try:
-            await terrain_stream_task
-        except asyncio.CancelledError:
-            pass
+    if tile_task is not None:
+        await asyncio.gather(tile_task, return_exceptions=True)
     await horizon_coordinator.close()
     if navigation_horizon_task is not None and not navigation_horizon_task.done():
         navigation_horizon_task.cancel()
         await asyncio.gather(navigation_horizon_task, return_exceptions=True)
+    if navigation_dem_task is not None and not navigation_dem_task.done():
+        navigation_dem_task.cancel()
+        await asyncio.gather(navigation_dem_task, return_exceptions=True)
     if elevation_task is not None:
         try:
             await elevation_task

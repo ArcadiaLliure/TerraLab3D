@@ -28,6 +28,8 @@ import type { LightingEnvironmentSnapshot } from "../contracts/lighting_environm
 import type {
   HorizonProfileSettingsMessage,
   HorizonStatusMessage,
+  TerrainStreamStatusMessage,
+  TerrainTileLayoutMessage,
 } from "../contracts/horizon_contracts";
 import type {
   ApparentTrajectoryMetadata,
@@ -94,8 +96,9 @@ export interface BackendMessageListener {
     effectiveHeight: number | null,
     elevationSource: string,
     navigation: boolean,
+    geometricHorizonDeg?: number,
   ): void;
-  onNavigationCoordinatesChanged?(lat: number, lon: number): void;
+  onNavigationCoordinatesChanged?(lat: number, lon: number, eyeElevationM?: number, geometricHorizonDeg?: number): void;
   onLocationError?(message: string): void;
   onSimulationTimeSnapshot?(
     currentTimeIso: string,
@@ -138,6 +141,8 @@ export interface BackendMessageListener {
   onAstronomicalSearchResult?(msg: import("../contracts/bridge_messages").AstronomicalSearchResultMessage): void;
   onStarTrailsSnapshot?(snapshot: import("../contracts/bridge_messages").StarTrailsSnapshotMessage): void;
   onHorizonStatus?(status: HorizonStatusMessage): void;
+  onTerrainStreamStatus?(status: TerrainStreamStatusMessage): void;
+  onTerrainTileLayout?(layout: TerrainTileLayoutMessage): void;
   onGroundLightsSnapshot?(snapshot: import("../contracts/ground_lights_contracts").GroundLightsSnapshot): void;
   onObservationSnapshot?(snapshot: ObservationSnapshotMessage): void;
   onObservationError?(error: ObservationErrorMessage): void;
@@ -418,6 +423,7 @@ export class WebSocketBridge {
             msg.effectiveHeight,
             msg.elevationSource,
             msg.navigation === true,
+            msg.geometricHorizonDeg,
           );
         }
         break;
@@ -531,9 +537,15 @@ export class WebSocketBridge {
           l.onHorizonStatus?.(msg);
         }
         break;
+      case "terrain_stream_status":
+        for (const l of this.messageListeners) l.onTerrainStreamStatus?.(msg);
+        break;
+      case "terrain_tile_layout":
+        for (const l of this.messageListeners) l.onTerrainTileLayout?.(msg);
+        break;
       case "navigation_coordinates_changed":
         for (const l of this.messageListeners) {
-          l.onNavigationCoordinatesChanged?.(msg.lat, msg.lon);
+          l.onNavigationCoordinatesChanged?.(msg.lat, msg.lon, msg.eyeElevationM, msg.geometricHorizonDeg);
         }
         break;
       case "surface_progress":
@@ -787,6 +799,7 @@ export class WebSocketBridge {
       rollDeg: pose.rollDeg,
       fovDeg: pose.fovDeg,
       navigationMode: pose.navigationMode,
+      landingRequested: pose.landingRequested ?? false,
       speedMps: motion.speedMps,
       velocityEastMps: motion.velocityEast,
       velocityNorthMps: motion.velocityNorth,

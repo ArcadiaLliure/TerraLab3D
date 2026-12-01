@@ -296,6 +296,10 @@ El frontend conserva entitats i recursos. El backend publica diferències entre 
 
 Canviar la càmera no reconstrueix l'escena i canviar un segon no retransmet catàlegs, textures o terreny.
 
+Les tessel·les DEM tenen claus de graella estables dins de l'ancoratge. Els
+canvis de LOD publiquen la selecció visible i les tessel·les noves. El perfil
+d'horitzó conserva el seu cicle de càlcul independent.
+
 ## ADR 0003 — La projecció de pantalla pertany a la vista
 
 ### Decisió

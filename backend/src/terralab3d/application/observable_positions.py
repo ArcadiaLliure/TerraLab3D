@@ -76,6 +76,7 @@ class ObservablePositionService:
             altitude_deg=altitude,
             valid=True,
             quality=snapshot.quality.value,
+            angular_radius_deg=body.angular_radius_deg,
         )
 
     def _fixed_equatorial_position(

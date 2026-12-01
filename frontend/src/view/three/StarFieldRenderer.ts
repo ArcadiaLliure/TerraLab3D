@@ -297,6 +297,7 @@ export class StarFieldRenderer {
         u_horizonTextureWidth: { value: this.horizonState?.gpuUniformValues().textureWidth ?? 1 },
         u_horizonTextureHeight: { value: this.horizonState?.gpuUniformValues().textureHeight ?? 1 },
         u_horizonEnabled: { value: this.horizonState?.gpuUniformValues().enabled ?? 0 },
+        u_geometricHorizonDeg: { value: this.horizonState?.gpuUniformValues().geometricElevationDeg ?? 0 },
         // Visibilitat (Pas 7) - valors per defecte o l'últim rebut
         u_zenithMagnitudeLimit: { value: this.currentVisibilityState?.zenithMagnitudeLimit ?? DEFAULT_SKY_VISIBILITY.zenithMagnitudeLimit },
         u_extinctionCoefficient: { value: this.currentVisibilityState?.extinctionCoefficient ?? DEFAULT_SKY_VISIBILITY.extinctionCoefficient },
@@ -403,6 +404,7 @@ export class StarFieldRenderer {
       uniform<number>(entry.material, "u_horizonTextureWidth").value = values.textureWidth;
       uniform<number>(entry.material, "u_horizonTextureHeight").value = values.textureHeight;
       uniform<number>(entry.material, "u_horizonEnabled").value = values.enabled;
+      uniform<number>(entry.material, "u_geometricHorizonDeg").value = values.geometricElevationDeg;
       entry.material.uniformsNeedUpdate = true;
     }
   }

@@ -22,6 +22,7 @@ from terralab3d.application.ports.observable_positions import ObservablePosition
 from terralab3d.domain.eclipses.models import ApparentTrajectory, GeometryQuality
 from terralab3d.domain.geometry import CartesianDirection
 from terralab3d.domain.horizon.models import HorizonProfile, HorizonQuality
+from terralab3d.domain.horizon.calculations import geometric_horizon_elevation_deg
 from terralab3d.domain.solar_system.models import ScientificObserver
 from terralab3d.domain.visibility.calculations import (
     build_segments,
@@ -79,10 +80,12 @@ class ApparentTrajectorySampler:
         *,
         position_port: ObservablePositionPort | None = None,
         horizon_profile: Callable[[], HorizonProfile | None] | None = None,
+        geometric_horizon: Callable[[float], float] = geometric_horizon_elevation_deg,
     ) -> None:
         self._ephemeris = ephemeris
         self._positions = position_port or ObservablePositionService(ephemeris)
         self._horizon_profile = horizon_profile or (lambda: None)
+        self._geometric_horizon = geometric_horizon
         self._cache: dict[tuple[object, ...], ApparentTrajectory | VisibleTrajectory] = {}
         self._generation = 0
         self._generation_lock = threading.Lock()
@@ -192,14 +195,17 @@ class ApparentTrajectorySampler:
             raise ValueError(f"Observable {observable.object_id!r} has no position capability")
         policy = _SamplingPolicy.for_resolution(resolution)
         profile = self._horizon_profile() if use_terrain_horizon else None
+        geometric_horizon_deg = self._geometric_horizon(observer.elevation_m)
         if profile is not None:
             location_matches = (
-                abs(profile.latitude_deg - observer.latitude_deg) < 0.002
-                and abs(profile.longitude_deg - observer.longitude_deg) < 0.002
+                abs(profile.latitude_deg - observer.latitude_deg) < 0.009
+                and abs((profile.longitude_deg - observer.longitude_deg + 180) % 360 - 180)
+                * abs(math.cos(math.radians(observer.latitude_deg))) < 0.009
             )
-            if not location_matches and profile.observer_generation != observer_generation:
-                # Never compare a new distant observer against a resident profile belonging
-                # to the previous location. The flat fallback remains explicit.
+            height_matches = profile.eye_elevation_m is None or abs(
+                profile.eye_elevation_m - observer.elevation_m,
+            ) < 25.0
+            if not (location_matches and height_matches):
                 profile = None
         horizon_version = profile.version if profile is not None else 0
         horizon_quality = (
@@ -218,6 +224,7 @@ class ApparentTrajectorySampler:
             resolution.value,
             use_terrain_horizon,
             horizon_version,
+            geometric_horizon_deg,
             self._positions.generation,
         )
         cached = self._cache.get(key)
@@ -251,9 +258,10 @@ class ApparentTrajectorySampler:
                     valid=False,
                     quality="unavailable",
                 )
-            horizon = _horizon_reading(profile, apparent.azimuth_deg, use_terrain_horizon)
+            horizon = _horizon_reading(profile, apparent.azimuth_deg, geometric_horizon_deg)
+            contact_altitude_deg = apparent.altitude_deg + apparent.angular_radius_deg
             visibility = classify_visibility(
-                apparent.altitude_deg,
+                contact_altitude_deg,
                 horizon.elevation_deg,
                 horizon.provenance,
                 valid=apparent.valid,
@@ -265,9 +273,7 @@ class ApparentTrajectorySampler:
                 horizon_elevation_deg=horizon.elevation_deg,
                 horizon_provenance=horizon.provenance,
                 visibility=visibility,
-                # Visibility cannot start below the astronomical horizon even
-                # when a descending terrain profile has a negative elevation.
-                margin_deg=apparent.altitude_deg - max(0.0, horizon.elevation_deg),
+                margin_deg=contact_altitude_deg - horizon.elevation_deg,
             )
             sampled[cache_key] = sample
             return sample
@@ -737,6 +743,8 @@ def _crossing_is_valid(left: TrajectorySample, right: TrajectorySample) -> bool:
     if (
         left.horizon_provenance is HorizonProvenance.INSUFFICIENT
         or right.horizon_provenance is HorizonProvenance.INSUFFICIENT
+        or (left.horizon_provenance is not right.horizon_provenance
+            and abs(left.horizon_elevation_deg - right.horizon_elevation_deg) > 0.05)
     ):
         return False
     return (left.margin_deg < 0.0 <= right.margin_deg) or (
@@ -779,6 +787,8 @@ def _tangent_events(
             for sample in (left, middle, right)
         ):
             continue
+        if not (left.horizon_provenance is middle.horizon_provenance is right.horizon_provenance):
+            continue
         same_side = (left.margin_deg < 0.0) == (right.margin_deg < 0.0)
         local_minimum = abs(middle.margin_deg) < min(abs(left.margin_deg), abs(right.margin_deg))
         if same_side and local_minimum and abs(middle.margin_deg) <= angular_tolerance_deg:
@@ -801,23 +811,24 @@ def _event(kind: TrajectoryEventKind, sample: TrajectorySample) -> TrajectoryEve
 def _horizon_reading(
     profile: HorizonProfile | None,
     azimuth_deg: float,
-    use_terrain_horizon: bool,
+    geometric_horizon_deg: float,
 ) -> HorizonReading:
-    if not use_terrain_horizon or profile is None or profile.quality is HorizonQuality.FLAT_FALLBACK:
-        return HorizonReading(0.0, HorizonProvenance.FALLBACK_ASTRONOMICAL)
+    fallback = HorizonReading(geometric_horizon_deg, HorizonProvenance.FALLBACK_ASTRONOMICAL)
+    if profile is None or profile.quality is HorizonQuality.FLAT_FALLBACK:
+        return fallback
     if profile.quality in (HorizonQuality.UNAVAILABLE, HorizonQuality.ERROR) or profile.sample_count == 0:
-        return HorizonReading(0.0, HorizonProvenance.INSUFFICIENT)
+        return fallback
     position = ((float(azimuth_deg) - profile.azimuth_start_deg) % 360.0) / profile.angular_step_deg
     left_floor = math.floor(position)
     left = left_floor % profile.sample_count
     right = (left + 1) % profile.sample_count
     if not profile.valid_mask[left] or not profile.valid_mask[right]:
-        return HorizonReading(0.0, HorizonProvenance.INSUFFICIENT)
+        return fallback
     fraction = position - left_floor
     elevation = float(profile.horizon_elevation_deg[left]) + (
         float(profile.horizon_elevation_deg[right]) - float(profile.horizon_elevation_deg[left])
     ) * fraction
-    return HorizonReading(elevation, HorizonProvenance.REAL)
+    return HorizonReading(elevation, HorizonProvenance.REAL) if elevation > geometric_horizon_deg else fallback
 
 
 def _angular_separation_deg(left: ApparentPosition, right: ApparentPosition) -> float:

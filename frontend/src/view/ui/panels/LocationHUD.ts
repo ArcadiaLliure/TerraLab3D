@@ -193,11 +193,16 @@ export class LocationHUD {
   }
 
   /** Update live GPS position and local cota during navigation without waiting for server. */
-  public updateNavigationCoordinates(lat: number, lon: number, cotaLocal?: number | null): void {
+  public updateNavigationCoordinates(
+    lat: number, lon: number, cotaLocal?: number | null, eyeElevationM?: number,
+  ): void {
     this.observer.lat = lat;
     this.observer.lon = lon;
     if (cotaLocal !== undefined) {
       this.observer.cotaLocal = cotaLocal;
+    }
+    if (eyeElevationM !== undefined) {
+      this.observer.effectiveHeight = eyeElevationM;
     }
     this.renderObserverHUD();
   }

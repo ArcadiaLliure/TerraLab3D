@@ -286,3 +286,5 @@ fons a `-2000`; la cortina DEM es dibuixa després, escriu profunditat i queda p
 davant del cel. Una prova d’integració fixa aquest ordre.
 
 La navegació recalcula el perfil quan la posició o l'altura del punt de vista canvien prou. La malla principal roman disponible durant l'actualització i el detall local es renova amb un llindar propi. La il·luminació segueix la revisió temporal de l'escena durant els canvis d'hora. [Prova de vol, perfil i canvi de nit a dia](../../evidencies/navegacio-cel/README.md)
+
+La tangent a l'esfera terrestre es publica amb la posició i l'altura ocular de la càmera, abans de consultar l'elevació DEM del punt. Aquesta referència governa el fons visual i l'oclusió durant la preparació del perfil o en absència de dades. Quan hi ha un perfil DEM compatible amb la posició i altura actuals, s'hi afegeix el relleu per azimut.

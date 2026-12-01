@@ -56,6 +56,7 @@ export class AtmosphereRenderer {
         u_zenithColorLinear: this.zenithColor,
         u_horizonColorLinear: this.horizonColor,
         u_groundColorLinear: this.groundColor,
+        u_geometricHorizonDeg: { value: 0 },
         u_diagnosticMode: this.diagnosticMode,
         u_skyglowTexture: this.u_skyglowTexture,
         u_skyglowAzimuths: this.u_skyglowAzimuths,
@@ -72,6 +73,10 @@ export class AtmosphereRenderer {
     this.mesh.renderOrder = ATMOSPHERE_RENDER_ORDER;
     this.mesh.frustumCulled = false;
     this.parent.add(this.mesh);
+  }
+
+  setGeometricHorizon(elevationDeg: number): void {
+    this.material.uniforms.u_geometricHorizonDeg!.value = elevationDeg;
   }
 
   updateEnvironment(snapshot: SkyEnvironmentSnapshot): void {

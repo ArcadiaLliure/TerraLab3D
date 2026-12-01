@@ -11,7 +11,7 @@ L'usuari selecciona qualsevol objecte observable —estrella, planeta, satèl·l
 - **Sota l'horitzó astronòmic:** traç puntejat lila clar (`┄ ┄ ┄`).
 - **Dades insuficients:** traç ambre d'avís (`┈ ┈ ┈`) quan el perfil DEM presenta buits.
 
-El mode d'horitzó utilitzat s'enllaça automàticament amb l'estat del relleu DEM: si l'*Horitzó real* està marcat a la pestanya de terreny (Topografia), s'avalua el relleu real; altrament, s'aplica l'horitzó astronòmic pla a 0°. La trajectòria es calcula per a un interval complet de 24 hores i es manté visible de manera contínua sense parpellejos ni recàlculs innecessaris mentre el temps de simulació es mou dins d'aquest rang de 24 hores (actualitzant fluidament el marcador lluminós de posició instantània al llarg del traç calculat). Només si es desplaça el temps fora de la finestra de 24 hores o es canvia d'objecte o observador, es demana una nova trajectòria. Les etiquetes d'esdeveniments d'alba i posta s'han fet més compactes (16 px en pantalla en lloc de 26 px, canvas de 310×50 px) amb la terminologia precisa `↑ Alba` i `↓ Posta`. En clicar qualsevol astre, s'activa per defecte el seguiment continu (amb indicació `SEGUINT` i botó daurat `Seguint ✓` al HUD), i la Via Làctia s'activa i renderitza per defecte des de l'arrencada.
+El mode d'horitzó utilitzat s'enllaça automàticament amb l'estat del relleu DEM. Amb *Horitzó real* s'avalua el relleu quan el perfil correspon a la posició i l'altura actuals. La tangent a l'esfera terrestre governa els sectors sense DEM, els càlculs amb perfil pendent i el mode sense relleu. La trajectòria es calcula per a un interval de 24 hores i el marcador actual es mou al llarg del traç mentre el rellotge hi sigui dins. Canviar d'astre o d'observador, guanyar o perdre altura o sortir de l'interval demana un càlcul nou. Les etiquetes de sortida i posta són `↑ Alba` i `↓ Posta`. En clicar un astre, el seguiment s'activa per defecte.
 
 ## Fonts a consultar
 
@@ -52,7 +52,7 @@ Connectar l'objecte observable seleccionat amb el mostreig d'altura/azimut, el p
 1. **Selecció i seguiment actiu:** `selectedTrajectoryTarget()` a [`main.ts`](../../../frontend/src/main.ts) resol la identitat, coordenades o identificador SPICE de l'objecte seleccionat. S'inicia automàticament el seguiment de focus (`focusTrackingController.startTracking`) reflectit al HUD amb badge actiu `SEGUINT` i botó `Seguint ✓`.
 2. **Petició:** Envia missatge `request_apparent_trajectory` pel pont WebSocket amb identificador monotònic (`latest-wins`), interval fix de 24 hores (d'ara endavant respecte al temps de simulació actiu), resolució detallada fixa (128 mostres) i mode d'horitzó sincronitzat amb la visibilitat del terreny DEM.
 3. **Càlcul científic (Python):** `ApparentTrajectoryCoordinator` mostreja les posicions topocèntriques ENU de l'objecte amb mostreig adaptatiu i associació de perfil DEM per proximitat de coordenades de l'observador.
-4. **Comparació d'horitzó:** Avalua $f(t) = \text{alt}_{\text{astre}}(t) - \text{alt}_{\text{horitzó}}(\text{az}(t))$. Refina per bisecció els creuaments temporals exactes.
+4. **Comparació d'horitzó.** Avalua l'altitud aparent del limbe superior dels cossos amb disc o del centre per als objectes puntuals, i la compara amb l'horitzó a l'azimut de l'astre. La bisecció refina els instants de creuament amb el model de curvatura i refracció configurat.
 5. **Classificació:** Divideix la trajectòria en segments contigus (`visible`, `terrain_occluded`, `below_astronomical_horizon`, `insufficient_data`).
 6. **Bridge binari V2:** Empaqueta vèrtexs ENU, offsets temporals, validesa i màscara de visibilitat preservant compatibilitat amb el contracte V1 del pas 9.
 7. **Renderitzat (Three.js):** `ApparentTrajectoryRenderer` manté `LineSegments` retinguts amb retroil·luminació fluorescent additiva, marcadors d'esdeveniments amb escalat adaptatiu invariant al zoom (16 px de pantalla, compacte) i el marcador temporal de l'instant actiu.
@@ -80,8 +80,10 @@ Connectar l'objecte observable seleccionat amb el mostreig d'altura/azimut, el p
 
 ## Criteri de sortida
 
-Totes les famílies d'objectes actualment disponibles (planetes, Sol, Lluna, satèl·lits naturals, estrelles, cel profund NGC/IC i coordenades lliures) disposen d'adaptador observable i mostren una trajectòria temporal coherent amb el perfil d'horitzó real (DEM) o astronòmic (0°), sense bloquejar la interfície, duplicar lògica astronòmica ni regressar el pas 9. El contracte de constel·lacions queda preparat per al pas 23.
+Les famílies d'objectes disponibles disposen d'adaptador observable i mostren una trajectòria temporal coherent amb el DEM o l'horitzó estimat per curvatura. Els esdeveniments es recalculen amb l'altura ocular i els temps es presenten amb la procedència del perfil.
 S'han verificat tant les proves automatitzades com l'homologació visual interactiva i el cicle de vida dels recursos.
+
+La prova de regressió en vol mesura el canvi d'hora de sortida i posta del Sol després d'una pujada de 6.100 m i inclou la vista d'un horitzó sense DEM. [Evidència i reproducció](../../evidencies/navegacio-cel/README.md#curvatura-i-malla-durant-el-vol)
 
 ## Proves i evidències obligatòries
 

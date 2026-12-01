@@ -289,6 +289,7 @@ class WebSocketBridge:
         source: str,
         height_offset: float = 0.0,
         navigation: bool = False,
+        geometric_horizon_deg: float = 0.0,
     ) -> None:
         await self.send({
             "type": "observer_location_changed",
@@ -299,12 +300,15 @@ class WebSocketBridge:
             "elevationSource": source,
             "heightOffset": height_offset,
             "navigation": navigation,
+            "geometricHorizonDeg": geometric_horizon_deg,
         })
 
     async def send_navigation_coordinates_changed(
         self,
         latitude_deg: float,
         longitude_deg: float,
+        eye_elevation_m: float = 0.0,
+        geometric_horizon_deg: float = 0.0,
     ) -> None:
         """Publish GPS coordinates without waiting for a DEM height lookup."""
 
@@ -312,6 +316,8 @@ class WebSocketBridge:
             "type": "navigation_coordinates_changed",
             "lat": latitude_deg,
             "lon": longitude_deg,
+            "eyeElevationM": eye_elevation_m,
+            "geometricHorizonDeg": geometric_horizon_deg,
         })
 
     async def send_horizon_status(self, status: dict[str, Any]) -> None:

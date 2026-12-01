@@ -29,6 +29,8 @@ import type {
 import type {
   HorizonProfileSettingsMessage,
   HorizonStatusMessage,
+  TerrainStreamStatusMessage,
+  TerrainTileLayoutMessage,
 } from "./horizon_contracts";
 import type {
   CameraProfileMessage,
@@ -200,6 +202,7 @@ export interface CameraPoseChangedMessage {
   readonly rollDeg: number;
   readonly fovDeg: number;
   readonly navigationMode: "walk" | "flight";
+  readonly landingRequested?: boolean;
   readonly speedMps: number;
   /** Local ENU velocity lets the backend lead a streaming terrain chunk. */
   readonly velocityEastMps: number;
@@ -529,12 +532,15 @@ export interface ObserverLocationChangedMessage {
   readonly effectiveHeight: number | null;
   readonly elevationSource: string;
   readonly navigation?: boolean;
+  readonly geometricHorizonDeg?: number;
 }
 
 export interface NavigationCoordinatesChangedMessage {
   readonly type: "navigation_coordinates_changed";
   readonly lat: number;
   readonly lon: number;
+  readonly eyeElevationM?: number;
+  readonly geometricHorizonDeg?: number;
 }
 
 export interface SimulationTimeSnapshotMessage {
@@ -724,6 +730,8 @@ export type BackendMessage =
   | AstronomicalSearchResultMessage
   | StarTrailsSnapshotMessage
   | HorizonStatusMessage
+  | TerrainStreamStatusMessage
+  | TerrainTileLayoutMessage
   | SurfaceProgressMessage
   | LandCoverLegendMessage
   | ObservationSnapshotMessage

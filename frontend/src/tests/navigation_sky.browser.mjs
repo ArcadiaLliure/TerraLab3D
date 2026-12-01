@@ -139,9 +139,8 @@ try {
         && scene.getHorizonOcclusionState().active.metadata.version > version
         && scene.getHorizonOcclusionState().hasDemBackedProfile
         && terrain.getNavigationMesh() !== null
-        && terrain.getStreamingNavigationLayers().some(({ sampling }) =>
-          sampling?.centerEastM === 1000 && sampling.centerNorthM === 1000
-          && sampling.polarDistanceM.at(-1) <= 3200);
+        && terrain.getWideTerrainRadiusM() > 0
+        && terrain.getResidentTiles().some(({ mesh }) => mesh.visible);
     }, groundHorizon.version, day);
     const flightHorizon = await page.evaluate(() => window.__terraLab.sceneHost.getHorizonOcclusionState().horizonElevationAtAzimuth(43));
     assert(groundHorizon.elevation - flightHorizon > 0.5, `Perfil DEM ${groundHorizon.elevation}° → ${flightHorizon}°`);

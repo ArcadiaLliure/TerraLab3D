@@ -22,7 +22,6 @@ import type { IGroundFollower, GroundResolution } from "../../../contracts/Groun
 const LOG_PREFIX = "MGP: [GroundFollower]";
 
 export class GroundFollower implements IGroundFollower {
-  private lastSafeGroundedPose: NavigationCameraPose | null = null;
   private lastLoggedReason: string = "";
 
   resolve(
@@ -40,7 +39,7 @@ export class GroundFollower implements IGroundFollower {
 
     // ── 2. Validate sample ────────────────────────────────────────────
     if (!this.isValidSample(sample)) {
-      this.logOnce("resolve", "Mostra invàlida; es conserva lastSafeGroundedPose");
+      this.logOnce("resolve", "Mostra invàlida; es conserva la posició actual");
       return this.fallbackResolution(previousPose, "invalid_sample");
     }
 
@@ -95,7 +94,6 @@ export class GroundFollower implements IGroundFollower {
     };
 
     // ── 7. Save as last safe and return ───────────────────────────────
-    this.lastSafeGroundedPose = { ...groundedPose };
     this.lastLoggedReason = "";
 
     return {
@@ -226,10 +224,9 @@ export class GroundFollower implements IGroundFollower {
     safePose: NavigationCameraPose,
     reason: string,
   ): GroundResolution {
-    const pose = this.lastSafeGroundedPose ?? safePose;
     return {
-      pose: { ...pose },
-      grounded: this.lastSafeGroundedPose !== null,
+      pose: { ...safePose },
+      grounded: reason !== "invalid_sample",
       blocked: true,
       reason,
     };

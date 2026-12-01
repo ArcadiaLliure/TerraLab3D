@@ -21,6 +21,7 @@ _MIN_EYE_DELTA_M = 25.0
 # A sweep remains useful through ordinary steering. Only a turn of more than
 # 60 degrees makes its predicted detail chunk unsuitable for the new route.
 _STREAM_DIRECTION_DOT_MIN = 0.5
+_VISUAL_REFINE_DISTANCE_M = 4_000.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -127,9 +128,7 @@ def decide_visibility_window_refresh(
 
     A range change invalidates the spatial window even while the camera is
     still well inside the old one. Otherwise the next window starts before
-    the observer consumes the loaded radius. The caller decides whether a
-    stationary observer may launch work (explicit regeneration does; normal
-    streaming does not).
+    the observer consumes the loaded radius, including when the camera stops.
     """
 
     requested = max(1.0, float(requested_radius_m))
@@ -146,4 +145,6 @@ def decide_visibility_window_refresh(
         return FlightVisibilityWindowDecision(True, requested, remaining, "range-changed")
     if remaining <= lead:
         return FlightVisibilityWindowDecision(True, requested, remaining, "predicted-boundary")
+    if distance >= min(_VISUAL_REFINE_DISTANCE_M, requested * 0.15):
+        return FlightVisibilityWindowDecision(True, requested, remaining, "recentre")
     return FlightVisibilityWindowDecision(False, requested, remaining, "inside-visible-window")

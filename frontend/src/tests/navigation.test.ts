@@ -279,6 +279,33 @@ function runTests() {
     assertNear(landed.positionUpM, 101.7, 0.001, "Landing projects onto DEM at the current coordinate");
   }
 
+  {
+    const sampler = new FakeTerrainSampler();
+    sampler.validFn = east => east < 10;
+    const rig = new CameraRigImpl(new THREE.PerspectiveCamera());
+    const follower = new GroundFollower();
+    rig.setTerrainDependencies(sampler, follower);
+    follower.resolve(defaultNavigationCameraPose(), defaultNavigationCameraPose(), sampler, DEFAULT_WALK_SETTINGS);
+    rig.setFlightPose(0, 0, 450, 0, 0);
+    const internal = rig as unknown as { keysDown: Set<string>; updateFlightMode(dt: number): void };
+    internal.keysDown.add("KeyD");
+    internal.keysDown.add("ShiftLeft");
+    for (let frame = 0; frame < 120; frame++) internal.updateFlightMode(1 / 60);
+    const airborne = rig.getNavigationPose();
+    assert(airborne.positionEastM > 40, "Boost crosses unavailable DEM without a collision wall");
+    rig.setNavigationMode("walk");
+    assert(rig.getNavigationMode() === "flight", "Landing waits for an elevation sample");
+    sampler.validFn = () => true;
+    rig.updateNavigation(2000);
+    rig.updateNavigation(2016);
+    assert(rig.getNavigationMode() === "walk", "Landing resumes when the tile arrives");
+    assertNear(rig.getNavigationPose().positionEastM, airborne.positionEastM, .001, "Delayed landing keeps its horizontal position");
+    const landed = rig.getNavigationPose();
+    sampler.validFn = () => false;
+    const blocked = follower.resolve(landed, { ...landed, positionEastM: landed.positionEastM + 1 }, sampler, DEFAULT_WALK_SETTINGS);
+    assertNear(blocked.pose.positionEastM, landed.positionEastM, .001, "Blocked walking never returns to a previous flight's origin");
+  }
+
   // ── Summary ────────────────────────────────────────────────────────
   console.log(`\n=== Test Results: ${passed} passed, ${failed} failed ===`);
   if (failed > 0) {

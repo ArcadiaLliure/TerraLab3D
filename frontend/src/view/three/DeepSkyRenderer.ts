@@ -324,6 +324,7 @@ export class DeepSkyRenderer {
         u_horizonTextureWidth: { value: this.horizonState?.gpuUniformValues().textureWidth ?? 1 },
         u_horizonTextureHeight: { value: this.horizonState?.gpuUniformValues().textureHeight ?? 1 },
         u_horizonEnabled: { value: this.horizonState?.gpuUniformValues().enabled ?? 0 },
+        u_geometricHorizonDeg: { value: this.horizonState?.gpuUniformValues().geometricElevationDeg ?? 0 },
         u_zenithMagnitudeLimit: { value: this.currentVisibilityState?.zenithMagnitudeLimit ?? DEFAULT_SKY_VISIBILITY.zenithMagnitudeLimit },
         u_extinctionCoefficient: { value: this.currentVisibilityState?.extinctionCoefficient ?? DEFAULT_SKY_VISIBILITY.extinctionCoefficient },
         u_twilightSuppression: { value: this.currentVisibilityState?.twilightSuppression ?? DEFAULT_SKY_VISIBILITY.twilightSuppression },
@@ -380,6 +381,7 @@ export class DeepSkyRenderer {
     this.material.uniforms["u_horizonTextureWidth"]!.value = values.textureWidth;
     this.material.uniforms["u_horizonTextureHeight"]!.value = values.textureHeight;
     this.material.uniforms["u_horizonEnabled"]!.value = values.enabled;
+    this.material.uniforms["u_geometricHorizonDeg"]!.value = values.geometricElevationDeg;
     this.material.uniformsNeedUpdate = true;
   }
 }

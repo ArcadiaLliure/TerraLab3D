@@ -6,6 +6,7 @@ import time
 from datetime import datetime, timedelta, timezone
 
 import numpy as np
+import pytest
 
 from terralab3d.application.apparent_trajectory import (
     ApparentTrajectoryCoordinator,
@@ -157,13 +158,10 @@ def test_dem_gap_is_explicit_and_does_not_create_fictitious_events() -> None:
     )
 
     assert not trajectory.events
-    assert trajectory.interval_classification is VisibilityIntervalClassification.INSUFFICIENT_DATA
+    assert trajectory.interval_classification is VisibilityIntervalClassification.VISIBLE_THROUGHOUT
     assert any(
-        sample.visibility is TrajectoryVisibilityState.INSUFFICIENT_DATA
-        for sample in trajectory.samples
-    )
-    assert any(
-        sample.horizon_provenance is HorizonProvenance.INSUFFICIENT
+        sample.horizon_provenance is HorizonProvenance.FALLBACK_ASTRONOMICAL
+        and sample.horizon_elevation_deg < 0
         for sample in trajectory.samples
     )
     assert any(
@@ -284,7 +282,7 @@ def test_fixed_equatorial_target_reuses_the_shared_sidereal_transform() -> None:
 
 def test_flat_horizon_refines_crossing_and_distinguishes_a_tangent() -> None:
     start = datetime(2026, 9, 16, tzinfo=UTC)
-    observer = ScientificObserver(41.0, 2.0, 100.0)
+    observer = ScientificObserver(41.0, 2.0, 0.0)
     crossing_sampler = ApparentTrajectorySampler(
         None,
         position_port=SyntheticPositionPort(start, 600.0, lambda fraction: -1.0 + 2.0 * fraction),
@@ -362,7 +360,7 @@ def test_flat_horizon_refines_crossing_and_distinguishes_a_tangent() -> None:
     assert never.interval_classification is VisibilityIntervalClassification.NEVER_VISIBLE
 
 
-def test_negative_terrain_horizon_keeps_events_on_astronomical_horizon() -> None:
+def test_short_dem_range_cannot_move_rise_below_the_geometric_horizon() -> None:
     start = datetime(2026, 9, 16, tzinfo=UTC)
     sampler = ApparentTrajectorySampler(
         None,
@@ -380,9 +378,9 @@ def test_negative_terrain_horizon_keeps_events_on_astronomical_horizon() -> None
     )
 
     assert [event.kind for event in trajectory.events] == [TrajectoryEventKind.RISE]
-    assert abs((trajectory.events[0].instant_utc - (start + timedelta(minutes=5))).total_seconds()) <= 0.25
-    assert abs(trajectory.events[0].altitude_deg) <= trajectory.angular_tolerance_deg
-    assert trajectory.events[0].horizon_elevation_deg == -3.0
+    assert abs((trajectory.events[0].instant_utc - (start + timedelta(seconds=203.694))).total_seconds()) <= 0.25
+    assert trajectory.events[0].horizon_elevation_deg == pytest.approx(-0.321019)
+    assert trajectory.events[0].altitude_deg == pytest.approx(-0.321019, abs=0.001)
     assert TrajectoryVisibilityState.TERRAIN_OCCLUDED not in {
         sample.visibility for sample in trajectory.samples
     }

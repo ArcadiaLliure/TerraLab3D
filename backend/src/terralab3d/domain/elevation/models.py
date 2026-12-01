@@ -52,6 +52,8 @@ class ElevationBatchRequest:
     longitude_deg: NDArray[np.float64]
     input_crs: str = "EPSG:4326"
     cancellation_check: Callable[[], bool] | None = None
+    # Optional overview for distant visual geometry. Science and point queries use the source resolution.
+    visual_overview_m: float | None = None
 
     def __post_init__(self) -> None:
         latitude = np.asarray(self.latitude_deg, dtype=np.float64)

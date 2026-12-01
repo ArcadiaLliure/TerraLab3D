@@ -1,6 +1,7 @@
 import type {
   HorizonProfileSettingsMessage,
   HorizonStatusMessage,
+  TerrainStreamStatusMessage,
 } from "../../../contracts/horizon_contracts";
 
 type HorizonSettings = Omit<HorizonProfileSettingsMessage, "type">;
@@ -43,15 +44,21 @@ export class EarthPage {
   private readonly angularStepInput: HTMLInputElement;
   private readonly angularStepValue: HTMLSpanElement;
   private readonly observerStatus: HTMLDivElement;
+  private readonly geometricHorizonStatus: HTMLDivElement;
+  private readonly visibleTerrainStatus: HTMLDivElement;
   private readonly surfaceModeInput: HTMLSelectElement;
   private readonly groundLightsEnabledInput: HTMLInputElement;
   private readonly groundLightsDiagnosticInput: HTMLInputElement;
   private readonly groundLightsStatus: HTMLDivElement;
 
-  private lastHorizonProgress: number | null = null;
+  private horizonGeneration = -1;
+  private terrainGeneration = -1;
+  private horizonBusy = false;
+  private terrainBusy = false;
   private readonly cancelButton: HTMLButtonElement;
 
   private readonly horizonProgress: ProgressBlock;
+  private readonly terrainProgress: ProgressBlock;
   private readonly surfaceProgress: ProgressBlock;
 
   private settingsTimer: ReturnType<typeof setTimeout> | null = null;
@@ -167,6 +174,7 @@ export class EarthPage {
     horizonGroup.appendChild(actionRow);
 
     this.horizonProgress = this.createProgressBlock();
+    this.horizonProgress.element.dataset.progressKind = "horizon";
     this.horizonProgress.update({
       percent: null,
       statusText: "El càlcul començarà automàticament quan el DEM estigui disponible.",
@@ -175,6 +183,13 @@ export class EarthPage {
       isSuccess: false,
     });
     horizonGroup.appendChild(this.horizonProgress.element);
+    this.geometricHorizonStatus = document.createElement("div");
+    this.visibleTerrainStatus = document.createElement("div");
+    this.terrainProgress = this.createProgressBlock();
+    this.terrainProgress.element.dataset.progressKind = "terrain";
+    this.updateVisibleTerrain(0);
+    this.clearTerrainProgress();
+    horizonGroup.append(this.geometricHorizonStatus, this.visibleTerrainStatus, this.terrainProgress.element);
 
     this.element.appendChild(horizonGroup);
 
@@ -288,29 +303,26 @@ export class EarthPage {
   }
 
   public updateHorizonStatus(status: HorizonStatusMessage): void {
-    if (status.phase === "fallback") {
-      // Ignorar completament el fallback segons la petició de l'usuari
-      return;
-    }
-
+    if (status.generation < this.horizonGeneration) return;
+    this.horizonGeneration = status.generation;
     const progress = status.progress === null ? null : status.progress * 100;
 
     const phaseLabels: Record<HorizonStatusMessage["phase"], string> = {
       queued: "Càlcul programat",
       opening_source: "Obrint el terreny configurat",
-      sampling: "Calculant la topografia",
+      sampling: "Mostrejant el perfil d’horitzó",
       reducing: "Construint el perfil d’horitzó",
       publishing: "Actualitzant l’escena",
-      completed: "Perfil topogràfic actualitzat",
+      completed: status.quality === "PARTIAL_DEM" ? "Perfil d’horitzó amb cobertura parcial" : "Perfil d’horitzó actualitzat",
       cancelled: "Càlcul cancel·lat",
-      fallback: "Sense DEM: perfil pla provisional",
+      fallback: "Sense perfil DEM",
       error: "No s’ha pogut calcular el perfil",
     };
 
     const details: string[] = [];
     if (status.quality) details.push(this.qualityLabel(status.quality));
     if (status.resolvedFraction !== undefined) {
-      details.push(`cobertura DEM ${(status.resolvedFraction * 100).toFixed(1)}%`);
+      details.push(`radis amb DEM ${(status.resolvedFraction * 100).toFixed(1)}%`);
     }
     if (status.visibleRadiusM !== undefined) {
       details.push(`abast ${(status.visibleRadiusM / 1_000).toFixed(0)} km`);
@@ -330,11 +342,67 @@ export class EarthPage {
       statusText: phaseLabels[status.phase],
       detailsText: details.join(" · "),
       isError: status.phase === "error",
-      isSuccess: status.phase === "completed",
+      isSuccess: status.phase === "completed" && status.quality === "REAL",
+      hideTrack: status.phase === "completed" && status.quality === "PARTIAL_DEM",
       isActive: busy,
     });
 
-    this.cancelButton.disabled = !busy;
+    this.horizonBusy = busy;
+    this.cancelButton.disabled = !this.horizonBusy && !this.terrainBusy;
+  }
+
+  public updateTerrainStreamStatus(status: TerrainStreamStatusMessage): void {
+    if (status.generation < this.terrainGeneration) return;
+    this.terrainGeneration = status.generation;
+    this.terrainBusy = status.phase === "loading";
+    this.cancelButton.disabled = !this.horizonBusy && !this.terrainBusy;
+    const labels: Record<TerrainStreamStatusMessage["phase"], string> = {
+      loading: "Carregant la malla de relleu",
+      ready: "Malla de relleu carregada",
+      partial: "Malla disponible amb cobertura parcial",
+      unavailable: "Sense dades DEM per a la malla sol·licitada",
+      error: "No s’ha pogut preparar la malla",
+      cancelled: "Càrrega de la malla cancel·lada",
+    };
+    const radius = (status.requestedRadiusM / 1000).toLocaleString("ca", { maximumFractionDigits: 1 });
+    const coverage = status.coverage === null
+      ? "" : ` · Cobertura ${(status.coverage * 100).toLocaleString("ca", { maximumFractionDigits: 1 })}%`;
+    this.terrainProgress.update({
+      percent: status.progress === null ? null : status.progress * 100,
+      statusText: labels[status.phase],
+      detailsText: `Radi sol·licitat ${radius} km${coverage}`,
+      isError: status.phase === "error",
+      isSuccess: status.phase === "ready",
+      isActive: this.terrainBusy,
+      hideTrack: status.phase === "partial" || status.phase === "unavailable",
+    });
+  }
+
+  public clearTerrainProgress(): void {
+    this.terrainBusy = false;
+    this.cancelButton.disabled = !this.horizonBusy;
+    this.terrainProgress.update({
+      percent: null, statusText: "", detailsText: "", isError: false, isSuccess: false, hideTrack: true,
+    });
+  }
+
+  public clearHorizonProgress(): void {
+    this.horizonBusy = false;
+    this.cancelButton.disabled = !this.terrainBusy;
+    this.horizonProgress.update({
+      percent: null, statusText: "Esperant un perfil d’horitzó per a aquesta ubicació.",
+      detailsText: "", isError: false, isSuccess: false, hideTrack: true,
+    });
+  }
+
+  public updateGeometricHorizon(angle: number): void {
+    this.geometricHorizonStatus.textContent = `Horitzó per curvatura: ${this.formatDegrees(angle)}`;
+  }
+
+  public updateVisibleTerrain(radiusM: number): void {
+    this.visibleTerrainStatus.textContent = radiusM > 0
+      ? `Radi de la malla carregada: ${(radiusM / 1000).toLocaleString("ca", { maximumFractionDigits: 1 })} km`
+      : "Sense malla de relleu carregada";
   }
 
   /** Reports the configured appearance layer; it is separate from the DEM. */
@@ -434,7 +502,7 @@ export class EarthPage {
     return ({
       REAL: "DEM real",
       PARTIAL_DEM: "DEM parcial",
-      FLAT_FALLBACK: "perfil pla provisional",
+      FLAT_FALLBACK: "curvatura terrestre · sense perfil DEM",
       UNAVAILABLE: "no disponible",
       ERROR: "error",
     })[quality];

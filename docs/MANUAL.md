@@ -314,8 +314,10 @@ Projecta la trajectòria aparent de 24 hores cap endavant de qualsevol astre sel
 
 - `━━━━` **Cian continu brillant:** Segment visible per sobre de les muntanyes.
 - `┄ ┄ ┄` **Lila neó discontinu:** Segment ocult darrere del relleu 3D (visible clarament a través de les muntanyes).
-- `┄ ┄ ┄` **Lila clar puntejat:** Segment situat per sota de l'horitzó pla a 0°.
-- `┈ ┈ ┈` **Ambre puntejat:** Dades insuficients de perfil DEM.
+- `┄ ┄ ┄` **Lila clar puntejat:** Segment situat per sota de l'horitzó per curvatura terrestre.
+- `┈ ┈ ┈` **Ambre puntejat:** Posició de l'astre insuficient per calcular la visibilitat.
+
+En pujar o baixar, l'horitzó de referència es desplaça i la trajectòria seleccionada es recalcula. Les hores de sortida i posta dels cossos amb disc corresponen al contacte del limbe superior amb l'horitzó. Als sectors sense DEM, el panell indica l'aproximació per curvatura. Els temps depenen de la cobertura del relleu i del model de refracció configurat.
 
 | Enquadrament panoràmic complet: Trajectòria de 24h a la nit amb Alba i Posta simultànies |
 | :---: |
@@ -364,14 +366,19 @@ Reconstrueix la topografia tridimensional del paisatge al voltant de l'observado
 
 - A la pestanya **⛰️ Terra (Topografia)**:
   - Activeu **Horitzó real** per calcular l'oclusió sobre les muntanyes.
+  - El relleu es carrega per tessel·les. Cada zona es refina a mesura que arriben les peces de més detall. El perfil d'horitzó i la malla tenen indicadors propis. La malla indica la proporció de superfície amb DEM dins del radi. [Vista aèria del terreny per tessel·les](evidencies/navegacio-cel/README.md#terreny-per-tesselles-i-vol-continu)
   - Activeu **Cobertura de superfície** per visualitzar boscos, conreus, masses d'aigua i zones urbanes.
-  - Feu clic a qualsevol punt de la muntanya per activar el vol ràpid **GoTo** cap a aquella coordenada.
+  - Feu clic amb el botó dret sobre el relleu i trieu **Goto** per volar al punt. Si hi ha una carena al pas, la càmera puja abans de creuar-la. Durant el trajecte, el Goto s'ajusta al relleu que arriba. Una ordre de moviment reprèn el control manual.
+  - Premeu **F** en mode avió per aterrar a les coordenades actuals. Si falta l'elevació, la càmera manté la posició i espera el DEM. Podeu reprendre el vol amb les tecles de moviment.
+  - **Reubicar**, a la pestanya **Ubicació**, fixa directament les coordenades i l'alçada addicional introduïdes. La càmera torna al nou origen i el relleu es prepara en segon pla. [Prova de navegació i reubicació](evidencies/navegacio-cel/README.md#goto-reubicació-i-progrés-del-relleu)
   - Passeu el ratolí sobre el relleu per veure el tipus de cobertura vegetal en una etiqueta emergent.
 
 ### 10.3. Com funciona per dins: Càlcul de l'Horitzó Angular Topogràfic
 
-L'altitud de l'horitzó angular des de la posició de l'observador a alçada $h_0$ a una distància $d$ sobre la cota $h(d)$ s'avalua considerant la curvatura terrestre i la refracció atmosfèrica mitjançant el **Radi Terrestre Efectiu** $R_{\text{eff}} = \frac{4}{3} R_{\text{Terra}} \approx 8495\text{ km}$:
+L'altitud de l'horitzó angular des de la posició de l'observador a alçada $h_0$ a una distància $d$ sobre la cota $h(d)$ s'avalua considerant la curvatura terrestre i la refracció atmosfèrica mitjançant el **radi terrestre efectiu** $R_{\text{eff}}$, per defecte $7R/6$ amb refracció activada:
 $$\theta_{\text{hor}}(\text{az}) = \max_{d \in [0, d_{\max}]} \left[ \arctan\left( \frac{h(d, \text{az}) - h_0 - \frac{d^2}{2 R_{\text{eff}}}}{d} \right) \right]$$
+
+La tangent a l'esfera cau a $-\arccos[R_{\text{eff}}/(R_{\text{eff}}+h_0)]$ per sobre del nivell del mar. És el límit visual als sectors sense relleu disponible i el límit inferior del perfil DEM mostrejat. La zona sense cobertura conserva un fons uniforme per davall de la tangent.
 
 **Passos d'origen:** [Pas 15 — Elevació i horitzó](tasques/completat/pas15.md), [Pas 16 — Terreny 3D retingut](tasques/completat/pas16.md), [Pas 17 — Superfície categòrica](tasques/completat/pas17-superficie-progressiva.md).
 

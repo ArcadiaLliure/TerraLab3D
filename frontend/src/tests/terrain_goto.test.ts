@@ -26,7 +26,7 @@ function assertNear(actual: number, expected: number, tolerance: number, message
 class FlatDemSampler implements TerrainSampler {
   isReady(): boolean { return true; }
 
-  sampleGround(): GroundSample {
+  sampleGround(_eastM: number): GroundSample | null {
     return {
       heightM: 0,
       normal: { east: 0, up: 1, north: 0 },
@@ -103,6 +103,54 @@ keyboardRig.onKeyDown({ code: "Escape", preventDefault() {} } as KeyboardEvent);
 assert(rig.getMotionState().speedMps === 0, "Escape explicitly cancels the active Goto journey");
 internalRig.updateFlightMode(1);
 assertNear(rig.getNavigationPose().positionEastM, 400, 1e-6, "an Escape-cancelled Goto does not advance");
+
+class RidgeSampler extends FlatDemSampler {
+  override sampleGround(eastM: number): GroundSample | null {
+    const ground = super.sampleGround(eastM)!;
+    return { ...ground, heightM: eastM >= 88 && eastM <= 112 ? 240 : 0 };
+  }
+}
+
+const ridgeRig = new CameraRigImpl(new THREE.PerspectiveCamera());
+ridgeRig.setTerrainDependencies(new RidgeSampler(), new GroundFollower());
+assert(ridgeRig.gotoFlightTo(200, 0, 0), "Goto plans a flight over a ridge higher than the destination");
+const ridgeFlight = ridgeRig as unknown as { updateFlightMode(deltaSeconds: number): void };
+ridgeFlight.updateFlightMode(2);
+assertNear(ridgeRig.getNavigationPose().positionEastM, 0, 1e-6, "the aircraft climbs before the ridge");
+ridgeFlight.updateFlightMode(GOTO_FLIGHT_DURATION_S - 2);
+assertNear(ridgeRig.getNavigationPose().positionEastM, 200, 1e-6, "the aircraft arrives after crossing the ridge");
+assertNear(ridgeRig.getNavigationPose().positionUpM, 100, 1e-6, "the aircraft returns to arrival clearance");
+
+class GapSampler extends FlatDemSampler {
+  override sampleGround(eastM: number): GroundSample | null {
+    return eastM > 70 && eastM < 110 ? null : super.sampleGround(eastM);
+  }
+}
+
+const gapRig = new CameraRigImpl(new THREE.PerspectiveCamera());
+gapRig.setTerrainDependencies(new GapSampler(), new GroundFollower());
+assert(!gapRig.gotoFlightTo(200, 0, 0), "Goto rejects a missing DEM section before starting");
+assert(gapRig.getNavigationPose().navigationMode === "walk", "a rejected Goto preserves the current navigation mode");
+gapRig.setFlightPose(0, 0, 400);
+assert(gapRig.gotoFlightTo(200, 0, 0), "a Goto already in flight can cross a temporarily absent tile");
+const gapFlight = gapRig as unknown as { updateFlightMode(deltaSeconds: number): void };
+gapFlight.updateFlightMode(GOTO_FLIGHT_DURATION_S);
+assertNear(gapRig.getNavigationPose().positionEastM, 200, .001, "the absent tile does not interrupt the flight");
+
+class UpdatingSampler extends FlatDemSampler {
+  refined = false;
+  override sampleGround(eastM: number): GroundSample | null {
+    return { ...super.sampleGround(eastM)!, heightM: this.refined && eastM > 70 && eastM < 110 ? 200 : 0 };
+  }
+}
+const updating = new UpdatingSampler();
+const updatingRig = new CameraRigImpl(new THREE.PerspectiveCamera());
+updatingRig.setTerrainDependencies(updating, new GroundFollower());
+assert(updatingRig.gotoFlightTo(200, 0, 0), "Goto starts on the coarse surface");
+updating.refined = true;
+const updatingFlight = updatingRig as unknown as { updateFlightMode(deltaSeconds: number): void };
+for (let frame = 0; frame < 1200; frame++) updatingFlight.updateFlightMode(1 / 60);
+assertNear(updatingRig.getNavigationPose().positionEastM, 200, .001, "Goto replans when a refined tile reveals a ridge");
 
 console.log(`Terrain Goto tests: ${passed} passed, ${failed} failed`);
 if (failed > 0) (globalThis as { process?: { exit(code: number): void } }).process?.exit(1);

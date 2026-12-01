@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { TerrainNavigationSampling } from "../terrain/TechnicalTerrainSampler";
 import { LandCoverTextureManager } from "../terrain/LandCoverTextureManager";
+import type { TerrainTileLayoutMessage } from "../../../contracts/horizon_contracts";
 
 export const DEM_TERRAIN_RENDER_ORDER = -900;
 export const DEM_COVERAGE_FOG_RENDER_ORDER = -899;
@@ -17,6 +18,7 @@ export interface DemTerrainNavigationLayer {
   readonly contentKey: string;
   readonly mesh: THREE.Mesh;
   readonly sampling: TerrainNavigationSampling | null;
+  readonly tileSpanM?: number;
 }
 
 export interface DemTerrainStreamingCacheOptions {
@@ -27,6 +29,8 @@ export interface DemTerrainStreamingCacheOptions {
 interface StreamingMeshEntry extends DemTerrainNavigationLayer {
   readonly version: number;
   readonly gpuBytes: number;
+  readonly wide: boolean;
+  readonly detail: boolean;
 }
 
 const DEFAULT_STREAMING_MESH_COUNT = 12;
@@ -54,6 +58,7 @@ export class DemTerrainLayerRenderer {
     hasLandCover: { value: 0 },
     landCoverLayersPerBank: { value: LandCoverTextureManager.MAX_LAYERS_PER_BANK },
     terrainRadiusM: { value: 150_000.0 },
+    terrainClip: { value: new THREE.Vector3(0, 0, 0) },
   };
 
   private readonly material: THREE.MeshStandardMaterial;
@@ -68,6 +73,8 @@ export class DemTerrainLayerRenderer {
 
   private mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | null = null;
   private readonly streamingMeshes = new Map<string, StreamingMeshEntry>();
+  private readonly terrainTiles = new Map<string, DemTerrainNavigationLayer & { version: number }>();
+  private activeTileKeys: readonly string[] = [];
   private coverageFog: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> | null = null;
   private coverageFogTopOffsets: Uint32Array<ArrayBufferLike> = new Uint32Array(0);
   private coverageFogBottomHeights: Float32Array<ArrayBufferLike> = new Float32Array(0);
@@ -79,6 +86,7 @@ export class DemTerrainLayerRenderer {
   private readonly maxStreamingMeshCount: number;
   private readonly maxStreamingGpuBytes: number;
   private streamingGpuBytes = 0;
+  private showLocalDetail = true;
   private disposed = false;
   private geometryBuildCount = 0;
   private geometryUploadBytes = 0;
@@ -95,12 +103,94 @@ export class DemTerrainLayerRenderer {
   }
 
   public raycast(raycaster: THREE.Raycaster, intersects: THREE.Intersection[]): void {
-    if (this.mesh) {
+    if (this.mesh?.visible) {
       this.mesh.raycast(raycaster, intersects);
     }
     for (const stream of this.streamingMeshes.values()) {
-      stream.mesh.raycast(raycaster, intersects);
+      if (stream.mesh.visible) stream.mesh.raycast(raycaster, intersects);
     }
+    for (const key of this.activeTileKeys) {
+      const mesh = this.terrainTiles.get(key)?.mesh;
+      if (!mesh) continue;
+      const hits: THREE.Intersection[] = [];
+      mesh.raycast(raycaster, hits);
+      intersects.push(...hits.filter(hit => (hit.faceIndex ?? -1) < mesh.userData.surfaceFaces));
+    }
+  }
+
+  applyTileResource(metadata: any, payload: ArrayBuffer): boolean {
+    if (this.disposed || metadata.observerGeneration !== this.activeObserverGeneration) return false;
+    const { tileKey, spanM, gridSize, minEastM, minNorthM, version, bufferLayout, indexCount, surfaceIndexCount, vertexCount } = metadata;
+    if (typeof tileKey !== "string" || !Number.isFinite(spanM) || spanM <= 0
+      || !Number.isFinite(minEastM) || !Number.isFinite(minNorthM)
+      || !Number.isInteger(gridSize) || gridSize < 2 || gridSize > 129
+      || !Number.isInteger(surfaceIndexCount) || surfaceIndexCount <= 0 || surfaceIndexCount > indexCount
+      || !Number.isSafeInteger(version)) return false;
+    const former = this.terrainTiles.get(tileKey);
+    if (former && version <= former.version) return false;
+    try {
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute("position", new THREE.BufferAttribute(viewFloat32(payload, bufferLayout.position, vertexCount * 3), 3));
+      geometry.setAttribute("normal", new THREE.BufferAttribute(viewFloat32(payload, bufferLayout.normal, vertexCount * 3), 3));
+      geometry.setIndex(new THREE.BufferAttribute(viewUint32(payload, bufferLayout.index, indexCount), 1));
+      const mesh = new THREE.Mesh(geometry, this.material);
+      mesh.name = `demTerrainTile/${tileKey}`;
+      mesh.renderOrder = DEM_TERRAIN_RENDER_ORDER;
+      mesh.receiveShadow = true;
+      mesh.visible = former?.mesh.visible ?? false;
+      mesh.userData.surfaceFaces = surfaceIndexCount / 3;
+      const sampling: TerrainNavigationSampling = {
+        nearAxisM: Float32Array.from({ length: gridSize }, (_, i) => i * spanM / (gridSize - 1)),
+        polarDistanceM: new Float32Array(0), polarAzimuthStepDeg: 0,
+        centerEastM: minEastM, centerNorthM: minNorthM, surfaceIndexCount,
+      };
+      if (former) {
+        former.mesh.removeFromParent();
+        former.mesh.geometry.dispose();
+      }
+      this.terrainTiles.set(tileKey, { contentKey: tileKey, mesh, sampling, tileSpanM: spanM, version });
+      this.root.add(mesh);
+      this.geometryBuildCount++;
+      this.geometryUploadBytes += payload.byteLength;
+      return true;
+    } catch (error) {
+      console.error("[DemTerrainLayerRenderer] tessel·la DEM invàlida", error);
+      return false;
+    }
+  }
+
+  applyTileLayout(layout: TerrainTileLayoutMessage): boolean {
+    if (this.disposed || layout.observerGeneration !== this.activeObserverGeneration) return false;
+    const active = new Set(layout.keys);
+    const retained = new Set(layout.residentKeys);
+    for (const [key, tile] of this.terrainTiles) {
+      if (!retained.has(key)) {
+        tile.mesh.removeFromParent();
+        tile.mesh.geometry.dispose();
+        this.terrainTiles.delete(key);
+      } else {
+        tile.mesh.visible = active.has(key);
+      }
+    }
+    this.activeTileKeys = layout.keys;
+    this.surfaceUniforms.terrainClip.value.set(layout.eastM, -layout.northM, layout.radiusM);
+    this.surfaceUniforms.terrainRadiusM.value = layout.radiusM;
+    return true;
+  }
+
+  getResidentTiles(): readonly DemTerrainNavigationLayer[] {
+    return [...this.terrainTiles.values()];
+  }
+
+  updateLocalDetailVisibility(clearanceM: number): boolean {
+    // Hysteresis keeps a low-flying camera from flickering at the switch.
+    const visible = clearanceM < (this.showLocalDetail ? 500 : 400);
+    if (visible === this.showLocalDetail) return false;
+    this.showLocalDetail = visible;
+    for (const entry of this.streamingMeshes.values()) {
+      if (entry.detail) entry.mesh.visible = visible;
+    }
+    return true;
   }
 
   /** Update shared uniforms only; no BufferGeometry or material rebuild. */
@@ -132,10 +222,15 @@ export class DemTerrainLayerRenderer {
 
   applyBinaryResource(metadata: any, payload: ArrayBuffer): boolean {
     const isStreamingChunk = metadata?.role === "terrain_stream_chunk";
+    const isWide = isStreamingChunk && metadata.streamKind === "wide";
+    const isDetail = isStreamingChunk && metadata.streamKind === "detail";
     if (this.disposed || (!isStreamingChunk && metadata?.role !== "terrain_mesh")) return false;
     if (metadata.cleared === true) {
       if (isStreamingChunk) this.clearStreaming();
-      else this.clear();
+      else {
+        this.clear();
+        if (Number.isSafeInteger(metadata.observerGeneration)) this.activeObserverGeneration = metadata.observerGeneration;
+      }
       return true;
     }
 
@@ -157,6 +252,10 @@ export class DemTerrainLayerRenderer {
     if (isStreamingChunk && contentKey.length === 0) return false;
 
     const activeStream = isStreamingChunk ? this.streamingMeshes.get(contentKey) : undefined;
+    const previousSameKind = isWide || isDetail
+      ? [...this.streamingMeshes.values()].find(entry => isWide ? entry.wide : entry.detail)
+      : undefined;
+    if (previousSameKind && version < previousSameKind.version) return false;
     if (activeStream && version < activeStream.version) return false;
     if (activeStream && version === activeStream.version) return true;
     if (!isStreamingChunk && version < this.activeVersion) return false;
@@ -182,6 +281,7 @@ export class DemTerrainLayerRenderer {
       replacement.receiveShadow = true;
       replacement.castShadow = false;
       replacement.renderOrder = DEM_TERRAIN_RENDER_ORDER + Number(isStreamingChunk);
+      replacement.visible = !isDetail || this.showLocalDetail;
 
       const previous = isStreamingChunk ? activeStream?.mesh ?? null : this.mesh;
       if (isStreamingChunk) {
@@ -195,6 +295,8 @@ export class DemTerrainLayerRenderer {
           mesh: replacement,
           sampling: navigationSampling,
           gpuBytes: payload.byteLength,
+          wide: isWide,
+          detail: isDetail,
         });
         this.streamingGpuBytes += payload.byteLength;
       } else {
@@ -218,6 +320,8 @@ export class DemTerrainLayerRenderer {
       previous?.geometry.dispose();
       if (isStreamingChunk) {
         if (previous) disposeStreamingMaterial(previous);
+        if (previousSameKind && previousSameKind.contentKey !== contentKey) this.evictStreamingEntry(previousSameKind);
+        if (isWide && this.mesh) this.mesh.visible = false;
         this.trimStreamingCache(contentKey);
         this.refreshStreamingDepthBias();
       }
@@ -240,21 +344,34 @@ export class DemTerrainLayerRenderer {
       streamingVertices += entry.mesh.geometry.getAttribute("position")?.count ?? 0;
       streamingTriangles += Math.floor((entry.mesh.geometry.getIndex()?.count ?? 0) / 3);
     }
+    for (const key of this.activeTileKeys) {
+      const mesh = this.terrainTiles.get(key)?.mesh;
+      streamingVertices += mesh?.geometry.getAttribute("position")?.count ?? 0;
+      streamingTriangles += Math.floor((mesh?.geometry.getIndex()?.count ?? 0) / 3);
+    }
     return {
       geometryBuildCount: this.geometryBuildCount,
       geometryUploadBytes: this.geometryUploadBytes,
       vertexCount: this.vertexCount + streamingVertices,
       triangleCount: this.triangleCount + streamingTriangles,
-      activeMeshCount: Number(this.mesh !== null) + this.streamingMeshes.size,
+      activeMeshCount: Number(this.mesh !== null) + this.streamingMeshes.size + this.activeTileKeys.length,
     };
   }
 
   getNavigationMesh(): THREE.Mesh | null {
-    return this.mesh;
+    const tile = this.activeTileKeys[0];
+    if (tile) return this.terrainTiles.get(tile)?.mesh ?? null;
+    return [...this.streamingMeshes.values()].find(entry => entry.wide)?.mesh ?? this.mesh;
   }
 
   getNavigationSampling(): TerrainNavigationSampling | null {
-    return this.navigationSampling;
+    return [...this.streamingMeshes.values()].find(entry => entry.wide)?.sampling ?? this.navigationSampling;
+  }
+
+  getWideTerrainRadiusM(): number {
+    if (this.activeTileKeys.length) return this.surfaceUniforms.terrainRadiusM.value;
+    const wide = [...this.streamingMeshes.values()].find(entry => entry.wide);
+    return (wide?.sampling ?? this.navigationSampling)?.polarDistanceM.at(-1) ?? 0;
   }
 
   getStreamingNavigationMesh(): THREE.Mesh | null {
@@ -275,6 +392,10 @@ export class DemTerrainLayerRenderer {
 
   getGotoTargetMeshes(): readonly THREE.Mesh[] {
     const meshes: THREE.Mesh[] = [];
+    for (const key of this.activeTileKeys) {
+      const tile = this.terrainTiles.get(key);
+      if (tile) meshes.push(tile.mesh);
+    }
     if (this.mesh) meshes.push(this.mesh);
     for (const entry of this.streamingMeshes.values()) meshes.push(entry.mesh);
     return meshes;
@@ -336,6 +457,7 @@ export class DemTerrainLayerRenderer {
     shader.uniforms.hasLandCover = this.surfaceUniforms.hasLandCover;
     shader.uniforms.landCoverLayersPerBank = this.surfaceUniforms.landCoverLayersPerBank;
     shader.uniforms.terrainRadiusM = this.surfaceUniforms.terrainRadiusM;
+    shader.uniforms.terrainClip = this.surfaceUniforms.terrainClip;
 
     shader.vertexShader = shader.vertexShader.replace(
       "#include <common>",
@@ -367,6 +489,7 @@ export class DemTerrainLayerRenderer {
       uniform int hasLandCover;
       uniform int landCoverLayersPerBank;
       uniform float terrainRadiusM;
+      uniform vec3 terrainClip;
 
       vec3 terraLabSrgbToLinear(vec3 value) {
         bvec3 cutoff = lessThanEqual(value, vec3(0.04045));
@@ -404,6 +527,7 @@ export class DemTerrainLayerRenderer {
       "#include <color_fragment>",
       `
       #include <color_fragment>
+      if (terrainClip.z > 0.0 && distance(vTerraLabWorldPosition.xz, terrainClip.xy) > terrainClip.z) discard;
 
       // Pas 16 base palette, evaluated per fragment instead of stored per vertex.
       diffuseColor.rgb = terraLabBaseTerrainColor(length(vTerraLabWorldPosition.xz));
@@ -520,6 +644,13 @@ export class DemTerrainLayerRenderer {
   }
 
   private clearStreaming(): void {
+    for (const tile of this.terrainTiles.values()) {
+      tile.mesh.removeFromParent();
+      tile.mesh.geometry.dispose();
+    }
+    this.terrainTiles.clear();
+    this.activeTileKeys = [];
+    this.surfaceUniforms.terrainClip.value.set(0, 0, 0);
     for (const entry of this.streamingMeshes.values()) {
       entry.mesh.removeFromParent();
       entry.mesh.geometry.dispose();
@@ -527,6 +658,7 @@ export class DemTerrainLayerRenderer {
     }
     this.streamingMeshes.clear();
     this.streamingGpuBytes = 0;
+    if (this.mesh) this.mesh.visible = true;
   }
 
   private latestStreamingEntry(): StreamingMeshEntry | null {
@@ -541,18 +673,19 @@ export class DemTerrainLayerRenderer {
       || this.streamingGpuBytes > this.maxStreamingGpuBytes
     ) {
       if (this.streamingMeshes.size <= 1) return;
-      const oldest = this.streamingMeshes.entries().next().value as
-        | [string, StreamingMeshEntry]
-        | undefined;
+      const oldest = [...this.streamingMeshes.values()].find(entry => !entry.wide && entry.contentKey !== protectedContentKey)
+        ?? [...this.streamingMeshes.values()].find(entry => !entry.wide);
       if (!oldest) return;
-      const [contentKey, entry] = oldest;
-      if (contentKey === protectedContentKey && this.streamingMeshes.size === 1) return;
-      this.streamingMeshes.delete(contentKey);
-      this.streamingGpuBytes -= entry.gpuBytes;
-      entry.mesh.removeFromParent();
-      entry.mesh.geometry.dispose();
-      disposeStreamingMaterial(entry.mesh);
+      this.evictStreamingEntry(oldest);
     }
+  }
+
+  private evictStreamingEntry(entry: StreamingMeshEntry): void {
+    this.streamingMeshes.delete(entry.contentKey);
+    this.streamingGpuBytes -= entry.gpuBytes;
+    entry.mesh.removeFromParent();
+    entry.mesh.geometry.dispose();
+    disposeStreamingMaterial(entry.mesh);
   }
 
   private refreshStreamingDepthBias(): void {
@@ -725,6 +858,7 @@ function parseNavigationSampling(value: unknown): TerrainNavigationSampling | nu
     nearAxisM?: unknown;
     polarDistanceM?: unknown;
     polarAzimuthStepDeg?: unknown;
+    polarAzimuthCounts?: unknown;
     centerEastM?: unknown;
     centerNorthM?: unknown;
   };
@@ -732,6 +866,12 @@ function parseNavigationSampling(value: unknown): TerrainNavigationSampling | nu
   const nearAxisM = Float32Array.from(raw.nearAxisM.map(Number));
   const polarDistanceM = Float32Array.from(raw.polarDistanceM.map(Number));
   const polarAzimuthStepDeg = Number(raw.polarAzimuthStepDeg);
+  const counts = raw.polarAzimuthCounts;
+  if (counts !== undefined && (
+    !Array.isArray(counts) || counts.length !== polarDistanceM.length
+    || counts.some(count => !Number.isSafeInteger(count) || count < 3 || count > 65535)
+  )) return null;
+  const polarAzimuthCounts = counts === undefined ? undefined : Uint16Array.from(counts as number[]);
   const centerEastM = Number(raw.centerEastM ?? 0);
   const centerNorthM = Number(raw.centerNorthM ?? 0);
   if (
@@ -744,7 +884,10 @@ function parseNavigationSampling(value: unknown): TerrainNavigationSampling | nu
     || !strictlyIncreasing(nearAxisM)
     || !strictlyIncreasing(polarDistanceM)
   ) return null;
-  return { nearAxisM, polarDistanceM, polarAzimuthStepDeg, centerEastM, centerNorthM };
+  return {
+    nearAxisM, polarDistanceM, polarAzimuthStepDeg, centerEastM, centerNorthM,
+    ...(polarAzimuthCounts ? { polarAzimuthCounts } : {}),
+  };
 }
 
 function strictlyIncreasing(values: Float32Array): boolean {

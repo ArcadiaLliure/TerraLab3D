@@ -64,6 +64,25 @@ export interface HorizonStatusMessage {
   readonly sourceIds?: readonly string[];
 }
 
+export interface TerrainStreamStatusMessage {
+  readonly type: "terrain_stream_status";
+  readonly generation: number;
+  readonly phase: "loading" | "ready" | "partial" | "unavailable" | "error" | "cancelled";
+  readonly progress: number | null;
+  readonly coverage: number | null;
+  readonly requestedRadiusM: number;
+}
+
+export interface TerrainTileLayoutMessage {
+  readonly type: "terrain_tile_layout";
+  readonly observerGeneration: number;
+  readonly keys: readonly string[];
+  readonly residentKeys: readonly string[];
+  readonly eastM: number;
+  readonly northM: number;
+  readonly radiusM: number;
+}
+
 export interface HorizonProfileSettingsMessage {
   readonly type: "set_horizon_settings";
   readonly enabled: boolean;

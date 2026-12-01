@@ -15,6 +15,7 @@ export interface TerrainDetailLayer {
   readonly contentKey: string;
   readonly mesh: THREE.Mesh;
   readonly sampling: TerrainNavigationSampling | null;
+  readonly tileSpanM?: number;
 }
 
 interface DetailSamplerEntry {
@@ -26,9 +27,32 @@ export class LayeredTerrainSampler implements TerrainSampler {
   private readonly base = new TechnicalTerrainSampler();
   private details = new Map<string, DetailSamplerEntry>();
   private detailSamplers: readonly DetailSamplerEntry[] = [];
+  private tileEntries = new Map<string, DetailSamplerEntry>();
+  private tileLevels: readonly [number, Map<string, DetailSamplerEntry & { spacing: number }>][] | null = null;
 
   setBaseTerrain(mesh: THREE.Mesh, sampling?: TerrainNavigationSampling | null): void {
+    this.tileEntries.clear();
+    this.tileLevels = null;
     this.base.setTerrainMesh(mesh, sampling);
+  }
+
+  setTiles(layers: readonly TerrainDetailLayer[]): void {
+    const entries = new Map<string, DetailSamplerEntry>();
+    const levels = new Map<number, Map<string, DetailSamplerEntry & { spacing: number }>>();
+    for (const { contentKey, mesh, sampling, tileSpanM } of layers) {
+      if (!tileSpanM || !sampling) continue;
+      const previous = this.tileEntries.get(contentKey);
+      const sampler = previous?.mesh === mesh ? previous.sampler : new TechnicalTerrainSampler();
+      if (previous?.mesh !== mesh) sampler.setTerrainMesh(mesh, sampling);
+      entries.set(contentKey, { mesh, sampler });
+      const index = levels.get(tileSpanM) ?? new Map();
+      index.set(`${(sampling.centerEastM ?? 0) / tileSpanM}/${(sampling.centerNorthM ?? 0) / tileSpanM}`, {
+        mesh, sampler, spacing: tileSpanM / (sampling.nearAxisM.length - 1),
+      });
+      levels.set(tileSpanM, index);
+    }
+    this.tileEntries = entries;
+    this.tileLevels = [...levels.entries()].sort((a, b) => a[0] - b[0]);
   }
 
   setDetailTerrain(mesh: THREE.Mesh | null, sampling?: TerrainNavigationSampling | null): void {
@@ -58,12 +82,23 @@ export class LayeredTerrainSampler implements TerrainSampler {
   }
 
   isReady(): boolean {
+    if (this.tileLevels) return this.tileLevels.length > 0;
     return this.base.isReady();
   }
 
   sampleGround(eastM: number, northM: number, referenceUpM?: number): GroundSample | null {
+    if (this.tileLevels) {
+      for (const [span, tiles] of this.tileLevels) {
+        const key = `${Math.floor(eastM / span)}/${Math.floor(northM / span)}`;
+        const ground = tiles.get(key)?.sampler.sampleGround(eastM, northM, referenceUpM);
+        if (ground) return ground;
+      }
+      return null;
+    }
     for (let index = this.detailSamplers.length - 1; index >= 0; index--) {
-      const detailSample = this.detailSamplers[index]!.sampler.sampleGround(
+      const entry = this.detailSamplers[index]!;
+      if (!entry.mesh.visible) continue;
+      const detailSample = entry.sampler.sampleGround(
         eastM,
         northM,
         referenceUpM,
@@ -71,5 +106,16 @@ export class LayeredTerrainSampler implements TerrainSampler {
       if (detailSample) return detailSample;
     }
     return this.base.sampleGround(eastM, northM, referenceUpM);
+  }
+
+  sampleLandingGround(eastM: number, northM: number): GroundSample | null {
+    if (!this.tileLevels) return this.sampleGround(eastM, northM);
+    for (const [span, tiles] of this.tileLevels) {
+      const tile = tiles.get(`${Math.floor(eastM / span)}/${Math.floor(northM / span)}`);
+      if (!tile?.mesh.visible || tile.spacing > 10) continue;
+      const ground = tile.sampler.sampleGround(eastM, northM);
+      if (ground) return ground;
+    }
+    return null;
   }
 }

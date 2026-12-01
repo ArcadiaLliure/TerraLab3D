@@ -25,6 +25,7 @@ uniform int u_diagnosticMode;
 uniform vec3 u_zenithColorLinear;
 uniform vec3 u_horizonColorLinear;
 uniform vec3 u_groundColorLinear;
+uniform float u_geometricHorizonDeg;
 
 uniform sampler2D u_skyglowTexture;
 uniform int u_skyglowAzimuths;
@@ -62,8 +63,12 @@ void main() {
     // El gradient va ràpid a prop de l'horitzó i és estable amunt
     float zenithBlend = clamp(pow(max(0.0, viewDir.y), 0.5), 0.0, 1.0);
     vec3 skyColor = mix(horizonColor, zenithColor, zenithBlend);
-    if (viewDir.y < 0.0) {
-        skyColor = mix(horizonColor, u_groundColorLinear, clamp(-viewDir.y * 4.0, 0.0, 1.0));
+    if (viewAltDeg < u_geometricHorizonDeg && u_diagnosticMode != 2) {
+        // Referència angular del backend. Les malles DEM es dibuixen al davant.
+        vec3 unmappedGround = max(vec3(0.004, 0.006, 0.009), mix(u_groundColorLinear, horizonColor, 0.18));
+        gl_FragColor = vec4(unmappedGround, 1.0);
+        #include <colorspace_fragment>
+        return;
     }
     
     // 3. GLOW SOLAR (Scattering)

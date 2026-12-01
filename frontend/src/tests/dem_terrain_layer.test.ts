@@ -98,6 +98,26 @@ assert(boundedRenderer.metrics().activeMeshCount === 2, "streaming GPU cache obe
 assert(evictedMesh?.parent === null, "the oldest evicted streaming geometry leaves the scene");
 boundedRenderer.dispose();
 
+const wideRenderer = new DemTerrainLayerRenderer(new THREE.Group(), { maxMeshCount: 2 });
+for (const [index, kind] of ["wide", "detail", "detail", "detail", "wide"].entries()) {
+  const chunk = payload();
+  Object.assign(chunk.metadata, {
+    role: "terrain_stream_chunk", streamKind: kind, version: index + 1, contentKey: `flight-${index}`,
+  });
+  assert(wideRenderer.applyBinaryResource(chunk.metadata, chunk.buffer), `flight mesh ${index} is accepted`);
+  const keys = wideRenderer.getStreamingNavigationLayers().map(layer => layer.contentKey);
+  assert(keys.includes(index < 4 ? "flight-0" : "flight-4"), "local detail never evicts the wide terrain");
+  assert(keys.length <= 2, "wide terrain retention respects the mesh budget");
+  if (kind === "detail") assert(keys.includes(`flight-${index}`), "the newest local detail is retained");
+}
+const wideMesh = wideRenderer.getNavigationMesh()!;
+const localMesh = wideRenderer.getStreamingNavigationLayers().find(({ mesh }) => mesh !== wideMesh)!.mesh;
+assert(wideRenderer.updateLocalDetailVisibility(600) && !localMesh.visible && wideMesh.visible,
+  "high flight shows only the seamless wide mesh");
+assert(!wideRenderer.updateLocalDetailVisibility(450) && !localMesh.visible, "LOD hysteresis prevents flickering");
+assert(wideRenderer.updateLocalDetailVisibility(350) && localMesh.visible, "the local layer returns on descent");
+wideRenderer.dispose();
+
 const sampler = new TechnicalTerrainSampler();
 (mesh.material as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
 sampler.setTerrainMesh(mesh);
@@ -115,6 +135,35 @@ assert(
   directSampler.sampleGround(3, 0)?.heightM === 7,
   "navigation samples the resident polar DEM rings without a triangle raycast",
 );
+
+const balancedGeometry = new THREE.BufferGeometry();
+const balancedPositions = Array(12).fill(0) as number[];
+for (const [radius, count] of [[100, 8], [250, 16]] as const) {
+  for (let sector = 0; sector < count; sector++) {
+    const azimuth = 2 * Math.PI * sector / count;
+    const east = radius * Math.sin(azimuth);
+    const north = radius * Math.cos(azimuth);
+    balancedPositions.push(east, east * 0.1 + north * 0.2, -north);
+  }
+}
+balancedGeometry.setAttribute("position", new THREE.Float32BufferAttribute(balancedPositions, 3));
+balancedGeometry.setAttribute("normal", new THREE.Float32BufferAttribute(
+  Array.from({ length: balancedPositions.length / 3 }, () => [0, 1, 0]).flat(), 3,
+));
+balancedGeometry.setIndex([4, 5, 13, 4, 13, 12, 5, 14, 13]);
+const balancedMesh = new THREE.Mesh(balancedGeometry, new THREE.MeshBasicMaterial());
+const balancedSampler = new TechnicalTerrainSampler();
+balancedSampler.setTerrainMesh(balancedMesh, {
+  nearAxisM: new Float32Array([-1, 1]),
+  polarDistanceM: new Float32Array([100, 250]),
+  polarAzimuthStepDeg: 45,
+  polarAzimuthCounts: new Uint16Array([8, 16]),
+});
+const transitionHeight = balancedSampler.sampleGround(60, 160)?.heightM ?? Number.NaN;
+assert(Math.abs(transitionHeight - 38) < 1e-5, "navigation samples a shared triangle in a 2:1 LOD transition");
+assert(balancedSampler.sampleGround(-60, 160) === null, "a sector with missing DEM cannot acquire artificial ground");
+balancedGeometry.dispose();
+balancedMesh.material.dispose();
 
 const boundaryRenderer = new DemTerrainLayerRenderer(new THREE.Group());
 const boundaryFixture = coverageBoundaryPayload();
