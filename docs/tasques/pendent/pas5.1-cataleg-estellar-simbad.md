@@ -370,6 +370,8 @@ El 30 de novembre s'ha corregit una incidència de biblioteca local: SIMBAD no e
 
 ## Treball pendent
 
+- [x] Investigar la capacitat real de l'API i els límits locals per ampliar el camp exclusivament SIMBAD, a petició del propietari l'1 de desembre de 2026. La consulta agregada completada compta 341.279 candidats fins a V ≤ 10, 2.152.529 fins a V ≤ 12 i 5.141.332 amb posició i V finita en tota la selecció. [Límits verificats, consultes, disponibilitat i proposta](../../evidencies/pas5.1/capacitat-api-simbad.md). La recerca no amplia el snapshot instal·lat ni certifica una nova cobertura.
+- [ ] Implementar i homologar l'ampliació de cobertura SIMBAD amb astrometria i fotometria utilitzables, adquisició per particions i càrrega local progressiva per als volums que excedeixin els contractes actuals. Els 5.141.332 candidats comptats requereixen filtres i verificació abans de representar-los; el recompte no equival a una extensió descarregada o validada.
 - [x] Aplicar el mode exclusiu SIMBAD per ordre del propietari: arrencada amb Gaia present, cap consulta profunda Gaia, cerca/picking d'Orió i reconnexió verificats. [Evidència actual](../../evidencies/pas5.1/simbad-exclusiu.json).
 - [x] Lliurar una versió executable amb els catàlegs locals verificats.
 - [ ] Contrastar la fotometria publicada de Meissa, Albireo, Algieba, Shaula i Castor amb les referències del sistema, del component o de la variabilitat. La tolerància es manté en 0,25 mag.

@@ -1,5 +1,7 @@
 # Integritat del camp estel·lar
 
+La [recerca de capacitat de l'API SIMBAD de l'1 de desembre de 2026](capacitat-api-simbad.md) distingeix els límits reals del servei, els límits locals de TerraLab i les opcions d'ampliació. El snapshot instal·lat continua arribant a V ≤ 6,5.
+
 Origen `cd816278483970dff98cecf7eb6f9eba8cc46054`. L'[escenari fixat](../../reference-scenarios/stellar-catalog-integrity.json) adopta el 15 de desembre de 2025 perquè Orió és visible al sud-est a l'hora de la incidència. Les comparacions utilitzen el mateix instant, càmera, resolució i DPR. Per a les posicions de control arrodonides a 0,001° reservem 12″ per arrodoniment, moviment propi i diferències entre fotocentre i component. Per a V de control, 0,25 mag en fonts estables i comprovació de banda i referència en variables o sistemes de fotometria integrada. La projecció de control admet 2 píxels. Registrem temps per percentils, sense imposar un pressupost nou després de mesurar.
 
 ## Llindar previ de reconciliació
