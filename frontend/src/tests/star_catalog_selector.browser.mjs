@@ -80,6 +80,9 @@ try {
       })}));
     },name);
     await open(); await page.click(`button[aria-label="Baixar ${name==="simbad" ? "SIMBAD" : "Gaia"}"]`);
+    const resource = name === "simbad" ? "sky.stars.simbad" : "sky.stars.full";
+    await page.locator(`[data-resource-id="${resource}"] button::-p-text(Descarrega per lots)`).click();
+    await page.click('button[aria-label="Tanca el gestor de recursos"]');
     assert.equal(await page.evaluate(()=>window.selectorTest.status.catalogMode),"combined");
     await page.evaluate(()=>{
       window.selectorTest.ws.dispatchEvent(new MessageEvent("message",{data:JSON.stringify(window.selectorTest.savedStatus)}));

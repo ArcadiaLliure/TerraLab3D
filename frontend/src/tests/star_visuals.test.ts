@@ -5,6 +5,7 @@ import {
 import { DEFAULT_SKY_VISIBILITY } from "../contracts/sky_visibility_defaults";
 import { StarVisibilityEvaluator } from "../view/three/picking/StarVisibilityEvaluator";
 import { STAR_VERTEX_SHADER } from "../view/three/shaders/starShader";
+import { StarFieldRenderer } from "../view/three/StarFieldRenderer";
 
 let passed = 0;
 let failed = 0;
@@ -66,6 +67,20 @@ assert(StarVisibilityEvaluator.evaluate(atZenith.effectiveLimit - 0.1, 90, visib
 assert(!StarVisibilityEvaluator.evaluate(atZenith.effectiveLimit - 0.01, 90, visibility).visible, "sub-threshold stars are not pickable");
 assert(approximately(StarVisibilityEvaluator.evaluate(4.5, 90, visibility, true).alpha, 0.5, 1e-8), "naked-eye display compresses stellar flux");
 assert(!StarVisibilityEvaluator.evaluate(atZenith.effectiveLimit - 0.1, 90, visibility, true).visible, "naked-eye picking follows the attenuated points");
+
+const field = new StarFieldRenderer();
+field.updateVisibilityUniforms(visibility);
+assert(field.getMagnitudeLimit() > 15, "no implicit catalogue cutoff at magnitude 8");
+field.setObservationMagnitudeLimit(12);
+assert(StarVisibilityEvaluator.evaluate(9,60,field.getVisibilityState()!).visible, "camera magnitude 9 remains visible and pickable under the instrumental limit");
+assert(field.getVisibilityState()!.zenithMagnitudeLimit === 12, "GPU and picking receive the same instrumental threshold");
+field.updateVisibilityUniforms({...visibility,twilightSuppression:20});
+assert(!StarVisibilityEvaluator.evaluate(9,60,field.getVisibilityState()!).visible, "instrumental depth preserves daylight suppression");
+field.updateVisibilityUniforms(visibility);
+field.setObservationMagnitudeLimit(null);
+assert(!StarVisibilityEvaluator.evaluate(9,60,field.getVisibilityState()!).visible, "eye mode recovers the environmental threshold");
+assert(visibility.zenithMagnitudeLimit === DEFAULT_SKY_VISIBILITY.zenithMagnitudeLimit, "instrumental presentation never mutates the environmental snapshot");
+field.dispose();
 
 console.log(`Star visual tests: ${passed} passed, ${failed} failed`);
 if (failed > 0) throw new Error(`${failed} star visual test(s) failed`);

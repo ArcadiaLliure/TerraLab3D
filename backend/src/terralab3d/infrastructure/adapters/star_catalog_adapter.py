@@ -136,7 +136,7 @@ class FallbackStarCatalogAdapter:
     def get_availability(self) -> GaiaAvailability:
         return GaiaAvailability.NOT_CONFIGURED
 
-    def load_general_catalog(self, *, mag_limit: float = 8.0) -> StarBatch | None:
+    def load_general_catalog(self, *, mag_limit: float | None = None) -> StarBatch | None:
         return None
 
     @staticmethod
@@ -267,11 +267,11 @@ class GaiaStarCatalogAdapter:
     def get_availability(self) -> GaiaAvailability:
         return self._availability
 
-    def load_general_catalog(self, *, mag_limit: float = 8.0) -> StarBatch | None:
+    def load_general_catalog(self, *, mag_limit: float | None = None) -> StarBatch | None:
         if self._closed:
             return None
         if self._general_data is not None:
-            return self._general_data
+            return self._filter_general(mag_limit)
         if self._availability not in (
             GaiaAvailability.AVAILABLE,
             GaiaAvailability.READY,
@@ -299,13 +299,6 @@ class GaiaStarCatalogAdapter:
             raw = _read_tile_npz(path)
             normalized = _normalize_arrays(raw)
 
-            # Aplicar límit de magnitud si s'indica
-            if mag_limit < 99.0:
-                mask = normalized["mag"] <= float(mag_limit) + 1e-6
-                if not np.all(mask):
-                    for key in normalized:
-                        normalized[key] = normalized[key][mask]
-
             batch = _arrays_to_batch(normalized)
             if batch is None:
                 return None
@@ -316,10 +309,10 @@ class GaiaStarCatalogAdapter:
             n = len(normalized["ra"])
             log.debug(
                 "MGP: [GaiaAdapter] [load_general_catalog] "
-                "[General carregat: %d estrelles, mag ≤ %.1f]",
+                "[General carregat: %d estrelles, filtre de magnitud=%s]",
                 n, mag_limit,
             )
-            return self._general_data
+            return self._filter_general(mag_limit)
 
         except Exception as exc:
             self._availability = GaiaAvailability.ERROR
@@ -327,6 +320,14 @@ class GaiaStarCatalogAdapter:
                 "MGP: [GaiaAdapter] [load_general_catalog] [Error: %s]", exc
             )
             return None
+
+    def _filter_general(self, mag_limit: float | None) -> StarBatch | None:
+        batch = self._general_data
+        if batch is None or mag_limit is None:
+            return batch
+        indices = np.flatnonzero(batch.mag <= float(mag_limit) + 1e-6)
+        return replace(batch, **{key: getattr(batch, key)[indices]
+                                for key in ("ra", "dec", "mag", "bp_rp", "source_id")})
 
     def query_cone(
         self, ra_deg: float, dec_deg: float, radius_deg: float, mag_limit: float,
@@ -341,6 +342,8 @@ class GaiaStarCatalogAdapter:
             if self._closed:
                 return
             if not entry.file_path.exists():
+                continue
+            if entry.mag_min > mag_limit:
                 continue
             try:
                 raw = _read_tile_npz(entry.file_path)
@@ -362,7 +365,7 @@ class GaiaStarCatalogAdapter:
                 }
                 batch = _arrays_to_batch(batch_arrays)
                 if batch is not None:
-                    yield replace(batch, namespace="gaia-local")
+                    yield replace(batch, namespace=entry.namespace)
 
             except Exception as exc:
                 log.warning(

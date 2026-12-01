@@ -189,12 +189,15 @@ async def run() -> int:
     bridge.on("frontend_performance_metrics", _on_frontend_performance_metrics)
 
     # ── 2.5. Gestor Unificat de Recursos ──────────────────────────────
-    def _handle_request_catalog_snapshot(data: dict[str, Any]) -> None:
+    async def _handle_request_catalog_snapshot(data: dict[str, Any]) -> None:
+        if data.get("refreshLocal") is True:
+            await asyncio.to_thread(resource_repo.discover_existing_resources)
+            await star_coordinator.refresh_catalog()
         payload = {
             "descriptors": resource_catalog.public_snapshot(),
             "installedStates": resource_repo.snapshot(),
         }
-        asyncio.create_task(bridge.send_resource_catalog_snapshot(payload))
+        await bridge.send_resource_catalog_snapshot(payload)
 
     def _handle_request_resource_download(data: dict[str, Any]) -> None:
         resource_id = data.get("resourceId")
@@ -1034,9 +1037,7 @@ async def run() -> int:
         authoritative = observation_coordinator.snapshot
         if (
             requested_observation_revision != observation_coordinator.observation_revision
-            or authoritative.mode.value != "camera"
-            or authoritative.field is None
-            or authoritative.photographic_preview is None
+            or authoritative.mode.value == "camera" and authoritative.photographic_preview is None
         ):
             return
         star_coordinator.cancel_deep_catalog(revision)
@@ -1052,8 +1053,10 @@ async def run() -> int:
                     deep_query_revision=revision,
                     ra_deg=float(data["raDeg"]),
                     dec_deg=float(data["decDeg"]),
-                    radius_deg=float(authoritative.field.diagonal_deg or authoritative.field.width_deg) * 0.55,
-                    photometric_limit=authoritative.photographic_preview.estimated_limit_magnitude,
+                    radius_deg=float(authoritative.field.diagonal_deg or authoritative.field.width_deg) * 0.55
+                        if authoritative.field else float(data["radiusDeg"]),
+                    photometric_limit=min(star_coordinator.catalog_magnitude_limit,authoritative.query_magnitude_limit)
+                        if authoritative.query_magnitude_limit is not None else star_coordinator.catalog_magnitude_limit,
                 )
                 if result["state"] != "cancelled":
                     await observation_coordinator.set_deep_status(DeepCatalogStatus(

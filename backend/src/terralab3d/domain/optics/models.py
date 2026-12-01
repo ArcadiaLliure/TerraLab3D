@@ -116,7 +116,7 @@ class PhotographicPreview:
 class DeepCatalogStatus:
     state: str = "idle"
     deep_query_revision: int = 0
-    resident_magnitude_limit: float = 8.0
+    resident_magnitude_limit: float = 0.0
     selected_star_count: int = 0
     truncated: bool = False
     message: str | None = None
@@ -135,3 +135,4 @@ class ObservationSnapshot:
     photographic_preview: PhotographicPreview | None
     deep_catalog: DeepCatalogStatus
     warning: str | None = None
+    query_magnitude_limit: float | None = None

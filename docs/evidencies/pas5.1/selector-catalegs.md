@@ -15,7 +15,7 @@ Les quatre disponibilitats tenen proves backend amb adaptadors i fitxers tempora
 
 ![Combo amb Baixar dins les files](selector-catalegs-combinat.png)
 
-Els botons Baixar continuen visibles quan el catàleg és instal·lat, desactivats i amb explicació. Una baixada usa el gestor existent i no selecciona aquella fila. Per ampliar SIMBAD per magnitud es manté la fitxa del gestor. Les opcions sense dades vàlides no es poden activar. El teclat permet navegar entre files i accions, seleccionar i tancar el desplegable amb Esc. Esc dins del combo conserva el mode instrumental.
+La captura anterior conserva la fita inicial del selector. La [correcció posterior de gestió i profunditat](biblioteca-profunditat/README.md) manté **Baixar actiu també amb dades instal·lades** i obre la fitxa del gestor per configurar V o G; no selecciona aquella fila. Les opcions sense dades vàlides no es poden activar. El teclat permet navegar entre files i accions, seleccionar i tancar el desplegable amb Esc. Esc dins del combo conserva el mode instrumental.
 
 ## Recomptes amb la biblioteca local
 

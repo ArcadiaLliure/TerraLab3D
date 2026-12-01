@@ -74,7 +74,7 @@ def test_ampliacio_incremental_i_checkpoint(tmp_path, monkeypatch):
     assert len(service.downloads)>=len(downloaded)
     result = batches.acquire(9,Event(),run_query=service)
     assert result["starCount"]==4 and service.downloads==["1","2","3"]
-    assert len(FallbackStarCatalogAdapter.load_simbad())==3  # general fins a V=8
+    assert len(FallbackStarCatalogAdapter.load_simbad())==4  # inclou V=9; cap tall implícit a 8
     deep = list(FallbackStarCatalogAdapter().query_cone(30,0,1,9))
     assert sum(map(len,deep))==1 and deep[0].identity(0)=="simbad:oid:3"
     before=list(service.downloads)

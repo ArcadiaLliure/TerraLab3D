@@ -6,7 +6,7 @@
 
 ## Descripció funcional
 
-TerraLab3D representa fonts astronòmiques reals del catàleg local escollit, amb identitat i procedència verificables. Des de l'ordre de l'1 de desembre de 2026, la magnitud V màxima de descàrrega SIMBAD és configurable al gestor, amb adquisició asíncrona per lots, represa i ampliació incremental. La biblioteca real SIMBAD verificada arriba a V ≤ 8: 40.811 registres i 40.416 fonts residents. Gaia sol té 62.723 fonts generals; Combinat en té 62.943 després de reconciliar. La política de sistemes múltiples evita sumar la fotometria integrada del sistema i els seus components com a fonts independents.
+TerraLab3D representa fonts astronòmiques reals del catàleg local escollit, amb identitat i procedència verificables. Des de les ordres de l'1 de desembre de 2026, les magnituds màximes de descàrrega SIMBAD (Johnson V) i Gaia (G) són configurables al gestor, amb adquisició asíncrona per lots, represa i ampliació incremental. La biblioteca real SIMBAD verificada arriba a V ≤ 8: 40.811 registres i 40.416 fonts residents. La biblioteca Gaia conté 43.701.261 registres declarats fins a G=15: 62.723 al general històric i 43.638.538 en 2.592 tesel·les existents. Combinat té 62.943 fonts generals després de reconciliar i carrega profunditat local segons el camp observat. La política de sistemes múltiples evita sumar la fotometria integrada del sistema i els seus components com a fonts independents.
 
 L'usuari pot observar, cercar, seleccionar, centrar i seguir les estrelles amb les eines existents. El panell «Camp estel·lar» indica la font efectiva, la cobertura i les degradacions. L'inspector diferencia les magnituds segons la banda i identifica les estimacions quan escau. No hi ha consultes remotes per frame, moviment de càmera o tick temporal.
 
@@ -362,7 +362,7 @@ El [registre d’evidències](../../evidencies/pas5.1/README.md) fixa el mapa de
 
 ### Resultat de l’adquisició
 
-El mirall ha retornat 8.306 files amb V ≤ 6,5 i 32.505 entre 6,5 i 8. Es conserva el límit visual inicial, que ja cobreix tota l’esfera abans de carregar Gaia. Els candidats de la jerarquia estel·lar de SIMBAD mantenen el tipus i la qualitat. El domini exclou magnituds de qualitat E i esclats històrics. Hi ha 46 referències V diferents i 18 mesures V sense bibcode. Els drets sobre la compilació consten al README. La redistribució comercial d’aquest conjunt de mesures continua pendent.
+El mirall ha retornat 8.306 files amb V ≤ 6,5 i 32.505 entre 6,5 i 8. La base resident cobreix tota l'esfera; el seu pressupost és de 100.000 registres generals i no un tall fix V=8. Els candidats de la jerarquia estel·lar de SIMBAD mantenen el tipus i la qualitat. El domini exclou magnituds de qualitat E i esclats històrics. Hi ha 46 referències V diferents i 18 mesures V sense bibcode. Els drets sobre la compilació consten al README. La redistribució comercial d’aquest conjunt de mesures continua pendent.
 
 ## Fita executable del 30 de novembre de 2026
 
@@ -379,6 +379,8 @@ El 30 de novembre s'ha corregit una incidència de biblioteca local: SIMBAD no e
 - [ ] Homologar dades reals a magnituds superiors a V=8 i els volums grans de la càrrega local progressiva. La ruta profunda i la represa tenen proves amb fixtures; els 5.141.332 candidats comptats requereixen filtres i verificació abans de representar-los.
 - [x] Aplicar el selector aclarit pel propietari: tres modes, predeterminat segons disponibilitat, Baixar a les files, teclat i recàrrega de navegador. [Evidència vigent](../../evidencies/pas5.1/selector-catalegs.md). El [mode exclusiu anterior](../../evidencies/pas5.1/simbad-exclusiu.json) es conserva com a evidència històrica.
 - [x] Lliurar una versió executable amb els catàlegs locals verificats.
+- [x] Restituir la gestió Gaia instal·lada: Baixar actiu al combo, magnitud G configurable, lots incrementals, pausa/represa, verificació local i eliminació confirmada. Preservar el general i les tesel·les vàlides; prova real G=15 amb zero consultes TAP i manifest intacte. [Fita de biblioteca i profunditat](../../evidencies/pas5.1/biblioteca-profunditat/README.md).
+- [x] Retirar els talls fixos de magnitud 8 del general, la càrrega per camp, els controls i la visibilitat instrumental. Conservar les identitats per namespace i la visibilitat ambiental. Corregir revisions de consulta després de recàrregues i canvis d'estat. La prova local de píxel/picking no substitueix l'homologació completa que continua pendent.
 - [ ] Contrastar la fotometria publicada de Meissa, Albireo, Algieba, Shaula i Castor amb les referències del sistema, del component o de la variabilitat. La tolerància es manté en 0,25 mag.
 - [ ] Tancar les comprovacions de píxel, DPR, crepuscle i estabilitat de memòria que encara figuren obertes al [registre d’evidències](../../evidencies/pas5.1/README.md).
 - [ ] Verificar els drets individuals per redistribuir el snapshot i l’autorització comercial corresponent. La distribució de la branca només inclou programari, documentació i evidències.

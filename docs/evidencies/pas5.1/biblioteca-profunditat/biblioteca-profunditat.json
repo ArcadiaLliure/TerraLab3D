@@ -1,0 +1,213 @@
+{
+  "initial": {
+    "type": "star_catalog_status",
+    "gaiaAvailability": "ready",
+    "effectiveSource": "gaia",
+    "reconciliation": {
+      "gaia": 62723,
+      "simbad": 0,
+      "exactes": 0,
+      "astrometriques": 0,
+      "suplements": 0,
+      "ambigues": 0,
+      "components_gaia": 0,
+      "components_simbad": 0,
+      "qualitat": 0
+    },
+    "generalStarCount": 62723,
+    "fallbackStarCount": 0,
+    "deepResidentCount": 66083,
+    "simbadMagnitudeLimit": 8,
+    "residentMagnitudeLimit": 7.9999918937683105,
+    "catalogMagnitudeLimit": 15,
+    "gaiaLibrary": {
+      "generalStarCount": 62723,
+      "deepStarCount": 43638538,
+      "starCount": 43701261,
+      "tileCount": 2592,
+      "declaredTileCount": 2592,
+      "magnitudeLimit": 15,
+      "generalMagnitudeLimit": 8,
+      "missingTileCount": 0
+    },
+    "catalogMode": "gaia",
+    "availableCatalogs": {
+      "simbad": true,
+      "gaia": true
+    },
+    "automaticSelection": false,
+    "catalogVersion": "6e6199519327-3",
+    "selectionError": null
+  },
+  "downloads": [
+    {
+      "type": "request_resource_download",
+      "resourceId": "sky.stars.full",
+      "variantId": "dr3",
+      "magnitudeLimit": 16
+    }
+  ],
+  "eye": {
+    "index": 1783,
+    "magnitude": 8.18743896484375,
+    "visual": 8.486871719360352,
+    "nx": 0.004223942531553728,
+    "ny": 0.02562277025726749,
+    "distance": 0.0006743680461665801,
+    "eq": [
+      -0.10865534842014313,
+      0.9813311100006104,
+      -0.1586923897266388
+    ],
+    "delta": 4,
+    "x": 491.0655078979298,
+    "y": 416.0071195996657,
+    "hardLimit": 15,
+    "visibilityLimit": 10,
+    "resourceVersion": "6e6199519327-7",
+    "selection": {
+      "kind": "star",
+      "resourceId": "stars:deep:camera",
+      "resourceVersion": "6e6199519327-7",
+      "catalogIndex": 1783,
+      "sourceId": "gaia-local:3003195069289320448",
+      "resolved": {
+        "kind": "star",
+        "resourceId": "stars:deep:camera",
+        "resourceVersion": "6e6199519327-7",
+        "catalogIndex": 1783,
+        "sourceId": "gaia-local:3003195069289320448",
+        "photometry": {
+          "source": "Gaia",
+          "name": null,
+          "aliases": [],
+          "v": null,
+          "b": null,
+          "g": 8.18743896484375,
+          "visual": 8.486871719360352,
+          "quality": null,
+          "reference": null,
+          "visualOrigin": "V estimada de G i BP−RP",
+          "gaiaId": "3003195069289320448"
+        },
+        "raDeg": 96.31819152832031,
+        "decDeg": -9.131006240844727,
+        "magnitude": 8.18743896484375,
+        "bpRp": 1.2082576751708984,
+        "sourceRole": "deep_tile"
+      }
+    }
+  },
+  "camera": {
+    "index": 33948,
+    "magnitude": 10.159234046936035,
+    "visual": 10.613736152648926,
+    "nx": -0.017000975111092043,
+    "ny": 0.017382235774553608,
+    "distance": 0.0005911752752501423,
+    "eq": [
+      -0.10958454757928848,
+      0.9815646409988403,
+      -0.15659524500370026
+    ],
+    "delta": 253,
+    "x": 480.686523170676,
+    "y": 419.22092804792413,
+    "hardLimit": 17.988695747393315,
+    "visibilityLimit": 17.988695747393315,
+    "resourceVersion": "6e6199519327-8",
+    "selection": {
+      "kind": "star",
+      "resourceId": "stars:deep:camera",
+      "resourceVersion": "6e6199519327-8",
+      "catalogIndex": 33948,
+      "sourceId": "gaia-local:3003290795520849408",
+      "resolved": {
+        "kind": "star",
+        "resourceId": "stars:deep:camera",
+        "resourceVersion": "6e6199519327-8",
+        "catalogIndex": 33948,
+        "sourceId": "gaia-local:3003290795520849408",
+        "photometry": {
+          "source": "Gaia",
+          "name": null,
+          "aliases": [],
+          "v": null,
+          "b": null,
+          "g": 10.159234046936035,
+          "visual": 10.613736152648926,
+          "quality": null,
+          "reference": null,
+          "visualOrigin": "V estimada de G i BP−RP",
+          "gaiaId": "3003290795520849408"
+        },
+        "raDeg": 96.37027740478516,
+        "decDeg": -9.009326934814453,
+        "magnitude": 10.159234046936035,
+        "bpRp": 1.521958351135254,
+        "sourceRole": "deep_tile"
+      }
+    }
+  },
+  "cameraUntracked": {
+    "index": 32925,
+    "included": true,
+    "instanceCount": 129415,
+    "pointsVisible": true,
+    "delta": 231,
+    "x": 488.9999999999991,
+    "y": 425.99999999999903
+  },
+  "telescope": {
+    "index": 701,
+    "magnitude": 8.999272346496582,
+    "visual": 9.644238471984863,
+    "nx": 0.003175721835936919,
+    "ny": 0.019362053112764604,
+    "distance": 0.0003849743099207641,
+    "eq": [
+      -0.10855735093355179,
+      0.9818791747093201,
+      -0.15533366799354553
+    ],
+    "delta": 250,
+    "x": 490.55292797777315,
+    "y": 418.4487992860218,
+    "hardLimit": 15,
+    "visibilityLimit": 10,
+    "resourceVersion": "6e6199519327-10",
+    "selection": {
+      "kind": "star",
+      "resourceId": "stars:deep:camera",
+      "resourceVersion": "6e6199519327-10",
+      "catalogIndex": 701,
+      "sourceId": "gaia-local:3006293871013866496",
+      "resolved": {
+        "kind": "star",
+        "resourceId": "stars:deep:camera",
+        "resourceVersion": "6e6199519327-10",
+        "catalogIndex": 701,
+        "sourceId": "gaia-local:3006293871013866496",
+        "photometry": {
+          "source": "Gaia",
+          "name": null,
+          "aliases": [],
+          "v": null,
+          "b": null,
+          "g": 8.999272346496582,
+          "visual": 9.644238471984863,
+          "quality": null,
+          "reference": null,
+          "visualOrigin": "V estimada de G i BP−RP",
+          "gaiaId": "3006293871013866496"
+        },
+        "raDeg": 96.30904388427734,
+        "decDeg": -8.936148643493652,
+        "magnitude": 8.999272346496582,
+        "bpRp": 1.8447637557983398,
+        "sourceRole": "deep_tile"
+      }
+    }
+  },
+  "errors": []
+}

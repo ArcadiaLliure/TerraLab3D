@@ -318,7 +318,7 @@ export class StarTrailLayerRendererImpl implements StarTrailLayerRenderer {
     if (this.state === "idle") return;
 
     const currentResourceKey = this.currentCatalogResourceKey();
-    if (currentResourceKey !== null && currentResourceKey !== this.sourceResourceKey) {
+    if (currentResourceKey !== this.sourceResourceKey) {
       this.rebuildGeometry();
     }
 
@@ -370,36 +370,36 @@ export class StarTrailLayerRendererImpl implements StarTrailLayerRenderer {
   }
 
   private rebuildGeometry(): void {
-    const targetEntry = this.currentCatalogResource();
-    if (targetEntry === undefined) return;
-
+    const entries = this.currentCatalogResources();
     this.releaseGeometry();
-    this.sourceResourceKey = `${targetEntry.resourceId}@${targetEntry.version}`;
+    this.sourceResourceKey = this.currentCatalogResourceKey();
+    if (entries.length === 0) return;
     this.allocatedSegmentsPerStar = trailSegmentCountForDuration(this.durationSeconds);
 
-    const selectedIndices = selectTrailStarIndices(
-      targetEntry.magnitudesArray,
-      this.lastMagnitudeLimit,
-    );
-    this.selectedStarsCount = selectedIndices.length;
-    if (selectedIndices.length === 0) return;
+    const selections = entries.map(entry => ({entry,indices:selectTrailStarIndices(entry.magnitudesArray,
+      this.lastMagnitudeLimit,this.state === "camera_preview" ? entry.starCount : undefined)}));
+    this.selectedStarsCount = selections.reduce((sum,value)=>sum+value.indices.length,0);
+    if (this.selectedStarsCount === 0) return;
 
-    const positions = new Float32Array(selectedIndices.length * 3);
-    const colors = new Float32Array(selectedIndices.length * 3);
-    const sourceColors = targetEntry.geometry.getAttribute("color")?.array as
-      | Float32Array
-      | undefined;
+    const positions = new Float32Array(this.selectedStarsCount * 3);
+    const colors = new Float32Array(this.selectedStarsCount * 3);
+    let outputIndex = 0;
+    for (const {entry:targetEntry,indices:selectedIndices} of selections) {
+      const colorAttribute = targetEntry.geometry.getAttribute("color");
+      const sourceColors = colorAttribute?.array;
+      const colorScale = colorAttribute?.normalized && sourceColors instanceof Uint8Array ? 255 : 1;
 
-    for (let outputIndex = 0; outputIndex < selectedIndices.length; outputIndex++) {
-      const catalogIndex = selectedIndices[outputIndex]!;
-      const sourceOffset = catalogIndex * 3;
-      const outputOffset = outputIndex * 3;
-      positions[outputOffset] = targetEntry.equatorialPositions[sourceOffset]!;
-      positions[outputOffset + 1] = targetEntry.equatorialPositions[sourceOffset + 1]!;
-      positions[outputOffset + 2] = targetEntry.equatorialPositions[sourceOffset + 2]!;
-      colors[outputOffset] = quantizeTrailLinearChannel(sourceColors?.[sourceOffset] ?? 1.0);
-      colors[outputOffset + 1] = quantizeTrailLinearChannel(sourceColors?.[sourceOffset + 1] ?? 1.0);
-      colors[outputOffset + 2] = quantizeTrailLinearChannel(sourceColors?.[sourceOffset + 2] ?? 1.0);
+      for (const catalogIndex of selectedIndices) {
+        const sourceOffset = catalogIndex * 3;
+        const outputOffset = outputIndex * 3;
+        positions[outputOffset] = targetEntry.equatorialPositions[sourceOffset]!;
+        positions[outputOffset + 1] = targetEntry.equatorialPositions[sourceOffset + 1]!;
+        positions[outputOffset + 2] = targetEntry.equatorialPositions[sourceOffset + 2]!;
+        colors[outputOffset] = quantizeTrailLinearChannel((sourceColors?.[sourceOffset] ?? colorScale)/colorScale);
+        colors[outputOffset + 1] = quantizeTrailLinearChannel((sourceColors?.[sourceOffset + 1] ?? colorScale)/colorScale);
+        colors[outputOffset + 2] = quantizeTrailLinearChannel((sourceColors?.[sourceOffset + 2] ?? colorScale)/colorScale);
+        outputIndex++;
+      }
     }
 
     const ribbon = buildTrailRibbonGeometryData(this.allocatedSegmentsPerStar);
@@ -414,7 +414,7 @@ export class StarTrailLayerRendererImpl implements StarTrailLayerRenderer {
       "trailColor",
       new THREE.InstancedBufferAttribute(colors, 3),
     );
-    this.linesGeometry.instanceCount = selectedIndices.length;
+    this.linesGeometry.instanceCount = this.selectedStarsCount;
 
     const transform = new THREE.Matrix3();
     if (this.transformState?.isValid) {
@@ -534,9 +534,15 @@ export class StarTrailLayerRendererImpl implements StarTrailLayerRenderer {
       ?? resources.values().next().value;
   }
 
+  private currentCatalogResources(): StarResourceEntry[] {
+    if (this.state === "camera_preview") return [...this.starCatalog.getResources().values()];
+    const current = this.currentCatalogResource();
+    return current ? [current] : [];
+  }
+
   private currentCatalogResourceKey(): string | null {
-    const resource = this.currentCatalogResource();
-    return resource ? `${resource.resourceId}@${resource.version}` : null;
+    const resources = this.currentCatalogResources();
+    return resources.length ? resources.map(resource=>`${resource.resourceId}@${resource.version}`).join("|") : null;
   }
 }
 

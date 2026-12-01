@@ -12,7 +12,7 @@
 - [x] Snapshot científic autoritatiu després de l'arrencada i de cada mutació vàlida; els borradors locals no alteren geometria ni resultats abans de l'acceptació.
 - [x] Perfils personals i selecció persistents en JSON atòmic; l'arrencada sempre torna a `eye`.
 - [x] `PhotographicLimitingMagnitudeModelV1` reproduïble i separat de qualsevol futura magnitud visual telescòpica.
-- [x] Gaia profunda out-of-core amb interval `(8, photometricLimit]`, deduplicació, top-N global incremental, cancel·lació i recurs estable.
+- [x] Profunditat local out-of-core, deduplicació, top-N global incremental, cancel·lació i recurs estable. La [correcció del Pas 5.1](../pendent/pas5.1-cataleg-estellar-simbad.md) substitueix l'interval fix inicial `(8, photometricLimit]` per identitats residents i cobertura del catàleg, estén les consultes als tres modes i sincronitza revisions en recarregar. [Verificació i límits fotomètrics oberts](../../evidencies/pas5.1/biblioteca-profunditat/README.md).
 - [x] Ownership de traces `explicitSession > cameraPreview > none`, amb recuperació automàtica de la preview.
 
 ## Fonts a consultar

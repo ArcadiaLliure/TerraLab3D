@@ -20,7 +20,7 @@ class PartitionTooLarge(ValueError):
     pass
 
 
-def request(url, cancelled, *, data=None, method=None):
+def request(url, cancelled, *, data=None, method=None, user_agent="TerraLab3D/SIMBAD-batches-1"):
     global _LAST_REQUEST
     for attempt in range(4):
         if cancelled.is_set():
@@ -30,7 +30,7 @@ def request(url, cancelled, *, data=None, method=None):
                 raise InterruptedError("Adquisició SIMBAD cancel·lada")
             _LAST_REQUEST = time.monotonic()
         try:
-            req = Request(url, data=data, method=method, headers={"User-Agent": "TerraLab3D/SIMBAD-batches-1"})
+            req = Request(url, data=data, method=method, headers={"User-Agent": user_agent})
             with urlopen(req, timeout=20) as response:
                 payload = bytearray()
                 while chunk := response.read(65536):
@@ -60,30 +60,34 @@ def request(url, cancelled, *, data=None, method=None):
     raise RuntimeError("SIMBAD no respon")
 
 
-def query(adql, cancelled):
+def query(adql, cancelled, *, base=BASE, allowed_hosts=None, user_agent="TerraLab3D/SIMBAD-batches-1"):
     from threading import Event
+    from functools import partial
+    fetch = partial(request, user_agent=user_agent)
+    hosts = allowed_hosts or ("simbad.harvard.edu", "simbad.cfa.harvard.edu")
     job_url = None
     try:
-        job_url, payload = request(BASE+"async", cancelled, data=urlencode({
+        job_url, payload = fetch(base+"async", cancelled, data=urlencode({
             "REQUEST": "doQuery", "LANG": "ADQL", "FORMAT": "votable/td",
             "MAXREC": BATCH_ROWS, "QUERY": adql, "EXECUTIONDURATION": 1080,
         }).encode())
-        if urlsplit(job_url).hostname not in ("simbad.harvard.edu", "simbad.cfa.harvard.edu") or "/async/" not in urlsplit(job_url).path:
-            raise ValueError("SIMBAD ha retornat una ubicació de treball inesperada")
-        request(job_url+"/phase", cancelled, data=b"PHASE=RUN")
+        if urlsplit(job_url).hostname not in hosts or "/async/" not in urlsplit(job_url).path:
+            job_url = None
+            raise ValueError("TAP ha retornat una ubicació de treball inesperada")
+        fetch(job_url+"/phase", cancelled, data=b"PHASE=RUN")
         deadline = time.monotonic()+1200
         while time.monotonic() < deadline:
-            _, phase = request(job_url+"/phase", cancelled)
+            _, phase = fetch(job_url+"/phase", cancelled)
             state = phase.decode().strip()
             if state == "COMPLETED":
-                _, result = request(job_url+"/results/result", cancelled)
+                _, result = fetch(job_url+"/results/result", cancelled)
                 xml = ET.fromstring(result)
                 statuses = [e.get("value") for e in xml.findall(".//{*}INFO") if e.get("name")=="QUERY_STATUS"]
                 if "OVERFLOW" in statuses:
                     raise PartitionTooLarge("El lot arriba al límit MAXREC")
                 return result
             if state in ("ERROR", "ABORTED"):
-                _, job = request(job_url, cancelled)
+                _, job = fetch(job_url, cancelled)
                 xml = ET.fromstring(job)
                 detail = "; ".join((e.text or "") for e in xml.findall(".//{*}errorSummary/{*}message"))
                 raise ValueError("Treball TAP "+state+": "+detail[:500])
@@ -94,6 +98,6 @@ def query(adql, cancelled):
         if job_url and "/async/" in job_url:
             try:
                 # Eliminar el treball propi també interromp l'execució remota pendent.
-                request(job_url, Event(), method="DELETE")
+                fetch(job_url, Event(), method="DELETE")
             except (OSError, ValueError):
                 pass  # UWS acostuma a respondre 303 al DELETE; no es repeteix.

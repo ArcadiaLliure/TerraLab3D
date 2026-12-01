@@ -87,6 +87,7 @@ export interface ObservationSnapshotMessage {
   readonly photographicPreview: PhotographicPreviewSnapshot | null;
   readonly deepCatalog: DeepCatalogStatusSnapshot;
   readonly warning: string | null;
+  readonly queryMagnitudeLimit?: number | null;
 }
 
 export interface ObservationErrorMessage {

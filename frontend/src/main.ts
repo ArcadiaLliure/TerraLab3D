@@ -327,6 +327,7 @@ function main(): void {
   if (locContainer) locationPage.mount(locContainer);
 
   skyPage = new SkyPage(bridge, resourceManager, {
+    onManageResource: resourceId => resourceManagerModal.open(resourceId),
     onSearchSelected: (selection) => {
       console.log("MGP: [main.ts] [onSearchSelected]", selection);
       const target = fromSearchResult(selection as any);
@@ -611,10 +612,11 @@ function main(): void {
     worldRoot: sceneHost.getWorldRoot(),
     getStarResources: () => sceneHost.getStarFieldRenderer().getResources(),
     getMagnitudeLimit: () => sceneHost.getStarFieldRenderer().getMagnitudeLimit(),
-    getSkyVisibilityState: () => currentSkyVisibilityState,
+    getSkyVisibilityState: () => sceneHost.getStarFieldRenderer().getVisibilityState() ?? currentSkyVisibilityState,
     getPointScale: () => sceneHost.getStarFieldRenderer().getPointScale(),
     usesNakedEyeResponse: () => sceneHost.getStarFieldRenderer().usesNakedEyeResponse(),
     isStarLayerVisible: () => sceneHost.getStarFieldRenderer().visible,
+    isResourcePickable: resourceId => sceneHost.getStarFieldRenderer().isResourcePickable(resourceId),
     horizonOcclusionState: sceneHost.getHorizonOcclusionState(),
   });
   const solarSystemPickProvider = new SolarSystemPickProvider({
@@ -1072,6 +1074,7 @@ function main(): void {
       });
     },
     onStarCatalogStatus(status) {
+      observationController?.presentStarCatalog(status);
       if (lastStarCatalogVersion !== undefined && lastStarCatalogVersion !== status.catalogVersion) {
         starPickProvider.disposeIndex("stars:deep:camera");
         const selected = selectionController.getState().selectedTarget;

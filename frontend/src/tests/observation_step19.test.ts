@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { cameraOverlayHalfSize, normalizeRotationDeg } from "../view/three/layers/ImagingPreviewLayerRenderer";
 import { telescopeOverlayRadiusY } from "../view/three/layers/ScopeLayerRenderer";
 import { StarTrailLayerRendererImpl } from "../view/three/layers/StarTrailLayerRendererImpl";
-import { cameraDeepQueryKey } from "../application/ObservationModeController";
+import { cameraDeepQueryKey, ObservationModeController } from "../application/ObservationModeController";
 import { trackedFieldRotationDeg } from "../domain/observation/fieldRotation";
 
 let failures = 0;
@@ -56,6 +56,43 @@ assert(trails.getMetrics().state === "running", "explicit session has precedence
 trails.applySnapshot({ sessionId: "", sessionVersion: 2, state: "idle", playbackRate: 1, magnitudeLimit: 6 });
 assert(trails.getMetrics().state === "camera_preview", "camera preview returns after explicit session");
 trails.dispose();
+
+// Una revisió nova amb el mateix camp no pot deixar la consulta cancel·lada
+// durant el debounce (per exemple, canviar el límit manual i l'instant seguits).
+const pending = new Map<number, () => void>();
+let timer = 0;
+const previousWindow = globalThis.window;
+Object.assign(globalThis, {window: {
+  setTimeout: (callback: () => void) => { pending.set(++timer,callback); return timer; },
+  clearTimeout: (id: number) => pending.delete(id),
+}});
+const requests: {observationRevision:number}[] = [];
+const controller = Object.assign(Object.create(ObservationModeController.prototype), {
+  catalogLimit:15, lastDeepKey:"", deepActive:false, deepQueryRevision:0, pendingDeepTimer:null,
+  direction:new THREE.Vector3(), transform:{isValid:true,threeToEquatorial:new THREE.Matrix3()},
+  sceneHost:{camera:{fov:10},getStarFieldRenderer:()=>({disposeResource:()=>undefined})},
+  bridge:{requestCameraDepth:(request:{observationRevision:number})=>requests.push(request)},
+  snapshot:{mode:"eye",observationRevision:1,queryMagnitudeLimit:10},
+});
+const pose={azimuthDeg:142,altitudeDeg:32,horizontalFovDeg:12,rollDeg:0};
+controller.scheduleDeepQuery(pose);
+controller.snapshot={...controller.snapshot,observationRevision:2};
+controller.scheduleDeepQuery(pose);
+for (const callback of pending.values()) callback();
+assert(requests.length===1 && requests[0]?.observationRevision===2,"latest observation revision resumes an identical cone");
+Object.assign(globalThis,{window:previousWindow});
+
+const noop=()=>undefined;
+const resumed=Object.assign(Object.create(ObservationModeController.prototype),{
+  snapshot:null,deepQueryRevision:0,cameraMutationTimer:null,catalogLimit:15,
+  panel:{present:noop},hud:{present:noop},locationPage:{presentObservationMode:noop},
+  sceneHost:{presentObservation:noop,getStarFieldRenderer:()=>({
+    setMagnitudeLimit:noop,setObservationMagnitudeLimit:noop,setNakedEyeResponse:noop})},
+  trailRenderer:{setCameraPreview:noop},cameraRig:{pose:()=>pose},
+  syncInstrumentTracking:noop,scheduleDeepQuery:noop,
+});
+resumed.present({observationRevision:3,deepCatalog:{deepQueryRevision:12},mode:"eye",camera:{exposureSeconds:2}});
+assert(resumed.deepQueryRevision===12,"reload adopts the server depth revision before issuing another query");
 
 if (failures > 0) throw new Error(`${failures} observation tests failed`);
 console.log("Paso 19 observation tests passed");

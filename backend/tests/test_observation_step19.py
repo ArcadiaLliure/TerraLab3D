@@ -26,10 +26,25 @@ from terralab3d.domain.optics.models import (
     CameraProfile,
     SensorFormat,
     TelescopeSettings,
+    DeepCatalogStatus,
 )
 from terralab3d.domain.stars.models import GaiaAvailability, StarBatch
 from terralab3d.infrastructure.adapters.persistence.adapter import AtomicTextPreferencesAdapter
 from terralab3d.infrastructure.adapters.star_catalog_adapter import GaiaStarCatalogAdapter
+
+
+def test_deep_status_no_retrocedeix_amb_una_cancel_lacio_tardana(tmp_path):
+    published = []
+    async def publish(payload):
+        published.append(payload)
+    async def exercise():
+        coordinator = ObservationCoordinator(AtomicTextPreferencesAdapter(tmp_path),publish)
+        await coordinator.set_deep_status(DeepCatalogStatus(state="ready",deep_query_revision=12))
+        await coordinator.set_deep_status(DeepCatalogStatus(state="idle",deep_query_revision=11))
+        assert coordinator.snapshot.deep_catalog.deep_query_revision == 12
+        assert coordinator.snapshot.deep_catalog.state == "ready"
+        assert len(published) == 1
+    asyncio.run(exercise())
 
 
 def test_camera_and_telescope_geometry_are_scientific() -> None:

@@ -121,6 +121,7 @@ class StarBatch:
     source_id: np.ndarray  # enter original del fitxer Gaia
     simbad: dict[int, dict] = field(default_factory=dict)  # metadades locals per índex resident
     namespace: str = "gaia-dr3"
+    source_namespaces: dict[int, str] = field(default_factory=dict)
 
     def identity(self, index: int) -> str:
         row = self.simbad.get(index)
@@ -128,7 +129,7 @@ class StarBatch:
             return row["key"]
         if self.source_id[index] <= 0:
             return f"gaia-local-pos:{self.ra[index].hex()},{self.dec[index].hex()}"
-        return f"{self.namespace}:{int(self.source_id[index])}"
+        return f"{self.source_namespaces.get(index,self.namespace)}:{int(self.source_id[index])}"
 
     def __post_init__(self) -> None:
         arrays = (

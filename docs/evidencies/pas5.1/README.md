@@ -24,14 +24,15 @@ Amb l'arrel resolta pel punter habitual de l'usuari, `read_snapshot()` i `Fallba
 
 ## Prova manual amb la biblioteca preparada
 
+La versió integrada vigent és al directori habitual `F:/Python/TerraLab3D`, branca `integration/navegacio-simbad`. La [fita de biblioteca i profunditat](biblioteca-profunditat/README.md) actualitza els controls Gaia, els recomptes complets i les proves de magnitud superior a 8; les mesures anteriors d'aquest registre es conserven com a evidència històrica.
+
 La versió vigent permet SIMBAD, Gaia o Combinat, amb Combinat inicial quan hi ha tots dos. En aquest equip, el punter de biblioteca de l'usuari resol `I:\TerraLab`, que conté els catàlegs SIMBAD i Gaia, les capes del terreny i VIIRS. Per arrencar el codi d'aquesta branca amb la biblioteca habitual en una sessió de PowerShell executeu:
 
 ```powershell
-Set-Location F:/Python/TerraLab3D-simbad
+Set-Location F:/Python/TerraLab3D
 Remove-Item Env:TERRALAB_DATA_ROOT -ErrorAction SilentlyContinue
 Remove-Item Env:TERRALAB_STATE_ROOT -ErrorAction SilentlyContinue
-$env:PYTHONPATH = (Resolve-Path backend/src).Path
-python -m terralab3d
+python tools/run_terralab3d.py
 ```
 
 Obriu l'URL local que anuncia el procés. A **Cel → Camp estel·lar** apareix **Combinat** i **62.943** fonts. Desplegueu el combo per veure les tres opcions i els dos Baixar. SIMBAD mostra **40.416** fonts i Gaia **62.723**. Atureu el rellotge i seleccioneu 2025-12-15 22.35 UTC a 41,212403° N i 0,807272° E. Orienteu la vista a 142,1° d'azimut i 31,6° d'altitud amb un camp horitzontal de 67,7°. Cerqueu Alnilam, cliqueu el punt i consulteu la banda i l'origen a l'inspector. En una instal·lació nova, el [manual](../../MANUAL.md) explica l'adquisició al gestor.

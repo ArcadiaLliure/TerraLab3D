@@ -45,7 +45,9 @@ export interface StarResourceEntry {
 export class StarFieldRenderer {
   private readonly rootGroup = new THREE.Group();
   private readonly resources = new Map<string, StarResourceEntry>();
-  private magnitudeLimit = 8.0;
+  private magnitudeLimit = 3.4e38; // Màxim finit float32; cap filtre de catàleg implícit.
+  private observationLimit: number | null = null;
+  private effectiveVisibilityState: SkyVisibilityState | null = null;
   private nakedEyeResponse = true;
   private pointScale = 1.0;
   private fovPointScale = computeStarFovScale(60.0);
@@ -96,6 +98,11 @@ export class StarFieldRenderer {
     return this.isVisible;
   }
 
+  public isResourcePickable(resourceId: string): boolean {
+    return this.isVisible && this.resources.has(resourceId)
+      && !(resourceId === "stars:fallback" && this.resources.has("stars:general"));
+  }
+
   public getMagnitudeLimit(): number {
     return this.magnitudeLimit;
   }
@@ -129,9 +136,19 @@ export class StarFieldRenderer {
     }
   }
 
+  public setObservationMagnitudeLimit(limit: number | null): void {
+    if (this.observationLimit === limit) return;
+    this.observationLimit = limit;
+    if (this.currentVisibilityState) this.updateVisibilityUniforms(this.currentVisibilityState);
+  }
+
+  public getVisibilityState(): SkyVisibilityState | null { return this.effectiveVisibilityState; }
+
   /** Actualitza els paràmetres de visibilitat atmosfèrica i contaminació lumínica. */
   public updateVisibilityUniforms(state: SkyVisibilityState): void {
     this.currentVisibilityState = state;
+    state = this.observationLimit === null ? state : {...state,zenithMagnitudeLimit:this.observationLimit};
+    this.effectiveVisibilityState = state;
     for (const entry of this.resources.values()) {
       uniform<number>(entry.material, "u_zenithMagnitudeLimit").value = state.zenithMagnitudeLimit;
       uniform<number>(entry.material, "u_extinctionCoefficient").value = state.extinctionCoefficient;
@@ -318,7 +335,7 @@ export class StarFieldRenderer {
         u_horizonEnabled: { value: this.horizonState?.gpuUniformValues().enabled ?? 0 },
         u_geometricHorizonDeg: { value: this.horizonState?.gpuUniformValues().geometricElevationDeg ?? 0 },
         // Visibilitat (Pas 7) - valors per defecte o l'últim rebut
-        u_zenithMagnitudeLimit: { value: this.currentVisibilityState?.zenithMagnitudeLimit ?? DEFAULT_SKY_VISIBILITY.zenithMagnitudeLimit },
+        u_zenithMagnitudeLimit: { value: this.effectiveVisibilityState?.zenithMagnitudeLimit ?? DEFAULT_SKY_VISIBILITY.zenithMagnitudeLimit },
         u_extinctionCoefficient: { value: this.currentVisibilityState?.extinctionCoefficient ?? DEFAULT_SKY_VISIBILITY.extinctionCoefficient },
         u_twilightSuppression: { value: this.currentVisibilityState?.twilightSuppression ?? DEFAULT_SKY_VISIBILITY.twilightSuppression },
         u_fadeWidthMag: { value: this.currentVisibilityState?.fadeWidthMag ?? DEFAULT_SKY_VISIBILITY.fadeWidthMag },

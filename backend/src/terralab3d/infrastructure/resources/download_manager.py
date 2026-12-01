@@ -238,6 +238,26 @@ class DownloadJobManager:
         variant = next((v for v in descriptor.variants if v.id == variant_id), None)
         if not variant:
             return
+
+        if resource_id == "sky.stars.full":
+            directory = resolve_resource_install_dir(str(resource_id)).resolve(strict=False)
+            manifest_path = directory / "tile_manifest.json"
+            candidates = [manifest_path,directory/"tile_all.npz",directory/"acquisition.json"]
+            if manifest_path.is_file():
+                import json
+                manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                for entry in [manifest.get("general_tile",{}),*manifest.get("deep_tiles",[])]:
+                    if entry.get("file"):
+                        candidates.append(directory / entry["file"])
+            for candidate in candidates:
+                resolved = candidate.resolve(strict=False)
+                if resolved.is_relative_to(directory):
+                    self._unlink_managed_file(resolved)
+            self._repository.clear_resource_state(resource_id,VariantId("local"))
+            self._repository.clear_resource_state(resource_id,variant_id)
+            asyncio.create_task(self._send_snapshot(DownloadJobSnapshot(
+                job_id,resource_id,variant_id,ResourceInstallState.NOT_INSTALLED,0,None,0,None,None,None),force=True))
+            return
             
         urls = []
         if variant.source_urls:
@@ -307,10 +327,10 @@ class DownloadJobManager:
             await self._fail_job(job_id, resource_id, variant_id, "NO_ACQUIRER", f"No hi ha acquirer per {descriptor.acquisition_kind.value}")
             return
             
-        if resource_id == "sky.stars.simbad":
+        if resource_id in ("sky.stars.simbad", "sky.stars.full"):
             from dataclasses import replace
             previous = self._repository.get_resource_state(resource_id,variant_id) or {}
-            requested = magnitude_limit if magnitude_limit is not None else (previous.get("manifestData") or {}).get("requestedMagnitudeLimit",8.0)
+            requested = magnitude_limit if magnitude_limit is not None else (previous.get("manifestData") or {}).get("requestedMagnitudeLimit",15.0 if resource_id == "sky.stars.full" else 8.0)
             variant = replace(variant, metadata=(*variant.metadata, ("magnitudeLimit", requested)))
         await acquirer.acquire(job_id, descriptor, variant, self._active_tasks)
 

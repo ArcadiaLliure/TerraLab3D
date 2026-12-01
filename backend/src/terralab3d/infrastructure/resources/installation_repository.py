@@ -212,9 +212,12 @@ class ResourceInstallationRepository:
             gaia = GaiaStarCatalogAdapter(gaia_dir).load_general_catalog()
         gaia_present = gaia is not None and len(gaia) > 0
         local_gaia = resources.get("sky.stars.full::local", {})
-        if gaia_present and local_gaia.get("status") != ResourceInstallState.READY.value:
+        from terralab3d.infrastructure.adapters.gaia_library import library_summary
+        gaia_summary = library_summary(gaia_dir) if gaia_present else None
+        if gaia_present and (local_gaia.get("status") != ResourceInstallState.READY.value
+                             or local_gaia.get("manifestData") != gaia_summary):
             self.set_resource_state(ResourceId("sky.stars.full"), ResourceInstallState.READY,
-                                    VariantId("local"), resolved_path=str(gaia_dir))
+                                    VariantId("local"), resolved_path=str(gaia_dir), manifest_data=gaia_summary)
             changed = True
         if not gaia_present:
             for variant in ("local", "dr3"):

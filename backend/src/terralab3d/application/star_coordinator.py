@@ -89,6 +89,9 @@ class StarCoordinator:
         self._gaia_availability = GaiaAvailability.NOT_CONFIGURED
         self._simbad_magnitude_limit = 0.0
         self._selection_error = None
+        self._gaia_library = {}
+        self._simbad_has_deep = False
+        self._resident_magnitude_limit = None
         self._resource_publisher: ResourcePublisher | None = None
         self._status_publisher: StatusPublisher | None = None
         self._transform_publisher: TransformPublisher | None = None
@@ -164,19 +167,24 @@ class StarCoordinator:
 
         def prepare():
             adapter = GaiaStarCatalogAdapter(self._gaia_path)
-            base = adapter.load_general_catalog(mag_limit=8)
+            base = adapter.load_general_catalog()
             rows = FallbackStarCatalogAdapter.load_simbad()
             available = {"simbad": bool(rows), "gaia": base is not None and len(base)>0}
             availability = adapter.get_availability()
             limit = FallbackStarCatalogAdapter().magnitude_limit if rows else 0.0
+            from terralab3d.infrastructure.adapters.gaia_library import library_summary
+            from terralab3d.infrastructure.adapters.simbad_store import summary
+            library = library_summary(adapter._gaia_dir) if available["gaia"] and adapter._gaia_dir else {}
+            simbad_state = summary() or {}
+            has_deep = simbad_state.get("starCount",len(rows)) > len(rows)
             mode = select_catalog_mode(preferred, **available)
             if mode not in ("gaia", "combined"):
                 adapter.close()
                 adapter = FallbackStarCatalogAdapter()
             return adapter, reconcile(base if mode in ("gaia","combined") else None,
-                                      rows if mode in ("simbad","combined") else []), available, mode, availability, limit
+                                      rows if mode in ("simbad","combined") else []), available, mode, availability, limit, library, has_deep
 
-        adapter, resident, available, mode, availability, limit = await asyncio.to_thread(prepare)
+        adapter, resident, available, mode, availability, limit, library, has_deep = await asyncio.to_thread(prepare)
         if self._disposed or revision != self._reload_revision:
             adapter.close()
             return
@@ -190,10 +198,13 @@ class StarCoordinator:
         self._catalog_mode = mode
         self._gaia_availability = availability
         self._simbad_magnitude_limit = limit
+        self._gaia_library = library or {}
+        self._simbad_has_deep = has_deep
         if preferred is not None and mode != preferred:
             self._preferred_mode = None
             self._selection_error = "El catàleg seleccionat ja no està disponible; s'ha activat el catàleg local disponible."
         batch = resident.batch
+        self._resident_magnitude_limit = float(np.max(batch.mag)) if batch is not None and len(batch) else None
         self._identity_index = {batch.identity(i):i for i in range(len(batch))} if batch else {}
         if batch is not None:
             for index, source_id in enumerate(batch.source_id):
@@ -229,6 +240,15 @@ class StarCoordinator:
     @property
     def catalog_version(self):
         return self._resources.get("stars:general")
+
+    @property
+    def catalog_magnitude_limit(self):
+        limits = []
+        if self._catalog_mode in ("simbad","combined"):
+            limits.append(self._simbad_magnitude_limit)
+        if self._catalog_mode in ("gaia","combined"):
+            limits.append(self._gaia_library.get("magnitudeLimit") or self._resident_magnitude_limit or 0)
+        return max(limits,default=0)
 
     def resolve_identity(self, identity):
         from terralab3d.domain.stars.star_pick_models import StarPickRequest
@@ -370,21 +390,21 @@ class StarCoordinator:
         dec_deg: float,
         radius_deg: float,
         photometric_limit: float,
-        resident_magnitude_limit: float = 8.0,
+        resident_magnitude_limit: float | None = None,
         maximum_stars: int = 250_000,
     ) -> dict[str, Any]:
         """Publica el top-N global d'un con local, amb cancel·lació entre lots."""
         revision = int(deep_query_revision)
         self._active_deep_query_revision = revision
-        if not isinstance(self._adapter, GaiaStarCatalogAdapter) and self._adapter.magnitude_limit <= 8:
+        if not isinstance(self._adapter, GaiaStarCatalogAdapter) and not self._simbad_has_deep:
             return {
                 "state": "unavailable", "deepQueryRevision": revision,
                 "selectedStarCount": 0, "truncated": False,
-                "message": f"SIMBAD local arriba a V ≤ {self._adapter.magnitude_limit:g}. Amplieu-lo al gestor per afegir profunditat.",
+                "message": f"Totes les fonts SIMBAD locals ja són al recurs general (fins a V ≤ {self._adapter.magnitude_limit:g}).",
             }
         if not all(np.isfinite(value) for value in (ra_deg, dec_deg, radius_deg, photometric_limit)):
             raise ValueError("La consulta estel·lar requereix coordenades i límits finits")
-        if radius_deg <= 0.0 or photometric_limit <= resident_magnitude_limit:
+        if not 0 < radius_deg <= 180:
             self._deep_resident_count = 0
             self._forget("stars:deep:camera")
             await self._publish_status()
@@ -414,7 +434,7 @@ class StarCoordinator:
             if self._resident is not None:
                 batch = _slice_batch(batch, np.flatnonzero(~self._resident.deep_overlap(batch)))
             filtered, keys = _filter_deep_batch(
-                batch, -np.inf if self._resident else resident_magnitude_limit, photometric_limit, seen,
+                batch, -np.inf if self._resident or resident_magnitude_limit is None else resident_magnitude_limit, photometric_limit, seen,
             )
             seen.update(keys)
             candidate_count += len(filtered)
@@ -425,6 +445,30 @@ class StarCoordinator:
             # la memòria no creix amb tota la consulta.
             seen = _batch_identity_keys(selected)
 
+        was_truncated = candidate_count > maximum_stars
+        if self._catalog_mode == "combined" and self._simbad_has_deep:
+            from terralab3d.infrastructure.adapters.simbad_store import cone_records
+            resident_keys = {row["key"] for row in self._resident.batch.simbad.values()} if self._resident and self._resident.batch else set()
+            def supplement():
+                records = []
+                for row in cone_records(ra_deg,dec_deg,radius_deg,photometric_limit):
+                    if revision != self._active_deep_query_revision or self._disposed:
+                        break
+                    if row["key"] not in resident_keys:
+                        records.append(row)
+                        if len(records) > maximum_stars:
+                            break
+                return records
+            records = await asyncio.to_thread(supplement)
+            was_truncated |= len(records) > maximum_stars
+            candidate_count += len(records)
+            if records:
+                selected = await asyncio.to_thread(lambda: reconcile(selected,records).batch)
+                if selected is not None:
+                    if self._resident is not None:
+                        selected = _slice_batch(selected,np.flatnonzero(~self._resident.deep_overlap(selected)))
+                    was_truncated |= len(selected) > maximum_stars
+                    selected = _merge_brightest(None,selected,maximum_stars)
         if revision != self._active_deep_query_revision or self._disposed:
             return {
                 "state": "cancelled", "deepQueryRevision": revision,
@@ -454,7 +498,8 @@ class StarCoordinator:
         return {
             "state": "ready", "deepQueryRevision": revision,
             "selectedStarCount": len(selected),
-            "truncated": candidate_count > len(selected), "message": None,
+            "truncated": was_truncated,
+            "message": f"Pressupost del camp: {len(selected):,} de {candidate_count:,} candidates. Reduïu el camp per consultar-ne més." if was_truncated else None,
         }
 
     # ─── Private ──────────────────────────────────────────────────────
@@ -581,7 +626,9 @@ class StarCoordinator:
                 "fallbackStarCount": status.fallback_star_count,
                 "deepResidentCount": status.deep_resident_count,
                 "simbadMagnitudeLimit": self._simbad_magnitude_limit,
-                "residentMagnitudeLimit": min(8,self._simbad_magnitude_limit) if self._catalog_mode=="simbad" else 8,
+                "residentMagnitudeLimit": self._resident_magnitude_limit,
+                "catalogMagnitudeLimit": self.catalog_magnitude_limit,
+                "gaiaLibrary": dict(self._gaia_library),
                 "catalogMode": self._catalog_mode,
                 "availableCatalogs": dict(self._available_catalogs),
                 "automaticSelection": self._preferred_mode is None,
@@ -606,7 +653,7 @@ def _filter_deep_batch(
         if int(index) in batch.simbad:
             key = ("simbad", batch.simbad[int(index)]["key"])
         elif source_id > 0:
-            key = ("gaia", source_id)
+            key = ("gaia", batch.source_namespaces.get(int(index),batch.namespace), source_id)
         else:
             key = (
                 "position",
@@ -632,7 +679,9 @@ def _merge_brightest(current: StarBatch | None, incoming: StarBatch, limit: int)
             mag=np.concatenate((current.mag, incoming.mag)),
             bp_rp=np.concatenate((current.bp_rp, incoming.bp_rp)),
             source_id=np.concatenate((current.source_id, incoming.source_id)),
-            namespace=incoming.namespace,
+            namespace=current.namespace,
+            source_namespaces={**current.source_namespaces,**{len(current)+i:incoming.source_namespaces.get(i,incoming.namespace)
+                for i in range(len(incoming)) if incoming.source_namespaces.get(i,incoming.namespace) != current.namespace}},
             simbad={**current.simbad, **{len(current)+i:row for i,row in incoming.simbad.items()}},
         )
     if len(merged) <= limit:
@@ -649,7 +698,7 @@ def _batch_identity_keys(batch: StarBatch) -> set[object]:
             keys.add(("simbad",batch.simbad[index]["key"]))
             continue
         source_id = int(batch.source_id[index])
-        keys.add(("gaia", source_id) if source_id > 0 else (
+        keys.add(("gaia", batch.source_namespaces.get(index,batch.namespace), source_id) if source_id > 0 else (
             "position", round(float(batch.ra[index]), 6),
             round(float(batch.dec[index]), 6), round(float(batch.mag[index]), 3),
         ))
@@ -661,4 +710,5 @@ def _slice_batch(batch: StarBatch, indices: np.ndarray) -> StarBatch:
         ra=batch.ra[indices], dec=batch.dec[indices], mag=batch.mag[indices],
         bp_rp=batch.bp_rp[indices], source_id=batch.source_id[indices], namespace=batch.namespace,
         simbad={new:batch.simbad[int(old)] for new,old in enumerate(indices) if int(old) in batch.simbad},
+        source_namespaces={new:batch.source_namespaces[int(old)] for new,old in enumerate(indices) if int(old) in batch.source_namespaces},
     )

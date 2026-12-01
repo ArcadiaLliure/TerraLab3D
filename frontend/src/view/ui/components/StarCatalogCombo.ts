@@ -18,7 +18,8 @@ export class StarCatalogCombo {
   private status: StarCatalogStatusMessage | null = null;
   private readonly unsubscribe: (() => void)[];
 
-  constructor(private readonly manager: ResourceManager, private readonly selectMode: (mode: StarCatalogMode) => void) {
+  constructor(private readonly manager: ResourceManager, private readonly selectMode: (mode: StarCatalogMode) => void,
+              private readonly manageResource?: (resourceId: string) => void) {
     this.element.style.cssText = "position:relative;min-width:0;font-size:10px;";
     const id = `star-catalog-popup-${++instance}`;
     this.trigger.type = "button";
@@ -67,7 +68,9 @@ export class StarCatalogCombo {
         download.style.cssText = "padding:2px 6px;font-size:9px;border-radius:3px;border:1px solid var(--color-border);background:var(--color-surface);color:var(--color-gold);cursor:pointer;";
         download.onclick = event => {
           event.stopPropagation();
-          this.manager.startDownload(option.resource!, option.variant!);
+          this.setOpen(false);
+          if (this.manageResource) this.manageResource(option.resource!);
+          else this.manager.startDownload(option.resource!, option.variant!);
         };
         actionCell.appendChild(download); row.appendChild(actionCell);
       }
@@ -111,10 +114,10 @@ export class StarCatalogCombo {
       if (controls.download && option.resource) {
         const state = this.manager.getEffectiveInstallState(option.resource);
         const working = ["QUEUED","DOWNLOADING","VERIFYING","PROCESSING"].includes(state.status);
-        controls.download.disabled = ready || working;
+        controls.download.disabled = working;
         controls.download.textContent = "Baixar";
-        controls.download.title = ready ? "Catàleg disponible a la biblioteca local" : working ? "Descàrrega en curs" : state.status === "PAUSED" ? "Reprèn la descàrrega" : `Baixa ${option.label}`;
-        controls.download.style.opacity = ready || working ? "0.5" : "1";
+        controls.download.title = ready ? "Gestiona o amplia la biblioteca local" : working ? "Descàrrega en curs" : state.status === "PAUSED" ? "Reprèn la descàrrega" : `Baixa ${option.label}`;
+        controls.download.style.opacity = working ? "0.5" : "1";
       }
     }
   }

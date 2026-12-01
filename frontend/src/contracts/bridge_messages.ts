@@ -284,6 +284,7 @@ export interface SetManualMagnitudeLimitMessage {
 
 export interface RequestCatalogSnapshotMessage {
   readonly type: "request_catalog_snapshot";
+  readonly refreshLocal?: boolean;
 }
 
 export interface RequestResourceDownloadMessage {
@@ -574,7 +575,9 @@ export interface StarCatalogStatusMessage {
   readonly fallbackStarCount: number;
   readonly deepResidentCount: number;
   readonly simbadMagnitudeLimit?: number;
-  readonly residentMagnitudeLimit?: number;
+  readonly residentMagnitudeLimit?: number | null;
+  readonly catalogMagnitudeLimit?: number;
+  readonly gaiaLibrary?: Readonly<Record<string, number | null>>;
   readonly catalogMode?: StarCatalogMode | null;
   readonly availableCatalogs?: { readonly simbad: boolean; readonly gaia: boolean };
   readonly automaticSelection?: boolean;

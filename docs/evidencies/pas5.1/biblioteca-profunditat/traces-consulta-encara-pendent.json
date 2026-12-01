@@ -1,0 +1,204 @@
+{
+  "error": "Cannot read properties of undefined (reading 'equatorialPositions')",
+  "state": {
+    "requests": [
+      {
+        "type": "request_camera_depth",
+        "observationRevision": 0,
+        "deepQueryRevision": 37,
+        "raDeg": 203.58381101078118,
+        "decDeg": 68.787596691038,
+        "radiusDeg": 38.26757154974522,
+        "photometricLimit": 6.1
+      },
+      {
+        "type": "cancel_camera_depth",
+        "deepQueryRevision": 38
+      },
+      {
+        "type": "request_camera_depth",
+        "observationRevision": 3,
+        "deepQueryRevision": 39,
+        "raDeg": 216.73847789561742,
+        "decDeg": 68.78759669103798,
+        "radiusDeg": 38.26757154974522,
+        "photometricLimit": 10
+      },
+      {
+        "type": "cancel_camera_depth",
+        "deepQueryRevision": 40
+      },
+      {
+        "type": "request_camera_depth",
+        "observationRevision": 3,
+        "deepQueryRevision": 41,
+        "raDeg": 96.39931012550721,
+        "decDeg": -9.227848788301968,
+        "radiusDeg": 8.039669817516598,
+        "photometricLimit": 10
+      },
+      {
+        "type": "cancel_camera_depth",
+        "deepQueryRevision": 42
+      },
+      {
+        "type": "request_camera_depth",
+        "observationRevision": 5,
+        "deepQueryRevision": 43,
+        "raDeg": 96.3181916400078,
+        "decDeg": -9.131005967318965,
+        "radiusDeg": 4.458711631624173,
+        "photometricLimit": 15
+      },
+      {
+        "type": "cancel_camera_depth",
+        "deepQueryRevision": 44
+      }
+    ],
+    "observation": {
+      "schemaVersion": 1,
+      "observationRevision": 6,
+      "mode": "camera",
+      "cameraProfiles": [
+        {
+          "profileId": "camera:aps-c",
+          "name": "APS-C",
+          "sensor": {
+            "key": "aps_c",
+            "widthMm": 23.6,
+            "heightMm": 15.7,
+            "resolutionWidthPx": null,
+            "resolutionHeightPx": null,
+            "squarePixels": true,
+            "pixelPitchUm": null,
+            "pixelPitchXUm": null,
+            "pixelPitchYUm": null
+          },
+          "builtIn": true
+        },
+        {
+          "profileId": "camera:full-frame",
+          "name": "Full Frame",
+          "sensor": {
+            "key": "full_frame",
+            "widthMm": 36,
+            "heightMm": 24,
+            "resolutionWidthPx": null,
+            "resolutionHeightPx": null,
+            "squarePixels": true,
+            "pixelPitchUm": null,
+            "pixelPitchXUm": null,
+            "pixelPitchYUm": null
+          },
+          "builtIn": true
+        }
+      ],
+      "camera": {
+        "selectedProfileId": "camera:aps-c",
+        "focalLengthMm": 200,
+        "fNumber": 2.8,
+        "iso": 1600,
+        "exposureSeconds": 30,
+        "trackingEnabled": false,
+        "frameRotationDeg": 0,
+        "opticalTransmission": null
+      },
+      "telescope": {
+        "focalLengthMm": 400,
+        "apertureDiameterMm": 80,
+        "eyepieceFocalLengthMm": 20,
+        "eyepieceAfovDeg": 50
+      },
+      "field": {
+        "widthDeg": 6.75307342683818,
+        "heightDeg": 4.495411152096482,
+        "shape": "rectangle",
+        "diagonalDeg": 8.106748421134858,
+        "aspectRatio": 1.5031847133757963,
+        "solidAngleSr": 0.009239813425360023
+      },
+      "metrics": {
+        "pixelScaleXArcsec": null,
+        "pixelScaleYArcsec": null,
+        "magnification": null,
+        "exitPupilMm": null,
+        "trueFovDeg": null
+      },
+      "photographicPreview": {
+        "modelId": "terralab.photographic-limiting-magnitude.v1",
+        "estimatedLimitMagnitude": 17.988695747393315,
+        "capturedPhotonIndex": 121580.85225371656,
+        "isoDetectionGainMagnitude": 3.722934357384924,
+        "atmosphericTransmission": 0.7943282347242815,
+        "totalTransmission": 0.7943282347242815,
+        "shortExposurePenaltyMagnitude": 0,
+        "skyPenaltyMagnitude": 0
+      },
+      "deepCatalog": {
+        "state": "idle",
+        "deepQueryRevision": 44,
+        "residentMagnitudeLimit": 0,
+        "selectedStarCount": 0,
+        "truncated": false,
+        "message": null
+      },
+      "warning": null,
+      "queryMagnitudeLimit": 17.988695747393315,
+      "type": "observation_snapshot"
+    },
+    "catalog": {
+      "type": "star_catalog_status",
+      "gaiaAvailability": "ready",
+      "effectiveSource": "gaia",
+      "reconciliation": {
+        "gaia": 62723,
+        "simbad": 0,
+        "exactes": 0,
+        "astrometriques": 0,
+        "suplements": 0,
+        "ambigues": 0,
+        "components_gaia": 0,
+        "components_simbad": 0,
+        "qualitat": 0
+      },
+      "generalStarCount": 62723,
+      "fallbackStarCount": 0,
+      "deepResidentCount": 66083,
+      "simbadMagnitudeLimit": 8,
+      "residentMagnitudeLimit": 7.9999918937683105,
+      "catalogMagnitudeLimit": 15,
+      "gaiaLibrary": {
+        "generalStarCount": 62723,
+        "deepStarCount": 43638538,
+        "starCount": 43701261,
+        "tileCount": 2592,
+        "declaredTileCount": 2592,
+        "magnitudeLimit": 15,
+        "generalMagnitudeLimit": 8,
+        "missingTileCount": 0
+      },
+      "catalogMode": "gaia",
+      "availableCatalogs": {
+        "simbad": true,
+        "gaia": true
+      },
+      "automaticSelection": false,
+      "catalogVersion": "6e6199519327-3",
+      "selectionError": null
+    },
+    "pose": {
+      "azimuthDeg": 142.01125274259005,
+      "altitudeDeg": 31.805226042595198,
+      "horizontalFovDeg": 12,
+      "rollDeg": 0
+    },
+    "resources": [
+      [
+        "stars:general",
+        "6e6199519327-3",
+        62723,
+        true
+      ]
+    ]
+  }
+}

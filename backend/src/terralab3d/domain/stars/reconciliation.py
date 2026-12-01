@@ -46,7 +46,16 @@ class ResidentCatalog:
     positions: cKDTree | None
 
     def deep_overlap(self, batch):
-        mask = np.isin(batch.source_id, self.occupied_ids)
+        namespace = self.batch.namespace if self.batch is not None else "simbad"
+        compatible = batch.namespace == namespace if not batch.source_namespaces else np.array(
+            [batch.source_namespaces.get(i,batch.namespace)==namespace for i in range(len(batch))],dtype=bool)
+        mask = np.isin(batch.source_id,self.occupied_ids) & compatible
+        if self.batch is not None:
+            verified_ids = {value for row in self.batch.simbad.values() for value in gaia_ids(row)}
+            if verified_ids:
+                is_dr3 = batch.namespace == "gaia-dr3" if not batch.source_namespaces else np.array(
+                    [batch.source_namespaces.get(i,batch.namespace)=="gaia-dr3" for i in range(len(batch))],dtype=bool)
+                mask |= np.isin(batch.source_id,list(verified_ids)) & is_dr3
         if self.batch is not None and batch.simbad:
             identities = {row["key"] for row in self.batch.simbad.values()}
             for index,row in batch.simbad.items():
@@ -171,5 +180,7 @@ def reconcile(gaia: StarBatch | None, records: list[dict]) -> ResidentCatalog:
         metadata[index] = row
         occupied.update(gaia_ids(row))
         resident_positions.append(projected[i])
-    batch = StarBatch(**cols,simbad=metadata,namespace=gaia.namespace if gaia is not None else "simbad") if cols["ra"] else None
+    namespaces = {remap[index]:namespace for index,namespace in gaia.source_namespaces.items() if index in remap} if gaia is not None else {}
+    batch = StarBatch(**cols,simbad=metadata,namespace=gaia.namespace if gaia is not None else "simbad",
+                      source_namespaces=namespaces) if cols["ra"] else None
     return ResidentCatalog(batch,dict(counts),np.asarray(sorted(occupied),dtype=np.int64),cKDTree(resident_positions) if resident_positions else None)

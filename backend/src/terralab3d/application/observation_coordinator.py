@@ -92,6 +92,8 @@ class ObservationCoordinator:
             photographic_preview=preview,
             deep_catalog=self._deep_status,
             warning=self._warning,
+            query_magnitude_limit=self._eye_limit_mag if self._mode is ObservationMode.EYE else (
+                preview.estimated_limit_magnitude if preview is not None else None),
         )
 
     @property
@@ -187,6 +189,8 @@ class ObservationCoordinator:
         await self.publish_current()
 
     async def set_deep_status(self, status: DeepCatalogStatus) -> None:
+        if status.deep_query_revision < self._deep_status.deep_query_revision:
+            return
         self._deep_status = status
         await self.publish_current()
 

@@ -276,4 +276,25 @@ assert(renderer.getMetrics().drawCalls === 0, "clear releases the trail draw obj
 assert(!starFieldSuppressed, "clear restores the user's point-star visibility policy");
 renderer.dispose();
 
+const previewRoot = new THREE.Group();
+const previewGeneral = makeResource("general",Array(21_000).fill(6));
+const previewDeep = {...makeResource("deep",[10]),resourceId:"stars:deep:camera",role:"deep_tile"};
+previewDeep.geometry.setAttribute("color",new THREE.Uint8BufferAttribute([128,64,255],3,true));
+const previewResources = new Map([[previewGeneral.resourceId,previewGeneral],[previewDeep.resourceId,previewDeep]]);
+const preview = new StarTrailLayerRendererImpl(previewRoot,{getResources:()=>previewResources,setTrailSuppressed:()=>{}},camera,viewport);
+preview.setCameraPreview(true,30,15);
+assert(preview.getMetrics().starCount===21_001,"camera preview includes deep sources even when the all-sky base exceeds the old trail budget");
+const previewGeometry=(previewRoot.getObjectByName("starTrailLines") as THREE.Mesh).geometry;
+const trailColors=previewGeometry.getAttribute("trailColor").array;
+near(trailColors[trailColors.length-3]!,quantizeTrailLinearChannel(128/255),1e-6,"normalized uint8 colour is preserved in the deep trail");
+const previewBuilds=preview.getMetrics().geometryBuildCount;
+previewResources.set(previewDeep.resourceId,{...previewDeep,version:"deep-2"});
+preview.update(8_000);
+assert(preview.getMetrics().geometryBuildCount===previewBuilds+1,"a deep-only version change invalidates camera trail geometry");
+previewResources.delete(previewDeep.resourceId); preview.update(9_000);
+assert(preview.getMetrics().starCount===21_000,"eviction removes the previous deep trail instances");
+previewResources.clear(); preview.update(10_000);
+assert(preview.getMetrics().starCount===0 && preview.getMetrics().drawCalls===0,"removing the catalogue releases all retained trail geometry");
+preview.dispose();
+
 console.log(`Star trail tests: ${passed} passed, 0 failed`);

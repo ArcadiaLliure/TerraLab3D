@@ -66,6 +66,7 @@ export interface StarPickProviderDeps {
   getPointScale: () => number;
   usesNakedEyeResponse?: () => boolean;
   isStarLayerVisible: () => boolean;
+  isResourcePickable?: (resourceId: string) => boolean;
   horizonOcclusionState?: HorizonOcclusionState;
 }
 
@@ -194,7 +195,7 @@ export class StarPickProvider {
 
     const resources = this.deps.getStarResources();
     for (const [resId, entry] of resources) {
-      if (!entry.points.visible) continue;
+      if (!(this.deps.isResourcePickable?.(resId) ?? entry.points.visible)) continue;
       // A binary resource may survive a bridge reconnect while this picker is
       // newly created.  Make the persistent CPU index self-healing instead of
       // silently turning every visible star into a miss.

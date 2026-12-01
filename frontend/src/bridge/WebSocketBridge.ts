@@ -723,8 +723,8 @@ export class WebSocketBridge {
 
   // ─── Resource Manager (Pas 8.6, 9) ──────────────────────────────────
 
-  public requestCatalogSnapshot(): void {
-    this.sendMessage({ type: "request_catalog_snapshot" });
+  public requestCatalogSnapshot(refreshLocal = false): void {
+    this.sendMessage({ type: "request_catalog_snapshot", ...(refreshLocal ? {refreshLocal:true} : {}) });
   }
 
   // ─── Astronomical Search (Pas 12) ──────────────────────────────────

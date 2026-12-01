@@ -20,6 +20,7 @@ import type { OpticsPanelImpl } from "../view/ui/panels/OpticsPanelImpl";
 import type { ObservationHUD } from "../view/ui/panels/ObservationHUD";
 import type { CameraProfileMessage } from "../contracts/observation_contracts";
 import type { CelestialTargetRef } from "../contracts/celestial_selection_contracts";
+import type { StarCatalogStatusMessage } from "../contracts/bridge_messages";
 
 export function cameraDeepQueryKey(
   azimuthDeg: number,
@@ -44,6 +45,7 @@ export class ObservationModeController {
   private pendingCamera: CameraCaptureSnapshot | null = null;
   private cameraMutationTimer: number | null = null;
   private readonly direction = new THREE.Vector3();
+  private catalogLimit = 0;
 
   constructor(
     private readonly bridge: WebSocketBridge,
@@ -89,6 +91,8 @@ export class ObservationModeController {
   present(snapshot: ObservationSnapshotMessage): void {
     if (this.snapshot && snapshot.observationRevision < this.snapshot.observationRevision) return;
     if (snapshot.deepCatalog.deepQueryRevision < (this.snapshot?.deepCatalog.deepQueryRevision ?? 0)) return;
+    // El servidor conserva la revisió entre recàrregues del navegador.
+    this.deepQueryRevision = Math.max(this.deepQueryRevision,snapshot.deepCatalog.deepQueryRevision);
     this.snapshot = snapshot;
     this.panel.present(snapshot);
     this.hud.present(snapshot);
@@ -101,19 +105,17 @@ export class ObservationModeController {
     this.trailRenderer.setCameraPreview(
       cameraPreview,
       snapshot.camera.exposureSeconds,
-      snapshot.photographicPreview?.estimatedLimitMagnitude ?? 8.0,
+      snapshot.photographicPreview?.estimatedLimitMagnitude ?? this.catalogLimit,
     );
     this.sceneHost.getStarFieldRenderer().setMagnitudeLimit(
       snapshot.mode === "camera"
-        ? snapshot.photographicPreview?.estimatedLimitMagnitude ?? 8.0
-        : 8.0,
+        ? snapshot.photographicPreview?.estimatedLimitMagnitude ?? this.catalogLimit
+        : this.catalogLimit,
     );
+    this.sceneHost.getStarFieldRenderer().setObservationMagnitudeLimit(
+      snapshot.mode === "camera" ? snapshot.photographicPreview?.estimatedLimitMagnitude ?? null : null);
     this.sceneHost.getStarFieldRenderer().setNakedEyeResponse(snapshot.mode === "eye");
-    if (snapshot.mode === "camera") {
-      this.scheduleDeepQuery(this.cameraRig.pose());
-    } else {
-      this.cancelDeepQuery();
-    }
+    this.scheduleDeepQuery(this.cameraRig.pose());
   }
 
   presentError(error: ObservationErrorMessage): void {
@@ -122,7 +124,7 @@ export class ObservationModeController {
   }
 
   onScientificPointingChanged(pose: CameraPose): void {
-    if (this.snapshot?.mode === "camera") this.scheduleDeepQuery(pose);
+    this.scheduleDeepQuery(pose);
   }
 
   onSelectionChanged(target: CelestialTargetRef | null): void {
@@ -208,16 +210,19 @@ export class ObservationModeController {
   private scheduleDeepQuery(pose: CameraPose): void {
     const snapshot = this.snapshot;
     const field = snapshot?.field;
-    const limit = snapshot?.photographicPreview?.estimatedLimitMagnitude;
-    if (!snapshot || snapshot.mode !== "camera" || !field || limit === undefined || limit <= 8.0) {
+    const limit = Math.min(this.catalogLimit,snapshot?.queryMagnitudeLimit ?? this.catalogLimit);
+    if (!snapshot || limit <= 0) {
       this.cancelDeepQuery();
       return;
     }
     if (!this.transform.isValid) return;
-    const key = cameraDeepQueryKey(
+    const radius = field ? (field.diagonalDeg ?? field.widthDeg)*0.55 : Math.min(180,
+      THREE.MathUtils.radToDeg(Math.atan(Math.hypot(Math.tan(THREE.MathUtils.degToRad(pose.horizontalFovDeg/2)),
+        Math.tan(THREE.MathUtils.degToRad(this.sceneHost.camera.fov/2)))))*1.05);
+    const key = snapshot.observationRevision + ":" + snapshot.mode + ":" + cameraDeepQueryKey(
       pose.azimuthDeg,
       pose.altitudeDeg,
-      field.diagonalDeg ?? field.widthDeg,
+      radius,
       limit,
     );
     if (key === this.lastDeepKey) return;
@@ -234,7 +239,7 @@ export class ObservationModeController {
       this.pendingDeepTimer = null;
       // Un canvi d'estat de descàrrega no invalida el mateix camp científic.
       if (this.snapshot?.observationRevision !== snapshot.observationRevision ||
-        this.snapshot?.mode !== "camera" || this.lastDeepKey !== key) return;
+        this.snapshot?.mode !== snapshot.mode || this.lastDeepKey !== key) return;
       const equatorial = setThreeFromAzimuthAltitude(this.direction, pose.azimuthDeg, pose.altitudeDeg)
         .applyMatrix3(this.transform.threeToEquatorial).normalize();
       const raDeg = (THREE.MathUtils.radToDeg(Math.atan2(equatorial.y, equatorial.x)) + 360) % 360;
@@ -245,7 +250,7 @@ export class ObservationModeController {
         observationRevision: snapshot.observationRevision,
         deepQueryRevision: revision,
         raDeg, decDeg,
-        radiusDeg: (field.diagonalDeg ?? field.widthDeg) * 0.55,
+        radiusDeg: radius,
         photometricLimit: limit,
       });
     }, 300);
@@ -267,5 +272,16 @@ export class ObservationModeController {
     this.lastDeepKey = "";
     this.sceneHost.getStarFieldRenderer().disposeResource("stars:deep:camera");
     this.scheduleDeepQuery(this.cameraRig.pose());
+  }
+
+  presentStarCatalog(status: StarCatalogStatusMessage): void {
+    const limit = status.catalogMagnitudeLimit ?? status.residentMagnitudeLimit ?? 0;
+    if (limit === this.catalogLimit) return;
+    this.catalogLimit = limit;
+    if (this.snapshot) {
+      this.sceneHost.getStarFieldRenderer().setMagnitudeLimit(this.snapshot.mode === "camera"
+        ? this.snapshot.photographicPreview?.estimatedLimitMagnitude ?? limit : limit);
+      this.scheduleDeepQuery(this.cameraRig.pose());
+    }
   }
 }

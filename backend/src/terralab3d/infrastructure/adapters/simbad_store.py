@@ -10,7 +10,7 @@ from contextlib import contextmanager
 
 from .simbad_catalog import canonical, read_snapshot, snapshot_path
 
-GENERAL_LIMIT = 8.0
+GENERAL_ROWS = 100_000
 
 
 def store_path():
@@ -149,8 +149,8 @@ def load_general():
         return None
     with connect() as db:
         return [decode(*row) for row in db.execute(
-            "SELECT payload,digest FROM stars WHERE v<=? ORDER BY v,key",
-            (min(GENERAL_LIMIT, state["magnitudeLimit"]),))]
+            "SELECT payload,digest FROM stars WHERE v<=? ORDER BY v,key LIMIT ?",
+            (state["magnitudeLimit"], GENERAL_ROWS))]
 
 
 def refresh_exclusions(db, cancelled):

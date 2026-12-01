@@ -77,6 +77,12 @@ class LayerDatabase:
     @classmethod
     def _migrate_catalog(cls, descriptors: Dict[ResourceId, ResourceDescriptor]) -> Dict[ResourceId, ResourceDescriptor]:
         descriptors = cls._migrate_light_pollution_catalog(descriptors)
+        gaia = descriptors.get(ResourceId("sky.stars.full"))
+        if gaia is not None:
+            descriptors[gaia.id] = replace(gaia,
+                description="Biblioteca Gaia local: general i tessel·les per camp. Descàrrega incremental per magnitud G, sense límit visual fix a 8.",
+                variants=tuple(replace(v, title="Gaia DR3 · magnitud G configurable") if v.id == "dr3" else v
+                               for v in gaia.variants))
         current = descriptors.get(IAU_STAR_NAMES)
         if current is None and ResourceId("sky.stars.full") not in descriptors:
             return descriptors
