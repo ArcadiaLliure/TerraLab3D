@@ -1,0 +1,86 @@
+{
+  "candidate": {
+    "index": 3510,
+    "magnitude": 6.375666618347168,
+    "altitude": 42.164719141446575,
+    "x": 698.0543559504524,
+    "y": 325.32700561159953
+  },
+  "picked": {
+    "kind": "star",
+    "resourceId": "stars:general",
+    "resourceVersion": "2f30dff38bca-6",
+    "catalogIndex": 3510,
+    "sourceId": "gaia-local:1729093742484760320",
+    "resolved": {
+      "kind": "star",
+      "resourceId": "stars:general",
+      "resourceVersion": "2f30dff38bca-6",
+      "catalogIndex": 3510,
+      "sourceId": "gaia-local:1729093742484760320",
+      "photometry": {
+        "source": "Gaia",
+        "name": null,
+        "aliases": [],
+        "v": null,
+        "b": null,
+        "g": 5.416543960571289,
+        "visual": 6.375666618347168,
+        "quality": null,
+        "reference": null,
+        "visualOrigin": "V estimada de G i BP−RP",
+        "gaiaId": "1729093742484760320"
+      },
+      "raDeg": 259.22869873046875,
+      "decDeg": 89.03768920898438,
+      "magnitude": 5.416543960571289,
+      "bpRp": 2.297086238861084,
+      "sourceRole": "general"
+    }
+  },
+  "excluded": true,
+  "sampling": [
+    {
+      "requestedDpr": 1,
+      "actualDpr": 1,
+      "uniformDpr": 1,
+      "fov": 45,
+      "generalCount": 62723,
+      "geometryId": 557,
+      "minCssDiameter": 2
+    },
+    {
+      "requestedDpr": 1,
+      "actualDpr": 1,
+      "uniformDpr": 1,
+      "fov": 120,
+      "generalCount": 62723,
+      "geometryId": 558,
+      "minCssDiameter": 2
+    },
+    {
+      "requestedDpr": 2,
+      "actualDpr": 1.6574838603294897,
+      "uniformDpr": 1.6574838603294897,
+      "fov": 45,
+      "generalCount": 62723,
+      "geometryId": 559,
+      "minCssDiameter": 2
+    },
+    {
+      "requestedDpr": 2,
+      "actualDpr": 1.6574838603294897,
+      "uniformDpr": 1.6574838603294897,
+      "fov": 120,
+      "generalCount": 62723,
+      "geometryId": 560,
+      "minCssDiameter": 2
+    }
+  ],
+  "frames": {
+    "p50": 5.599999999998545,
+    "p95": 5.700000000000728,
+    "samples": 90
+  },
+  "errors": []
+}

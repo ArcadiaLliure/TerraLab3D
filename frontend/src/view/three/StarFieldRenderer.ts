@@ -53,6 +53,7 @@ export class StarFieldRenderer {
   private fovPointScale = computeStarFovScale(60.0);
   private isVisible = true;
   private trailSuppressed = false;
+  private devicePixelRatio = 1;
 
   /** Shared celestial transform and visibility state. */
   private transformState: CelestialTransformState | null = null;
@@ -154,6 +155,7 @@ export class StarFieldRenderer {
       uniform<number>(entry.material, "u_extinctionCoefficient").value = state.extinctionCoefficient;
       uniform<number>(entry.material, "u_twilightSuppression").value = state.twilightSuppression;
       uniform<number>(entry.material, "u_fadeWidthMag").value = state.fadeWidthMag;
+      uniform<number>(entry.material, "u_displayReferenceMagnitude").value = state.displayReferenceMagnitude ?? 5.8;
       entry.material.uniformsNeedUpdate = true;
     }
   }
@@ -326,7 +328,7 @@ export class StarFieldRenderer {
         u_useVisualMagnitude: { value: this.nakedEyeResponse },
         u_nakedEyeResponse: { value: this.nakedEyeResponse },
         u_pointScale: { value: this.getPointScale() },
-        u_devicePixelRatio: { value: window.devicePixelRatio || 1.0 },
+        u_devicePixelRatio: { value: this.devicePixelRatio },
         u_radius: { value: CELESTIAL_SCENE_RADIUS.distantSky },
         u_horizonTexture: { value: this.horizonState?.gpuUniformValues().texture ?? null },
         u_horizonSampleCount: { value: this.horizonState?.gpuUniformValues().sampleCount ?? 0 },
@@ -339,6 +341,7 @@ export class StarFieldRenderer {
         u_extinctionCoefficient: { value: this.currentVisibilityState?.extinctionCoefficient ?? DEFAULT_SKY_VISIBILITY.extinctionCoefficient },
         u_twilightSuppression: { value: this.currentVisibilityState?.twilightSuppression ?? DEFAULT_SKY_VISIBILITY.twilightSuppression },
         u_fadeWidthMag: { value: this.currentVisibilityState?.fadeWidthMag ?? DEFAULT_SKY_VISIBILITY.fadeWidthMag },
+        u_displayReferenceMagnitude: { value: this.effectiveVisibilityState?.displayReferenceMagnitude ?? 5.8 },
       },
       transparent: true,
       depthWrite: false,
@@ -374,6 +377,7 @@ export class StarFieldRenderer {
   }
 
   public updateViewport(dpr: number): void {
+    this.devicePixelRatio = dpr;
     for (const entry of this.resources.values()) {
       uniform<number>(entry.material, "u_devicePixelRatio").value = dpr;
       entry.material.uniformsNeedUpdate = true;

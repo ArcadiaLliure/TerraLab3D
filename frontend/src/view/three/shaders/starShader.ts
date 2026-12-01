@@ -2,7 +2,8 @@ import {
   HORIZON_GLSL_FUNCTIONS,
   HORIZON_GLSL_UNIFORMS,
 } from "./horizonOcclusionShader";
-import { EYE_RESPONSE_HALF_MAG, MAGNITUDE_FLUX_EXPONENT, MINIMUM_STAR_ALPHA } from "./starVisibilityConstants";
+import { MAGNITUDE_FLUX_EXPONENT, MINIMUM_STAR_ALPHA } from "./starVisibilityConstants";
+import { STAR_VISUAL_PARAMS } from "./starVisualParams";
 
 /** Photometric star shader with the shared terrain-horizon lookup. */
 export const STAR_VERTEX_SHADER = /* glsl */ `
@@ -23,11 +24,13 @@ export const STAR_VERTEX_SHADER = /* glsl */ `
   uniform float u_extinctionCoefficient;
   uniform float u_twilightSuppression;
   uniform float u_fadeWidthMag;
+  uniform float u_displayReferenceMagnitude;
   ${HORIZON_GLSL_UNIFORMS}
 
   varying vec3 vColor;
   varying float vMagnitude;
   varying float vAlpha;
+  varying float vDisplayIntensity;
   ${HORIZON_GLSL_FUNCTIONS}
 
   void main() {
@@ -48,8 +51,9 @@ export const STAR_VERTEX_SHADER = /* glsl */ `
     float denominator = sin(radians(hAtmosphere))
       + 0.50572 * pow(hAtmosphere + 6.07995, -1.6364);
     float airmass = hAtmosphere >= 90.0 ? 1.0 : 1.0 / denominator;
+    float extinction = u_extinctionCoefficient * (airmass - 1.0);
     float effectiveLimit = u_zenithMagnitudeLimit
-      - u_extinctionCoefficient * (airmass - 1.0)
+      - extinction
       - u_twilightSuppression;
     float contrastMagnitude = vMagnitude;
     vAlpha = 1.0 - smoothstep(
@@ -57,9 +61,9 @@ export const STAR_VERTEX_SHADER = /* glsl */ `
       effectiveLimit,
       contrastMagnitude
     );
-    if (u_nakedEyeResponse) {
-      vAlpha /= 1.0 + pow(10.0, ${MAGNITUDE_FLUX_EXPONENT} * (contrastMagnitude - ${EYE_RESPONSE_HALF_MAG}));
-    }
+    float relativeFlux = pow(10.0, clamp(-${MAGNITUDE_FLUX_EXPONENT} *
+      (vMagnitude + extinction - u_displayReferenceMagnitude), -30.0, 30.0));
+    vDisplayIntensity = relativeFlux / (1.0 + relativeFlux);
 
     if (vMagnitude > u_magnitudeLimit || vAlpha < ${MINIMUM_STAR_ALPHA}) {
       gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -77,7 +81,8 @@ export const STAR_VERTEX_SHADER = /* glsl */ `
     gl_Position = projectionMatrix * mvPosition;
     float baseSize = max(1.8, (7.0 - vMagnitude) * 1.8);
     if (vMagnitude < 1.0) baseSize += (1.0 - vMagnitude) * 4.0;
-    gl_PointSize = clamp(baseSize * u_pointScale * u_devicePixelRatio, 1.0, 64.0);
+    // Un punt subpíxel pot perdre tots els fragments del disc circular.
+    gl_PointSize = clamp(baseSize * u_pointScale * u_devicePixelRatio, ${STAR_VISUAL_PARAMS.minPointSize.toFixed(1)} * u_devicePixelRatio, 64.0);
   }
 `;
 
@@ -86,6 +91,7 @@ export const STAR_FRAGMENT_SHADER = /* glsl */ `
   varying vec3 vColor;
   varying float vMagnitude;
   varying float vAlpha;
+  varying float vDisplayIntensity;
 
   void main() {
     vec2 coord = gl_PointCoord - vec2(0.5);
@@ -108,7 +114,11 @@ export const STAR_FRAGMENT_SHADER = /* glsl */ `
     if (dist < 0.3) {
       finalColor = mix(vColor, vec3(1.0), (0.3 - dist) / 0.3 * 0.6);
     }
-    gl_FragColor = vec4(finalColor, finalAlpha * vAlpha);
+    // Composició de llum lineal ABANS de codificar sRGB. Aplicar aquesta
+    // intensitat com a alfa després de la gamma enfosquia de nou les febles.
+    gl_FragColor = u_nakedEyeResponse
+      ? vec4(finalColor * finalAlpha * vAlpha * vDisplayIntensity, 1.0)
+      : vec4(finalColor, finalAlpha * vAlpha);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }

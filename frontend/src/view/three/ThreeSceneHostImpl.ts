@@ -374,6 +374,7 @@ export class ThreeSceneHostImpl {
       computeRenderPixelRatio(window.devicePixelRatio, rect.width, rect.height),
     );
     this.renderer.setSize(rect.width, rect.height);
+    this.starFieldRenderer.updateViewport(this.renderer.getPixelRatio());
     container.appendChild(this.renderer.domElement);
 
     // Phase 4: Mount celestial labels

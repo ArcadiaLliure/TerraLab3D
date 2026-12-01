@@ -12,6 +12,7 @@ export interface SkyVisibilityState {
   readonly fadeWidthMag: number;
   readonly skyBrightnessNormalized: number;
   readonly useVisualMagnitude?: boolean;
+  readonly displayReferenceMagnitude?: number;
 }
 
 export interface AutomaticLightPollutionEstimate {

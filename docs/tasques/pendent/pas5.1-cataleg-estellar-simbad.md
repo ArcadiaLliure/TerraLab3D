@@ -372,6 +372,8 @@ El 30 de novembre s'ha corregit una incidència de biblioteca local: SIMBAD no e
 
 ## Treball pendent
 
+- [x] Corregir la pèrdua estel·lar a ull nu i homologar la matriu Bortle 1–9 i els controls, per ordre del propietari. PSF admissible de V=7,4 amb senyal en les quatre fases de píxel; V=8 exclosa amb límit 7,6; picking real a Bortle 1 i exclusió a Bortle 9; FOV/DPR i regressió instrumental verificats. [Diagnòstic, oracle, mapa, toleràncies i resultats](../../evidencies/pas5.1/fotometria-bortle/README.md).
+
 - Integració amb navegació i terreny: [versió conjunta i comprovacions](../../evidencies/integracio-navegacio-simbad/README.md), a `integration/navegacio-simbad`, sense fusió a `main`. Es conserven els dos orígens i els criteris científics pendents d'aquest pas.
 
 - [x] Investigar la capacitat real de l'API i els límits locals per ampliar el camp exclusivament SIMBAD, a petició del propietari l'1 de desembre de 2026. La consulta agregada completada compta 341.279 candidats fins a V ≤ 10, 2.152.529 fins a V ≤ 12 i 5.141.332 amb posició i V finita en tota la selecció. [Límits verificats, consultes, disponibilitat i proposta](../../evidencies/pas5.1/capacitat-api-simbad.md). La recerca no amplia el snapshot instal·lat ni certifica una nova cobertura.

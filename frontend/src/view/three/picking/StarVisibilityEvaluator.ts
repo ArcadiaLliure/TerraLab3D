@@ -1,5 +1,5 @@
 import type { SkyVisibilityState } from "../../../contracts/sky_environment_contracts";
-import { EYE_RESPONSE_HALF_MAG, MAGNITUDE_FLUX_EXPONENT, MINIMUM_STAR_ALPHA } from "../shaders/starVisibilityConstants";
+import { MAGNITUDE_FLUX_EXPONENT, MINIMUM_STAR_ALPHA } from "../shaders/starVisibilityConstants";
 
 const DEG_TO_RAD = Math.PI / 180.0;
 
@@ -7,6 +7,7 @@ export interface StarVisibilityEvaluation {
   readonly visible: boolean;
   readonly alpha: number;
   readonly effectiveLimit: number;
+  readonly linearIntensity: number;
 }
 
 /** CPU parity for atmospheric visibility; terrain occlusion is a separate policy. */
@@ -23,8 +24,9 @@ export class StarVisibilityEvaluator {
     const denominator = Math.sin(hAtmosphere * DEG_TO_RAD)
       + 0.50572 * Math.pow(hAtmosphere + 6.07995, -1.6364);
     const airmass = hAtmosphere >= 90.0 ? 1.0 : 1.0 / denominator;
+    const extinction = state.extinctionCoefficient * (airmass - 1.0);
     const effectiveLimit = state.zenithMagnitudeLimit
-      - state.extinctionCoefficient * (airmass - 1.0)
+      - extinction
       - state.twilightSuppression;
 
     let alpha = 0.0;
@@ -34,13 +36,15 @@ export class StarVisibilityEvaluator {
       const t = (magnitude - effectiveLimit) / -state.fadeWidthMag;
       alpha = t * t * (3.0 - 2.0 * t);
     }
-    if (nakedEyeResponse) {
-      alpha /= 1 + 10 ** (MAGNITUDE_FLUX_EXPONENT * (magnitude - EYE_RESPONSE_HALF_MAG));
-    }
+    const exponent = Math.max(-30,Math.min(30,-MAGNITUDE_FLUX_EXPONENT *
+      (magnitude + extinction - (state.displayReferenceMagnitude ?? 5.8))));
+    const flux = 10 ** exponent;
     return {
       visible: alpha >= this.MINIMUM_PICKABLE_ALPHA,
       alpha,
       effectiveLimit,
+      // La resposta de pantalla no pot eliminar una font científicament visible.
+      linearIntensity: nakedEyeResponse ? flux/(1+flux) : 1,
     };
   }
 }

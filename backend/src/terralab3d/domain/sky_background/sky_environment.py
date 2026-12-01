@@ -75,6 +75,7 @@ class SkyEnvironmentSnapshot:
                 "twilightSuppression": self.visibility.twilight_suppression,
                 "fadeWidthMag": self.visibility.fade_width_mag,
                 "skyBrightnessNormalized": self.visibility.sky_brightness_normalized,
+                "displayReferenceMagnitude": self.visibility.display_reference_magnitude,
                 "useVisualMagnitude": self.light_pollution_source == LightPollutionSource.DATASET.value,
             },
             "zenithColorLinear": list(self.zenith_color_linear),

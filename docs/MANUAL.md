@@ -223,9 +223,17 @@ Activeu la capa d'estrelles i cerqueu «Alnilam», una designació com «HIP 746
 
 ### 5.3. Bandes fotomètriques i modes d’observació
 
-A ull nu i en mode instrumental, la brillantor i el picking comparteixen la magnitud visual del catàleg actiu. SIMBAD aporta Johnson V publicada; Gaia conserva G i BP−RP, amb V estimada dins del domini de conversió i origen indicat. Combinat prioritza V publicada per a les fonts reconciliades. La magnitud és de catàleg i una estrella variable pot tenir una brillantor diferent en l'instant observat.
+A ull nu, la brillantor i el picking comparteixen la magnitud visual del catàleg actiu. SIMBAD aporta Johnson V publicada; Gaia conserva G i BP−RP, amb V estimada dins del domini de conversió i origen indicat. Combinat prioritza V publicada per a les fonts reconciliades. La magnitud és de catàleg i una estrella variable pot tenir una brillantor diferent en l'instant observat. Els modes instrumentals mantenen la seva banda i model de límit actuals; no s'han homologat com a fotometria visual telescòpica en aquesta correcció.
 
 El color diferencia Johnson B−V de Gaia BP−RP i usa la conversió disponible dins del seu domini. Les entrades sense color utilitzable queden blanques. La foscor del cel, l'extinció i el relleu condicionen la visibilitat. Cada recurs viatja en un buffer binari en carregar-se o en resincronitzar la vista. La rotació del cel actualitza la transformació del recurs resident. La [visió adaptativa amb zoom](tasques/idees-per-madurar/visio-adaptativa-estrelles.md) és una proposta, encara no disponible.
+
+**Bortle a ull nu:** amb una nit astronòmica i el mateix camp, Bortle 1 mostra més fonts febles i Bortle 9 n'oculta progressivament. El límit zenital vigent és `7,6 − 0,5·(classe−1)`; l'extinció redueix la visibilitat prop de l'horitzó i el crepuscle la redueix encara que s'hagi triat Bortle 1. La resposta de pantalla conserva el flux relatiu entre magnituds abans de comprimir-lo per representar-lo. No augmenta la profunditat científica en fer zoom.
+
+**Contaminació Lumínica → Desactivada** retira la penalització artificial i recupera el límit natural 7,6. A Bortle 1 aquesta penalització ja és nul·la: és correcte que les estrelles no canviïn. **Atmosfera Visual → Desactivada** retira l'extinció i la supressió de crepuscle; l'oclusió pel terreny continua activa. La diferència és més marcada a baixa altitud o durant el crepuscle. Per comparar classes, manteniu hora, direcció, camp visual i catàleg. [Diagnòstic i validació](evidencies/pas5.1/fotometria-bortle/README.md).
+
+![Camp a ull nu amb Bortle 1 i atmosfera activa](evidencies/pas5.1/fotometria-bortle/despres-bortle-1.png)
+
+![El mateix camp amb Bortle 9](evidencies/pas5.1/fotometria-bortle/despres-bortle-9.png)
 
 [Pas 5.1 i límits verificats](tasques/pendent/pas5.1-cataleg-estellar-simbad.md) · [Picking](tasques/completat/pas6.md) · [Inspecció i seguiment](tasques/completat/pas13.md)
 

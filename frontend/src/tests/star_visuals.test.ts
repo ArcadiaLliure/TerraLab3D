@@ -65,8 +65,15 @@ assert(atHorizon.effectiveLimit === StarVisibilityEvaluator.evaluate(0, -5, visi
 assert(STAR_VERTEX_SHADER.includes(`vAlpha < ${StarVisibilityEvaluator.MINIMUM_PICKABLE_ALPHA}`), "shader and picker share the alpha threshold");
 assert(StarVisibilityEvaluator.evaluate(atZenith.effectiveLimit - 0.1, 90, visibility).visible, "faded visible stars are pickable");
 assert(!StarVisibilityEvaluator.evaluate(atZenith.effectiveLimit - 0.01, 90, visibility).visible, "sub-threshold stars are not pickable");
-assert(approximately(StarVisibilityEvaluator.evaluate(4.5, 90, visibility, true).alpha, 0.5, 1e-8), "naked-eye display compresses stellar flux");
-assert(!StarVisibilityEvaluator.evaluate(atZenith.effectiveLimit - 0.1, 90, visibility, true).visible, "naked-eye picking follows the attenuated points");
+assert(StarVisibilityEvaluator.evaluate(4.5,90,visibility,true).alpha===1,"visibility is independent from the display transfer");
+assert(StarVisibilityEvaluator.evaluate(atZenith.effectiveLimit-.1,90,visibility,true).visible,"an admissible faint source remains pickable");
+const bright=StarVisibilityEvaluator.evaluate(1,90,visibility,true).linearIntensity;
+const faint=StarVisibilityEvaluator.evaluate(6,90,visibility,true).linearIntensity;
+assert(approximately((bright/(1-bright))/(faint/(1-faint)),100,1e-8),"five magnitudes retain a 100:1 linear flux ratio before compression");
+assert(bright>faint && faint>0,"display signal is finite and ordered by magnitude");
+assert(StarVisibilityEvaluator.evaluate(6,15,visibility,true).linearIntensity<faint,"atmospheric loss dims flux as well as affecting detection");
+assert(computeStarPointSizeDevicePx(7,wideScale*.75,1)>=2,"wide-field faint PSF has at least two CSS pixels");
+assert(computeStarPointSizeDevicePx(7,wideScale*.75,2)>=4,"PSF sampling follows the actual renderer DPR");
 
 const field = new StarFieldRenderer();
 field.updateVisibilityUniforms(visibility);
