@@ -58,6 +58,8 @@ La representació pot incloure:
 
 La quantitat d’estrelles visibles s’adapta a les condicions d’observació i als paràmetres seleccionats per l’usuari.
 
+A la branca `simbad_stars`, **Cel → Camp estel·lar** permet triar **SIMBAD**, **Gaia** o **Combinat**, amb **Baixar** dins de les files SIMBAD i Gaia del desplegable. L'arrencada selecciona Combinat si tots dos catàlegs locals són vàlids, o l'únic disponible. La combinació reconcilia les identitats i l'astrometria. El gestor permet descarregar SIMBAD per lots fins a una magnitud V màxima configurable, pausar i ampliar sense repetir els lots verificats. La biblioteca SIMBAD local fins a V ≤ 8 conté 40.811 registres i representa 40.416 fonts després dels filtres científics. [Ús i límits](docs/MANUAL.md) · [Selector verificat](docs/evidencies/pas5.1/selector-catalegs.md).
+
 ### Sistema solar
 
 L’aplicació mostra la posició aparent dels principals objectes del sistema solar:
@@ -331,9 +333,15 @@ TerraLab3D està orientat a:
 
 TerraLab3D es troba en desenvolupament actiu.
 
+La branca `integration/navegacio-simbad` reuneix el selector i les descàrregues SIMBAD amb la navegació i el terreny per tessel·les. [Versió executable, orígens preservats i comprovacions conjuntes](docs/evidencies/integracio-navegacio-simbad/README.md). La integració no modifica `main` ni certifica els criteris científics encara oberts del Pas 5.1.
+
 L’objectiu és reunir en una mateixa escena interactiva el territori, l’horitzó, el cel astronòmic i les condicions reals d’observació, mantenint una correspondència funcional amb TerraLab i ampliant-ne l’experiència d’exploració tridimensional.
 
 ## Crèdits i Llicències
+
+* **CDS/SIMBAD**. This research has made use of the SIMBAD database, operated at CDS, Strasbourg, France. TerraLab3D selecciona estrelles amb Johnson V publicada i magnitud màxima configurable, conservant referències de les mesures. Es pot utilitzar com a catàleg únic o reconciliat amb Gaia. La base està disponible sota ODbL 1.0. La redistribució comercial dels continguts individuals continua pendent de verificació. La fitxa del gestor permet obtenir les dades directament del CDS. [SIMBAD](https://simbad.cfa.harvard.edu/simbad/) · [Wenger et al. (2000), A&AS 143, 9–22](https://doi.org/10.1051/aas:2000332) · [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) · [Condicions del CDS](https://cds.unistra.fr/legals/) · [Regenerador de la selecció](tools/generate_simbad_star_catalog.py).
+* **Fotometria i color**. La conversió de G a V utilitza la calibració publicada de Gaia DR3. L’aproximació de color de Johnson B−V utilitza la temperatura de Ballesteros. Les mesures B i V conserven la referència bibliogràfica individual al snapshot. [Gaia DR3, relacions fotomètriques](https://gea.esac.esa.int/archive/documentation/GDR3/Data_processing/chap_cu5pho/cu5pho_sec_photSystem/cu5pho_ssec_photRelations.html) · [Ballesteros (2012)](https://arxiv.org/abs/1201.1809).
+* **IAU Catalog of Star Names**. Noms adoptats pel Working Group on Star Names de la IAU, edició 2022-04-04, utilitzats en la nomenclatura i els controls independents d’astrometria. [IAU-CSN](https://www.pas.rochester.edu/~emamajek/WGSN/IAU-CSN.txt) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 * **Textures dels planetes del Sistema Solar**: Les textures utilitzades per als planetes estan basades en dades d'elevació i imatges públiques de la NASA (misions MESSENGER, Viking, Cassini i Telescopi Espacial Hubble) ajustades per [Solar System Scope](https://www.solarsystemscope.com/textures/). Distribudes sota la llicència **Creative Commons Attribution 4.0 International (CC BY 4.0)**.
 
@@ -341,7 +349,7 @@ L’objectiu és reunir en una mateixa escena interactiva el territori, l’hori
 
 * **Via Làctia (Fons galàctic)**: Mapa de fons en alta resolució cortesia de [NASA/Goddard Space Flight Center — Scientific Visualization Studio (SVS 4851)](https://svs.gsfc.nasa.gov/4851/).
 * **Mapa de pols de la Via Làctia**: Dades d'opacitat del model GNILC $\tau_{353}$ de la missió Planck, cortesia de la [Planck Collaboration](https://www.cosmos.esa.int/web/planck) i descarregat des del [Planck Legacy Archive / NASA-IPAC IRSA](https://irsa.ipac.caltech.edu/data/Planck/release_2/all-sky-maps/previews/COM_CompMap_Dust-GNILC-Model-Opacity_2048_R2.01/).
-* **Catàleg d'estrelles (Gaia DR3)**: Dades astromètriques i fotomètriques de la missió Gaia de l'Agència Espacial Europea ([ESA / Gaia / DPAC](https://www.cosmos.esa.int/web/gaia)), consultades via el servei [ESA Gaia Archive](https://gea.esac.esa.int/archive/).
+* **Catàleg d'estrelles (Gaia DR3)**: Dades astromètriques i fotomètriques de la missió Gaia de l'Agència Espacial Europea ([ESA / Gaia / DPAC](https://www.cosmos.esa.int/web/gaia)), consultades al mirall TAP de l’Astronomisches Rechen-Institut de Heidelberg. El propietari gestiona l’autorització comercial de Gaia. [ESA Gaia Archive](https://gea.esac.esa.int/archive/) · [ARI Gaia TAP](https://gaia.ari.uni-heidelberg.de/tap).
 * **Catàleg d'objectes de cel profund (NGC/IC)**: Basat en el catàleg [OpenNGC](https://github.com/mattiaverga/OpenNGC) de Mattia Verga, el qual utilitza dades extretes del servei TAP del [German Astrophysical Virtual Observatory (GVO)](https://dc.g-vo.org/tap).
 * **Efemèrides i orientació**: kernels oficials [NAIF/JPL](https://naif.jpl.nasa.gov/pub/naif/generic_kernels/) i contrast numèric amb [NASA/JPL Horizons](https://ssd.jpl.nasa.gov/horizons/).
 * **Catàleg de satèl·lits naturals**: [JPL Solar System Dynamics](https://ssd.jpl.nasa.gov/sats/discovery.html), snapshot 2026-07-09.

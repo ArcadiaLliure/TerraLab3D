@@ -154,7 +154,25 @@ class StarPickResolver:
 
         bp_rp = bp_rp_val if math.isfinite(bp_rp_val) else None
 
+        row = batch.simbad.get(idx)
+        g = mag if row is None or source_id != 0 else None
+        v = row["v"] if row else None
+        visual = v
+        origin = "V publicada" if row else "G com a aproximació"
+        if row and row["vref"] in {"2000A&A...355L..27H","2002A&A...384..180F"}:
+            origin = "V de fotometria Tycho transformada"
+        if v is None and bp_rp is not None and -.5 < bp_rp < 5 and mag < 13:
+            from terralab3d.domain.stars.calculations import visual_contrast_magnitudes
+            result = visual_contrast_magnitudes(batch.mag[idx:idx+1], batch.bp_rp[idx:idx+1], np.ones(1, dtype=bool))
+            visual = float(result[0])
+            origin = "V estimada de G i BP−RP"
         resolved = ResolvedStarPick(
+            identity=batch.identity(idx),
+            photometry={"source": "SIMBAD + Gaia" if row and g is not None else "SIMBAD" if row else "Gaia",
+                        "name": row["main_id"] if row else None, "aliases": row["aliases"] if row else [],
+                        "v":v, "b":row["b"] if row else None, "g":g, "visual":visual if visual is not None else mag,
+                        "quality":row["vqual"] if row else None, "reference":row["vref"] if row else None,
+                        "visualOrigin":origin, "gaiaId":str(source_id) if g is not None else None},
             resource_id=request.resource_id,
             version=request.resource_version,
             catalog_index=idx,

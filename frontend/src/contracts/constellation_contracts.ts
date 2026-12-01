@@ -35,6 +35,7 @@ export interface UserConstellationNodeSnapshot extends EquatorialPoint {
   readonly nodeId: string;
   readonly sourceId: string | null;
   readonly starName: string | null;
+  readonly historicalCoordinate?: boolean;
   readonly startsNewStroke: boolean;
 }
 

@@ -25,6 +25,7 @@ Completar la vertical de «gestor de capes cel/terra» de punta a punta, manteni
 ## Dependències
 
 **Depèn de:**
+- [Pas 5.1](pas5.1-cataleg-estellar-simbad.md)
 - [Pas 24 — Catàleg de recursos i descàrregues persistents](pas24-cataleg-recursos-descarregues.md)
 
 **En depenen:**

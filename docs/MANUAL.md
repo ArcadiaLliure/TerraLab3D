@@ -11,7 +11,7 @@
 - [2. Navegació 3D, Càmera i Modes de Desplaçament](#2-navegació-3d-càmera-i-modes-de-desplaçament)
 - [3. 📍 Ubicació de l'Observador i Temps Astronòmic](#3--ubicació-de-lobservador-i-temps-astronòmic)
 - [4. 🌌 El Cel: Atmosfera Física, Foscor Bortle i Il·luminació](#4--el-cel-atmosfera-física-foscor-bortle-i-il·luminació)
-- [5. 🌌 El Cel: Catàleg Estel·lar Gaia DR3 & Picking d'Inspecció](#5--el-cel-catàleg-estel·lar-gaia-dr3--picking-dinspecció)
+- [5. 🌌 El Cel: Catàleg Estel·lar SIMBAD & Picking d'Inspecció](#5--el-cel-catàleg-estel·lar-simbad--picking-dinspecció)
 - [6. 🌌 El Cel: Sistema Solar — Sol, Lluna 8K, Planetes, Anells i Satèl·lits](#6--el-cel-sistema-solar--sol-lluna-8k-planetes-anells-i-satèl·lits)
 - [7. 🌌 El Cel: Via Làctia, Pols Galàctica de Planck i Cel Profund NGC/IC](#7--el-cel-via-làctia-pols-galàctica-de-planck-i-cel-profund-ngcic)
 - [8. 🌌 El Cel: Trajectòries de 24h i Visibilitat sobre l'Horitzó Real DEM](#8--el-cel-trajectòries-de-24h-i-visibilitat-sobre-lhoritzó-real-dem)
@@ -187,50 +187,37 @@ La pestanya i el registre d'arrencada indiquen el commit de la còpia activa qua
 
 ---
 
-## 5. 🌌 El Cel: Catàleg Estel·lar Gaia DR3 & Picking d'Inspecció
+## 5. 🌌 El Cel: Catàleg Estel·lar SIMBAD & Picking d'Inspecció
 
-**Cel → Camp estel·lar** indica si el catàleg actiu és Gaia o el catàleg de reserva. L'inspector identifica també el suplement brillant de reserva incorporat al catàleg base Gaia. A **Gestionar capes → Espai profund → Catàleg d'Estrelles Gaia**, TerraLab3D detecta la biblioteca local. En una biblioteca sense Gaia, **Descàrrega automàtica** consulta l'ESA i activa el camp brillant de tot el cel (`G < 8`) en una sola tesela general.
+**Cel → Camp estel·lar → Catàleg actiu** desplega **SIMBAD**, **Gaia** i **Combinat**. En iniciar l'aplicació, se selecciona Combinat si tots dos catàlegs locals són vàlids, SIMBAD si només hi ha SIMBAD, o Gaia si només hi ha Gaia. Sense cap catàleg, el camp queda buit. Una selecció manual es conserva mentre el servidor continua obert, incloses les recàrregues del navegador; reiniciar el servidor recupera la selecció automàtica.
 
-Al mateix gestor, obriu **Estrelles amb nom IAU-CSN** i premeu **Descàrrega automàtica**. Després de verificar el fitxer de l'edició 2022-04-04, el cercador incorpora els noms, les designacions i les posicions de 339 estrelles de magnitud V ≤ 6,5. Proveu de cercar «Caph» o «HIP 746». El catàleg IAU-CSN amplia la cerca i el camp estel·lar continua governat per Gaia o el catàleg de reserva. [Catàleg IAU-CSN del WGSN, edició 2022-04-04](https://www.pas.rochester.edu/~emamajek/WGSN/IAU-CSN.txt)
+Cada fila SIMBAD i Gaia té el botó **Baixar** dins del desplegable, amb el mateix format que les altres capes. Si el catàleg ja és vàlid, el botó es manté visible i desactivat. Baixar no selecciona aquella fila. Les opcions sense dades vàlides no es poden activar. Tecles ↑/↓ i Inici/Fi recorren les files, ←/→ permeten arribar a Baixar, Retorn selecciona i Esc tanca el desplegable.
 
-### 5.1. Què fa i per a què serveix
+![Selector de catàlegs amb Baixar a les files](evidencies/pas5.1/selector-catalegs-combinat.png)
 
-Projecta les estrelles que conté la biblioteca instal·lada. El catàleg general que es pot descarregar inclou prop de 63.000 fonts de **Gaia DR3** de l'Agència Espacial Europea (ESA). El camp usa les coordenades i magnituds del catàleg i aproxima el color mitjançant l'índex BP−RP, si està disponible. En clicar una estrella, el HUD mostra les dades de la font seleccionada.
+Per ampliar la biblioteca SIMBAD, obriu **Gestionar capes → Espai Profund → Estrelles SIMBAD per magnitud**, establiu **Magnitud V màxima** —per exemple, `8`— i premeu **Descarrega per lots**. El gestor inclou totes les estrelles disponibles més brillants que el límit: una ampliació de 8 a 10 afegeix l'interval 8 < V ≤ 10. **Pausar** i **Reprendre per lots** conserven els lots verificats. Reduir la magnitud demanada no esborra dades ja instal·lades. El Sol es controla a Sistema Solar: no forma part de SIMBAD.
 
-### 5.2. Com s'utilitza
+El catàleg anterior continua actiu durant l'ampliació i només es publica la cobertura nova quan tots els lots són vàlids. Després de la descàrrega, la biblioteca funciona sense connexió. La prova real fins a V ≤ 8 ha obtingut 40.811 registres i 40.416 fonts residents.
 
-1. Assegureu-vos que la capa d'**Estrelles** està activa a la pestanya **Cel**.
-2. Feu clic sobre qualsevol estrella visible al cel 3D.
-3. El HUD mostrarà a l'instant:
-   - **Nom / Identificador de catàleg:** Ex: *Alpha Canis Majoris (Sirius)* o `Gaia DR3 302...`.
-   - **Coordenades equatorials (ICRS):** Ascensió Recta ($\alpha$) i Declinació ($\delta$).
-   - **Magnitud aparent ($G$ / $V$)** i índex de color fotomètric.
-4. Premeu el botó **Seguint ✓** per mantenir l'estrella centrada mentre avança el temps.
+![Gestor SIMBAD amb magnitud màxima i biblioteca V ≤ 8](evidencies/pas5.1/lots-simbad-complet.png)
 
-### 5.3. Com funciona per dins: Geometria de Buffers i Colorimètria
+### 5.1. Fonts del camp estel·lar
 
-#### 1. Buffers de GPU Retinguts
+La biblioteca incremental es desa a `data/sky/simbad/catalog.sqlite` de l'arrel configurada. El snapshot anterior `catalog.zip` es conserva com a punt de partida i per a compatibilitat. Els objectes amb qualitat fotomètrica E, les supernoves i les noves històriques queden fora del render. Els components d'un sistema amb fotometria integrada no es representen simultàniament amb el sistema. Les mesures provenen de diferents publicacions i la selecció té buits. Gaia resideix separat a `data/sky/gaia`. Combinat reconcilia identificadors i astrometria i exclou ambigüitats; no suma directament les dues llistes. Amb aquesta biblioteca: SIMBAD 40.416 fonts, Gaia 62.723, Combinat 62.943.
 
-Les estrelles s'emmagatzemen a la memòria de la targeta gràfica en un únic `BufferGeometry` persistent amb atributs entrellaçats:
+El camp base SIMBAD arriba fins a V ≤ 8 o fins al límit descarregat si és inferior; el general Gaia històric usa G < 8. En SIMBAD sol, les consultes instrumentals de càmera poden carregar fonts locals més febles fins a la cobertura adquirida; aquesta ruta s'ha comprovat amb fixtures a V=9. Gaia i Combinat usen les tesel·les profundes Gaia locals. Canviar de catàleg retira la profunditat anterior i renova la consulta de càmera. L'homologació real de SIMBAD més profund que V=8 i la seva combinació profunda amb Gaia continuen pendents. No es consulta SIMBAD durant el render. El gestor accepta magnituds numèriques entre −27 i 100; no representa estrelles sense fotometria disponible amb magnituds inventades.
 
-- `position`: Vector unitari cartesià $\vec{P} = (\cos \delta \cos \alpha, \cos \delta \sin \alpha, \sin \delta)$ en espai ICRS.
-- `magnitude`: Magnitud fotomètrica en banda $G$ de Gaia en precisió `Float32`.
-- `color`: Tripleta RGB de color físic en `Float32`.
-- `catalogIndex`: Identificador únic en `Uint32` per al picking ràpid.
+### 5.2. Cerca i inspecció
 
-#### 2. Càlcul del Color Estel·lar a partir de l'Índex de Color ($B - V$)
+Activeu la capa d'estrelles i cerqueu «Alnilam», una designació com «HIP 746» o un identificador Gaia DR3 disponible. També podeu clicar el punt visible. L'inspector mostra la identitat, les coordenades ICRS, la procedència i les mesures disponibles. **Centrar** porta l'objecte al centre de la vista i **Seguir** hi manté la càmera mentre avança el temps. El recurs opcional **Estrelles amb nom IAU-CSN** amplia la nomenclatura amb 339 entrades de l'edició de 2022. [Catàleg IAU-CSN](https://www.pas.rochester.edu/~emamajek/WGSN/IAU-CSN.txt)
 
-L'índex de color fotomètric $B - V$ es converteix en **Temperatura Efectiva ($T_{\text{eff}}$)** en Kelvin utilitzant la relació analítica de Ballesteros:
-$$T_{\text{eff}} = 4600 \text{ K} \left( \frac{1}{0.92(B - V) + 1.70} + \frac{1}{0.92(B - V) + 0.62} \right)$$
-A partir de $T_{\text{eff}}$, la distribució espectral s'obté integrant la **Llei de Radiació de Planck**:
-$$B_\lambda(T) = \frac{2 h c^2}{\lambda^5 \left( e^{\frac{h c}{\lambda k_B T}} - 1 \right)}$$
-ponderada per les funcions de concordança de color estàndard CIE 1931 $(\bar{x}(\lambda), \bar{y}(\lambda), \bar{z}(\lambda))$ i convertida a l'espai de color sRGB lineal, garantint que les estrelles de tipus espectral O/B es mostrin blanc-blavoses ($10.000\text{ K} - 30.000\text{ K}$), les de tipus G groguenques ($5.800\text{ K}$) i les de tipus M ataronjades o vermelloses ($3.000\text{ K}$).
+### 5.3. Bandes fotomètriques i modes d’observació
 
-#### 3. Indexació Espacial de Picking en Temps $O(1)$
+A ull nu i en mode instrumental, la brillantor i el picking comparteixen la magnitud visual del catàleg actiu. SIMBAD aporta Johnson V publicada; Gaia conserva G i BP−RP, amb V estimada dins del domini de conversió i origen indicat. Combinat prioritza V publicada per a les fonts reconciliades. La magnitud és de catàleg i una estrella variable pot tenir una brillantor diferent en l'instant observat.
 
-Per evitar consultes lentes per pas de raig (*raycasting*) sobre milions de vèrtexs, el mòdul `StarPickProvider` empra una estructura de partició espacial basada en **Hash de Cub-Esfera** (*cube-sphere hash*). El raig de la càmera es projecta a la cel·la de l'esfera, resolent la col·lisió de selecció en menys de $1\text{ ms}$ sense bloquejar la renderització.
+El color diferencia Johnson B−V de Gaia BP−RP i usa la conversió disponible dins del seu domini. Les entrades sense color utilitzable queden blanques. La foscor del cel, l'extinció i el relleu condicionen la visibilitat. Cada recurs viatja en un buffer binari en carregar-se o en resincronitzar la vista. La rotació del cel actualitza la transformació del recurs resident. La [visió adaptativa amb zoom](tasques/idees-per-madurar/visio-adaptativa-estrelles.md) és una proposta, encara no disponible.
 
-**Passos d'origen:** [Pas 5 — Camp estel·lar Gaia](tasques/completat/pas5.md), [Pas 6 — Picking estel·lar](tasques/completat/pas6.md), [Pas 13 — Selecció i inspecció](tasques/completat/pas13.md).
+[Pas 5.1 i límits verificats](tasques/pendent/pas5.1-cataleg-estellar-simbad.md) · [Picking](tasques/completat/pas6.md) · [Inspecció i seguiment](tasques/completat/pas13.md)
 
 ---
 
@@ -489,7 +476,7 @@ El traçat de referència deriva de d3-celestial sota BSD-3-Clause. L'avís comp
 | :--- | :--- | :--- |
 | **Temps i Sideral** | IAU SOFA / IERS Conventions (GMST, LST) | $\le 10^{-6}\text{ s}$ d'error temporal |
 | **Efemèrides Planetàries** | JPL DE440 / SPICE kernels | $\le 0.05''$ d'arc topocèntric |
-| **Catàleg Estel·lar** | ESA Gaia DR3 / Hipparcos fallback | $\le 0.01''$ d'arc en posicions J2000 |
+| **Catàleg Estel·lar** | CDS/SIMBAD (Johnson V) i Gaia (G/BP−RP), fonts seleccionables | Qualitat astromètrica heterogènia, reconciliació i bandes diferenciades; controls i toleràncies al [Pas 5.1](tasques/pendent/pas5.1-cataleg-estellar-simbad.md) |
 | **Superfície Lunar** | NASA LRO/LOLA 8K albedo & topography | Precisió d'albedo 8-bit, libració $< 0.01^\circ$ |
 | **Topografia i Elevació** | Models Digitals d'Elevació (DEM) locals | Interpolació bilineal sub-mètrica |
 | **Òptica i Mesures** | Fórmules analítiques de cercle màxim i Girard | $\le 10^{-5}\text{ deg}$ d'error angular |

@@ -29,6 +29,7 @@ Completar aquesta vertical funcional de punta a punta, mantenint la separació d
 - [Pas 3 — Rellotge de simulació, temps sideral i moviment visible](pas3.md)
 
 **En depenen:**
+- [Pas 5.1](../pendent/pas5.1-cataleg-estellar-simbad.md)
 - [Subfita 7.4 — Estimació VIIRS i contrast estel·lar](estimacio-viirs-contrast-estel-lar.md)
 - [Pas 8.7 — Il·luminació física de l'escena](pas8.7.md)
 - [Pas 10 — Via Làctia i pols galàctica Planck](pas10.md)

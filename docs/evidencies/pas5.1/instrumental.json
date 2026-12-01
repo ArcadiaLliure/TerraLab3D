@@ -1,0 +1,111 @@
+{
+  "status": {
+    "type": "star_catalog_status",
+    "gaiaAvailability": "ready",
+    "effectiveSource": "simbad+gaia",
+    "reconciliation": {
+      "gaia": 62723,
+      "simbad": 8306,
+      "exactes": 2897,
+      "astrometriques": 4961,
+      "suplements": 90,
+      "ambigues": 194,
+      "components_gaia": 122,
+      "components_simbad": 138,
+      "qualitat": 26
+    },
+    "generalStarCount": 62691,
+    "fallbackStarCount": 0,
+    "deepResidentCount": 0
+  },
+  "starCount": 62691,
+  "bytes": 1692660,
+  "hash": "a6bb47dee636baa4",
+  "retransmissions": 0,
+  "frameP50": 9.199999999254942,
+  "frameP95": 11.399999998509884,
+  "verifiedHash": "a6bb47dee636baa4",
+  "estimatedAttributeBytes": 2006112,
+  "drawCalls": 495,
+  "gpu": "WebKit WebGL",
+  "effectiveHeight": 377.6505615234375,
+  "orio": {
+    "Betelgeuse": {
+      "delta": 234,
+      "x": 475.6548745034246,
+      "y": 140.53260139026054,
+      "pickMs": 74.64519999999902,
+      "band": "V publicada"
+    },
+    "Rigel": {
+      "delta": 234,
+      "x": 689.3935386660334,
+      "y": 265.87667730751343,
+      "pickMs": 56.02730000000156,
+      "band": "V publicada"
+    },
+    "Bellatrix": {
+      "delta": 234,
+      "x": 572.0688559425791,
+      "y": 103.46192932367705,
+      "pickMs": 54.96010000000024,
+      "band": "V publicada"
+    },
+    "Saiph": {
+      "delta": 231,
+      "x": 598.1990722305864,
+      "y": 331.3890096764232,
+      "pickMs": 59.33059999999932,
+      "band": "V publicada"
+    },
+    "Mintaka": {
+      "delta": 223,
+      "x": 590.7537272704437,
+      "y": 197.58219694940144,
+      "pickMs": 53.81680000000051,
+      "band": "V de fotometria Tycho transformada"
+    },
+    "Alnilam": {
+      "delta": 234,
+      "x": 583.4053301762895,
+      "y": 215.06029730864415,
+      "pickMs": 54.3695000000007,
+      "band": "V publicada"
+    },
+    "Alnitak": {
+      "delta": 234,
+      "x": 574.2197636000357,
+      "y": 230.9204137964401,
+      "pickMs": 52.713300000001254,
+      "band": "V publicada"
+    },
+    "Meissa": {
+      "delta": 174,
+      "x": 519.2379823233105,
+      "y": 74.3759730550581,
+      "pickMs": 53.132799999999406,
+      "band": "V publicada"
+    }
+  },
+  "telescope": {
+    "widthDeg": 2.5,
+    "heightDeg": 2.5,
+    "shape": "circle",
+    "diagonalDeg": 2.5,
+    "aspectRatio": 1,
+    "solidAngleSr": 0.0014952279550215608
+  },
+  "camera": {
+    "deep": {
+      "state": "ready",
+      "deepQueryRevision": 1,
+      "residentMagnitudeLimit": 8,
+      "selectedStarCount": 66435,
+      "truncated": false,
+      "message": null
+    },
+    "count": 66435,
+    "limit": 16.538695747393316
+  },
+  "resyncMs": 1973.1301999999996
+}

@@ -1,7 +1,7 @@
 """Coordinador d'estrelles per a TerraLab3D.
 
 Orquestra:
-- Càrrega del catàleg general Gaia o fallback
+- Selecció de SIMBAD, Gaia o el catàleg combinat
 - Construcció de buffers binaris GPU-ready
 - Publicació de recursos via bridge
 - Transformació equatorial→ENU
@@ -19,6 +19,11 @@ Regla central:
 from __future__ import annotations
 
 import asyncio
+import uuid
+from terralab3d.domain.stars.reconciliation import ARCSEC, directions, reconcile, ResidentCatalog
+from scipy.spatial import cKDTree
+from terralab3d.domain.stars.photometry import visual_values
+from terralab3d.domain.stars.catalog_selection import CATALOG_MODES, select_catalog_mode
 import hashlib
 import logging
 import time
@@ -28,21 +33,19 @@ import numpy as np
 
 from terralab3d.domain.stars.models import (
     CelestialFrameTransform,
+    GaiaAvailability,
     StarBatch,
     StarCatalogStatus,
     StarResourceDescriptor,
     StarResourceRole,
 )
 from terralab3d.domain.stars.calculations import (
-    bp_rp_to_rgb_uint8,
     compute_celestial_transform_matrix,
     ra_dec_to_unit_vectors,
-    visual_contrast_magnitudes,
 )
 from terralab3d.infrastructure.adapters.star_catalog_adapter import (
     FallbackStarCatalogAdapter,
     GaiaStarCatalogAdapter,
-    create_star_catalog_adapter,
 )
 
 # Import condicional per evitar circular — el resolver s'injecta via set_pick_resolver
@@ -65,7 +68,7 @@ class StarCoordinator:
     """Coordinador de dades estel·lars per a TerraLab3D.
 
     Gestiona:
-    - Descobriment i càrrega de Gaia/fallback
+    - Selecció autoritativa del catàleg i reconciliació del mode combinat
     - Conversió a buffers GPU binaris (una vegada per versió)
     - Publicació incremental sense fer desaparèixer recursos
     - Transformació equatorial→ENU
@@ -74,9 +77,18 @@ class StarCoordinator:
     def __init__(
         self,
         gaia_path: str | None = None,
+        *, catalog_mode: str | None = None,
     ) -> None:
+        if catalog_mode is not None and catalog_mode not in CATALOG_MODES:
+            raise ValueError("Mode de catàleg estel·lar desconegut")
         self._gaia_path = gaia_path
-        self._adapter = create_star_catalog_adapter(gaia_path)
+        self._adapter = FallbackStarCatalogAdapter()
+        self._preferred_mode = catalog_mode
+        self._catalog_mode = None
+        self._available_catalogs = {"simbad": False, "gaia": False}
+        self._gaia_availability = GaiaAvailability.NOT_CONFIGURED
+        self._simbad_magnitude_limit = 0.0
+        self._selection_error = None
         self._resource_publisher: ResourcePublisher | None = None
         self._status_publisher: StatusPublisher | None = None
         self._transform_publisher: TransformPublisher | None = None
@@ -99,6 +111,11 @@ class StarCoordinator:
         self._last_lst_deg: float | None = None
         self._active_deep_query_revision = 0
 
+        self._identity_index: dict[str, int] = {}
+        self._resident: ResidentCatalog | None = None
+        self._reload_revision = 0
+        self._session_id = uuid.uuid4().hex[:12]
+        self._wire: dict[str, tuple] = {}
         self._started = False
         self._disposed = False
 
@@ -118,64 +135,152 @@ class StarCoordinator:
         self._pick_resolver = resolver
 
     async def start(self) -> None:
-        """Inicia la càrrega del catàleg. Seqüència:
-        1. fallback visible si Gaia no disponible
-        2. Gaia general loading → ready
-        """
+        """Carrega les fonts locals disponibles i publica el catàleg resident."""
         if self._started or self._disposed:
             return
         self._started = True
 
-        availability = self._adapter.get_availability()
-        log.debug(
-            "MGP: [StarCoordinator] [start] "
-            "[Gaia=%s, adapter=%s]",
-            availability.value,
-            type(self._adapter).__name__,
-        )
-
-        if isinstance(self._adapter, FallbackStarCatalogAdapter):
-            # Mode fallback
-            await self._load_fallback()
-        elif isinstance(self._adapter, GaiaStarCatalogAdapter):
-            # Mode Gaia — carregar general
-            await self._load_gaia_general()
-        else:
-            await self._load_fallback()
-
-        await self._publish_status()
+        await self.refresh_catalog()
 
     async def publish_current_state(self) -> None:
-        """República l'estat actual i els recursos al frontend.
-        Útil quan el client es desconnecta i es torna a connectar (F5).
-        """
-        if not self._started or self._disposed:
-            return
-            
-        # Re-enviar recursos carregats (re-construint el buffer des del batch en RAM)
-        for res_id, batch in list(self._batches.items()):
-            descriptor = self._resources.get(res_id)
-            if descriptor and not (descriptor.role is StarResourceRole.FALLBACK and self._effective_source == "gaia"):
-                await self._build_and_publish_resource(
-                    resource_id=res_id,
-                    role=descriptor.role,
-                    batch=batch,
-                    replay_version=descriptor.version,
-                )
-                
-        # Re-enviar l'estat actual
+        if self._resource_publisher and not self._disposed:
+            for packet in list(self._wire.values()):
+                await self._resource_publisher(*packet)
         await self._publish_status()
 
-    async def refresh_gaia(self) -> None:
-        """Activa la instal·lació que s'acaba de preparar, dins la mateixa sessió."""
-        if self._disposed or self._effective_source == "gaia":
+    def _forget(self, resource_id):
+        self._wire.pop(resource_id, None)
+        self._resources.pop(resource_id, None)
+        self._batches.pop(resource_id, None)
+        if self._pick_resolver:
+            self._pick_resolver.unregister(resource_id)
+
+    async def refresh_catalog(self):
+        self._reload_revision += 1
+        revision = self._reload_revision
+        preferred = self._preferred_mode
+        if preferred is None:
+            self._selection_error = None
+
+        def prepare():
+            adapter = GaiaStarCatalogAdapter(self._gaia_path)
+            base = adapter.load_general_catalog(mag_limit=8)
+            rows = FallbackStarCatalogAdapter.load_simbad()
+            available = {"simbad": bool(rows), "gaia": base is not None and len(base)>0}
+            availability = adapter.get_availability()
+            limit = FallbackStarCatalogAdapter().magnitude_limit if rows else 0.0
+            mode = select_catalog_mode(preferred, **available)
+            if mode not in ("gaia", "combined"):
+                adapter.close()
+                adapter = FallbackStarCatalogAdapter()
+            return adapter, reconcile(base if mode in ("gaia","combined") else None,
+                                      rows if mode in ("simbad","combined") else []), available, mode, availability, limit
+
+        adapter, resident, available, mode, availability, limit = await asyncio.to_thread(prepare)
+        if self._disposed or revision != self._reload_revision:
+            adapter.close()
             return
-        adapter = await asyncio.to_thread(create_star_catalog_adapter, self._gaia_path)
-        if not isinstance(adapter, GaiaStarCatalogAdapter) or self._disposed or self._effective_source == "gaia":
-            return
+        self.cancel_deep_catalog(0)
+        self._forget("stars:deep:camera")
+        self._deep_resident_count = 0
+        self._adapter.close()
         self._adapter = adapter
-        await self._load_gaia_general()
+        self._resident = resident
+        self._available_catalogs = available
+        self._catalog_mode = mode
+        self._gaia_availability = availability
+        self._simbad_magnitude_limit = limit
+        if preferred is not None and mode != preferred:
+            self._preferred_mode = None
+            self._selection_error = "El catàleg seleccionat ja no està disponible; s'ha activat el catàleg local disponible."
+        batch = resident.batch
+        self._identity_index = {batch.identity(i):i for i in range(len(batch))} if batch else {}
+        if batch is not None:
+            for index, source_id in enumerate(batch.source_id):
+                if source_id > 0:
+                    self._identity_index[f"{batch.namespace}:{int(source_id)}"] = index
+        with_gaia = resident.counts["gaia"] > 0
+        with_simbad = bool(batch and batch.simbad)
+        self._effective_source = ("simbad+gaia" if with_simbad else "gaia") if with_gaia else ("simbad" if with_simbad else "none")
+        self._general_star_count = len(batch) if batch is not None and with_gaia else 0
+        self._fallback_star_count = len(batch) if batch is not None and not with_gaia else 0
+        if batch is None:
+            self._forget("stars:general")
+        else:
+            await self._build_and_publish_resource("stars:general", StarResourceRole.GENERAL, batch)
         await self._publish_status()
+
+    async def set_catalog_mode(self, mode):
+        available = {**self._available_catalogs, "combined": all(self._available_catalogs.values())}
+        if not isinstance(mode,str) or mode not in CATALOG_MODES or not available[mode]:
+            self._selection_error = "Catàleg no disponible. Baixeu-lo abans de seleccionar-lo."
+            await self._publish_status()
+            return False
+        self._preferred_mode = mode
+        self._selection_error = None
+        if mode == self._catalog_mode:
+            # Tornar al mode vigent també invalida un altre canvi encara en curs.
+            self._reload_revision += 1
+            await self._publish_status()
+        else:
+            await self.refresh_catalog()
+        return True
+
+    @property
+    def catalog_version(self):
+        return self._resources.get("stars:general")
+
+    def resolve_identity(self, identity):
+        from terralab3d.domain.stars.star_pick_models import StarPickRequest
+        if identity.startswith("Gaia DR3 "):
+            identity = "gaia-dr3:" + identity[9:].strip()
+        index = self._identity_index.get(identity)
+        if index is None or not self._pick_resolver or not self.catalog_version:
+            return None
+        request = StarPickRequest("search", 0, "stars:general", self.catalog_version.version, index, "select")
+        return self._pick_resolver.resolve(request).resolved
+
+    def search_stars(self, iau):
+        """Uneix la nomenclatura verificada a les identitats residents per àlies unívocs."""
+        batch = self._batches.get("stars:general")
+        named = []
+        identities = {}
+        if batch is not None:
+            for index,row in batch.simbad.items():
+                aliases = [a.removeprefix("NAME ") for a in row["aliases"]]
+                names = [a[5:] for a in row["aliases"] if a.startswith("NAME ")]
+                item = {"name": min(names,key=len) if names else row["main_id"], "aliases":aliases,
+                        "source_id":batch.identity(index), "ra":batch.ra[index], "dec":batch.dec[index],
+                        "resource_id":"sky.stars.simbad"}
+                named.append(item)
+                for alias in aliases:
+                    if alias in identities and identities[alias] is not item:
+                        identities[alias] = None
+                    else:
+                        identities[alias] = item
+        # La referència IAU i SIMBAD publiquen coordenades J2000. Un àlies pot
+        # descriure el sistema sencer mentre el nom IAU pertany a un component.
+        by_identity = {item["source_id"]: index for item, index in zip(named, batch.simbad)} if batch else {}
+        gaia_tree = cKDTree(directions(batch.ra, batch.dec)) if batch is not None and not batch.simbad else None
+        for star in iau:
+            position = directions([star["ra"]], [star["dec"]])[0]
+            candidates = {id(item): item for alias in [star["name"], *star["aliases"]]
+                          if (item := identities.get(alias)) is not None}
+            verified = []
+            for item in candidates.values():
+                row = batch.simbad[by_identity[item["source_id"]]]
+                if np.linalg.norm(directions([row["ra"]], [row["dec"]])[0] - position) <= 12 * ARCSEC:
+                    verified.append(item)
+            if len(verified) == 1:
+                item = verified[0]
+                item["name"] = star["name"]
+                item["aliases"] = list(dict.fromkeys([*item["aliases"], *star["aliases"]]))
+            elif gaia_tree is not None and len(near := gaia_tree.query_ball_point(position, ARCSEC)) == 1:
+                index = near[0]
+                named.append(dict(star, source_id=batch.identity(index), ra=batch.ra[index], dec=batch.dec[index]))
+            else:
+                named.append(star)
+        return named
 
     async def update_celestial_transform(
         self,
@@ -229,7 +334,7 @@ class StarCoordinator:
     def get_status(self) -> StarCatalogStatus:
         """Retorna l'estat actual del catàleg."""
         return StarCatalogStatus(
-            gaia_availability=self._adapter.get_availability(),
+            gaia_availability=self._gaia_availability,
             effective_source=self._effective_source,
             general_star_count=self._general_star_count,
             fallback_star_count=self._fallback_star_count,
@@ -242,6 +347,8 @@ class StarCoordinator:
             return
         self._disposed = True
         self._adapter.close()
+        self._resident = None
+        self._wire.clear()
         self._resources.clear()
         self._batches.clear()
         if self._pick_resolver:
@@ -266,21 +373,20 @@ class StarCoordinator:
         resident_magnitude_limit: float = 8.0,
         maximum_stars: int = 250_000,
     ) -> dict[str, Any]:
-        """Publica el top-N global d'un con Gaia, amb cancel·lació entre tiles."""
+        """Publica el top-N global d'un con local, amb cancel·lació entre lots."""
         revision = int(deep_query_revision)
         self._active_deep_query_revision = revision
-        if not isinstance(self._adapter, GaiaStarCatalogAdapter):
+        if not isinstance(self._adapter, GaiaStarCatalogAdapter) and self._adapter.magnitude_limit <= 8:
             return {
                 "state": "unavailable", "deepQueryRevision": revision,
                 "selectedStarCount": 0, "truncated": False,
-                "message": "Gaia no està disponible; es manté el catàleg resident.",
+                "message": f"SIMBAD local arriba a V ≤ {self._adapter.magnitude_limit:g}. Amplieu-lo al gestor per afegir profunditat.",
             }
         if not all(np.isfinite(value) for value in (ra_deg, dec_deg, radius_deg, photometric_limit)):
-            raise ValueError("La consulta Gaia requereix coordenades i límits finits")
+            raise ValueError("La consulta estel·lar requereix coordenades i límits finits")
         if radius_deg <= 0.0 or photometric_limit <= resident_magnitude_limit:
             self._deep_resident_count = 0
-            self._batches.pop("stars:deep:camera", None)
-            self._resources.pop("stars:deep:camera", None)
+            self._forget("stars:deep:camera")
             await self._publish_status()
             return {
                 "state": "idle", "deepQueryRevision": revision,
@@ -305,8 +411,10 @@ class StarCoordinator:
                     "selectedStarCount": 0, "truncated": False, "message": None,
                 }
             assert isinstance(batch, StarBatch)
+            if self._resident is not None:
+                batch = _slice_batch(batch, np.flatnonzero(~self._resident.deep_overlap(batch)))
             filtered, keys = _filter_deep_batch(
-                batch, resident_magnitude_limit, photometric_limit, seen,
+                batch, -np.inf if self._resident else resident_magnitude_limit, photometric_limit, seen,
             )
             seen.update(keys)
             candidate_count += len(filtered)
@@ -324,8 +432,7 @@ class StarCoordinator:
             }
         if selected is None or len(selected) == 0:
             self._deep_resident_count = 0
-            self._batches.pop("stars:deep:camera", None)
-            self._resources.pop("stars:deep:camera", None)
+            self._forget("stars:deep:camera")
             await self._publish_status()
             return {
                 "state": "ready", "deepQueryRevision": revision,
@@ -352,70 +459,12 @@ class StarCoordinator:
 
     # ─── Private ──────────────────────────────────────────────────────
 
-    async def _load_fallback(self) -> None:
-        """Carrega i publica el catàleg fallback."""
-        t0 = time.perf_counter()
-        batch = self._adapter.load_fallback_catalog()
-        if batch is None:
-            log.warning(
-                "MGP: [StarCoordinator] [_load_fallback] "
-                "[Cap catàleg fallback disponible]"
-            )
-            return
-
-        self._fallback_star_count = len(batch)
-        self._effective_source = "fallback"
-
-        await self._build_and_publish_resource(
-            resource_id="stars:fallback",
-            role=StarResourceRole.FALLBACK,
-            batch=batch,
-        )
-
-        elapsed_ms = (time.perf_counter() - t0) * 1000
-        log.debug(
-            "MGP: [StarCoordinator] [_load_fallback] "
-            "[Fallback publicat: %d estrelles, %.1f ms]",
-            len(batch), elapsed_ms,
-        )
-
-    async def _load_gaia_general(self) -> None:
-        """Carrega i publica el catàleg general Gaia."""
-        t0 = time.perf_counter()
-
-        batch = await asyncio.to_thread(self._adapter.load_general_catalog, mag_limit=8.0)
-        if batch is None or not len(batch):
-            log.warning(
-                "MGP: [StarCoordinator] [_load_gaia_general] "
-                "[No s'ha pogut carregar general Gaia — mantenint fallback]"
-            )
-            if not self._fallback_star_count:
-                await self._load_fallback()
-            return
-
-        self._general_star_count = len(batch)
-        self._effective_source = "gaia"
-
-        await self._build_and_publish_resource(
-            resource_id="stars:general",
-            role=StarResourceRole.GENERAL,
-            batch=batch,
-        )
-
-        elapsed_ms = (time.perf_counter() - t0) * 1000
-        log.debug(
-            "MGP: [StarCoordinator] [_load_gaia_general] "
-            "[General publicat: %d estrelles, %.1f ms]",
-            len(batch), elapsed_ms,
-        )
-
     async def _build_and_publish_resource(
         self,
         resource_id: str,
         role: StarResourceRole,
         batch: StarBatch,
         extra_metadata: dict[str, Any] | None = None,
-        replay_version: str | None = None,
     ) -> None:
         """Construeix buffers GPU i publica via bridge.
 
@@ -436,7 +485,7 @@ class StarCoordinator:
         magnitudes = np.asarray(batch.mag, dtype=np.float32)  # [N] float32
 
         # 3. Colors: BP-RP → RGB uint8
-        colors = bp_rp_to_rgb_uint8(batch.bp_rp)  # [N,3] uint8
+        visual, colors = visual_values(batch)  # [N,3] uint8
 
         # 4. Catalog indices (GPU-side ID, uint32)
         catalog_indices = np.arange(n, dtype=np.uint32)  # [N] uint32
@@ -453,7 +502,6 @@ class StarCoordinator:
 
         idx_bytes = catalog_indices.tobytes() # N*4 bytes
 
-        visual = visual_contrast_magnitudes(magnitudes, batch.bp_rp, batch.source_id)
         visual_bytes = visual.tobytes() if visual is not None else b""
         buffer = pos_bytes + mag_bytes + col_bytes + padding_bytes + idx_bytes + visual_bytes
         total_bytes = len(buffer)
@@ -462,9 +510,8 @@ class StarCoordinator:
         content_hash = hashlib.sha256(buffer).hexdigest()[:16]
 
         # Versionar
-        if replay_version is None:
-            self._resource_version += 1
-        version = replay_version or str(self._resource_version)
+        self._resource_version += 1
+        version = f"{self._session_id}-{self._resource_version}"
 
         descriptor = StarResourceDescriptor(
             resource_id=resource_id,
@@ -512,6 +559,7 @@ class StarCoordinator:
                     "offset": idx_offset + len(idx_bytes), "length": len(visual_bytes),
                     "dtype": "float32", "components": 1,
                 }
+            self._wire[resource_id] = (resource_id, version, metadata, buffer)
             await self._resource_publisher(resource_id, version, metadata, buffer)
 
         log.debug(
@@ -528,9 +576,17 @@ class StarCoordinator:
                 "type": "star_catalog_status",
                 "gaiaAvailability": status.gaia_availability.value,
                 "effectiveSource": status.effective_source,
+                "reconciliation": self._resident.counts if self._resident else {},
                 "generalStarCount": status.general_star_count,
                 "fallbackStarCount": status.fallback_star_count,
                 "deepResidentCount": status.deep_resident_count,
+                "simbadMagnitudeLimit": self._simbad_magnitude_limit,
+                "residentMagnitudeLimit": min(8,self._simbad_magnitude_limit) if self._catalog_mode=="simbad" else 8,
+                "catalogMode": self._catalog_mode,
+                "availableCatalogs": dict(self._available_catalogs),
+                "automaticSelection": self._preferred_mode is None,
+                "catalogVersion": self.catalog_version.version if self.catalog_version else None,
+                "selectionError": self._selection_error,
             })
 
 
@@ -547,7 +603,9 @@ def _filter_deep_batch(
     for index in indices:
         source_id = int(batch.source_id[index])
         key: object
-        if source_id > 0:
+        if int(index) in batch.simbad:
+            key = ("simbad", batch.simbad[int(index)]["key"])
+        elif source_id > 0:
             key = ("gaia", source_id)
         else:
             key = (
@@ -574,6 +632,8 @@ def _merge_brightest(current: StarBatch | None, incoming: StarBatch, limit: int)
             mag=np.concatenate((current.mag, incoming.mag)),
             bp_rp=np.concatenate((current.bp_rp, incoming.bp_rp)),
             source_id=np.concatenate((current.source_id, incoming.source_id)),
+            namespace=incoming.namespace,
+            simbad={**current.simbad, **{len(current)+i:row for i,row in incoming.simbad.items()}},
         )
     if len(merged) <= limit:
         return merged
@@ -585,6 +645,9 @@ def _merge_brightest(current: StarBatch | None, incoming: StarBatch, limit: int)
 def _batch_identity_keys(batch: StarBatch) -> set[object]:
     keys: set[object] = set()
     for index in range(len(batch)):
+        if index in batch.simbad:
+            keys.add(("simbad",batch.simbad[index]["key"]))
+            continue
         source_id = int(batch.source_id[index])
         keys.add(("gaia", source_id) if source_id > 0 else (
             "position", round(float(batch.ra[index]), 6),
@@ -596,5 +659,6 @@ def _batch_identity_keys(batch: StarBatch) -> set[object]:
 def _slice_batch(batch: StarBatch, indices: np.ndarray) -> StarBatch:
     return StarBatch(
         ra=batch.ra[indices], dec=batch.dec[indices], mag=batch.mag[indices],
-        bp_rp=batch.bp_rp[indices], source_id=batch.source_id[indices],
+        bp_rp=batch.bp_rp[indices], source_id=batch.source_id[indices], namespace=batch.namespace,
+        simbad={new:batch.simbad[int(old)] for new,old in enumerate(indices) if int(old) in batch.simbad},
     )

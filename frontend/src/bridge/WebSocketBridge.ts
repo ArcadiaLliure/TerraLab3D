@@ -22,6 +22,7 @@ import type {
   CameraMotionStoppedMessage,
   CameraResetCompletedMessage,
   FrontendPerformanceMetricsMessage,
+  StarCatalogStatusMessage,
 } from "../contracts/bridge_messages";
 import type { NavigationCameraPose, MotionState } from "../contracts/navigation";
 import type { LightingEnvironmentSnapshot } from "../contracts/lighting_environment_contracts";
@@ -107,14 +108,7 @@ export interface BackendMessageListener {
     sunAltitudes: number[],
     isRealtime: boolean
   ): void;
-  onStarCatalogStatus?(status: {
-    gaiaAvailability: string;
-    effectiveSource: string;
-    generalStarCount: number;
-    fallbackStarCount: number;
-    deepResidentCount: number;
-    errorMessage?: string;
-  }): void;
+  onStarCatalogStatus?(status: StarCatalogStatusMessage): void;
   onCelestialFrameTransform?(
     generation: number,
     matrix3x3: number[],
@@ -745,8 +739,13 @@ export class WebSocketBridge {
     });
   }
 
-  public requestResourceDownload(resourceId: string, variantId: string): void {
-    this.sendMessage({ type: "request_resource_download", resourceId, variantId });
+  public requestResourceDownload(resourceId: string, variantId: string, magnitudeLimit?: number): void {
+    this.sendMessage({ type: "request_resource_download", resourceId, variantId,
+      ...(magnitudeLimit !== undefined ? { magnitudeLimit } : {}) });
+  }
+
+  public setStarCatalogMode(mode: "simbad" | "gaia" | "combined"): void {
+    this.sendMessage({ type: "set_star_catalog_mode", mode });
   }
 
   public importLocalResource(resourceId: string, variantId: string, sourcePath: string): void {

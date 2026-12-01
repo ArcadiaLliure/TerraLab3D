@@ -1,0 +1,91 @@
+{
+  "status": {
+    "type": "star_catalog_status",
+    "gaiaAvailability": "not_configured",
+    "effectiveSource": "simbad",
+    "reconciliation": {
+      "gaia": 0,
+      "simbad": 8306,
+      "exactes": 0,
+      "astrometriques": 0,
+      "suplements": 8142,
+      "ambigues": 0,
+      "components_gaia": 0,
+      "components_simbad": 138,
+      "qualitat": 26
+    },
+    "generalStarCount": 0,
+    "fallbackStarCount": 8142,
+    "deepResidentCount": 0
+  },
+  "starCount": 8142,
+  "bytes": 219836,
+  "hash": "03ccb185c2697c0c",
+  "retransmissions": 0,
+  "frameP50": 6.200000002980232,
+  "frameP95": 9,
+  "verifiedHash": "03ccb185c2697c0c",
+  "estimatedAttributeBytes": 260544,
+  "drawCalls": 496,
+  "gpu": "WebKit WebGL",
+  "effectiveHeight": 377.6505615234375,
+  "orio": {
+    "Betelgeuse": {
+      "delta": 230,
+      "x": 475.6548745034246,
+      "y": 140.53260139026054,
+      "pickMs": 71.35930000000008,
+      "band": "V publicada"
+    },
+    "Rigel": {
+      "delta": 233,
+      "x": 689.3935386660334,
+      "y": 265.87667730751343,
+      "pickMs": 67.92269999999917,
+      "band": "V publicada"
+    },
+    "Bellatrix": {
+      "delta": 233,
+      "x": 572.0688559425791,
+      "y": 103.46192932367705,
+      "pickMs": 59.491399999998976,
+      "band": "V publicada"
+    },
+    "Saiph": {
+      "delta": 231,
+      "x": 598.1991149265308,
+      "y": 331.3889515780781,
+      "pickMs": 67.9600999999966,
+      "band": "V publicada"
+    },
+    "Mintaka": {
+      "delta": 223,
+      "x": 590.753684070762,
+      "y": 197.58246550946242,
+      "pickMs": 61.130199999999604,
+      "band": "V de fotometria Tycho transformada"
+    },
+    "Alnilam": {
+      "delta": 233,
+      "x": 583.4053301762895,
+      "y": 215.06029730864415,
+      "pickMs": 73.93079999999827,
+      "band": "V publicada"
+    },
+    "Alnitak": {
+      "delta": 216,
+      "x": 574.2197636000357,
+      "y": 230.9204137964401,
+      "pickMs": 58.28440000000046,
+      "band": "V publicada"
+    },
+    "Meissa": {
+      "delta": 174,
+      "x": 519.2380611186572,
+      "y": 74.37582080453576,
+      "pickMs": 54.641499999997905,
+      "band": "V publicada"
+    }
+  },
+  "resyncMs": 2087.6450000000004
+}

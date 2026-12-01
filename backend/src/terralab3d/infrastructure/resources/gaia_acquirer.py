@@ -16,7 +16,7 @@ from terralab3d.infrastructure.adapters.star_catalog_adapter import GaiaStarCata
 from terralab3d.infrastructure.app_paths import resolve_gaia_data_dir
 from terralab3d.infrastructure.resources.acquirers import ResourceAcquirer, publish_verified_file
 
-GAIA_TAP_URL = "https://gea.esac.esa.int/tap-server/tap/sync"
+GAIA_TAP_URL = "https://gaia.ari.uni-heidelberg.de/tap/sync"
 GAIA_QUERY = "SELECT source_id, ra, dec, phot_g_mean_mag, bp_rp FROM gaiadr3.gaia_source WHERE phot_g_mean_mag < 8"
 MAX_ROWS = 100_000
 MAX_BYTES = 16 * 1024 * 1024

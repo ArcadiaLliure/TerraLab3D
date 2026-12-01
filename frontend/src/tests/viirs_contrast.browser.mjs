@@ -135,7 +135,7 @@ try {
         for (let i = 0; i < entry.starCount; i++) {
           const g = entry.magnitudesArray[i];
           const mag = u.u_useVisualMagnitude.value ? entry.visualMagnitudesArray[i] : g;
-          if (g > u.u_magnitudeLimit.value || mag >= u.u_zenithMagnitudeLimit.value) continue;
+          if (mag > u.u_magnitudeLimit.value || mag >= u.u_zenithMagnitudeLimit.value) continue;
           const [x, y, z] = [positions[3 * i], positions[3 * i + 1], positions[3 * i + 2]];
           const ray = {
             x: transform[0] * x + transform[3] * y + transform[6] * z,
@@ -305,7 +305,7 @@ try {
       return current.lightPollutionSource === "manual_bortle" && current.bortleClass === bortle
         && Math.abs(current.visibility.zenithMagnitudeLimit - magnitude) < 1e-8;
     }, {}, bortleClass, limit);
-    manual.push(await capture(`manual-bortle-${bortleClass}`, limit, false));
+    manual.push(await capture(`manual-bortle-${bortleClass}`, limit, true));
   }
   assert(manual.every((frame, i) => i === 0 || manual[i - 1].components > frame.components));
   assert(manual.every((frame, i) => i === 0 || manual[i - 1].intensity > frame.intensity));

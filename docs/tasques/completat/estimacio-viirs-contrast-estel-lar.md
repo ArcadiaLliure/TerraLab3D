@@ -33,7 +33,8 @@ Fer visible l'efecte de la llum artificial en el cel simulat quan es canvia d'em
 - [Pas 15](../completat/pas15.md): perfil d'horitzó; [Pas 19](../completat/pas19-modes-optics.md): preservar modes òptics.
 - [Pas 24](../pendent/pas24-cataleg-recursos-descarregues.md): recursos/versionat, instal·lació, integritat, lectura local i sense descàrregues implícites.
 
-**En depenen:** cap pas en l'ordre vigent.
+**En depenen:**
+- [Pas 5.1](../pendent/pas5.1-cataleg-estellar-simbad.md) cap pas en l'ordre vigent.
 
 ## Codi existent a reutilitzar
 

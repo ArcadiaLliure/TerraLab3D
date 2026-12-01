@@ -1,5 +1,7 @@
 # Verificació de navegació, relleu i cel
 
+La [verificació conjunta amb SIMBAD](../integracio-navegacio-simbad/README.md) documenta la integració posterior dels dos desenvolupaments. Les captures i mesures d'aquest informe es conserven com a evidència de la versió de navegació original.
+
 Proves amb el navegador Chromium i el renderitzador WebGL de TerraLab3D. Les proves de terreny i cel fan servir les biblioteques Gaia, VIIRS 2024, OpenNGC i DEM de la instal·lació.
 
 ## Navegació i canvi de nit a dia

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
-import { mkdir } from "node:fs/promises";
-import { join } from "node:path";
+import { constants, existsSync } from "node:fs";
+import { copyFile, mkdir, readFile } from "node:fs/promises";
+import { basename, join } from "node:path";
 import puppeteer from "puppeteer";
 
 const url = process.env.TERRALAB_NAV_TEST_URL;
@@ -38,6 +38,7 @@ try {
           if (packet.type === "sky_environment_snapshot") window.sceneTest.sky = packet;
           if (packet.type === "observer_location_changed") window.sceneTest.location = packet;
           if (packet.type === "celestial_frame_transform") window.sceneTest.matrix = packet.matrix3x3;
+          if (packet.type === "star_catalog_status") window.sceneTest.catalog = packet;
           if (packet.type === "download_job_snapshot") window.sceneTest.job = packet;
           if (packet.type === "astronomical_search_result") window.sceneTest.search = packet;
         });
@@ -52,27 +53,60 @@ try {
   }
 
   if (process.env.TERRALAB_VERIFY_GAIA_INSTALL === "1") {
-    await wait(() => document.body.textContent.includes("Catàleg de reserva"));
-    await send({ type: "astronomical_search_request", requestId: "abans-iau", generation: 1, query: "Caph" });
-    await wait(() => window.sceneTest.search?.requestId === "abans-iau");
-    assert(!await page.evaluate(() => window.sceneTest.search.results.some(result => result.displayName === "Caph")));
-    await page.locator("button::-p-text(Gestionar capes)").click();
-    await page.locator("button::-p-text(Espai Profund)").click();
-    await page.locator('[data-resource-id="sky.stars.iau_csn"] button::-p-text(Descàrrega automàtica)').click();
-    await wait(() => window.sceneTest.job?.resourceId === "sky.stars.iau_csn" && window.sceneTest.job?.state === "READY");
-    await send({ type: "astronomical_search_request", requestId: "despres-iau", generation: 2, query: "Caph" });
-    await wait(() => window.sceneTest.search?.requestId === "despres-iau"
-      && window.sceneTest.search.results.some(result => result.displayName === "Caph"
-        && result.resourceId === "sky.stars.iau_csn" && result.coordinateSnapshot));
+    await wait(() => window.sceneTest.catalog);
+    if (await page.evaluate(() => window.sceneTest.catalog.availableCatalogs?.simbad)) {
+      await send({ type: "set_star_catalog_mode", mode: "simbad" });
+      await wait(() => window.sceneTest.catalog?.catalogMode === "simbad");
+    }
+    const localGaia = process.env.TERRALAB_TEST_CACHED_GAIA;
+    if (localGaia) {
+      await wait(() => window.sceneTest.catalog?.effectiveSource === "simbad");
+      await page.locator("button::-p-text(Gestionar capes)").click();
+      await page.locator("button::-p-text(Espai Profund)").click();
+      // El gestor podrà adoptar la tesel·la verificada sense consultar TAP.
+      const dest = join(process.env.TERRALAB_DATA_ROOT,"data","sky","gaia");
+      const manifest = JSON.parse(await readFile(join(localGaia,"tile_manifest.json"),"utf8"));
+      const tile = manifest.general_tile.file;
+      assert.equal(tile,basename(tile));
+      await mkdir(dest,{recursive:true});
+      for (const file of [tile,"tile_manifest.json"]) {
+        await copyFile(join(localGaia,file),join(dest,file),constants.COPYFILE_EXCL);
+      }
+    } else {
+      await wait(() => window.__terraLab && !window.__terraLab.sceneHost.getStarFieldRenderer().getResource("stars:general"));
+      await send({ type: "astronomical_search_request", requestId: "abans-iau", generation: 1, query: "Caph" });
+      await wait(() => window.sceneTest.search?.requestId === "abans-iau");
+      assert(!await page.evaluate(() => window.sceneTest.search.results.some(result => result.displayName === "Caph")));
+      await page.locator("button::-p-text(Gestionar capes)").click();
+      await page.locator("button::-p-text(Espai Profund)").click();
+      await page.locator('[data-resource-id="sky.stars.iau_csn"] button::-p-text(Descàrrega automàtica)').click();
+      await wait(() => window.sceneTest.job?.resourceId === "sky.stars.iau_csn" && window.sceneTest.job?.state === "READY");
+      await send({ type: "astronomical_search_request", requestId: "despres-iau", generation: 2, query: "Caph" });
+      await wait(() => window.sceneTest.search?.requestId === "despres-iau"
+        && window.sceneTest.search.results.some(result => result.displayName === "Caph"
+          && result.resourceId === "sky.stars.iau_csn" && result.coordinateSnapshot));
+      await page.locator('[data-resource-id="sky.stars.simbad"] button::-p-text(Descarrega per lots)').click();
+      await wait(() => window.sceneTest.catalog?.effectiveSource === "simbad");
+    }
+    const video = output ? await page.screencast({path:join(output,"canvi-de-font.webm")}) : null;
+    const original = await page.evaluate(() => {
+      const entry=window.__terraLab.sceneHost.getStarFieldRenderer().getResource("stars:general");
+      window.sceneTest.disposed = false;
+      entry.geometry.addEventListener("dispose",()=>window.sceneTest.disposed=true);
+      return entry.version;
+    });
     await page.locator('[data-resource-id="sky.stars.full"] button::-p-text(Descàrrega automàtica)').click();
-    await wait(() => window.__terraLab?.sceneHost.getStarFieldRenderer().getResource("stars:general")
-      && document.body.textContent.includes("Gaia DR2/DR3"));
-    if (output) await page.screenshot({ path: join(output, "gestor-iau-csn.png") });
+    await wait(() => window.sceneTest.job?.resourceId === "sky.stars.full" && window.sceneTest.job?.state === "READY");
+    assert(await page.evaluate(version => !window.sceneTest.disposed &&
+      window.sceneTest.catalog?.effectiveSource === "simbad" &&
+      window.__terraLab.sceneHost.getStarFieldRenderer().getResource("stars:general").version === version, original));
+    await video?.stop();
+    if (output) await page.screenshot({ path: join(output, localGaia ? "gestor-gaia-local.png" : "gestor-iau-csn.png") });
     await page.locator('button[aria-label="Tanca el gestor de recursos"]').click();
-    assert(await page.evaluate(() => !window.__terraLab.sceneHost.getStarFieldRenderer().getResource("stars:fallback").points.visible));
-    console.log("IAU-CSN instal·lat i Caph disponible al cercador · Gaia activat sense recarregar");
+    assert(await page.evaluate(() => !window.__terraLab.sceneHost.getStarFieldRenderer().getResource("stars:fallback")));
+    console.log("Gaia instal·lat: el camp continua exclusivament SIMBAD amb la mateixa geometria.");
   } else {
-    await wait(() => window.sceneTest.state && document.body.textContent.includes("Gaia DR2/DR3"));
+    await wait(() => window.sceneTest.state && ["simbad", "gaia", "simbad+gaia"].includes(window.sceneTest.catalog?.effectiveSource));
     assert.equal(await page.evaluate(() => window.__terraLab.sceneHost.getStarFieldRenderer().getResource("stars:fallback") !== undefined), false);
     const night = process.env.TERRALAB_NAV_NIGHT ?? "2024-12-01T23:00:00.000Z";
     const objectName = process.env.TERRALAB_NAV_OBJECT ?? "M31";

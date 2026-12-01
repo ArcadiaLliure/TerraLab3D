@@ -39,8 +39,8 @@ export class ResourceManager {
         this.bridge.requestCatalogSnapshot();
     }
 
-    public startDownload(resourceId: string, variantId: string): void {
-        this.bridge.requestResourceDownload(resourceId, variantId);
+    public startDownload(resourceId: string, variantId: string, magnitudeLimit?: number): void {
+        this.bridge.requestResourceDownload(resourceId, variantId, magnitudeLimit);
         this.optimisticUpdate(resourceId, variantId, "DOWNLOADING");
     }
 
@@ -137,6 +137,9 @@ export class ResourceManager {
 
     private handleJobSnapshot(msg: DownloadJobSnapshotMessage): void {
         this.jobStates.set(msg.jobId, msg);
+        if (msg.resourceId === "sky.stars.simbad" && ["READY", "ERROR"].includes(msg.state)) {
+            this.requestCatalog();
+        }
         
         // Optimistic update of local installed state
         if (msg.variantId) {

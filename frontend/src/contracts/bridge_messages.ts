@@ -290,6 +290,14 @@ export interface RequestResourceDownloadMessage {
   readonly type: "request_resource_download";
   readonly resourceId: string;
   readonly variantId: string;
+  readonly magnitudeLimit?: number;
+}
+
+export type StarCatalogMode = "simbad" | "gaia" | "combined";
+
+export interface SetStarCatalogModeMessage {
+  readonly type: "set_star_catalog_mode";
+  readonly mode: StarCatalogMode;
 }
 
 export interface ImportLocalResourceMessage {
@@ -436,6 +444,7 @@ export type FrontendMessage =
   | RequestAngularSeparationMessage
   | RequestCatalogSnapshotMessage
   | RequestResourceDownloadMessage
+  | SetStarCatalogModeMessage
   | ImportLocalResourceMessage
   | PauseDownloadMessage
   | CancelDownloadMessage
@@ -564,6 +573,13 @@ export interface StarCatalogStatusMessage {
   readonly generalStarCount: number;
   readonly fallbackStarCount: number;
   readonly deepResidentCount: number;
+  readonly simbadMagnitudeLimit?: number;
+  readonly residentMagnitudeLimit?: number;
+  readonly catalogMode?: StarCatalogMode | null;
+  readonly availableCatalogs?: { readonly simbad: boolean; readonly gaia: boolean };
+  readonly automaticSelection?: boolean;
+  readonly catalogVersion?: string | null;
+  readonly selectionError?: string | null;
   readonly errorMessage?: string;
 }
 
@@ -577,6 +593,7 @@ export interface CelestialFrameTransformMessage {
 // ─── Star Picking resolved (Pas 6) ──────────────────────────────────
 
 export interface StarPickResolvedPayloadStar {
+  readonly photometry?: import("./star_picking_contracts").StarPhotometry;
   readonly kind: "star";
   readonly resourceId: string;
   readonly resourceVersion: string;
@@ -666,6 +683,7 @@ export interface DownloadJobSnapshotMessage extends DownloadJobSnapshot {
 // ─── Astronomical Search (Pas 12) ────────────────────────────────────
 
 export interface AstronomicalSearchResultPayload {
+  readonly star?: import("./star_picking_contracts").ResolvedStar;
   readonly targetRef: string;
   readonly kind: "star" | "body" | "deep_sky" | "coordinate" | "constellation";
   readonly displayName: string;

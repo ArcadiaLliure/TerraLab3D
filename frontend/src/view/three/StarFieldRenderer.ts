@@ -109,6 +109,7 @@ export class StarFieldRenderer {
     this.nakedEyeResponse = enabled;
     for (const entry of this.resources.values()) {
       uniform<boolean>(entry.material, "u_nakedEyeResponse").value = enabled;
+      uniform<boolean>(entry.material, "u_useVisualMagnitude").value = enabled;
       uniform<number>(entry.material, "u_pointScale").value = this.getPointScale();
       entry.material.uniformsNeedUpdate = true;
     }
@@ -136,7 +137,6 @@ export class StarFieldRenderer {
       uniform<number>(entry.material, "u_extinctionCoefficient").value = state.extinctionCoefficient;
       uniform<number>(entry.material, "u_twilightSuppression").value = state.twilightSuppression;
       uniform<number>(entry.material, "u_fadeWidthMag").value = state.fadeWidthMag;
-      uniform<boolean>(entry.material, "u_useVisualMagnitude").value = state.useVisualMagnitude ?? false;
       entry.material.uniformsNeedUpdate = true;
     }
   }
@@ -217,12 +217,31 @@ export class StarFieldRenderer {
     const starCount = metadata.starCount as number;
     const layout = metadata.bufferLayout;
 
-    if (!resourceId || !starCount || !layout) {
+    if (!resourceId || !version || !Number.isSafeInteger(starCount) || starCount <= 0 ||
+        !layout || metadata.byteLength !== payloadBuffer.byteLength) {
       console.error("MGP: [StarFieldRenderer] [registerBinaryResource] [Metadata binària invàlida]", metadata);
       return;
     }
 
-    // Si ja existia una versió anterior d'aquest recurs, reemplaçar-la netament
+    const attributes: [string, string, number, number][] = [
+      ["positions", "float32", 3, 4], ["magnitudes", "float32", 1, 4],
+      ["colors", "uint8", 3, 1], ["catalogIndices", "uint32", 1, 4],
+    ];
+    if (layout.visualMagnitudes) attributes.push(["visualMagnitudes", "float32", 1, 4]);
+    let end = 0;
+    for (const [name, dtype, components, width] of attributes) {
+      const entry = layout[name];
+      if (!entry || entry.dtype !== dtype || entry.components !== components ||
+          !Number.isSafeInteger(entry.offset) || entry.offset < end || entry.offset % width !== 0 ||
+          entry.length !== starCount * components * width || entry.offset + entry.length > payloadBuffer.byteLength) {
+        console.error("Disposició invàlida del buffer estel·lar", name);
+        return;
+      }
+      end = entry.offset + entry.length;
+    }
+    if (end !== payloadBuffer.byteLength) return;
+
+    // La geometria vigent es conserva fins a validar la nova versió.
     if (this.resources.has(resourceId)) {
       const existing = this.resources.get(resourceId)!;
       if (existing.version === version) {
@@ -287,7 +306,7 @@ export class StarFieldRenderer {
         u_equatorialToViewMatrix: { value: new THREE.Matrix3() },
         u_equatorialViewAnchor: { value: new THREE.Vector3(0, 0, -1) },
         u_magnitudeLimit: { value: this.magnitudeLimit },
-        u_useVisualMagnitude: { value: this.currentVisibilityState?.useVisualMagnitude ?? false },
+        u_useVisualMagnitude: { value: this.nakedEyeResponse },
         u_nakedEyeResponse: { value: this.nakedEyeResponse },
         u_pointScale: { value: this.getPointScale() },
         u_devicePixelRatio: { value: window.devicePixelRatio || 1.0 },

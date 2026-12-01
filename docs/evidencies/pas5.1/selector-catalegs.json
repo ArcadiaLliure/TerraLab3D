@@ -1,0 +1,172 @@
+{
+  "initial": {
+    "type": "star_catalog_status",
+    "gaiaAvailability": "ready",
+    "effectiveSource": "simbad+gaia",
+    "reconciliation": {
+      "gaia": 62723,
+      "simbad": 40811,
+      "exactes": 14477,
+      "astrometriques": 25029,
+      "suplements": 367,
+      "ambigues": 543,
+      "components_gaia": 147,
+      "components_simbad": 296,
+      "qualitat": 99
+    },
+    "generalStarCount": 62943,
+    "fallbackStarCount": 0,
+    "deepResidentCount": 0,
+    "simbadMagnitudeLimit": 8,
+    "residentMagnitudeLimit": 8,
+    "catalogMode": "combined",
+    "availableCatalogs": {
+      "simbad": true,
+      "gaia": true
+    },
+    "automaticSelection": true,
+    "catalogVersion": "7c2c5f2378bc-1",
+    "selectionError": null
+  },
+  "modes": {
+    "simbad": {
+      "milliseconds": 2628.8204000000005,
+      "status": {
+        "type": "star_catalog_status",
+        "gaiaAvailability": "ready",
+        "effectiveSource": "simbad",
+        "reconciliation": {
+          "gaia": 0,
+          "simbad": 40811,
+          "exactes": 0,
+          "astrometriques": 0,
+          "suplements": 40416,
+          "ambigues": 0,
+          "components_gaia": 0,
+          "components_simbad": 296,
+          "qualitat": 99
+        },
+        "generalStarCount": 0,
+        "fallbackStarCount": 40416,
+        "deepResidentCount": 0,
+        "simbadMagnitudeLimit": 8,
+        "residentMagnitudeLimit": 8,
+        "catalogMode": "simbad",
+        "availableCatalogs": {
+          "simbad": true,
+          "gaia": true
+        },
+        "automaticSelection": false,
+        "catalogVersion": "7c2c5f2378bc-2",
+        "selectionError": null
+      }
+    },
+    "gaia": {
+      "milliseconds": 1969.5275999999994,
+      "status": {
+        "type": "star_catalog_status",
+        "gaiaAvailability": "ready",
+        "effectiveSource": "gaia",
+        "reconciliation": {
+          "gaia": 62723,
+          "simbad": 0,
+          "exactes": 0,
+          "astrometriques": 0,
+          "suplements": 0,
+          "ambigues": 0,
+          "components_gaia": 0,
+          "components_simbad": 0,
+          "qualitat": 0
+        },
+        "generalStarCount": 62723,
+        "fallbackStarCount": 0,
+        "deepResidentCount": 0,
+        "simbadMagnitudeLimit": 8,
+        "residentMagnitudeLimit": 8,
+        "catalogMode": "gaia",
+        "availableCatalogs": {
+          "simbad": true,
+          "gaia": true
+        },
+        "automaticSelection": false,
+        "catalogVersion": "7c2c5f2378bc-3",
+        "selectionError": null
+      }
+    },
+    "combined": {
+      "milliseconds": 2633.8178000000007,
+      "status": {
+        "type": "star_catalog_status",
+        "gaiaAvailability": "ready",
+        "effectiveSource": "simbad+gaia",
+        "reconciliation": {
+          "gaia": 62723,
+          "simbad": 40811,
+          "exactes": 14477,
+          "astrometriques": 25029,
+          "suplements": 367,
+          "ambigues": 543,
+          "components_gaia": 147,
+          "components_simbad": 296,
+          "qualitat": 99
+        },
+        "generalStarCount": 62943,
+        "fallbackStarCount": 0,
+        "deepResidentCount": 0,
+        "simbadMagnitudeLimit": 8,
+        "residentMagnitudeLimit": 8,
+        "catalogMode": "combined",
+        "availableCatalogs": {
+          "simbad": true,
+          "gaia": true
+        },
+        "automaticSelection": false,
+        "catalogVersion": "7c2c5f2378bc-4",
+        "selectionError": null
+      }
+    }
+  },
+  "restored": {
+    "type": "star_catalog_status",
+    "gaiaAvailability": "ready",
+    "effectiveSource": "simbad",
+    "reconciliation": {
+      "gaia": 0,
+      "simbad": 40811,
+      "exactes": 0,
+      "astrometriques": 0,
+      "suplements": 40416,
+      "ambigues": 0,
+      "components_gaia": 0,
+      "components_simbad": 296,
+      "qualitat": 99
+    },
+    "generalStarCount": 0,
+    "fallbackStarCount": 40416,
+    "deepResidentCount": 0,
+    "simbadMagnitudeLimit": 8,
+    "residentMagnitudeLimit": 8,
+    "catalogMode": "simbad",
+    "availableCatalogs": {
+      "simbad": true,
+      "gaia": true
+    },
+    "automaticSelection": false,
+    "catalogVersion": "7c2c5f2378bc-5",
+    "selectionError": null
+  },
+  "keyboard": true,
+  "downloadRequestsIntercepted": [
+    {
+      "type": "request_resource_download",
+      "resourceId": "sky.stars.simbad",
+      "variantId": "johnson-v65"
+    },
+    {
+      "type": "request_resource_download",
+      "resourceId": "sky.stars.full",
+      "variantId": "dr3"
+    }
+  ],
+  "errors": []
+}

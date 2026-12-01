@@ -17,7 +17,7 @@ export function buildInspectionModel(state: CelestialSelectionState, sceneHost: 
     let sourceRole = "Desconegut";
     let bpRp = null;
     
-    if (resource) {
+    if (resource && resource.version === target.resourceVersion) {
        sourceRole = resource.role;
        const count = resource.starCount;
        if (target.catalogIndex < count) {
@@ -40,7 +40,7 @@ export function buildInspectionModel(state: CelestialSelectionState, sceneHost: 
       availability: state.availability,
       fields: {
         sourceId: target.sourceId,
-        raDeg, decDeg, magnitude, sourceRole, bpRp
+        raDeg, decDeg, magnitude, sourceRole, bpRp, ...target.resolved
       }
     };
   }

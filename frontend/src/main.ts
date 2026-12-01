@@ -150,6 +150,7 @@ function main(): void {
   let trajectoryNavigationTimer: ReturnType<typeof setTimeout> | null = null;
   let lastTrajectoryObserver: { lat: number; lon: number; eye: number } | null = null;
   let skyPage: SkyPage;
+  let lastStarCatalogVersion: string | null | undefined;
   let earthPage: EarthPage;
 
   let lastSkyglowMetadata: any = null;
@@ -953,19 +954,6 @@ function main(): void {
   }
 
   const temporalSceneCoordinator = new TemporalSceneCoordinator();
-  let gaiaAvailability = "loading";
-  const updateActiveStarCatalog = () => {
-    const stars = sceneHost.getStarFieldRenderer();
-    const gaia = stars.getResource("stars:general");
-    const fallback = stars.getResource("stars:fallback");
-    skyPage.updateStarCatalogStatus({
-      gaiaAvailability,
-      effectiveSource: gaia ? "gaia" : fallback ? "fallback" : "none",
-      generalStarCount: gaia?.starCount ?? 0,
-      fallbackStarCount: fallback?.starCount ?? 0,
-    });
-  };
-
   const backendListener: BackendMessageListener = {
     onSetCameraPose(p) {
       cameraRig.animateTo(
@@ -1084,8 +1072,27 @@ function main(): void {
       });
     },
     onStarCatalogStatus(status) {
-      gaiaAvailability = status.gaiaAvailability;
-      updateActiveStarCatalog();
+      if (lastStarCatalogVersion !== undefined && lastStarCatalogVersion !== status.catalogVersion) {
+        starPickProvider.disposeIndex("stars:deep:camera");
+        const selected = selectionController.getState().selectedTarget;
+        if (selected?.kind === "star" && selected.resourceId === "stars:deep:camera") selectionController.clearSelection();
+        observationController?.onStarCatalogChanged();
+      }
+      if (status.catalogVersion === null) {
+        sceneHost.getStarFieldRenderer().disposeResource("stars:general");
+        starPickProvider.disposeIndex("stars:general");
+        if (selectionController.getState().selectedTarget?.kind === "star") selectionController.clearSelection();
+      }
+      lastStarCatalogVersion = status.catalogVersion;
+      skyPage.updateStarCatalogStatus(status);
+      for (const [id, empty] of [["stars:general", status.effectiveSource === "none"],
+        ["stars:deep:camera", status.deepResidentCount === 0]] as const) {
+        if (empty && sceneHost.getStarFieldRenderer().getResource(id)) {
+          sceneHost.getStarFieldRenderer().disposeResource(id);
+          starPickProvider.disposeIndex(id);
+          selectionController.handleResourceEviction(id);
+        }
+      }
     },
     onSurfaceProgress(msg) {
       console.info("MGP: main.onSurfaceProgress [INICI]");
@@ -1195,9 +1202,8 @@ function main(): void {
       const resourceId = metadata.resourceId as string;
       const entry = sceneHost.getStarFieldRenderer().getResource(resourceId);
       if (entry) starPickProvider.buildIndex(resourceId, entry);
-      if (entry?.role === "general" || entry?.role === "fallback") updateActiveStarCatalog();
       const target = selectionController.getState().selectedTarget;
-      if (entry?.role === "general" && target?.kind === "star" && target.resourceId === "stars:fallback") {
+      if (entry && target?.kind === "star" && target.resourceId === resourceId && target.resourceVersion !== entry.version) {
         selectionController.clearSelection();
       }
     },

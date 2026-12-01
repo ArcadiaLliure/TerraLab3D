@@ -113,7 +113,7 @@ def test_airmass_and_photometric_band() -> None:
     assert airmass_from_altitude_deg(90) == 1
     assert airmass_from_altitude_deg(-12) == airmass_from_altitude_deg(0) == pytest.approx(37.92, abs=0.01)
     g = np.full(5, 6, dtype=np.float32)
-    visual = visual_contrast_magnitudes(g, np.array([0, 2, np.nan, 5, 2]), np.array([1, 2, 3, 4, -5]))
+    visual = visual_contrast_magnitudes(g, np.array([0, 2, np.nan, 5, 2]), np.array([True, True, True, True, False]))
     assert visual is not None
     assert visual.tolist() == pytest.approx([6.02704, 6.74688, 6, 6, 6])
     assert g.tolist() == [6] * 5

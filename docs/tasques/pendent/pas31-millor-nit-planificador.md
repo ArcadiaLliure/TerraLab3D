@@ -28,6 +28,7 @@ Completar la vertical de «“el millor d'aquesta nit” i planificador» de pun
 ## Dependències
 
 **Depèn de:**
+- [Pas 5.1](pas5.1-cataleg-estellar-simbad.md)
 - [Pas 22 — Trajectòries i visibilitat sobre l'horitzó real](../completat/pas22-trajectories-visibilitat.md)
 - [Pas 23 — Constel·lacions IAU, traçat de referència i documents d'usuari](../completat/pas23-constellacions.md)
 

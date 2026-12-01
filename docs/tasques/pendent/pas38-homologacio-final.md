@@ -26,6 +26,7 @@ Completar la vertical de «homologació final, recuperació i rendiment» de pun
 ## Dependències
 
 **Depèn de:**
+- [Pas 5.1](pas5.1-cataleg-estellar-simbad.md)
 - [Pas 1 — Entorn 3D executable, càmera 360° i bridge Python ↔ Three.js](../completat/pas1.md)
 - [Pas 2 — Ubicació geogràfica de l'observador i orientació local](../completat/pas2.md)
 - [Pas 3 — Rellotge de simulació, temps sideral i moviment visible](../completat/pas3.md)

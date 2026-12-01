@@ -19,6 +19,7 @@ Aquestes idees no formen part de l'ordre executable dels passos 17–38. Conserv
 | [Rius](rius.md) | Font vectorial, hidrografia, simplificació i estil. | Proveïdor/llicència, format, LOD i criteri visual resolts. | [29 — superfície semàntica](../pendent/pas29-superficie-semantica.md), [37 — nomenclàtor](../pendent/pas37-geonames-empaquetat.md) |
 | [Satèl·lits de Júpiter](satellits-de-jupiter.md) | Tipus d'esdeveniment, prioritat i ubicació UI. | Catàleg de fenòmens, càlcul, toleràncies i UX acordats. | [26 — vista solar](../pendent/pas26-recursos-sistema-solar.md), [32 — efemèrides](../pendent/pas32-motor-efemerides.md) |
 | [Transició terreny → planeta esfèric](transicio-terreny-planeta-esferic.md) | Representació global, LOD i continuïtat entre sistemes. | Prototip amb referencials, dades i pressupost sense salts acceptat. | [17 — superfície progressiva](../completat/pas17-superficie-progressiva.md), [38 — transicions](../pendent/pas38-homologacio-final.md) |
+| [Visió adaptativa de les estrelles](visio-adaptativa-estrelles.md) | Corba magnitud/FOV, límit ambiental i indicació al HUD. | UX, paritat render/picking i pressupost de profunditat local decidits. | [5.1 — catàleg estel·lar](../pendent/pas5.1-cataleg-estellar-simbad.md), [19 — observació](../completat/pas19-modes-optics.md) |
 
 ## Protocol de promoció
 

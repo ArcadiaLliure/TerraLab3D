@@ -99,7 +99,7 @@ class ConstellationCoordinator:
             self._history.append_node(constellation_id, ConstellationNode(
                 node_id=f"node:{uuid.uuid4()}",
                 coordinate=coordinate,
-                source_id=str(star.source_id),
+                source_id=star.identity or str(star.source_id),
                 resource_id=star.resource_id,
                 resource_version=star.version,
                 catalog_index=star.catalog_index,
@@ -199,6 +199,8 @@ class ConstellationCoordinator:
                 "raDeg": node.coordinate.right_ascension_deg,
                 "decDeg": node.coordinate.declination_deg,
                 "sourceId": node.source_id,
+                "historicalCoordinate": bool(node.resource_id == "stars:fallback" or
+                                             (node.source_id or "").startswith("-")),
                 "starName": node.star_name,
                 "startsNewStroke": node.starts_new_stroke,
             }
