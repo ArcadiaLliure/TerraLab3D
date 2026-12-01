@@ -2,6 +2,8 @@
 
 Recerca de l'1 de desembre de 2026, a petició del propietari. El camp actiu continua utilitzant exclusivament SIMBAD. Aquesta recerca consulta metadades i recomptes agregats; no descarrega ni instal·la un catàleg nou.
 
+La [fita posterior del mateix dia](lots-simbad.md) implementa la magnitud configurable, la descàrrega incremental i una biblioteca real fins a V ≤ 8. Els límits de l'aplicació que es descriuen a continuació corresponen al codi auditat abans d'aquesta ampliació.
+
 ## Situació local verificada
 
 El snapshot local conté 8.306 registres amb Johnson V ≤ 6,5. El camp resident en representa 8.142 després d'excloure 138 components i 26 registres per qualitat o transitoris. El ZIP ocupa 804.443 bytes; `stars.json`, 4.377.451 bytes sense comprimir. L'auditoria anterior va comptar 32.505 registres addicionals entre 6,5 i 8: 40.811 candidats fins a V ≤ 8 abans dels filtres de domini. És un recompte de cobertura, no una descàrrega ni una homologació de l'extensió.

@@ -329,17 +329,17 @@ class StarCoordinator:
         resident_magnitude_limit: float = 8.0,
         maximum_stars: int = 250_000,
     ) -> dict[str, Any]:
-        """Publica el top-N global d'un con Gaia, amb cancel·lació entre tiles."""
+        """Publica el top-N global d'un con local, amb cancel·lació entre lots."""
         revision = int(deep_query_revision)
         self._active_deep_query_revision = revision
-        if not isinstance(self._adapter, GaiaStarCatalogAdapter):
+        if not isinstance(self._adapter, GaiaStarCatalogAdapter) and self._adapter.magnitude_limit <= 8:
             return {
                 "state": "unavailable", "deepQueryRevision": revision,
                 "selectedStarCount": 0, "truncated": False,
-                "message": "El mode SIMBAD manté el catàleg resident fins a V ≤ 6,5; no carrega fonts profundes Gaia.",
+                "message": f"SIMBAD local arriba a V ≤ {self._adapter.magnitude_limit:g}. Amplieu-lo al gestor per afegir profunditat.",
             }
         if not all(np.isfinite(value) for value in (ra_deg, dec_deg, radius_deg, photometric_limit)):
-            raise ValueError("La consulta Gaia requereix coordenades i límits finits")
+            raise ValueError("La consulta estel·lar requereix coordenades i límits finits")
         if radius_deg <= 0.0 or photometric_limit <= resident_magnitude_limit:
             self._deep_resident_count = 0
             self._forget("stars:deep:camera")
@@ -536,6 +536,8 @@ class StarCoordinator:
                 "generalStarCount": status.general_star_count,
                 "fallbackStarCount": status.fallback_star_count,
                 "deepResidentCount": status.deep_resident_count,
+                "simbadMagnitudeLimit": getattr(self._adapter, "magnitude_limit", None),
+                "residentMagnitudeLimit": min(8, getattr(self._adapter, "magnitude_limit", 8)),
             })
 
 
@@ -552,7 +554,9 @@ def _filter_deep_batch(
     for index in indices:
         source_id = int(batch.source_id[index])
         key: object
-        if source_id > 0:
+        if int(index) in batch.simbad:
+            key = ("simbad", batch.simbad[int(index)]["key"])
+        elif source_id > 0:
             key = ("gaia", source_id)
         else:
             key = (
@@ -580,6 +584,7 @@ def _merge_brightest(current: StarBatch | None, incoming: StarBatch, limit: int)
             bp_rp=np.concatenate((current.bp_rp, incoming.bp_rp)),
             source_id=np.concatenate((current.source_id, incoming.source_id)),
             namespace=incoming.namespace,
+            simbad={**current.simbad, **{len(current)+i:row for i,row in incoming.simbad.items()}},
         )
     if len(merged) <= limit:
         return merged
@@ -591,6 +596,9 @@ def _merge_brightest(current: StarBatch | None, incoming: StarBatch, limit: int)
 def _batch_identity_keys(batch: StarBatch) -> set[object]:
     keys: set[object] = set()
     for index in range(len(batch)):
+        if index in batch.simbad:
+            keys.add(("simbad",batch.simbad[index]["key"]))
+            continue
         source_id = int(batch.source_id[index])
         keys.add(("gaia", source_id) if source_id > 0 else (
             "position", round(float(batch.ra[index]), 6),
@@ -603,4 +611,5 @@ def _slice_batch(batch: StarBatch, indices: np.ndarray) -> StarBatch:
     return StarBatch(
         ra=batch.ra[indices], dec=batch.dec[indices], mag=batch.mag[indices],
         bp_rp=batch.bp_rp[indices], source_id=batch.source_id[indices], namespace=batch.namespace,
+        simbad={new:batch.simbad[int(old)] for new,old in enumerate(indices) if int(old) in batch.simbad},
     )

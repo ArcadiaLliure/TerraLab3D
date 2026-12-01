@@ -47,8 +47,16 @@ class ResidentCatalog:
 
     def deep_overlap(self, batch):
         mask = np.isin(batch.source_id, self.occupied_ids)
+        if self.batch is not None and batch.simbad:
+            identities = {row["key"] for row in self.batch.simbad.values()}
+            for index,row in batch.simbad.items():
+                if row["key"] in identities:
+                    mask[index] = True
         if self.positions is not None and len(batch):
             distances, _ = self.positions.query(directions(batch.ra,batch.dec), distance_upper_bound=.25*ARCSEC)
+            # Entre registres SIMBAD usem la identitat, no la proximitat d'una doble resolta.
+            for index in batch.simbad:
+                distances[index] = np.inf
             mask |= np.isfinite(distances)
         return mask
 

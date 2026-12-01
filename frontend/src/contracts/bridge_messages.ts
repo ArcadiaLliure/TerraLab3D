@@ -287,6 +287,7 @@ export interface RequestResourceDownloadMessage {
   readonly type: "request_resource_download";
   readonly resourceId: string;
   readonly variantId: string;
+  readonly magnitudeLimit?: number;
 }
 
 export interface ImportLocalResourceMessage {
@@ -558,6 +559,8 @@ export interface StarCatalogStatusMessage {
   readonly generalStarCount: number;
   readonly fallbackStarCount: number;
   readonly deepResidentCount: number;
+  readonly simbadMagnitudeLimit?: number;
+  readonly residentMagnitudeLimit?: number;
   readonly errorMessage?: string;
 }
 

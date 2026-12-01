@@ -66,10 +66,10 @@ try {
     assert.equal(modes[mode].deepResource, false);
   }
   await page.click('button[aria-label="Cel"]');
-  await wait(() => document.querySelector(".drawer-page-sky")?.textContent.includes("SIMBAD local (V ≤ 6,5)"));
+  await wait(() => document.querySelector(".drawer-page-sky")?.textContent.includes("SIMBAD local (V ≤"));
   await page.evaluate(() => {
     [...document.querySelectorAll(".drawer-page-sky span")]
-      .find(element => element.textContent === "SIMBAD local (V ≤ 6,5)")
+      .find(element => element.textContent.startsWith("SIMBAD local (V ≤"))
       .scrollIntoView({ block: "center" });
     return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   });

@@ -614,15 +614,22 @@ export class SkyPage {
     effectiveSource: string;
     generalStarCount: number;
     fallbackStarCount: number;
+    simbadMagnitudeLimit?: number;
+    residentMagnitudeLimit?: number;
   }): void {
     const sources: Record<string, string> = {
       "simbad+gaia": "SIMBAD (V ≤ 6,5) + Gaia", simbad: "SIMBAD local (V ≤ 6,5)",
       gaia: "Gaia · SIMBAD no disponible", none: "Sense catàleg · instal·leu SIMBAD al gestor",
     };
     this.starSourceLabel.textContent = sources[status.effectiveSource] ?? "Preparant el camp estel·lar";
+    if (status.effectiveSource === "simbad") {
+      const limit = status.simbadMagnitudeLimit ?? 6.5;
+      const base = status.residentMagnitudeLimit ?? limit;
+      this.starSourceLabel.textContent = `SIMBAD local (V ≤ ${base.toLocaleString("ca")})`;
+    }
     this.starSourceLabel.title = status.effectiveSource === "gaia"
       ? "El camp pot perdre estrelles brillants. Instal·leu SIMBAD des del gestor de recursos."
-      : "La selecció amb V publicada té cobertura desigual.";
+      : `Biblioteca SIMBAD fins a V ≤ ${status.simbadMagnitudeLimit ?? 6.5}. La selecció amb V publicada té cobertura desigual.`;
     this.starSourceLabel.style.color = status.effectiveSource.includes("simbad") ? "#4ade80" : "#facc15";
     this.starCountLabel.textContent = (status.generalStarCount + status.fallbackStarCount).toLocaleString();
   }

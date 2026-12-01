@@ -80,7 +80,7 @@ try {
       await wait(() => window.sceneTest.search?.requestId === "despres-iau"
         && window.sceneTest.search.results.some(result => result.displayName === "Caph"
           && result.resourceId === "sky.stars.iau_csn" && result.coordinateSnapshot));
-      await page.locator('[data-resource-id="sky.stars.simbad"] button::-p-text(Descàrrega automàtica)').click();
+      await page.locator('[data-resource-id="sky.stars.simbad"] button::-p-text(Descarrega per lots)').click();
       await wait(() => window.sceneTest.catalog?.effectiveSource === "simbad");
     }
     const video = output ? await page.screencast({path:join(output,"canvi-de-font.webm")}) : null;

@@ -1,6 +1,6 @@
 # Integritat del camp estel·lar
 
-La [recerca de capacitat de l'API SIMBAD de l'1 de desembre de 2026](capacitat-api-simbad.md) distingeix els límits reals del servei, els límits locals de TerraLab i les opcions d'ampliació. El snapshot instal·lat continua arribant a V ≤ 6,5.
+La [descàrrega per lots i magnitud configurable](lots-simbad.md) és la fita vigent: 40.811 registres instal·lats fins a V ≤ 8, amb 40.416 fonts residents. La [recerca de capacitat de l'API](capacitat-api-simbad.md) conserva els límits mesurats i el recompte dels candidats per ampliar la cobertura.
 
 Origen `cd816278483970dff98cecf7eb6f9eba8cc46054`. L'[escenari fixat](../../reference-scenarios/stellar-catalog-integrity.json) adopta el 15 de desembre de 2025 perquè Orió és visible al sud-est a l'hora de la incidència. Les comparacions utilitzen el mateix instant, càmera, resolució i DPR. Per a les posicions de control arrodonides a 0,001° reservem 12″ per arrodoniment, moviment propi i diferències entre fotocentre i component. Per a V de control, 0,25 mag en fonts estables i comprovació de banda i referència en variables o sistemes de fotometria integrada. La projecció de control admet 2 píxels. Registrem temps per percentils, sense imposar un pressupost nou després de mesurar.
 
@@ -34,7 +34,7 @@ $env:PYTHONPATH = (Resolve-Path backend/src).Path
 python -m terralab3d
 ```
 
-Obriu l'URL local que anuncia el procés. A **Cel → Camp estel·lar** apareix **SIMBAD local (V ≤ 6,5)** i **8.142** fonts. Atureu el rellotge i seleccioneu 2025-12-15 22.35 UTC a 41,212403° N i 0,807272° E. Orienteu la vista a 142,1° d'azimut i 31,6° d'altitud amb un camp horitzontal de 67,7°. Cerqueu Alnilam, cliqueu el punt i consulteu la banda i l'origen a l'inspector. En una instal·lació nova, el [manual](../../MANUAL.md) explica l'adquisició al gestor.
+Obriu l'URL local que anuncia el procés. A **Cel → Camp estel·lar** apareix **SIMBAD local (V ≤ 8)** i **40.416** fonts després de l'ampliació. Atureu el rellotge i seleccioneu 2025-12-15 22.35 UTC a 41,212403° N i 0,807272° E. Orienteu la vista a 142,1° d'azimut i 31,6° d'altitud amb un camp horitzontal de 67,7°. Cerqueu Alnilam, cliqueu el punt i consulteu la banda i l'origen a l'inspector. En una instal·lació nova, el [manual](../../MANUAL.md) explica l'adquisició al gestor.
 
 ## Verificació del mode exclusiu SIMBAD
 

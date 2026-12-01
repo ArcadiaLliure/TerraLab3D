@@ -141,6 +141,10 @@ class FallbackStarCatalogAdapter:
     @staticmethod
     def load_simbad() -> list[dict]:
         try:
+            from .simbad_store import load_general
+            general = load_general()
+            if general is not None:
+                return general
             return read_snapshot(snapshot_path())[1]
         except (OSError, ValueError, TypeError, KeyError, zipfile.BadZipFile) as exc:
             log.warning("SIMBAD local no disponible: %s", exc)
@@ -150,10 +154,36 @@ class FallbackStarCatalogAdapter:
         self, ra_deg: float, dec_deg: float, radius_deg: float, mag_limit: float,
         *, max_batch_rows: int = 1_000_000,
     ) -> Iterator[StarBatch]:
-        return iter(())
+        from .simbad_store import cone_records
+        from terralab3d.domain.stars.reconciliation import reconcile
+        records = []
+        for row in cone_records(ra_deg, dec_deg, radius_deg, mag_limit):
+            records.append(row)
+            if len(records) >= min(max_batch_rows, 10000):
+                batch = reconcile(None, records).batch
+                if batch is not None:
+                    yield _slice_simbad_cone(batch, ra_deg, dec_deg, radius_deg)
+                records = []
+        if records:
+            batch = reconcile(None, records).batch
+            if batch is not None:
+                yield _slice_simbad_cone(batch, ra_deg, dec_deg, radius_deg)
+
+    @property
+    def magnitude_limit(self):
+        from .simbad_store import summary
+        state = summary()
+        return state["magnitudeLimit"] if state else 6.5
 
     def close(self) -> None:
         pass
+
+
+def _slice_simbad_cone(batch, ra, dec, radius):
+    indices = np.flatnonzero(_exact_cone_mask(batch.ra,batch.dec,ra,dec,radius))
+    return StarBatch(batch.ra[indices],batch.dec[indices],batch.mag[indices],batch.bp_rp[indices],
+                     batch.source_id[indices],namespace=batch.namespace,
+                     simbad={new:batch.simbad[int(old)] for new,old in enumerate(indices)})
 
 
 # ─── Gaia Adapter ─────────────────────────────────────────────────────

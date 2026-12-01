@@ -1,0 +1,86 @@
+{
+  "before": {
+    "type": "star_catalog_status",
+    "gaiaAvailability": "not_configured",
+    "effectiveSource": "simbad",
+    "reconciliation": {
+      "gaia": 0,
+      "simbad": 40811,
+      "exactes": 0,
+      "astrometriques": 0,
+      "suplements": 40416,
+      "ambigues": 0,
+      "components_gaia": 0,
+      "components_simbad": 296,
+      "qualitat": 99
+    },
+    "generalStarCount": 0,
+    "fallbackStarCount": 40416,
+    "deepResidentCount": 0,
+    "simbadMagnitudeLimit": 8,
+    "residentMagnitudeLimit": 8
+  },
+  "after": {
+    "type": "star_catalog_status",
+    "gaiaAvailability": "not_configured",
+    "effectiveSource": "simbad",
+    "reconciliation": {
+      "gaia": 0,
+      "simbad": 40811,
+      "exactes": 0,
+      "astrometriques": 0,
+      "suplements": 40416,
+      "ambigues": 0,
+      "components_gaia": 0,
+      "components_simbad": 296,
+      "qualitat": 99
+    },
+    "generalStarCount": 0,
+    "fallbackStarCount": 40416,
+    "deepResidentCount": 0,
+    "simbadMagnitudeLimit": 8,
+    "residentMagnitudeLimit": 8
+  },
+  "installed": {
+    "status": "READY",
+    "variantId": "johnson-v65",
+    "downloadedBytes": 39518208,
+    "verifiedAt": null,
+    "error": null,
+    "manifestData": {
+      "magnitudeLimit": 8,
+      "starCount": 40811,
+      "requestedMagnitudeLimit": 8,
+      "sha256": "0c6a6cdbbed2960c395243233f8ca598f956092a6074ecdc1b86d664710f915f",
+      "partitions": 3
+    }
+  },
+  "history": [
+    {
+      "jobId": "sky.stars.simbad_johnson-v65",
+      "resourceId": "sky.stars.simbad",
+      "variantId": "johnson-v65",
+      "state": "DOWNLOADING",
+      "downloadedBytes": 0,
+      "totalBytes": null,
+      "progress": null,
+      "currentFile": null,
+      "errorCode": null,
+      "errorMessage": null,
+      "type": "download_job_snapshot"
+    },
+    {
+      "jobId": "sky.stars.simbad_johnson-v65",
+      "resourceId": "sky.stars.simbad",
+      "variantId": "johnson-v65",
+      "state": "READY",
+      "downloadedBytes": 39518208,
+      "totalBytes": 39518208,
+      "progress": 1,
+      "currentFile": null,
+      "errorCode": null,
+      "errorMessage": null,
+      "type": "download_job_snapshot"
+    }
+  ]
+}

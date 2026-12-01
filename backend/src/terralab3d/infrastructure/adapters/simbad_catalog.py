@@ -39,6 +39,12 @@ def read_snapshot(path: Path):
     rows = json.loads(payload)
     if not 0 < len(rows) == manifest["count"] < 50000:
         raise ValueError("Cardinalitat SIMBAD incorrecta")
+    validate_rows(rows)
+    return manifest, rows
+
+
+def validate_rows(rows, magnitude_limit=6.5):
+    """Valida els mateixos camps científics als snapshots i als lots incrementals."""
     def finite(value):
         return type(value) in (int, float) and math.isfinite(value)
 
@@ -59,7 +65,7 @@ def read_snapshot(path: Path):
                 or not all(isinstance(row.get(k), str) and row[k].strip() for k in ("main_id", "path", "otype"))
                 or not all(finite(row[k]) for k in ("ra", "dec", "v"))
                 or not 0 <= row["ra"] < 360 or not -90 <= row["dec"] <= 90
-                or not finite(row["v"]) or row["v"] > 6.5
+                or not finite(row["v"]) or row["v"] > magnitude_limit
                 or any(value is not None and not finite(value) for value in
                        (row[k] for k in ("b", "pmra", "pmdec", "coo_err_maj", "pm_err_maj", "plx_value")))
                 or not isinstance(row["aliases"], list) or not all(isinstance(a, str) and
@@ -69,7 +75,6 @@ def read_snapshot(path: Path):
                        for k in ("vqual","bqual","vref","bref","coo_bibcode","pm_bibcode","sp_type"))):
             raise ValueError("Fila SIMBAD invàlida o repetida")
         seen.add(key)
-    return manifest, rows
 
 
 def publish_snapshot(path, rows, manifest, cancelled):

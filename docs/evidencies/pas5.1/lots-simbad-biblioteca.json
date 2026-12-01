@@ -1,0 +1,44 @@
+{
+  "checked_at": "2026-12-01T09:41:16.976564+00:00",
+  "source": "SIMBAD, CDS Strasbourg",
+  "library": {
+    "magnitudeLimit": 8.0,
+    "starCount": 40811,
+    "requestedMagnitudeLimit": 8.0,
+    "sha256": "0c6a6cdbbed2960c395243233f8ca598f956092a6074ecdc1b86d664710f915f",
+    "partitions": 3
+  },
+  "database_bytes": 39518208,
+  "legacy_snapshot_bytes": 804443,
+  "legacy_snapshot_preserved": true,
+  "partitions": [
+    {
+      "count": 10537,
+      "sha256": "0cede333b900a1b3d18a9cbf6f21f9f6e43597182df4905fba6b1b926aed34a5",
+      "adql": "SELECT b.oid,b.main_id,b.ra,b.dec,b.pmra,b.pmdec,b.plx_value,b.coo_err_maj,b.pm_err_maj,\nb.coo_bibcode,b.pm_bibcode,b.sp_type,b.otype,t.path,i.ids,v.flux AS v,v.qual AS vqual,\nv.bibcode AS vref,blue.flux AS bmag,blue.qual AS bqual,blue.bibcode AS bref FROM flux v JOIN basic b ON b.oid=v.oidref JOIN otypedef t ON t.otype=b.otype JOIN ids i ON i.oidref=b.oid LEFT OUTER JOIN flux blue ON blue.oidref=b.oid AND blue.filter='B' AND blue.system='V' WHERE v.filter='V' AND v.system='V' AND (t.path='*' OR t.path LIKE '* > %') AND v.flux<=7.25 AND b.ra>=0.0 AND b.ra<360.0 AND b.dec>=-90.0 AND b.dec<=90.0 AND v.flux>6.5"
+    },
+    {
+      "count": 13317,
+      "sha256": "51f6e9e91cebc03c97385965bde3fea80a6b04257907c17de81b2be9f1db94d0",
+      "adql": "SELECT b.oid,b.main_id,b.ra,b.dec,b.pmra,b.pmdec,b.plx_value,b.coo_err_maj,b.pm_err_maj,\nb.coo_bibcode,b.pm_bibcode,b.sp_type,b.otype,t.path,i.ids,v.flux AS v,v.qual AS vqual,\nv.bibcode AS vref,blue.flux AS bmag,blue.qual AS bqual,blue.bibcode AS bref FROM flux v JOIN basic b ON b.oid=v.oidref JOIN otypedef t ON t.otype=b.otype JOIN ids i ON i.oidref=b.oid LEFT OUTER JOIN flux blue ON blue.oidref=b.oid AND blue.filter='B' AND blue.system='V' WHERE v.filter='V' AND v.system='V' AND (t.path='*' OR t.path LIKE '* > %') AND v.flux<=8.0 AND b.ra>=0.0 AND b.ra<360.0 AND b.dec>=-90.0 AND b.dec<=90.0 AND v.flux>7.625"
+    },
+    {
+      "count": 8651,
+      "sha256": "3f6aa16d44347c7a19b8cff34b36e4a3c1e7e5b108303b037cf18ba609018d1e",
+      "adql": "SELECT b.oid,b.main_id,b.ra,b.dec,b.pmra,b.pmdec,b.plx_value,b.coo_err_maj,b.pm_err_maj,\nb.coo_bibcode,b.pm_bibcode,b.sp_type,b.otype,t.path,i.ids,v.flux AS v,v.qual AS vqual,\nv.bibcode AS vref,blue.flux AS bmag,blue.qual AS bqual,blue.bibcode AS bref FROM flux v JOIN basic b ON b.oid=v.oidref JOIN otypedef t ON t.otype=b.otype JOIN ids i ON i.oidref=b.oid LEFT OUTER JOIN flux blue ON blue.oidref=b.oid AND blue.filter='B' AND blue.system='V' WHERE v.filter='V' AND v.system='V' AND (t.path='*' OR t.path LIKE '* > %') AND v.flux<=7.625 AND b.ra>=0.0 AND b.ra<360.0 AND b.dec>=-90.0 AND b.dec<=90.0 AND v.flux>7.25"
+    }
+  ],
+  "reconciliation": {
+    "gaia": 0,
+    "simbad": 40811,
+    "exactes": 0,
+    "astrometriques": 0,
+    "suplements": 40416,
+    "ambigues": 0,
+    "components_gaia": 0,
+    "components_simbad": 296,
+    "qualitat": 99
+  },
+  "resident_count": 40416,
+  "gaia_used": false
+}

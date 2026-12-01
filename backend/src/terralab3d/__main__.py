@@ -201,7 +201,7 @@ async def run() -> int:
         resource_id = data.get("resourceId")
         variant_id = data.get("variantId")
         if resource_id and variant_id:
-            download_manager.start_download(ResourceId(resource_id), VariantId(variant_id))
+            download_manager.start_download(ResourceId(resource_id), VariantId(variant_id), data.get("magnitudeLimit"))
 
     def _handle_import_local_resource(data: dict[str, Any]) -> None:
         resource_id = data.get("resourceId")

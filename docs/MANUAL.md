@@ -189,11 +189,17 @@ La pestanya i el registre d'arrencada indiquen el commit de la còpia activa qua
 
 ## 5. 🌌 El Cel: Catàleg Estel·lar SIMBAD & Picking d'Inspecció
 
-**Cel → Camp estel·lar** mostra **SIMBAD local (V ≤ 6,5)**. Per preparar una biblioteca, obriu **Gestionar capes → Espai Profund**, trieu el catàleg SIMBAD i premeu **Descàrrega automàtica**. El gestor consulta el CDS i verifica la integritat de la selecció abans d'activar-la. Després de la primera descàrrega, la biblioteca permet observar el cel sense connexió. Si SIMBAD falta o és invàlid, el camp queda buit i ofereix recuperar-lo al gestor.
+**Cel → Camp estel·lar** mostra el límit del camp base SIMBAD. Per preparar o ampliar una biblioteca, obriu **Gestionar capes → Espai Profund → Estrelles SIMBAD per magnitud**, establiu **Magnitud V màxima** —per exemple, `8`— i premeu **Descarrega per lots**. El gestor inclou totes les estrelles disponibles més brillants que el límit: una ampliació de 8 a 10 afegeix l'interval 8 < V ≤ 10. **Pausar** i **Reprendre per lots** conserven els lots verificats. Reduir la magnitud demanada no esborra dades ja instal·lades. El Sol es controla a Sistema Solar: no forma part de SIMBAD.
+
+El catàleg anterior continua actiu durant l'ampliació i només es publica la cobertura nova quan tots els lots són vàlids. Després de la descàrrega, la biblioteca funciona sense connexió. La prova real fins a V ≤ 8 ha obtingut 40.811 registres i 40.416 fonts residents.
+
+![Gestor SIMBAD amb magnitud màxima i biblioteca V ≤ 8](evidencies/pas5.1/lots-simbad-complet.png)
 
 ### 5.1. Fonts del camp estel·lar
 
-SIMBAD selecciona objectes estel·lars amb magnitud visual V ≤ 6,5 a `data/sky/simbad/catalog.zip` de la biblioteca configurada. Els objectes amb qualitat fotomètrica E, les supernoves i les noves històriques queden fora del render. Els components d'un sistema amb fotometria integrada no es representen simultàniament amb el sistema. Les mesures provenen de diferents publicacions i la selecció té buits. Per decisió del propietari, el camp utilitza exclusivament SIMBAD: la presència o instal·lació de Gaia no afegeix estrelles. Càmera i telescopi utilitzen el mateix conjunt SIMBAD i no incorporen fonts més febles que el límit del snapshot.
+La biblioteca incremental es desa a `data/sky/simbad/catalog.sqlite` de l'arrel configurada. El snapshot anterior `catalog.zip` es conserva com a punt de partida i per a compatibilitat. Els objectes amb qualitat fotomètrica E, les supernoves i les noves històriques queden fora del render. Els components d'un sistema amb fotometria integrada no es representen simultàniament amb el sistema. Les mesures provenen de diferents publicacions i la selecció té buits. La presència o instal·lació de Gaia no afegeix estrelles.
+
+El camp base resident arriba fins a V ≤ 8 o fins al límit descarregat si és inferior. Quan la biblioteca conté fonts més febles, les consultes instrumentals de càmera poden carregar-les localment per camp fins a la cobertura adquirida. Aquesta ruta s'ha comprovat amb fixtures a V=9; l'homologació real i el rendiment de biblioteques més profundes que V=8 continuen pendents. No es consulta SIMBAD durant el render. El gestor accepta magnituds numèriques entre −27 i 100; no representa estrelles sense fotometria disponible amb magnituds inventades.
 
 ### 5.2. Cerca i inspecció
 
@@ -457,7 +463,7 @@ El traçat de referència deriva de d3-celestial sota BSD-3-Clause. L'avís comp
 | :--- | :--- | :--- |
 | **Temps i Sideral** | IAU SOFA / IERS Conventions (GMST, LST) | $\le 10^{-6}\text{ s}$ d'error temporal |
 | **Efemèrides Planetàries** | JPL DE440 / SPICE kernels | $\le 0.05''$ d'arc topocèntric |
-| **Catàleg Estel·lar** | CDS/SIMBAD, Johnson V ≤ 6,5 | Qualitat astromètrica heterogènia; controls i toleràncies al [Pas 5.1](tasques/pendent/pas5.1-cataleg-estellar-simbad.md) |
+| **Catàleg Estel·lar** | CDS/SIMBAD, Johnson V i límit configurable | Qualitat astromètrica heterogènia; controls i toleràncies al [Pas 5.1](tasques/pendent/pas5.1-cataleg-estellar-simbad.md) |
 | **Superfície Lunar** | NASA LRO/LOLA 8K albedo & topography | Precisió d'albedo 8-bit, libració $< 0.01^\circ$ |
 | **Topografia i Elevació** | Models Digitals d'Elevació (DEM) locals | Interpolació bilineal sub-mètrica |
 | **Òptica i Mesures** | Fórmules analítiques de cercle màxim i Girard | $\le 10^{-5}\text{ deg}$ d'error angular |

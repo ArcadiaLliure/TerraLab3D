@@ -83,7 +83,7 @@ class DownloadJobManager:
             "TAP_QUERY": GaiaTapAcquirer(self, self._repository, self._bridge, self._post_processors),
         }
 
-    def start_download(self, resource_id: ResourceId, variant_id: VariantId) -> str:
+    def start_download(self, resource_id: ResourceId, variant_id: VariantId, magnitude_limit: float | None = None) -> str:
         """Inicia o reprèn una descàrrega asíncrona."""
         job_id = f"{resource_id}_{variant_id}"
         
@@ -92,7 +92,7 @@ class DownloadJobManager:
             return job_id
 
         self._cancelled_jobs.discard(job_id)
-        task = asyncio.create_task(self._download_worker(job_id, resource_id, variant_id))
+        task = asyncio.create_task(self._download_worker(job_id, resource_id, variant_id, magnitude_limit))
         self._active_tasks[job_id] = task
         return job_id
 
@@ -252,6 +252,10 @@ class DownloadJobManager:
         final_dir = resolve_resource_install_dir(str(resource_id))
         
         candidates = []
+        if resource_id == "sky.stars.simbad":
+            from terralab3d.infrastructure.adapters.simbad_catalog import snapshot_path
+            from terralab3d.infrastructure.adapters.simbad_store import store_path
+            candidates.extend((snapshot_path(),store_path()))
         for url in urls:
             filename = _url_filename(url)
             candidates.append(temp_dir / f"{filename}.part")
@@ -286,7 +290,7 @@ class DownloadJobManager:
                 self._on_installation_changed(snapshot)
             await self._bridge.send_download_job_snapshot(snapshot)
 
-    async def _download_worker(self, job_id: str, resource_id: ResourceId, variant_id: VariantId) -> None:
+    async def _download_worker(self, job_id: str, resource_id: ResourceId, variant_id: VariantId, magnitude_limit=None) -> None:
         log.debug("MGP: [DownloadManager] [Iniciant job %s]", job_id)
         descriptor = self._catalog.get_descriptor(resource_id)
         if not descriptor:
@@ -303,6 +307,11 @@ class DownloadJobManager:
             await self._fail_job(job_id, resource_id, variant_id, "NO_ACQUIRER", f"No hi ha acquirer per {descriptor.acquisition_kind.value}")
             return
             
+        if resource_id == "sky.stars.simbad":
+            from dataclasses import replace
+            previous = self._repository.get_resource_state(resource_id,variant_id) or {}
+            requested = magnitude_limit if magnitude_limit is not None else (previous.get("manifestData") or {}).get("requestedMagnitudeLimit",8.0)
+            variant = replace(variant, metadata=(*variant.metadata, ("magnitudeLimit", requested)))
         await acquirer.acquire(job_id, descriptor, variant, self._active_tasks)
 
     @staticmethod

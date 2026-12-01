@@ -13,6 +13,7 @@ export class ResourceManagerModal {
     private activeDomain: "sky" | "earth" = "sky";
     private activeCategorySky: string = "solar_system";
     private activeCategoryEarth: string = "elevation";
+    private simbadMagnitude: number | null = null;
     
     constructor(private manager: ResourceManager) {
         this.element = document.createElement("div");
@@ -317,7 +318,10 @@ export class ResourceManagerModal {
             const variantsGrid = document.createElement("div");
             variantsGrid.style.cssText = "display: flex; flex-direction: column; gap: 8px;";
             
-            for (const variant of desc.variants) {
+            if (desc.id === "sky.stars.simbad") {
+                this.renderSimbad(variantsGrid, desc);
+            }
+            for (const variant of desc.id === "sky.stars.simbad" ? [] : desc.variants) {
                 const variantRow = document.createElement("div");
                 variantRow.style.cssText = `
                     position: relative; overflow: hidden;
@@ -499,6 +503,65 @@ export class ResourceManagerModal {
     public open(): void {
         document.body.appendChild(this.element);
         this.manager.requestCatalog();
+    }
+
+    private renderSimbad(container: HTMLElement, descriptor: ResourceDescriptor): void {
+        const variant = descriptor.variants[0];
+        if (!variant) return;
+        const state = this.manager.getInstallState(descriptor.id, variant.id);
+        const active = ["QUEUED", "DOWNLOADING", "VERIFYING", "PROCESSING"].includes(state.status);
+        const limit = Number(state.manifestData?.magnitudeLimit ?? 6.5);
+        const row = document.createElement("div");
+        row.style.cssText = "display:flex;flex-direction:column;gap:8px;font-size:12px;";
+        const label = document.createElement("label");
+        label.textContent = "Magnitud V màxima: ";
+        const input = document.createElement("input");
+        input.type = "number"; input.min = "-27"; input.max = "100"; input.step = "any";
+        input.style.cssText = "width:90px;padding:4px 8px;border:1px solid var(--color-border);border-radius:4px;background:var(--color-surface);color:var(--color-text-bright);font:inherit;";
+        input.setAttribute("aria-label", "Magnitud V màxima SIMBAD");
+        input.value = String(this.simbadMagnitude ?? state.manifestData?.requestedMagnitudeLimit ?? 8);
+        input.disabled = active;
+        input.oninput = () => { this.simbadMagnitude = input.valueAsNumber; };
+        label.appendChild(input);
+        const status = document.createElement("div");
+        status.textContent = state.manifestData?.starCount
+            ? `Biblioteca completa fins a V ≤ ${limit.toLocaleString("ca")} · ${Number(state.manifestData.starCount).toLocaleString("ca")} registres`
+            : "Inclou totes les estrelles més brillants que el límit escollit. El Sol és a Sistema Solar.";
+        const detail = document.createElement("div");
+        detail.textContent = state.error || this.manager.getJobState(`${descriptor.id}_${variant.id}`)?.currentFile ||
+            "Els lots verificats es conserven en pausar. Augmentar el límit afegeix només l’interval pendent.";
+        const controls = document.createElement("div");
+        const button = document.createElement("button");
+        const buttonStyle = "padding:5px 10px;margin-right:8px;font:inherit;border:1px solid var(--color-border);border-radius:4px;background:var(--color-surface);color:var(--color-text-bright);cursor:pointer;";
+        button.style.cssText = buttonStyle;
+        button.textContent = active ? "Pausar" : state.status === "PAUSED" ? "Reprendre per lots" : "Descarrega per lots";
+        button.onclick = () => {
+            if (active) this.manager.pauseDownload(descriptor.id,variant.id);
+            else if (input.checkValidity() && Number.isFinite(input.valueAsNumber)) {
+                this.manager.startDownload(descriptor.id,variant.id,input.valueAsNumber);
+            } else input.reportValidity();
+        };
+        controls.appendChild(button);
+        if (!active && state.status !== "PAUSED" && state.manifestData?.starCount !== undefined) {
+            const remove = document.createElement("button");
+            remove.style.cssText = buttonStyle + "color:#ff8a80;";
+            remove.textContent = "Eliminar";
+            remove.onclick = () => {
+                if (confirm("Voleu eliminar la biblioteca SIMBAD local i el snapshot anterior?")) {
+                    this.manager.deleteResource(descriptor.id,variant.id);
+                }
+            };
+            controls.appendChild(remove);
+        }
+        if (active || state.status === "PAUSED") {
+            const cancel = document.createElement("button");
+            cancel.style.cssText = buttonStyle + "color:#ff8a80;";
+            cancel.textContent = "Cancel·lar";
+            cancel.onclick = () => this.manager.cancelDownload(descriptor.id,variant.id);
+            controls.appendChild(cancel);
+        }
+        row.append(label,status,detail,controls);
+        container.appendChild(row);
     }
 
     public close(): void {

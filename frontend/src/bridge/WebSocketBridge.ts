@@ -733,8 +733,9 @@ export class WebSocketBridge {
     });
   }
 
-  public requestResourceDownload(resourceId: string, variantId: string): void {
-    this.sendMessage({ type: "request_resource_download", resourceId, variantId });
+  public requestResourceDownload(resourceId: string, variantId: string, magnitudeLimit?: number): void {
+    this.sendMessage({ type: "request_resource_download", resourceId, variantId,
+      ...(magnitudeLimit !== undefined ? { magnitudeLimit } : {}) });
   }
 
   public importLocalResource(resourceId: string, variantId: string, sourcePath: string): void {

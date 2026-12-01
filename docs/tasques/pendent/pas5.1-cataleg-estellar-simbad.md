@@ -6,7 +6,7 @@
 
 ## Descripció funcional
 
-TerraLab3D representa un firmament constituït exclusivament per fonts del catàleg local SIMBAD, identificables i de procedència verificable. La selecció actual arriba a Johnson V ≤ 6,5. La política de sistemes múltiples evita sumar la fotometria integrada del sistema i els seus components com a fonts independents.
+TerraLab3D representa un firmament constituït exclusivament per fonts del catàleg local SIMBAD, identificables i de procedència verificable. Des de l'ordre de l'1 de desembre de 2026, la magnitud V màxima de descàrrega és configurable al gestor, amb adquisició asíncrona per lots, represa i ampliació incremental. La biblioteca real verificada arriba a V ≤ 8: 40.811 registres i 40.416 fonts residents. La política de sistemes múltiples evita sumar la fotometria integrada del sistema i els seus components com a fonts independents.
 
 L'usuari pot observar, cercar, seleccionar, centrar i seguir les estrelles amb les eines existents. El panell «Camp estel·lar» indica la font efectiva, la cobertura i les degradacions. L'inspector diferencia les magnituds segons la banda i identifica les estimacions quan escau. No hi ha consultes remotes per frame, moviment de càmera o tick temporal.
 
@@ -138,7 +138,7 @@ Si hi ha incertesa jurídica material, completar el codi i les proves que siguin
 
 SIMBAD és una base bibliogràfica i d'identificació heterogènia, no un catàleg observacional homogeni amb completesa garantida. Verificar empíricament el conjunt resultant.
 
-Objectiu inicial: cobertura de tota l'esfera i de les estrelles amb Johnson V ≤ 6,5, amb extensió fins a V ≤ 8 si és justificable per cobertura, volum i llicència. Avaluar separadament els intervals V ≤ 2,5, 2,5 < V ≤ 4, 4 < V ≤ 6,5 i 6,5 < V ≤ 8. No confondre aquest tall V amb el tall G < 8 del catàleg general Gaia actual.
+El snapshot inicial cobria Johnson V ≤ 6,5. L'ordre de l'1 de desembre amplia l'objectiu a una magnitud V màxima configurable, incloent-hi totes les fonts disponibles més brillants i descarregant només els intervals pendents. La primera adquisició real ampliada arriba a V ≤ 8; les magnituds superiors i els volums grans requereixen homologació específica. Avaluar separadament els intervals V ≤ 2,5, 2,5 < V ≤ 4, 4 < V ≤ 6,5 i 6,5 < V ≤ 8. No confondre aquest tall V amb el tall G < 8 del catàleg Gaia històric.
 
 - Inspeccionar `TAP_SCHEMA.tables`, `TAP_SCHEMA.columns`, relacions i tipus reals abans de fixar l'ADQL.
 - Verificar la semàntica de `basic`, `ident`, `allfluxes`, `flux`, `otypedef` i relacions de sistemes múltiples segons l'esquema vigent.
@@ -232,7 +232,7 @@ Auditar documents persistents de constel·lacions d'usuari, mesures, seleccions 
 | Disponibilitat | Comportament observable |
 |---|---|
 | SIMBAD disponible, Gaia absent | Cel real local fins al límit verificat; cerca/picking/focus/seguiment actius; font i limitacions visibles. |
-| SIMBAD i Gaia disponibles | Només SIMBAD, fins a V ≤ 6,5; Gaia no entra al camp resident ni als modes instrumentals. |
+| SIMBAD i Gaia disponibles | Només SIMBAD fins a la cobertura local verificada; Gaia no entra al camp resident ni als modes instrumentals. |
 | Gaia disponible, SIMBAD absent/corrupte | Camp estel·lar buit; oferir la recuperació de SIMBAD al gestor. |
 | Cap catàleg vàlid | Error recuperable visible; la resta de l'aplicació continua operativa; cap estrella fictícia. |
 | Actualització/cancel·lació/error de xarxa | Mantenir la versió vàlida anterior; descartar temporals i revisions obsoletes; feedback real. |
@@ -371,7 +371,8 @@ El 30 de novembre s'ha corregit una incidència de biblioteca local: SIMBAD no e
 ## Treball pendent
 
 - [x] Investigar la capacitat real de l'API i els límits locals per ampliar el camp exclusivament SIMBAD, a petició del propietari l'1 de desembre de 2026. La consulta agregada completada compta 341.279 candidats fins a V ≤ 10, 2.152.529 fins a V ≤ 12 i 5.141.332 amb posició i V finita en tota la selecció. [Límits verificats, consultes, disponibilitat i proposta](../../evidencies/pas5.1/capacitat-api-simbad.md). La recerca no amplia el snapshot instal·lat ni certifica una nova cobertura.
-- [ ] Implementar i homologar l'ampliació de cobertura SIMBAD amb astrometria i fotometria utilitzables, adquisició per particions i càrrega local progressiva per als volums que excedeixin els contractes actuals. Els 5.141.332 candidats comptats requereixen filtres i verificació abans de representar-los; el recompte no equival a una extensió descarregada o validada.
+- [x] Implementar la descàrrega SIMBAD per lots amb magnitud màxima configurable al gestor, represa, ampliació incremental, checksums i publicació transaccional. Adquisició real fins a V ≤ 8: 40.811 registres en total i 40.416 fonts residents. [Lots, contractes, proves i incidències](../../evidencies/pas5.1/lots-simbad.md).
+- [ ] Homologar dades reals a magnituds superiors a V=8 i els volums grans de la càrrega local progressiva. La ruta profunda i la represa tenen proves amb fixtures; els 5.141.332 candidats comptats requereixen filtres i verificació abans de representar-los.
 - [x] Aplicar el mode exclusiu SIMBAD per ordre del propietari: arrencada amb Gaia present, cap consulta profunda Gaia, cerca/picking d'Orió i reconnexió verificats. [Evidència actual](../../evidencies/pas5.1/simbad-exclusiu.json).
 - [x] Lliurar una versió executable amb els catàlegs locals verificats.
 - [ ] Contrastar la fotometria publicada de Meissa, Albireo, Algieba, Shaula i Castor amb les referències del sistema, del component o de la variabilitat. La tolerància es manté en 0,25 mag.

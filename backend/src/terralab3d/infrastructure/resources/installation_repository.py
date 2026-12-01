@@ -187,12 +187,17 @@ class ResourceInstallationRepository:
         from terralab3d.infrastructure.adapters.simbad_catalog import RESOURCE_ID, VARIANT, snapshot_path, read_snapshot
         import zipfile
         simbad = snapshot_path()
-        if simbad.is_file():
+        from terralab3d.infrastructure.adapters.simbad_store import summary, store_path
+        indexed = summary()
+        if indexed is not None:
+            self.set_resource_state(ResourceId(RESOURCE_ID), ResourceInstallState.READY, VariantId(VARIANT),
+                resolved_path=str(store_path()), downloaded_bytes=store_path().stat().st_size, manifest_data=indexed)
+        elif simbad.is_file():
             try:
                 manifest, _ = read_snapshot(simbad)
                 self.set_resource_state(ResourceId(RESOURCE_ID), ResourceInstallState.READY, VariantId(VARIANT),
                                         resolved_path=str(simbad), downloaded_bytes=simbad.stat().st_size,
-                                        manifest_data={"starCount":manifest["count"], "sha256":manifest["sha256"]})
+                                        manifest_data={"starCount":manifest["count"], "sha256":manifest["sha256"], "magnitudeLimit":6.5})
             except (OSError, ValueError, TypeError, KeyError, zipfile.BadZipFile):
                 self.set_resource_state(ResourceId(RESOURCE_ID), ResourceInstallState.ERROR, VariantId(VARIANT))
         elif resources.get(f"{RESOURCE_ID}::{VARIANT}", {}).get("status") == ResourceInstallState.READY.value:

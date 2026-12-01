@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 import hashlib
 import json
 import math
+import sqlite3
 from pathlib import Path
 from threading import Event
 from urllib.error import HTTPError, URLError
@@ -144,22 +145,35 @@ def acquire_catalog(path: Path, cancelled: Event, *, archive: Path | None = None
 
 class SimbadTapAcquirer(ResourceAcquirer):
     async def acquire(self, job_id, descriptor, variant, active_tasks):
+        from .simbad_batches import acquire, magnitude
+        from terralab3d.infrastructure.adapters.simbad_store import store_path, summary
         cancelled = Event()
-        path = snapshot_path()
+        path = store_path()
         try:
-            self.repository.set_resource_state(descriptor.id, ResourceInstallState.DOWNLOADING, variant.id)
+            limit = magnitude(dict(variant.metadata).get("magnitudeLimit", 8.0))
+            previous = summary() or (self.repository.get_resource_state(descriptor.id,variant.id) or {}).get("manifestData") or {}
+            metadata = dict(previous, requestedMagnitudeLimit=limit)
+            self.repository.set_resource_state(descriptor.id, ResourceInstallState.DOWNLOADING, variant.id, manifest_data=metadata)
             await self._send_snapshot(DownloadJobSnapshot(job_id, descriptor.id, variant.id, ResourceInstallState.DOWNLOADING,
                                                          0,None,None,None,None,None), force=True)
-            manifest = await asyncio.to_thread(acquire_catalog, path, cancelled)
+            loop = asyncio.get_running_loop()
+            def progress(completed, remaining, detail):
+                if cancelled.is_set():
+                    raise InterruptedError("Adquisició SIMBAD cancel·lada")
+                snapshot = DownloadJobSnapshot(job_id, descriptor.id, variant.id, ResourceInstallState.DOWNLOADING,
+                    path.stat().st_size if path.exists() else 0, None, None,
+                    f"{completed} lots verificats · {detail}", None, None)
+                loop.call_soon_threadsafe(lambda: asyncio.create_task(self._send_snapshot(snapshot, force=True)))
+            manifest = await asyncio.to_thread(acquire, limit, cancelled, progress)
             size = path.stat().st_size
             self.repository.set_resource_state(descriptor.id, ResourceInstallState.READY, variant.id,
-                                               resolved_path=str(path), downloaded_bytes=size, manifest_data={"starCount":manifest["count"], "sha256":manifest["sha256"]})
+                                               resolved_path=str(path), downloaded_bytes=size, manifest_data=dict(manifest, requestedMagnitudeLimit=limit))
             await self._send_snapshot(DownloadJobSnapshot(job_id,descriptor.id,variant.id,ResourceInstallState.READY,
                                                          size,size,1,None,None,None),force=True)
         except asyncio.CancelledError:
             cancelled.set()
             raise
-        except (OSError, ValueError, KeyError, ET.ParseError) as exc:
+        except (OSError, ValueError, KeyError, ET.ParseError, sqlite3.Error) as exc:
             await self._fail_job(job_id, descriptor.id, variant.id, "SIMBAD_TAP", str(exc))
         finally:
             if active_tasks.get(job_id) is asyncio.current_task():
