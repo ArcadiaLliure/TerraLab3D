@@ -70,3 +70,11 @@ Les proves s'executen seqüencialment sobre l'entrypoint oficial i l'estat de pr
 El servidor ha registrat una excepció de callback `ConnectionResetError: WinError 10054` després del tancament d'una connexió de prova. Les proves han acabat amb codi 0 i el servidor ha continuat responent; no s'ha alterat el gestor global d'excepcions per ocultar el missatge.
 
 Els validadors documentals conserven les 13 incidències estructurals i els sis enllaços trencats previs de 7.1/7.2; cap afecta la integració.
+
+## Lliurament al directori habitual
+
+La branca integrada s'ha deixat seleccionada a `F:/Python/TerraLab3D`, amb l'arbre net. Les branques `feature/navegacio-terreny` i `integration/navegacio-simbad` s'han publicat; `simbad_stars` conserva `dbb3684` i `main` conserva `cd81627`, també al remot. El commit de fusió `d17807a` té com a pares `04d007f` i `dbb3684`; `8c1fafd` afegeix les evidències sense canviar el codi provat.
+
+El primer push d'integració ha mostrat un missatge intern d'escriptura d'un pack al servidor, tot i acabar amb codi 0. S'ha comprovat la referència amb `git ls-remote`, repetit el push amb resultat `Everything up-to-date` i llegit el commit `8c1fafd` per l'API Git de GitHub, que ha retornat el tree i el pare correctes. La publicació no s'ha donat per bona només pel primer missatge.
+
+L'entrypoint oficial s'ha arrencat des del directori habitual sense les variables de prova, amb el punter de biblioteca i les preferències de l'usuari. Una comprovació final a Chrome ha confirmat HTTP 200, títol `TerraLab3D · 8c1fafd`, Combinat automàtic, 62.943 estrelles, 212 tessel·les residents i els dos Baixar al desplegable, sense errors JavaScript. El primer intent d'aquesta comprovació va fallar perquè la canonada PowerShell→Node convertia el punt volat del text esperat en `?`; el títol real era correcte. S'ha repetit amb l'escapament Unicode explícit i ha passat. Aquest registre documental no modifica el codi validat.
