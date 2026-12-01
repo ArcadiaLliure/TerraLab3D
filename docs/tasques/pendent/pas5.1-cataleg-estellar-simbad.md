@@ -265,6 +265,7 @@ Afegir la referència Wenger et al. (2000), *The SIMBAD astronomical database*, 
 - [x] Eliminar el llindar global de magnitud mínima i garantir la suplementació per identitat.
 - [x] Adaptar `StarCoordinator`, publicació binària, lifecycle, estat efectiu i visibilitat dels recursos.
 - [x] Implementar el combo SIMBAD/Gaia/Combinat, Baixar dins les files i selecció automàtica segons disponibilitat; preservar la tria durant la sessió i invalidar profunditat/picking en canviar de font. [Proves i captura](../../evidencies/pas5.1/selector-catalegs.md).
+- [x] Integrar amb els canvis preservats de navegació, horitzó i terreny per tessel·les en una branca separada de `main`; comprovar backend, frontend i navegador conjuntament. [Resultats de la integració](../../evidencies/integracio-navegacio-simbad/README.md). No tanca la resta d'homologació del pas.
 - [ ] Implementar política fotomètrica i color; validar la paritat del render i el picking.
 - [ ] Integrar cerca, inspecció, focus, seguiment i referències persistents; migrar únicament quan sigui necessari.
 - [ ] Corregir el comportament GLSL no definit i homologar la resposta perceptiva amb mesures, sense modificar l'atmosfera fora d'abast.

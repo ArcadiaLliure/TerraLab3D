@@ -1,5 +1,7 @@
 # Inventari funcional verificat
 
+La branca `integration/navegacio-simbad` reuneix els catàlegs i la navegació/terreny. [Comprovació conjunta de catàlegs, vol, horitzó i picking](evidencies/integracio-navegacio-simbad/README.md). Els estats dels passos següents conserven els seus criteris pendents.
+
 Aquest inventari separa tres realitats que abans es barrejaven:
 
 - **observable**: la capacitat està connectada a l'entrypoint real, produeix comportament visible i té proves/evidències;

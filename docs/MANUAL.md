@@ -189,6 +189,8 @@ La pestanya i el registre d'arrencada indiquen el commit de la còpia activa qua
 
 ## 5. 🌌 El Cel: Catàleg Estel·lar SIMBAD & Picking d'Inspecció
 
+El catàleg i la selecció es mantenen disponibles durant la navegació sobre el terreny. La [verificació conjunta amb vol, aterratge, horitzó i cel profund](evidencies/integracio-navegacio-simbad/README.md) correspon a la branca `integration/navegacio-simbad`.
+
 **Cel → Camp estel·lar → Catàleg actiu** desplega **SIMBAD**, **Gaia** i **Combinat**. En iniciar l'aplicació, se selecciona Combinat si tots dos catàlegs locals són vàlids, SIMBAD si només hi ha SIMBAD, o Gaia si només hi ha Gaia. Sense cap catàleg, el camp queda buit. Una selecció manual es conserva mentre el servidor continua obert, incloses les recàrregues del navegador; reiniciar el servidor recupera la selecció automàtica.
 
 Cada fila SIMBAD i Gaia té el botó **Baixar** dins del desplegable, amb el mateix format que les altres capes. Si el catàleg ja és vàlid, el botó es manté visible i desactivat. Baixar no selecciona aquella fila. Les opcions sense dades vàlides no es poden activar. Tecles ↑/↓ i Inici/Fi recorren les files, ←/→ permeten arribar a Baixar, Retorn selecciona i Esc tanca el desplegable.

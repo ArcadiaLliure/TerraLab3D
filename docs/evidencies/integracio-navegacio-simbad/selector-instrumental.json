@@ -1,0 +1,67 @@
+{
+  "before": {
+    "deep": {
+      "state": "ready",
+      "deepQueryRevision": 1,
+      "residentMagnitudeLimit": 8,
+      "selectedStarCount": 16297,
+      "truncated": false,
+      "message": null
+    },
+    "count": 16297,
+    "limit": 16.538695747393316
+  },
+  "after": {
+    "catalog": {
+      "type": "star_catalog_status",
+      "gaiaAvailability": "ready",
+      "effectiveSource": "simbad",
+      "reconciliation": {
+        "gaia": 0,
+        "simbad": 40811,
+        "exactes": 0,
+        "astrometriques": 0,
+        "suplements": 40416,
+        "ambigues": 0,
+        "components_gaia": 0,
+        "components_simbad": 296,
+        "qualitat": 99
+      },
+      "generalStarCount": 0,
+      "fallbackStarCount": 40416,
+      "deepResidentCount": 0,
+      "simbadMagnitudeLimit": 8,
+      "residentMagnitudeLimit": 8,
+      "catalogMode": "simbad",
+      "availableCatalogs": {
+        "simbad": true,
+        "gaia": true
+      },
+      "automaticSelection": false,
+      "catalogVersion": "15d43d45e841-8",
+      "selectionError": null
+    },
+    "deep": {
+      "state": "unavailable",
+      "deepQueryRevision": 3,
+      "residentMagnitudeLimit": 8,
+      "selectedStarCount": 0,
+      "truncated": false,
+      "message": "SIMBAD local arriba a V ≤ 8. Amplieu-lo al gestor per afegir profunditat."
+    },
+    "deepGpuPresent": false
+  },
+  "restored": {
+    "deep": {
+      "state": "ready",
+      "deepQueryRevision": 5,
+      "residentMagnitudeLimit": 8,
+      "selectedStarCount": 16299,
+      "truncated": false,
+      "message": null
+    },
+    "count": 16299
+  },
+  "escapePreservesCamera": true,
+  "errors": []
+}

@@ -6,7 +6,7 @@ Consulta també les [normes d'arquitectura i execució](normes-arquitectura.md) 
 
 ## Punt de represa
 
-> **Integració en curs:** `integration/navegacio-simbad` combina el Pas 5.1 amb els canvis preservats de navegació i terreny. [Orígens, arrencada i verificació conjunta](evidencies/integracio-navegacio-simbad/README.md). `main` no s'ha avançat i el punt de represa general anterior es conserva a continuació.
+> **Integració disponible per provar:** `integration/navegacio-simbad` combina el Pas 5.1 amb els canvis preservats de navegació i terreny. La versió conjunta es deixa al directori habitual `F:/Python/TerraLab3D`. [Orígens, arrencada i verificació conjunta](evidencies/integracio-navegacio-simbad/README.md). `main` no s'ha avançat i el punt de represa general anterior es conserva a continuació.
 
 > **Punt de treball de `simbad_stars`** — [Pas 5.1, catàleg estel·lar SIMBAD](tasques/pendent/pas5.1-cataleg-estellar-simbad.md). Correcció del Pas 5 per ordre del propietari. Selector SIMBAD/Gaia/Combinat, amb Combinat per defecte quan tots dos són disponibles, segons l'aclariment de l'1 de desembre de 2026. Versió local disponible per a prova manual, amb l’homologació fotomètrica i de redistribució obertes. [Arrencada i evidències](evidencies/pas5.1/README.md).
 
