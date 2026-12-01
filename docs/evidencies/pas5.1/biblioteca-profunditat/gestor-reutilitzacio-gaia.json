@@ -1,0 +1,34 @@
+{
+  "requestedMagnitudeLimit": 15,
+  "elapsedMs": 2292.9997,
+  "before": "f780322cade0661cf4a40c3fdf1c5c774cc46f04769226444639d4b176cbf05f",
+  "after": "f780322cade0661cf4a40c3fdf1c5c774cc46f04769226444639d4b176cbf05f",
+  "events": [
+    {
+      "jobId": "sky.stars.full_dr3",
+      "resourceId": "sky.stars.full",
+      "variantId": "dr3",
+      "state": "DOWNLOADING",
+      "downloadedBytes": 0,
+      "totalBytes": null,
+      "progress": null,
+      "currentFile": null,
+      "errorCode": null,
+      "errorMessage": null,
+      "type": "download_job_snapshot"
+    },
+    {
+      "jobId": "sky.stars.full_dr3",
+      "resourceId": "sky.stars.full",
+      "variantId": "dr3",
+      "state": "READY",
+      "downloadedBytes": 0,
+      "totalBytes": null,
+      "progress": 1,
+      "currentFile": null,
+      "errorCode": null,
+      "errorMessage": null,
+      "type": "download_job_snapshot"
+    }
+  ]
+}
