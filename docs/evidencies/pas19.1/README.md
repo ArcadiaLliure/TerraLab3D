@@ -4,6 +4,8 @@ Base `3eb3d93`, branca `apilat-fotografic`, directori habitual. [Especificació 
 
 **Perfil vigent:** la [correcció posterior de les Plèiades i NGC](pleiades/README.md) conserva la luminància V en aplicar el color, substitueix el halo posterior al retall per ales òptiques prèvies, amb 288 casos GPU per motor, i separa les anotacions del revelat. Els resultats de la fita 2 descriuen la seva línia base; els recomptes de fonts i proves d'interacció continuen sent evidències de les dades i recorreguts indicats.
 
+**Revelat vigent:** l'[ajust d'Orió](orio/README.md) retira el pedestal positiu de tres sigma i aplica l'asinh per luminància amb RGB blend. Les captures anteriors continuen documentant les seves etapes; la referència actual del fons revelat és la comparació d'Orió, amb resposta lineal idèntica. Nebulositat detallada exclosa per confirmació del propietari.
+
 ## Fita 1 — sèrie executable i interacció
 
 V3 reutilitza el detector explícit V2 i calcula la mitjana de N preses equivalents: electrons mitjans i saturació per subpresa invariants respecte a N; desviació del fons dividida per √N; límit SNR calculat per la sèrie. ISO modifica guany i nivell de saturació del conversor de referència. No es declara una electrònica Canon calibrada. El temps total és només una magnitud derivada; no substitueix els segons de cada presa. Telescopi fotogràfic deriva f=focal/diàmetre i utilitza el mateix model, amb configuració independent de la càmera.

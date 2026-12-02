@@ -6,6 +6,8 @@ Aquest és el punt d'entrada i la font de veritat del progrés. L'estat es basa 
 
 Consulta també les [normes d'arquitectura i execució](normes-arquitectura.md) i l'[inventari funcional verificat](inventari-funcional.md).
 
+L'[ajust d'Orió del Pas 19.1](evidencies/pas19.1/orio/README.md) corregeix el vel gris del revelat i la compressió independent dels canals RGB. Comparació real a Firefox/Chromium, resposta lineal preservada i contorns NGC independents. Abast confirmat: estrelles i fons, sense nebulositat detallada; el pas continua parcial.
+
 ## Punt de represa
 
 > **Base integrada pel propietari:** `main` incorpora la integració anterior a `3eb3d93`. La feina vigent continua a `apilat-fotografic`, al directori habitual `F:/Python/TerraLab3D`, sense cap nova fusió a main. [Orígens i verificació de la integració anterior](evidencies/integracio-navegacio-simbad/README.md). El punt de represa general anterior es conserva a continuació.

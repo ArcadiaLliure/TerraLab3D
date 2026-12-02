@@ -18,6 +18,28 @@ export class CameraImageRenderer {
     fragmentShader:`uniform sampler2D u_image;varying vec2 vUv;
       uniform bool u_v3,u_develop;uniform float u_noise,u_singleNoise,u_shotNoise,u_dpr,u_ceiling,u_background,u_rotation;uniform vec2 u_halfSize;
       float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+      vec3 asinhStretch(vec3 value,float stretch){
+        vec3 x=value*stretch;
+        return log(x+sqrt(x*x+1.0))/log(stretch+sqrt(stretch*stretch+1.0));
+      }
+      vec3 develop(vec3 value){
+        // El pedestal conegut del detector no és senyal astronòmic.
+        // B-3σ deixava un vel gris que després s'estirava amb les estrelles.
+        float black=u_background;
+        vec3 signal=max(vec3(0.0),(value-black)/max(0.00001,1.0-black));
+        // Corba comuna a igual subpresa: no anul·la la reducció √N.
+        float stretch=clamp(0.12/max(u_singleNoise,0.00001),1.0,10000.0);
+        float intensity=dot(signal,vec3(0.2126,0.7152,0.0722));
+        vec3 rgb=signal*asinhStretch(vec3(intensity),stretch)/max(intensity,1e-20);
+        // RGB blend (Siril): preservar cromaticitat mentre és representable;
+        // acostar-se a la corba per canal només quan un canal sortiria de gamut.
+        vec3 perChannel=asinhStretch(signal,stretch);
+        float blend=1.0;
+        if(rgb.r>1.0)blend=min(blend,(1.0-perChannel.r)/max(rgb.r-perChannel.r,1e-20));
+        if(rgb.g>1.0)blend=min(blend,(1.0-perChannel.g)/max(rgb.g-perChannel.g,1e-20));
+        if(rgb.b>1.0)blend=min(blend,(1.0-perChannel.b)/max(rgb.b-perChannel.b,1e-20));
+        return mix(perChannel,rgb,clamp(blend,0.0,1.0));
+      }
       void main(){
         // Evitar inf/inf a l'espatlla si una font extrema desborda FP16.
         vec3 light=clamp(texture2D(u_image,vUv).rgb,vec3(0.0),vec3(60000.0));
@@ -33,14 +55,8 @@ export class CameraImageRenderer {
             hash(pixel+19.7)+hash(pixel.yx+91.3)-1.0,hash(pixel+37.9)+hash(pixel.yx+52.1)-1.0)*2.44948974;
           vec3 variance=vec3(u_noise*u_noise)+max(light-u_background,vec3(0.0))*u_shotNoise;
           color=clamp(light+noise*sqrt(variance),vec3(0.0),vec3(u_ceiling));
-          if(u_develop && !outside){
-            float black=max(0.0,u_background-3.0*u_noise);
-            // Mateix revelat a igual subpresa: no anul·la la reducció √N.
-            float stretch=clamp(0.12/max(u_singleNoise,0.00001),1.0,10000.0);
-            vec3 normalized=max(vec3(0.0),(color-black)/max(0.00001,1.0-black));
-            vec3 x=stretch*normalized;
-            color=log(x+sqrt(x*x+1.0))/log(stretch+sqrt(stretch*stretch+1.0));
-          }
+          // Un fons que ja ha saturat no es pot recuperar restant-lo.
+          if(u_develop && !outside && u_background<u_ceiling)color=develop(color);
         }
         gl_FragColor=vec4(color,1.0);
         #include <colorspace_fragment>

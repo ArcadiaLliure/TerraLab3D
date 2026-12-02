@@ -1,0 +1,78 @@
+{
+  "engine": "chrome",
+  "samples": [
+    {
+      "mode": "camera",
+      "dpr": 1,
+      "size": 60,
+      "different": 0,
+      "strokeCss": 2,
+      "restoredLayers": true,
+      "restoredBackground": true
+    },
+    {
+      "mode": "camera",
+      "dpr": 1,
+      "size": 180,
+      "different": 0,
+      "strokeCss": 2,
+      "restoredLayers": true,
+      "restoredBackground": true
+    },
+    {
+      "mode": "camera",
+      "dpr": 2,
+      "size": 60,
+      "different": 0,
+      "strokeCss": 1.5,
+      "restoredLayers": true,
+      "restoredBackground": true
+    },
+    {
+      "mode": "camera",
+      "dpr": 2,
+      "size": 180,
+      "different": 0,
+      "strokeCss": 1.5,
+      "restoredLayers": true,
+      "restoredBackground": true
+    },
+    {
+      "mode": "telescope",
+      "dpr": 1,
+      "size": 60,
+      "different": 0,
+      "strokeCss": 2,
+      "restoredLayers": true,
+      "restoredBackground": true
+    },
+    {
+      "mode": "telescope",
+      "dpr": 1,
+      "size": 180,
+      "different": 0,
+      "strokeCss": 2,
+      "restoredLayers": true,
+      "restoredBackground": true
+    },
+    {
+      "mode": "telescope",
+      "dpr": 2,
+      "size": 60,
+      "different": 0,
+      "strokeCss": 1.5,
+      "restoredLayers": true,
+      "restoredBackground": true
+    },
+    {
+      "mode": "telescope",
+      "dpr": 2,
+      "size": 180,
+      "different": 0,
+      "strokeCss": 1.5,
+      "restoredLayers": true,
+      "restoredBackground": true
+    }
+  ],
+  "errors": []
+}

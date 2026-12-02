@@ -9,6 +9,7 @@ Previsualització immediata de N captures de t segons, integració total calcula
 ## Fonts a consultar
 
 - [Siril, SNR](https://siril.org/tutorials/signal-to-noise/), consultat: mitjana de preses alineades i millora √N.
+- [Siril, estirament d'imatges](https://siril.readthedocs.io/en/stable/processing/stretching.html), consultat el 02/12/2026: asinh per luminància i RGB blend per a colors fora de gamut. L'ajust d'Orió conserva la intensitat d'estirament existent i corregeix el pedestal i la resposta cromàtica.
 - [Canon EOS 90D](https://support.canon.ca/article/1031111), consultat: 22,3 × 14,8 mm i 6960 × 4640 píxels; electrònica sense calibratge verificat.
 - [ESO/S. Brunier, eso0932a](https://www.eso.org/public/images/eso0932a/) i [condicions](https://www.eso.org/public/outreach/copyright/), consultats: versió pública 6000 × 3000, CC BY 4.0; l'original de 800 milions de píxels no s'hi inclou.
 - [Foto aportada](https://nova.astrometry.net/user_images/16883169): JPEG directe, Castell de Lladurs, nit 26–27/07/2024, trípode sense seguiment, 90D, 14 mm, f/2,8, ISO 3200, 20 s. Web amb verificació humana; solució i hora exacta no verificades. Les 9.410 deteccions són una dada aportada, no un recompte de sortida homologat.
@@ -38,6 +39,8 @@ Els contorns NGC són anotacions en una passada posterior a la composició fotog
 
 En fotografia V3, la cromaticitat RGB es normalitza a luminància lineal unitària abans d'aplicar el flux V i el perfil òptic. Això retira la pèrdua cromàtica que no formava part del model del detector. El banc vigent inclou colors blancs, blaus i vermells; no s'aplica aquesta revisió a la resposta a ull nu ni al model històric V2.
 
+El revelat V3 resta el nivell de fons conegut, sense afegir un pedestal de tres sigma, i aplica l'asinh a la luminància lineal. Multiplica els tres canals pel mateix factor mentre el resultat és representable; en sortir de gamut combina aquesta resposta amb l'asinh per canal. Conserva el soroll residual, el mateix estirament a igual subpresa i el retall per saturació. Si el fons mateix ha saturat, es presenta el valor retallat i no se'n simula una recuperació. [Calibratge relatiu d'Orió, toleràncies i comparació](../../evidencies/pas19.1/orio/README.md). L'usuari ha confirmat que aquesta fita abasta només estrelles i fons, sense nebulositat detallada de M42/Running Man.
+
 El derivat local ESO `eso0932a-diffuse-v3` converteix el perfil ICC a sRGB, retira pics amb obertura morfològica de 21 píxels, suavitza σ=10 píxels i redueix a 3000×1500. Resolució estructural aproximada 1,4°, sense posicions puntuals noves. El percentil 99,5 es normalitza i es representa amb una referència **assumida** V=20 mag/arcsec²; no és fotometria ESO mesurada. El mapa no aporta encara la variació espacial del fons al càlcul SNR ni a totes les covariàncies de soroll. No es declara homologada la correspondència fotogràfica absoluta.
 
 ## Errors, cancel·lació i recursos
@@ -52,6 +55,7 @@ N enter ≥1, segons positius i integració finita; rebutjar mutacions invàlide
 - [x] Separar selecció simple de centrat doble i preservar seguiment. Prova real de selecció i centrat sobre una estrella de catàleg.
 - [x] Validar i lliurar la primera versió executable. Vertical real de controls, fotografia pel tub i selecció/centrat superada a Firefox i Chromium; 35 proves backend. [Registre i captures](../../evidencies/pas19.1/README.md).
 - [x] Integrar soroll estable, saturació, revelat, PSF i zoom continu. Banc GPU de PSF puntual i recorreguts reals verificats; homologació ampliada de traces i fons espacial encara pendent, detallada al final.
+- [x] Corregir el vel gris i el rentat cromàtic del revelat al camp d'Orió: 80 casos de composició per motor, càmera/telescopi, DPR 1/2, comparació real amb el mateix camp i resposta lineal preservada. Nebulositat detallada exclosa per confirmació del propietari.
 - [ ] Preparar i validar el fons difús ESO amb gestor i atribucions.
 - [ ] Homologar navegador, rendiment i memòria; consolidar documents i commits.
 
