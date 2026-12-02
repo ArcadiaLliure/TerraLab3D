@@ -6,7 +6,21 @@ Consulta també les [normes d'arquitectura i execució](normes-arquitectura.md) 
 
 ## Punt de represa
 
-> **Punt de represa: [Subfita 7.1-D — SQM zenital i Bortle de referència](tasques/pendent/7.1-d-zenit-sqm.md).** La [subfita 7.1-C](tasques/completat/7.1-c-dispersio.md) ha verificat la dispersió artificial de punt fix (estat `parcial`, pendent calibratge, amb [evidències](evidencies/pas7.1-c/certificacio-skyglow-2026-09-21.txt)). La pròxima tasca executable és la Subfita 7.1-D per calibrar la dispersió contra mesures SQM zenitals i establir el Bortle de referència. El [Pas 24](tasques/pendent/pas24-cataleg-recursos-descarregues.md) continua parcial a la seqüència general.
+> **Integració disponible per provar:** `integration/navegacio-simbad` combina el Pas 5.1 amb els canvis preservats de navegació i terreny. La versió conjunta es deixa al directori habitual `F:/Python/TerraLab3D`. [Orígens, arrencada i verificació conjunta](evidencies/integracio-navegacio-simbad/README.md). `main` no s'ha avançat i el punt de represa general anterior es conserva a continuació.
+
+> **Punt de treball de `simbad_stars`** — [Pas 5.1, catàleg estel·lar SIMBAD](tasques/pendent/pas5.1-cataleg-estellar-simbad.md). Correcció del Pas 5 per ordre del propietari. Selector SIMBAD/Gaia/Combinat, amb Combinat per defecte quan tots dos són disponibles, segons l'aclariment de l'1 de desembre de 2026. Versió local disponible per a prova manual, amb l’homologació fotomètrica i de redistribució obertes. [Arrencada i evidències](evidencies/pas5.1/README.md).
+
+La [recerca de capacitat SIMBAD de l'1 de desembre](evidencies/pas5.1/capacitat-api-simbad.md) ha comptat 5.141.332 candidats amb posició i V finita. La descàrrega incremental amb magnitud configurable ja ha obtingut 40.811 registres fins a V ≤ 8, amb 40.416 fonts residents. L'homologació de més profunditat i de volums grans continua pendent. [Lots, proves i limitacions](evidencies/pas5.1/lots-simbad.md).
+
+El [selector verificat al navegador](evidencies/pas5.1/selector-catalegs.md) ofereix **Baixar** a les mateixes files SIMBAD i Gaia. La [fita de gestió i profunditat](evidencies/pas5.1/biblioteca-profunditat/README.md) corregeix l'ocultació dels controls i els talls fixos de magnitud 8: biblioteca Gaia de 43.701.261 registres fins a G=15, ampliació G configurable i profunditat local als tres modes. Es desenvolupa al directori habitual, a `integration/navegacio-simbad`, sense avançar `main`. La [visió adaptativa amb zoom](tasques/idees-per-madurar/visio-adaptativa-estrelles.md) continua com a proposta pendent de decisió.
+
+La [correcció de fotometria a ull nu](evidencies/pas5.1/fotometria-bortle/README.md) verifica la PSF en gran angular, el flux lineal, el picking i la diferenciació Bortle 1–9. Retira una atenuació de pantalla que actuava com un filtre addicional. El Pas 5.1 continua parcial pels seus altres criteris; el punt de represa general anterior es conserva.
+
+La [correcció vigent de càmera i continuïtat](evidencies/pas5.1/seguiment-continu/README.md) incorpora seguiment sideral del camp sense selecció, compensació de rotació, renovació sense buidar el recurs, PSF amb composició HDR lineal i halo individual per a fonts intenses. Amplia la [primera correcció fotogràfica](evidencies/pas5.1/camera-fotografia/README.md), amb prova de 10.000 mm, f/1,8, ISO 800 i 500 s, temps accelerat, zoom i muntura fixa a Firefox/Chromium. El Pas 5.1 continua parcial i el punt de represa general anterior es conserva.
+
+La mateixa fita verifica dues vistes Chrome–Firefox amb cons independents, cancel·lació i picking per connexió, cleanup i reconnexió. El protocol 3 separa l'estat de consulta local dels paràmetres compartits. Obrir una pestanya no canvia el mode de les altres; cal recarregar els bundles anteriors.
+
+> **Punt de represa general anterior: [Subfita 7.1-D — SQM zenital i Bortle de referència](tasques/pendent/7.1-d-zenit-sqm.md).** La [subfita 7.1-C](tasques/completat/7.1-c-dispersio.md) ha verificat la dispersió artificial de punt fix (estat `parcial`, pendent calibratge, amb [evidències](evidencies/pas7.1-c/certificacio-skyglow-2026-09-21.txt)). La pròxima tasca executable és la Subfita 7.1-D per calibrar la dispersió contra mesures SQM zenitals i establir el Bortle de referència. El [Pas 24](tasques/pendent/pas24-cataleg-recursos-descarregues.md) continua parcial a la seqüència general.
 
 La instrucció **«continua amb el pla de millores»** és suficient: Codex ha de començar en aquest README, seguir el punter anterior i executar només el primer pas que encara no compleixi el seu criteri de sortida.
 
@@ -70,6 +84,7 @@ Els números 18 i 20 queden reservats com a traça històrica: meteorologia s'ha
 
 | Pas | Capacitat | Estat | Dependències |
 |---:|---|---|---|
+| 5.1 | [Catàleg estel·lar SIMBAD](tasques/pendent/pas5.1-cataleg-estellar-simbad.md) | `parcial` | 5, 6, 7, 7.4, 12, 13, 19, 23 |
 | 7.1 | [Nova vertical científica de llum nocturna](tasques/pendent/7.1.md) | `parcial` | Pas 7, font VIIRS 2024 |
 | 7.1-D | [SQM zenital i Bortle de referència](tasques/pendent/7.1-d-zenit-sqm.md) | `pendent` | 7.1-C i calibratge |
 | 7.1-E | [Claror lunar dispersada](tasques/pendent/7.1-e-lluna.md) | `pendent` | Contracte de composició |
@@ -131,7 +146,7 @@ La taula registra la destinació actual de cadascun dels vuit pendents històric
 
 ## Procedència i criteri del brainstorming
 
-La pluja d'idees va aportar 25 propostes prou tancades per fusionar amb el pla i 12 dossiers amb preguntes obertes. La reclassificació posterior de meteorologia eleva a 13 els dossiers actuals per madurar. Aquesta consolidació conserva decisions funcionals, elimina repeticions i instruccions de “crear des de zero”, i les vincula al codi real disponible. TerraLab és només oracle de comportament al [commit auditat `1fbcf088a0bfc1f832fc0f2a8ba2808e3e783a7d`](https://github.com/ArcadiaLliure/TerraLab/tree/1fbcf088a0bfc1f832fc0f2a8ba2808e3e783a7d); TerraLab3D no en depèn en execució.
+La pluja d'idees va aportar 25 propostes prou tancades per fusionar amb el pla i 12 dossiers amb preguntes obertes. Amb la reclassificació de meteorologia i la proposta de visió adaptativa hi ha 14 dossiers per madurar. Aquesta consolidació conserva decisions funcionals, elimina repeticions i instruccions de “crear des de zero”, i les vincula al codi real disponible. TerraLab és només oracle de comportament al [commit auditat `1fbcf088a0bfc1f832fc0f2a8ba2808e3e783a7d`](https://github.com/ArcadiaLliure/TerraLab/tree/1fbcf088a0bfc1f832fc0f2a8ba2808e3e783a7d); TerraLab3D no en depèn en execució.
 
 ## Evidències i dades de referència
 

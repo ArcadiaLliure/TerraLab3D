@@ -59,12 +59,18 @@ export type PoseChangedCallback = (pose: CameraPose) => void;
 export type NavigationModeChangedCallback = (mode: NavigationMode) => void;
 export type NavigationPoseCallback = (pose: NavigationCameraPose, motion: MotionState) => void;
 
-interface FlightGotoTarget {
+interface FlightGotoPoint {
   readonly eastM: number;
   readonly northM: number;
   readonly upM: number;
+}
+
+interface FlightGotoTarget {
+  readonly points: FlightGotoPoint[];
   /** Distance-adaptive speed that completes this specific journey in 10 s. */
   readonly speedMps: number;
+  readonly clearanceM: number;
+  readonly replans: number;
 }
 
 export class CameraRigImpl implements CameraRig {
@@ -73,6 +79,7 @@ export class CameraRigImpl implements CameraRig {
   private altitudeDeg = 20;
   private hFovDeg = 60;
   private rollDeg = 0;
+  private preserveInstrumentRoll = false;
 
   // ─── Translation state (Phase 3.5) ─────────────────────────────────
   private positionEastM = 0;
@@ -84,6 +91,9 @@ export class CameraRigImpl implements CameraRig {
   private navigationMode: NavigationMode = "walk";
   private isTrackingTarget = false;
   private gotoTarget: FlightGotoTarget | null = null;
+  private gotoFailureCallback: ((message: string) => void) | null = null;
+  private landingPending = false;
+  private flightGroundM: number | null = null;
 
   // ─── Settings ──────────────────────────────────────────────────────
   private walkSettings: WalkNavigationSettings = { ...DEFAULT_WALK_SETTINGS };
@@ -175,6 +185,9 @@ export class CameraRigImpl implements CameraRig {
     this.isTrackingTarget = isTracking;
   }
 
+  /** La muntura fotogràfica conserva la rotació encara que l'observador camini. */
+  setInstrumentRoll(active:boolean):void {this.preserveInstrumentRoll=active;}
+
   setInteractionBlocked(blocked: boolean): void {
     this.interactionBlocked = blocked;
     if (blocked) {
@@ -249,8 +262,11 @@ export class CameraRigImpl implements CameraRig {
     if (deltaTime <= 0) return;
     if (deltaTime > MAX_DELTA_TIME) deltaTime = MAX_DELTA_TIME;
 
-    // Skip if no terrain
-    if (!this.terrainSampler || !this.terrainSampler.isReady()) return;
+    if (this.landingPending) {
+      if (!this.sampleLandingGround()?.valid) return;
+      this.setNavigationMode("walk");
+    }
+    if (this.navigationMode === "walk" && !this.terrainSampler?.isReady()) return;
 
     const isMoving = this.hasMovementInput() || this.gotoTarget !== null;
 
@@ -281,12 +297,26 @@ export class CameraRigImpl implements CameraRig {
     return this.navigationMode;
   }
 
+  private sampleLandingGround() {
+    const sampler = this.terrainSampler;
+    return sampler?.sampleLandingGround
+      ? sampler.sampleLandingGround(this.positionEastM, this.positionNorthM)
+      : sampler?.sampleGround(this.positionEastM, this.positionNorthM, this.positionUpM);
+  }
+
   setNavigationMode(mode: NavigationMode): void {
     if (mode === this.navigationMode) return;
-    if (this.gotoTarget) {
-      console.debug(`${LOG_PREFIX} [setNavigationMode] [Canvi de mode ignorat durant un trajecte Goto actiu]`);
+    this.cancelGotoFlight();
+    const landing = mode === "walk" ? this.sampleLandingGround() : null;
+    if (mode === "walk" && !landing?.valid) {
+      this.landingPending = true;
+      this.keysDown.clear();
+      this.velocityEast = this.velocityUp = this.velocityNorth = 0;
+      this.gotoFailureCallback?.("Aterratge pendent de l’elevació DEM en aquest punt.");
+      this.publishNavigationPose();
       return;
     }
+    this.landingPending = false;
     const prev = this.navigationMode;
     this.navigationMode = mode;
 
@@ -297,17 +327,8 @@ export class CameraRigImpl implements CameraRig {
     this.keysDown.clear();
     this.gotoTarget = null;
 
-    if (mode === "walk" && this.terrainSampler && this.groundFollower) {
-      // Project onto terrain when entering walk mode
-      const sample = this.terrainSampler.sampleGround(
-        this.positionEastM,
-        this.positionNorthM,
-        this.positionUpM,
-      );
-      if (sample && sample.valid) {
-        this.positionUpM = sample.heightM + this.walkSettings.eyeHeightM;
-        this.visualSmoother.reset(this.positionUpM);
-      }
+    if (landing?.valid) {
+      this.positionUpM = landing.heightM + this.walkSettings.eyeHeightM;
       this.rollDeg = 0;
     }
 
@@ -322,6 +343,11 @@ export class CameraRigImpl implements CameraRig {
   }
 
   toggleNavigationMode(): void {
+    if (this.landingPending) {
+      this.landingPending = false;
+      this.publishNavigationPose();
+      return;
+    }
     this.setNavigationMode(this.navigationMode === "walk" ? "flight" : "walk");
   }
 
@@ -332,6 +358,8 @@ export class CameraRigImpl implements CameraRig {
     }
     this.positionEastM = 0;
     this.positionNorthM = 0;
+    this.landingPending = false;
+    this.flightGroundM = null;
     this.velocityEast = 0;
     this.velocityUp = 0;
     this.velocityNorth = 0;
@@ -369,6 +397,7 @@ export class CameraRigImpl implements CameraRig {
       rollDeg: this.rollDeg,
       fovDeg: this.hFovDeg,
       navigationMode: this.navigationMode,
+      ...(this.landingPending ? { landingRequested: true } : {}),
     };
   }
 
@@ -398,6 +427,7 @@ export class CameraRigImpl implements CameraRig {
     targetNorthM: number,
     targetTerrainUpM: number,
     requestedArrivalClearanceM = GOTO_ARRIVAL_CLEARANCE_M,
+    replans = 0,
   ): boolean {
     if (
       !this.terrainSampler?.isReady()
@@ -406,47 +436,71 @@ export class CameraRigImpl implements CameraRig {
       || !Number.isFinite(targetTerrainUpM)
       || !Number.isFinite(requestedArrivalClearanceM)
     ) return false;
-    this.setNavigationMode("flight");
     const currentGround = this.terrainSampler.sampleGround(
       this.positionEastM,
       this.positionNorthM,
       this.positionUpM,
     );
     if (!currentGround?.valid) return false;
-    this.positionUpM = Math.max(
+    const startUpM = Math.max(
       this.positionUpM,
       currentGround.heightM + this.flightSettings.minimumClearanceM,
     );
     const targetGround = this.terrainSampler.sampleGround(targetEastM, targetNorthM, targetTerrainUpM);
     if (!targetGround?.valid) return false;
+    const destination: FlightGotoPoint = {
+      eastM: targetEastM,
+      northM: targetNorthM,
+      upM: Math.max(startUpM, targetGround.heightM + Math.max(
+        this.flightSettings.minimumClearanceM, requestedArrivalClearanceM,
+      )),
+    };
+    const eastDelta = destination.eastM - this.positionEastM;
+    const northDelta = destination.northM - this.positionNorthM;
+    const horizontalM = Math.hypot(eastDelta, northDelta);
+    const probes = Math.max(1, Math.min(16_384, Math.ceil(horizontalM / FLIGHT_COLLISION_PROBE_SPACING_M)));
+    let cruiseUpM = destination.upM;
+    let direct = true;
+    for (let step = 1; step < probes; step++) {
+      const fraction = step / probes;
+      const above = startUpM + (destination.upM - startUpM) * fraction;
+      const sample = this.terrainSampler.sampleGround(
+        this.positionEastM + eastDelta * fraction, this.positionNorthM + northDelta * fraction, above,
+      );
+      if (!sample?.valid) {
+        if (startUpM - currentGround.heightM < 10) return false;
+        continue;
+      }
+      const clearance = sample.heightM + this.flightSettings.minimumClearanceM;
+      cruiseUpM = Math.max(cruiseUpM, clearance + 10);
+      if (clearance > above) direct = false;
+    }
+    if ((direct ? destination.upM : cruiseUpM) > this.flightSettings.maximumAltitudeM) return false;
+    const points = direct ? [destination] : [
+      { eastM: this.positionEastM, northM: this.positionNorthM, upM: cruiseUpM },
+      { eastM: destination.eastM, northM: destination.northM, upM: cruiseUpM },
+      destination,
+    ];
+    const distanceM = direct ? Math.hypot(horizontalM, destination.upM - startUpM)
+      : cruiseUpM - startUpM + horizontalM + cruiseUpM - destination.upM;
+    this.setNavigationMode("flight");
+    this.landingPending = false;
+    this.positionUpM = startUpM;
     this.velocityEast = 0;
     this.velocityNorth = 0;
     this.velocityUp = 0;
-    const gotoTarget: FlightGotoTarget = {
-      eastM: targetEastM,
-      northM: targetNorthM,
-      upM: Math.max(
-        this.positionUpM,
-        targetGround.heightM + Math.max(
-          this.flightSettings.minimumClearanceM,
-          requestedArrivalClearanceM,
-        ),
-      ),
-      speedMps: 0,
-    };
-    const distanceM = Math.hypot(
-      gotoTarget.eastM - this.positionEastM,
-      gotoTarget.northM - this.positionNorthM,
-      gotoTarget.upM - this.positionUpM,
-    );
     this.gotoTarget = {
-      ...gotoTarget,
-      speedMps: distanceM / GOTO_FLIGHT_DURATION_S,
+      points, speedMps: distanceM / GOTO_FLIGHT_DURATION_S,
+      clearanceM: requestedArrivalClearanceM, replans,
     };
     console.debug(
       `${LOG_PREFIX} [gotoFlightTo] [Destino DEM east_m=${targetEastM.toFixed(1)} north_m=${targetNorthM.toFixed(1)} duration_s=${GOTO_FLIGHT_DURATION_S} speed_mps=${this.gotoTarget.speedMps.toFixed(1)}]`,
     );
     return true;
+  }
+
+  onGotoFailure(callback: (message: string) => void): void {
+    this.gotoFailureCallback = callback;
   }
 
   cancelGotoFlight(): void {
@@ -605,7 +659,7 @@ export class CameraRigImpl implements CameraRig {
       settings.visualGroundSmoothing,
     );
     this.positionUpM = visualPose.positionUpM;
-    this.rollDeg = 0; // Walk = no roll
+    if(!this.preserveInstrumentRoll)this.rollDeg = 0;
 
     this.applyToCamera();
   }
@@ -613,7 +667,6 @@ export class CameraRigImpl implements CameraRig {
   // ─── Flight Mode ───────────────────────────────────────────────────
 
   private updateFlightMode(dt: number): void {
-    if (!this.terrainSampler) return;
     if (this.gotoTarget) {
       this.updateGotoFlight(dt);
       return;
@@ -698,37 +751,47 @@ export class CameraRigImpl implements CameraRig {
 
   /** Move the automatic Goto flight without weakening DEM collision. */
   private updateGotoFlight(dt: number): void {
-    const target = this.gotoTarget;
-    if (!target) return;
-    const eastDelta = target.eastM - this.positionEastM;
-    const northDelta = target.northM - this.positionNorthM;
-    const upDelta = target.upM - this.positionUpM;
-    const remainingM = Math.hypot(eastDelta, northDelta, upDelta);
-    if (remainingM < 0.01) {
-      this.finishGotoFlight(target);
-      return;
+    const route = this.gotoTarget;
+    if (!route) return;
+    let budgetM = route.speedMps * dt;
+    for (;;) {
+      const target = route.points[0]!;
+      const eastDelta = target.eastM - this.positionEastM;
+      const northDelta = target.northM - this.positionNorthM;
+      const upDelta = target.upM - this.positionUpM;
+      const remainingM = Math.hypot(eastDelta, northDelta, upDelta);
+      if (remainingM >= 0.01) {
+        const travelM = Math.min(budgetM, remainingM);
+        const fraction = travelM / remainingM;
+        this.velocityEast = eastDelta / remainingM * route.speedMps;
+        this.velocityNorth = northDelta / remainingM * route.speedMps;
+        this.velocityUp = upDelta / remainingM * route.speedMps;
+        const swept = this.resolveFlightTerrainSweep(
+          this.positionEastM, this.positionNorthM, this.positionUpM,
+          this.positionEastM + eastDelta * fraction,
+          this.positionNorthM + northDelta * fraction,
+          this.positionUpM + upDelta * fraction,
+        );
+        this.applyFlightPosition(swept.eastM, swept.northM, swept.upM);
+        if (swept.blocked) {
+          const destination = route.points.at(-1)!;
+          if (route.replans < 2 && this.gotoFlightTo(
+            destination.eastM, destination.northM, destination.upM,
+            route.clearanceM + 20, route.replans + 1,
+          )) break;
+          this.cancelGotoFlight();
+          this.gotoFailureCallback?.("Goto aturat. El recorregut supera l’altura màxima o el destí ha quedat fora de la cobertura DEM.");
+          break;
+        }
+        if (travelM < remainingM) break;
+        budgetM -= travelM;
+      }
+      route.points.shift();
+      if (!route.points.length) {
+        this.finishGotoFlight(target);
+        return;
+      }
     }
-    const travelM = Math.min(target.speedMps * dt, remainingM);
-    const fraction = travelM / remainingM;
-    this.velocityEast = eastDelta / remainingM * target.speedMps;
-    this.velocityNorth = northDelta / remainingM * target.speedMps;
-    this.velocityUp = upDelta / remainingM * target.speedMps;
-    const swept = this.resolveFlightTerrainSweep(
-      this.positionEastM,
-      this.positionNorthM,
-      this.positionUpM,
-      this.positionEastM + eastDelta * fraction,
-      this.positionNorthM + northDelta * fraction,
-      this.positionUpM + upDelta * fraction,
-    );
-    if (swept.blocked) {
-      this.cancelGotoFlight();
-      this.applyFlightPosition(swept.eastM, swept.northM, swept.upM);
-      this.applyToCamera();
-      return;
-    }
-    this.applyFlightPosition(swept.eastM, swept.northM, swept.upM);
-    if (travelM === remainingM) this.finishGotoFlight(target);
     this.applyToCamera();
   }
 
@@ -741,9 +804,6 @@ export class CameraRigImpl implements CameraRig {
     proposedNorthM: number,
     proposedUpM: number,
   ): { eastM: number; northM: number; upM: number; blocked: boolean } {
-    if (!this.terrainSampler) {
-      return { eastM: previousEastM, northM: previousNorthM, upM: previousUpM, blocked: true };
-    }
     const horizontalDistance = Math.hypot(proposedEastM - previousEastM, proposedNorthM - previousNorthM);
     const probeCount = Math.max(1, Math.ceil(horizontalDistance / FLIGHT_COLLISION_PROBE_SPACING_M));
     let lastSafeEastM = previousEastM;
@@ -754,10 +814,16 @@ export class CameraRigImpl implements CameraRig {
       const eastM = previousEastM + (proposedEastM - previousEastM) * fraction;
       const northM = previousNorthM + (proposedNorthM - previousNorthM) * fraction;
       const upM = previousUpM + (proposedUpM - previousUpM) * fraction;
-      const sample = this.terrainSampler.sampleGround(eastM, northM, upM);
+      const sample = this.terrainSampler?.sampleGround(eastM, northM, upM);
       if (!sample?.valid) {
-        return { eastM: lastSafeEastM, northM: lastSafeNorthM, upM: lastSafeUpM, blocked: true };
+        const floorM = this.flightGroundM === null ? previousUpM
+          : Math.min(previousUpM, this.flightGroundM + this.flightSettings.minimumClearanceM);
+        lastSafeEastM = eastM;
+        lastSafeNorthM = northM;
+        lastSafeUpM = Math.max(upM, floorM);
+        continue;
       }
+      this.flightGroundM = sample.heightM;
       const minimumUpM = sample.heightM + this.flightSettings.minimumClearanceM;
       if (upM < minimumUpM) {
         if (probe === 0) {
@@ -781,6 +847,7 @@ export class CameraRigImpl implements CameraRig {
 
   public setFlightPose(eastM: number, northM: number, upM: number, azDeg?: number, altDeg?: number): void {
     this.setNavigationMode("flight");
+    this.landingPending = false;
     this.positionEastM = eastM;
     this.positionNorthM = northM;
     this.positionUpM = Math.min(upM, this.flightSettings.maximumAltitudeM);
@@ -794,11 +861,11 @@ export class CameraRigImpl implements CameraRig {
     this.publishPoseNow();
   }
 
-  private finishGotoFlight(target: FlightGotoTarget): void {
+  private finishGotoFlight(target: FlightGotoPoint): void {
     this.gotoTarget = null;
     this.positionEastM = target.eastM;
     this.positionNorthM = target.northM;
-    this.positionUpM = target.upM;
+    this.positionUpM = Math.max(this.positionUpM, target.upM);
     this.velocityEast = 0;
     this.velocityNorth = 0;
     this.velocityUp = 0;
@@ -896,6 +963,10 @@ export class CameraRigImpl implements CameraRig {
     if (navKeys.includes(e.code)) {
       this.userInteractionCallback?.();
       e.preventDefault();
+      if (["KeyW", "KeyA", "KeyS", "KeyD", "Space", "ControlLeft", "ControlRight"].includes(e.code)) {
+        this.cancelGotoFlight();
+        this.landingPending = false;
+      }
       this.keysDown.add(e.code);
       return;
     }

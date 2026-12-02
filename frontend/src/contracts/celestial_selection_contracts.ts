@@ -6,6 +6,7 @@
  */
 
 export interface StarTargetRef {
+  readonly resolved?: import("./star_picking_contracts").ResolvedStar;
   readonly kind: "star";
   readonly resourceId: string;
   readonly resourceVersion: string;

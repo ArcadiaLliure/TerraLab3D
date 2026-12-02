@@ -1,0 +1,105 @@
+{
+  "engine": "firefox",
+  "samples": [
+    {
+      "dpr": 1,
+      "magnitude": 10,
+      "trail": false,
+      "energy": 2.998666629468105,
+      "lit": 96
+    },
+    {
+      "dpr": 1,
+      "magnitude": 10,
+      "trail": true,
+      "energy": 2.983464752874512,
+      "lit": 85
+    },
+    {
+      "dpr": 1,
+      "magnitude": 11,
+      "trail": false,
+      "energy": 1.1960176268886702,
+      "lit": 88
+    },
+    {
+      "dpr": 1,
+      "magnitude": 11,
+      "trail": true,
+      "energy": 1.1838841634109845,
+      "lit": 82
+    },
+    {
+      "dpr": 2,
+      "magnitude": 10,
+      "trail": false,
+      "energy": 2.998678582184878,
+      "lit": 392
+    },
+    {
+      "dpr": 2,
+      "magnitude": 10,
+      "trail": true,
+      "energy": 2.9831554031298513,
+      "lit": 316
+    },
+    {
+      "dpr": 2,
+      "magnitude": 11,
+      "trail": false,
+      "energy": 1.1971024025852153,
+      "lit": 348
+    },
+    {
+      "dpr": 2,
+      "magnitude": 11,
+      "trail": true,
+      "energy": 1.1873580903900363,
+      "lit": 306
+    }
+  ],
+  "picking": {
+    "center": "fixture",
+    "outside": null,
+    "faint": null
+  },
+  "composition": {
+    "weak": [
+      153,
+      144,
+      131,
+      124,
+      121,
+      121,
+      121,
+      121
+    ],
+    "bright": [
+      253,
+      252,
+      248,
+      233,
+      186,
+      126,
+      122,
+      121
+    ],
+    "extreme": [
+      255,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255
+    ],
+    "metrics": {
+      "hdr": true,
+      "targetBuildCount": 1,
+      "resizeCount": 0,
+      "bytes": 786432
+    }
+  },
+  "errors": []
+}

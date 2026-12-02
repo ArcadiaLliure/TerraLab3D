@@ -11,7 +11,7 @@
 - [2. Navegació 3D, Càmera i Modes de Desplaçament](#2-navegació-3d-càmera-i-modes-de-desplaçament)
 - [3. 📍 Ubicació de l'Observador i Temps Astronòmic](#3--ubicació-de-lobservador-i-temps-astronòmic)
 - [4. 🌌 El Cel: Atmosfera Física, Foscor Bortle i Il·luminació](#4--el-cel-atmosfera-física-foscor-bortle-i-il·luminació)
-- [5. 🌌 El Cel: Catàleg Estel·lar Gaia DR3 & Picking d'Inspecció](#5--el-cel-catàleg-estel·lar-gaia-dr3--picking-dinspecció)
+- [5. 🌌 El Cel: Catàleg Estel·lar SIMBAD & Picking d'Inspecció](#5--el-cel-catàleg-estel·lar-simbad--picking-dinspecció)
 - [6. 🌌 El Cel: Sistema Solar — Sol, Lluna 8K, Planetes, Anells i Satèl·lits](#6--el-cel-sistema-solar--sol-lluna-8k-planetes-anells-i-satèl·lits)
 - [7. 🌌 El Cel: Via Làctia, Pols Galàctica de Planck i Cel Profund NGC/IC](#7--el-cel-via-làctia-pols-galàctica-de-planck-i-cel-profund-ngcic)
 - [8. 🌌 El Cel: Trajectòries de 24h i Visibilitat sobre l'Horitzó Real DEM](#8--el-cel-trajectòries-de-24h-i-visibilitat-sobre-lhoritzó-real-dem)
@@ -187,50 +187,55 @@ La pestanya i el registre d'arrencada indiquen el commit de la còpia activa qua
 
 ---
 
-## 5. 🌌 El Cel: Catàleg Estel·lar Gaia DR3 & Picking d'Inspecció
+## 5. 🌌 El Cel: Catàleg Estel·lar SIMBAD & Picking d'Inspecció
 
-**Cel → Camp estel·lar** indica si el catàleg actiu és Gaia o el catàleg de reserva. L'inspector identifica també el suplement brillant de reserva incorporat al catàleg base Gaia. A **Gestionar capes → Espai profund → Catàleg d'Estrelles Gaia**, TerraLab3D detecta la biblioteca local. En una biblioteca sense Gaia, **Descàrrega automàtica** consulta l'ESA i activa el camp brillant de tot el cel (`G < 8`) en una sola tesela general.
+El catàleg i la selecció es mantenen disponibles durant la navegació sobre el terreny. La [verificació conjunta amb vol, aterratge, horitzó i cel profund](evidencies/integracio-navegacio-simbad/README.md) correspon a la branca `integration/navegacio-simbad`.
 
-Al mateix gestor, obriu **Estrelles amb nom IAU-CSN** i premeu **Descàrrega automàtica**. Després de verificar el fitxer de l'edició 2022-04-04, el cercador incorpora els noms, les designacions i les posicions de 339 estrelles de magnitud V ≤ 6,5. Proveu de cercar «Caph» o «HIP 746». El catàleg IAU-CSN amplia la cerca i el camp estel·lar continua governat per Gaia o el catàleg de reserva. [Catàleg IAU-CSN del WGSN, edició 2022-04-04](https://www.pas.rochester.edu/~emamajek/WGSN/IAU-CSN.txt)
+**Cel → Camp estel·lar → Catàleg actiu** desplega **SIMBAD**, **Gaia** i **Combinat**. En iniciar l'aplicació, se selecciona Combinat si tots dos catàlegs locals són vàlids, SIMBAD si només hi ha SIMBAD, o Gaia si només hi ha Gaia. Sense cap catàleg, el camp queda buit. Una selecció manual es conserva mentre el servidor continua obert, incloses les recàrregues del navegador; reiniciar el servidor recupera la selecció automàtica.
 
-### 5.1. Què fa i per a què serveix
+Cada fila SIMBAD i Gaia té el botó **Baixar** dins del desplegable, amb el mateix format que les altres capes. Obre la fitxa del gestor per establir la magnitud màxima, també quan el catàleg ja és instal·lat. Baixar no selecciona aquella fila. Les opcions sense dades vàlides no es poden activar. Tecles ↑/↓ i Inici/Fi recorren les files, ←/→ permeten arribar a Baixar, Retorn selecciona i Esc tanca el desplegable.
 
-Projecta les estrelles que conté la biblioteca instal·lada. El catàleg general que es pot descarregar inclou prop de 63.000 fonts de **Gaia DR3** de l'Agència Espacial Europea (ESA). El camp usa les coordenades i magnituds del catàleg i aproxima el color mitjançant l'índex BP−RP, si està disponible. En clicar una estrella, el HUD mostra les dades de la font seleccionada.
+![Selector de catàlegs amb Baixar actiu a les files](evidencies/pas5.1/biblioteca-profunditat/selector-catalegs-combinat.png)
 
-### 5.2. Com s'utilitza
+Per ampliar la biblioteca SIMBAD, obriu **Gestionar capes → Espai Profund → Estrelles SIMBAD per magnitud**, establiu **Magnitud V màxima** —per exemple, `8`— i premeu **Descarrega per lots**. El gestor inclou totes les estrelles disponibles més brillants que el límit: una ampliació de 8 a 10 afegeix l'interval 8 < V ≤ 10. **Pausar** i **Reprendre per lots** conserven els lots verificats. Reduir la magnitud demanada no esborra dades ja instal·lades. El Sol es controla a Sistema Solar: no forma part de SIMBAD.
 
-1. Assegureu-vos que la capa d'**Estrelles** està activa a la pestanya **Cel**.
-2. Feu clic sobre qualsevol estrella visible al cel 3D.
-3. El HUD mostrarà a l'instant:
-   - **Nom / Identificador de catàleg:** Ex: *Alpha Canis Majoris (Sirius)* o `Gaia DR3 302...`.
-   - **Coordenades equatorials (ICRS):** Ascensió Recta ($\alpha$) i Declinació ($\delta$).
-   - **Magnitud aparent ($G$ / $V$)** i índex de color fotomètric.
-4. Premeu el botó **Seguint ✓** per mantenir l'estrella centrada mentre avança el temps.
+El catàleg anterior continua actiu durant l'ampliació i només es publica la cobertura nova quan tots els lots són vàlids. Després de la descàrrega, la biblioteca funciona sense connexió. La prova real fins a V ≤ 8 ha obtingut 40.811 registres i 40.416 fonts residents.
 
-### 5.3. Com funciona per dins: Geometria de Buffers i Colorimètria
+![Gestor SIMBAD amb magnitud màxima i biblioteca V ≤ 8](evidencies/pas5.1/lots-simbad-complet.png)
 
-#### 1. Buffers de GPU Retinguts
+### 5.1. Fonts del camp estel·lar
 
-Les estrelles s'emmagatzemen a la memòria de la targeta gràfica en un únic `BufferGeometry` persistent amb atributs entrellaçats:
+La biblioteca incremental es desa a `data/sky/simbad/catalog.sqlite` de l'arrel configurada. El snapshot anterior `catalog.zip` es conserva com a punt de partida i per a compatibilitat. Els objectes amb qualitat fotomètrica E, les supernoves i les noves històriques queden fora del render. Els components d'un sistema amb fotometria integrada no es representen simultàniament amb el sistema. Les mesures provenen de diferents publicacions i la selecció té buits. Gaia resideix separat a `data/sky/gaia`. Combinat reconcilia identificadors i astrometria i exclou ambigüitats; no suma directament les dues llistes. Recursos generals d'aquesta biblioteca: SIMBAD 40.416 fonts, Gaia 62.723, Combinat 62.943; la profunditat es carrega a part segons el camp observat.
 
-- `position`: Vector unitari cartesià $\vec{P} = (\cos \delta \cos \alpha, \cos \delta \sin \alpha, \sin \delta)$ en espai ICRS.
-- `magnitude`: Magnitud fotomètrica en banda $G$ de Gaia en precisió `Float32`.
-- `color`: Tripleta RGB de color físic en `Float32`.
-- `catalogIndex`: Identificador únic en `Uint32` per al picking ràpid.
+Per ampliar Gaia, premeu **Baixar** a la fila Gaia o obriu **Gestionar capes → Espai Profund → Catàleg d'Estrelles Gaia**. Indiqueu **Magnitud G màxima Gaia** i premeu **Descarrega per lots**. Si la cobertura local ja arriba a G=15, demanar 16 adquireix només les regions i els intervals pendents. **Pausar**, **Reprendre per lots** i **Cancel·lar** conserven els lots verificats; la biblioteca activa continua disponible fins a la publicació completa. Reduir l'objectiu no retalla dades. **Verifica biblioteca local** torna a detectar els fitxers i renova els recursos de la vista. **Eliminar instal·lació activa** demana confirmació i elimina els fitxers de la instal·lació activa Gaia; les còpies històriques es conserven.
 
-#### 2. Càlcul del Color Estel·lar a partir de l'Índex de Color ($B - V$)
+![Biblioteca Gaia completa i controls de gestió](evidencies/pas5.1/biblioteca-profunditat/biblioteca-gaia-gestio.png)
 
-L'índex de color fotomètric $B - V$ es converteix en **Temperatura Efectiva ($T_{\text{eff}}$)** en Kelvin utilitzant la relació analítica de Ballesteros:
-$$T_{\text{eff}} = 4600 \text{ K} \left( \frac{1}{0.92(B - V) + 1.70} + \frac{1}{0.92(B - V) + 0.62} \right)$$
-A partir de $T_{\text{eff}}$, la distribució espectral s'obté integrant la **Llei de Radiació de Planck**:
-$$B_\lambda(T) = \frac{2 h c^2}{\lambda^5 \left( e^{\frac{h c}{\lambda k_B T}} - 1 \right)}$$
-ponderada per les funcions de concordança de color estàndard CIE 1931 $(\bar{x}(\lambda), \bar{y}(\lambda), \bar{z}(\lambda))$ i convertida a l'espai de color sRGB lineal, garantint que les estrelles de tipus espectral O/B es mostrin blanc-blavoses ($10.000\text{ K} - 30.000\text{ K}$), les de tipus G groguenques ($5.800\text{ K}$) i les de tipus M ataronjades o vermelloses ($3.000\text{ K}$).
+La biblioteca Gaia auditada conté 43.701.261 registres declarats fins a G=15 en 2.592 tesel·les i un general històric de 62.723 fonts G < 8. **Fonts residents** compta els recursos carregats a la vista, no tota la biblioteca. El general es carrega íntegrament sense imposar G=8; les noves instal·lacions creen un cau general de les 100.000 fonts més brillants. SIMBAD usa el mateix pressupost de 100.000 registres generals i consulta la resta al seu índex local. Ull nu, càmera i telescopi carreguen profunditat per camp; un pressupost de 250.000 fonts per consulta s'indica com a truncament quan s'assoleix. No es descarreguen dades en moure la vista. Canviar de catàleg retira els recursos anteriors.
 
-#### 3. Indexació Espacial de Picking en Temps $O(1)$
+La visibilitat a ull nu segueix l'ambient; el límit manual de magnitud permet provar valors superiors a 8. La càmera aplica el model fotogràfic existent, també a la selecció i a la previsualització sense seguiment. El telescopi consulta tota la profunditat disponible del seu camp, però encara comparteix el llindar ambiental de visibilitat: no s'ha homologat un nou model de guany visual telescòpic. La prova de profunditat usa explícitament un llindar manual de 10; no és una predicció de visió humana. [Proves de píxel i picking](evidencies/pas5.1/biblioteca-profunditat/README.md).
 
-Per evitar consultes lentes per pas de raig (*raycasting*) sobre milions de vèrtexs, el mòdul `StarPickProvider` empra una estructura de partició espacial basada en **Hash de Cub-Esfera** (*cube-sphere hash*). El raig de la càmera es projecta a la cel·la de l'esfera, resolent la col·lisió de selecció en menys de $1\text{ ms}$ sense bloquejar la renderització.
+L'homologació real de SIMBAD més profund que V=8 i la seva combinació profunda amb Gaia continuen pendents. El gestor accepta magnituds numèriques entre −27 i 100; és el rang d'entrada, no una promesa de cobertura del servei. No representa estrelles sense fotometria disponible amb magnituds inventades.
 
-**Passos d'origen:** [Pas 5 — Camp estel·lar Gaia](tasques/completat/pas5.md), [Pas 6 — Picking estel·lar](tasques/completat/pas6.md), [Pas 13 — Selecció i inspecció](tasques/completat/pas13.md).
+### 5.2. Cerca i inspecció
+
+Activeu la capa d'estrelles i cerqueu «Alnilam», una designació com «HIP 746» o un identificador Gaia DR3 disponible. També podeu clicar el punt visible. L'inspector mostra la identitat, les coordenades ICRS, la procedència i les mesures disponibles. **Centrar** porta l'objecte al centre de la vista i **Seguir** hi manté la càmera mentre avança el temps. El recurs opcional **Estrelles amb nom IAU-CSN** amplia la nomenclatura amb 339 entrades de l'edició de 2022. [Catàleg IAU-CSN](https://www.pas.rochester.edu/~emamajek/WGSN/IAU-CSN.txt)
+
+### 5.3. Bandes fotomètriques i modes d’observació
+
+A ull nu i en la previsualització de càmera, la brillantor i el picking comparteixen la magnitud visual del catàleg actiu. SIMBAD aporta Johnson V publicada; Gaia conserva G i BP−RP, amb V estimada dins del domini de conversió i origen indicat. Combinat prioritza V publicada per a les fonts reconciliades. La magnitud és de catàleg i una estrella variable pot tenir una brillantor diferent en l'instant observat. El telescopi manté el model anterior; aquesta correcció no n'homologa la fotometria visual.
+
+El color diferencia Johnson B−V de Gaia BP−RP i usa la conversió disponible dins del seu domini. Les entrades sense color utilitzable queden blanques. La foscor del cel, l'extinció i el relleu condicionen la visibilitat. Cada recurs viatja en un buffer binari en carregar-se o en resincronitzar la vista. La rotació del cel actualitza la transformació del recurs resident. La [visió adaptativa amb zoom](tasques/idees-per-madurar/visio-adaptativa-estrelles.md) és una proposta, encara no disponible.
+
+**Bortle a ull nu:** amb una nit astronòmica i el mateix camp, Bortle 1 mostra més fonts febles i Bortle 9 n'oculta progressivament. El límit zenital vigent és `7,6 − 0,5·(classe−1)`; l'extinció redueix la visibilitat prop de l'horitzó i el crepuscle la redueix encara que s'hagi triat Bortle 1. La resposta de pantalla conserva el flux relatiu entre magnituds abans de comprimir-lo per representar-lo. No augmenta la profunditat científica en fer zoom.
+
+**Contaminació Lumínica → Desactivada** retira la penalització artificial i recupera el límit natural 7,6. A Bortle 1 aquesta penalització ja és nul·la: és correcte que les estrelles no canviïn. **Atmosfera Visual → Desactivada** retira l'extinció i la supressió de crepuscle; l'oclusió pel terreny continua activa. La diferència és més marcada a baixa altitud o durant el crepuscle. Per comparar classes, manteniu hora, direcció, camp visual i catàleg. [Diagnòstic i validació](evidencies/pas5.1/fotometria-bortle/README.md).
+
+![Camp a ull nu amb Bortle 1 i atmosfera activa](evidencies/pas5.1/fotometria-bortle/despres-bortle-1.png)
+
+![El mateix camp amb Bortle 9](evidencies/pas5.1/fotometria-bortle/despres-bortle-9.png)
+
+[Pas 5.1 i límits verificats](tasques/pendent/pas5.1-cataleg-estellar-simbad.md) · [Picking](tasques/completat/pas6.md) · [Inspecció i seguiment](tasques/completat/pas13.md)
 
 ---
 
@@ -275,7 +280,7 @@ $$\sin B = \hat{n}_{\text{Saturn}} \cdot \frac{\vec{r}_{\text{Saturn-obs}}}{\|\v
 
 ### 7.1. Què fa i per a què serveix
 
-Representa l'estructura a gran escala de la nostra galàxia i de l'univers profund: la panoràmica fotogràfica contínua de la Via Làctia a 360°, el mapa d'emissió tèrmica de pols interestel·lar capturat pel telescopi espacial Planck (ESA) i el catàleg complet OpenNGC/IC amb més de 13.000 nebuloses, galàxies i cúmuls estel·lars.
+Representa l'estructura a gran escala de la nostra galàxia i de l'univers profund: el mapa panoràmic de catàlegs estel·lars NASA/SVS a 360°, el mapa d'opacitat de pols interestel·lar de Planck (ESA) i el catàleg OpenNGC/IC amb més de 13.000 nebuloses, galàxies i cúmuls estel·lars. El panorama omet fonts brillants, però encara conté les febles: no és una fotografia de nebuloses ni un mapa sense estrelles. En mode càmera queda exclòs per evitar duplicitats amb les fonts puntuals i taques en ampliar-lo; en sortir-ne es recupera la visibilitat seleccionada sense baixar-lo de nou.
 
 ### 7.2. Com s'utilitza
 
@@ -314,8 +319,10 @@ Projecta la trajectòria aparent de 24 hores cap endavant de qualsevol astre sel
 
 - `━━━━` **Cian continu brillant:** Segment visible per sobre de les muntanyes.
 - `┄ ┄ ┄` **Lila neó discontinu:** Segment ocult darrere del relleu 3D (visible clarament a través de les muntanyes).
-- `┄ ┄ ┄` **Lila clar puntejat:** Segment situat per sota de l'horitzó pla a 0°.
-- `┈ ┈ ┈` **Ambre puntejat:** Dades insuficients de perfil DEM.
+- `┄ ┄ ┄` **Lila clar puntejat:** Segment situat per sota de l'horitzó per curvatura terrestre.
+- `┈ ┈ ┈` **Ambre puntejat:** Posició de l'astre insuficient per calcular la visibilitat.
+
+En pujar o baixar, l'horitzó de referència es desplaça i la trajectòria seleccionada es recalcula. Les hores de sortida i posta dels cossos amb disc corresponen al contacte del limbe superior amb l'horitzó. Als sectors sense DEM, el panell indica l'aproximació per curvatura. Els temps depenen de la cobertura del relleu i del model de refracció configurat.
 
 | Enquadrament panoràmic complet: Trajectòria de 24h a la nit amb Alba i Posta simultànies |
 | :---: |
@@ -364,14 +371,19 @@ Reconstrueix la topografia tridimensional del paisatge al voltant de l'observado
 
 - A la pestanya **⛰️ Terra (Topografia)**:
   - Activeu **Horitzó real** per calcular l'oclusió sobre les muntanyes.
+  - El relleu es carrega per tessel·les. Cada zona es refina a mesura que arriben les peces de més detall. El perfil d'horitzó i la malla tenen indicadors propis. La malla indica la proporció de superfície amb DEM dins del radi. [Vista aèria del terreny per tessel·les](evidencies/navegacio-cel/README.md#terreny-per-tesselles-i-vol-continu)
   - Activeu **Cobertura de superfície** per visualitzar boscos, conreus, masses d'aigua i zones urbanes.
-  - Feu clic a qualsevol punt de la muntanya per activar el vol ràpid **GoTo** cap a aquella coordenada.
+  - Feu clic amb el botó dret sobre el relleu i trieu **Goto** per volar al punt. Si hi ha una carena al pas, la càmera puja abans de creuar-la. Durant el trajecte, el Goto s'ajusta al relleu que arriba. Una ordre de moviment reprèn el control manual.
+  - Premeu **F** en mode avió per aterrar a les coordenades actuals. Si falta l'elevació, la càmera manté la posició i espera el DEM. Podeu reprendre el vol amb les tecles de moviment.
+  - **Reubicar**, a la pestanya **Ubicació**, fixa directament les coordenades i l'alçada addicional introduïdes. La càmera torna al nou origen i el relleu es prepara en segon pla. [Prova de navegació i reubicació](evidencies/navegacio-cel/README.md#goto-reubicació-i-progrés-del-relleu)
   - Passeu el ratolí sobre el relleu per veure el tipus de cobertura vegetal en una etiqueta emergent.
 
 ### 10.3. Com funciona per dins: Càlcul de l'Horitzó Angular Topogràfic
 
-L'altitud de l'horitzó angular des de la posició de l'observador a alçada $h_0$ a una distància $d$ sobre la cota $h(d)$ s'avalua considerant la curvatura terrestre i la refracció atmosfèrica mitjançant el **Radi Terrestre Efectiu** $R_{\text{eff}} = \frac{4}{3} R_{\text{Terra}} \approx 8495\text{ km}$:
+L'altitud de l'horitzó angular des de la posició de l'observador a alçada $h_0$ a una distància $d$ sobre la cota $h(d)$ s'avalua considerant la curvatura terrestre i la refracció atmosfèrica mitjançant el **radi terrestre efectiu** $R_{\text{eff}}$, per defecte $7R/6$ amb refracció activada:
 $$\theta_{\text{hor}}(\text{az}) = \max_{d \in [0, d_{\max}]} \left[ \arctan\left( \frac{h(d, \text{az}) - h_0 - \frac{d^2}{2 R_{\text{eff}}}}{d} \right) \right]$$
+
+La tangent a l'esfera cau a $-\arccos[R_{\text{eff}}/(R_{\text{eff}}+h_0)]$ per sobre del nivell del mar. És el límit visual als sectors sense relleu disponible i el límit inferior del perfil DEM mostrejat. La zona sense cobertura conserva un fons uniforme per davall de la tangent.
 
 **Passos d'origen:** [Pas 15 — Elevació i horitzó](tasques/completat/pas15.md), [Pas 16 — Terreny 3D retingut](tasques/completat/pas16.md), [Pas 17 — Superfície categòrica](tasques/completat/pas17-superficie-progressiva.md).
 
@@ -390,8 +402,8 @@ Permet simular la visió a través d'instruments òptics reals: ull humà natura
 
 ### 11.2. Com s'utilitza
 
-1. A la pestanya **📐 Eines**, trieu el mode d'observació desitjat:
-   - **Mode Càmera:** Seleccioneu la mida del sensor (*Full Frame 35mm*, *APS-C*, *Micro 4/3*, *1"*) i la distància focal de l'objectiu ($14\text{ mm} - 600\text{ mm}$). La cúpula mostrarà el marc de composició amb el camp de visió exacte.
+1. A **Ubicació → Navegació**, trieu el mode d'observació al costat de caminar/volar:
+   - **Mode Càmera:** Seleccioneu *APS-C*, *Full Frame* o un perfil personal, i la focal de l'objectiu. El marc mostra el camp de visió derivat del sensor.
    - **Mode Telescopi:** Definiu la distància focal del tub òptic i de l'ocular per calcular el cercle de camp i l'augment.
 
 ### 11.3. Com funciona per dins: Òptica Geomètrica
@@ -399,6 +411,16 @@ Permet simular la visió a través d'instruments òptics reals: ull humà natura
 El camp de visió horitzontal ($\text{FOV}_{\text{h}}$) i vertical ($\text{FOV}_{\text{v}}$) d'un sensor de dimensions $w_{\text{sensor}} \times h_{\text{sensor}}$ i distància focal $f$ es calcula com:
 $$\text{FOV}_{\text{h}} = 2 \arctan\left( \frac{w_{\text{sensor}}}{2 f} \right), \quad \text{FOV}_{\text{v}} = 2 \arctan\left( \frac{h_{\text{sensor}}}{2 f} \right)$$
 La magnificació telescòpica s'obté com $M = \frac{f_{\text{telescopi}}}{f_{\text{ocular}}}$.
+
+La previsualització nocturna és una **exposició única amb corba fixa de visualització**, amb detector de referència i sense apilat. A igual focal, obrir el diafragma i augmentar el temps capten més fotons. ISO canvia el guany digital, sense crear fotons ni aprofundir per si sol la detecció. **Seguiment** ancora el centre actual en coordenades celestes sense exigir una selecció; mou l'objectiu i compensa la rotació mentre avança el temps. El pan reancora el camp i el zoom conserva la coordenada. Desactivar-lo fixa l'orientació actual de la càmera i distribueix el flux al llarg de la traça sideral. El recurs vigent es conserva durant les consultes; una font diferent sí que retira les dades de l'anterior catàleg.
+
+La llum de fons i les fonts es componen en HDR lineal abans de la corba de pantalla i de la codificació sRGB. Les febles tenen un perfil puntual; les intenses poden mostrar un halo individual i saturar. La mida continua depenent de la PSF angular i de l'ampliació: no totes les estrelles són d'un sol píxel a qualsevol zoom. El panell mostra l'obertura equivalent i la cobertura local per banda. **10.000 mm a f/1,8 equivalen a 5.555,6 mm d'obertura**; a 500 s i ISO 800 moltes fonts brillants locals poden saturar. El límit calculat V no afegeix fonts més febles que les disponibles a SIMBAD V/Gaia G.
+
+Pots obrir dues vistes amb enquadraments diferents: cadascuna conserva el seu camp profund i la seva selecció. El temps, el catàleg i els paràmetres instrumentals continuen compartits. Obrir una pestanya no canvia el mode de les altres. Després d'actualitzar al protocol 3, recarrega les pestanyes antigues amb **Ctrl+F5**.
+
+Prova reproduïble: nit, Bortle 1, APS-C, 250 mm, f/4, 50 s i ISO 200; compara després ISO 1600 i activa/desactiva **Seguiment**. La fotografia apilada aportada és una referència de forma estel·lar, no una calibració de la presa. El panell etiqueta el detector de referència; no és una predicció calibrada d'una càmera comercial. El fons nocturn mitjà és aproximat; nebuloses i pols fotogràfiques no se simulen amb el panorama. [Hipòtesis, proves i limitacions](evidencies/pas5.1/seguiment-continu/README.md).
+
+![Càmera amb composició lineal, 50 s a ISO 200](evidencies/pas5.1/seguiment-continu/instrumental-chrome-50s-iso200-seguiment.png)
 
 **Passos d'origen:** [Pas 19 — Modes d'observació instrumental](tasques/completat/pas19-modes-optics.md).
 
@@ -482,7 +504,7 @@ El traçat de referència deriva de d3-celestial sota BSD-3-Clause. L'avís comp
 | :--- | :--- | :--- |
 | **Temps i Sideral** | IAU SOFA / IERS Conventions (GMST, LST) | $\le 10^{-6}\text{ s}$ d'error temporal |
 | **Efemèrides Planetàries** | JPL DE440 / SPICE kernels | $\le 0.05''$ d'arc topocèntric |
-| **Catàleg Estel·lar** | ESA Gaia DR3 / Hipparcos fallback | $\le 0.01''$ d'arc en posicions J2000 |
+| **Catàleg Estel·lar** | CDS/SIMBAD (Johnson V) i Gaia (G/BP−RP), fonts seleccionables | Qualitat astromètrica heterogènia, reconciliació i bandes diferenciades; controls i toleràncies al [Pas 5.1](tasques/pendent/pas5.1-cataleg-estellar-simbad.md) |
 | **Superfície Lunar** | NASA LRO/LOLA 8K albedo & topography | Precisió d'albedo 8-bit, libració $< 0.01^\circ$ |
 | **Topografia i Elevació** | Models Digitals d'Elevació (DEM) locals | Interpolació bilineal sub-mètrica |
 | **Òptica i Mesures** | Fórmules analítiques de cercle màxim i Girard | $\le 10^{-5}\text{ deg}$ d'error angular |

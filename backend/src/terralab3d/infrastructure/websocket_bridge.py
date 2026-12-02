@@ -1,7 +1,7 @@
 """Pont WebSocket entre el backend en Python i el frontend Three.js.
 
 Responsabilitats:
-  - Gestionar el cicle de vida de la connexió WebSocket per a un únic client connectat.
+  - Gestionar connexions WebSocket i respostes locals a cada vista.
   - Realitzar el dóna-m'hi-l'anotació tipat (``frontend_ready`` → ``handshake_ack``).
   - Rebre esdeveniments ``camera_changed`` i ``viewport_resized`` del frontend.
   - Enviar ordres ``set_camera_pose``, ``focus_direction`` i ``shutdown_requested``
@@ -15,13 +15,14 @@ import asyncio
 import json
 import logging
 import uuid
+from contextvars import ContextVar
 from typing import Any, Callable, Awaitable
 
 import aiohttp.web
 
 log = logging.getLogger("terralab3d.bridge")
 
-PROTOCOL_VERSION = 2
+PROTOCOL_VERSION = 3
 
 # Àlies de tipus per als manegadors de missatges del pont
 MessageHandler = Callable[[dict[str, Any]], Awaitable[None] | None]
@@ -32,6 +33,9 @@ class WebSocketBridge:
 
     def __init__(self) -> None:
         self._clients: set[Any] = set()
+        self._client_ids: dict[Any,str] = {}
+        self._client_context: ContextVar[tuple[Any,str] | None] = ContextVar('terralab_view',default=None)
+        self._disconnect_handlers: list[Callable[[str],Awaitable[None]]] = []
         self._fallback_ws: Any = None
         self._session_id: str = ""
         self._handlers: dict[str, list[MessageHandler]] = {}
@@ -62,7 +66,15 @@ class WebSocketBridge:
 
     @property
     def session_id(self) -> str:
-        return self._session_id
+        return self.current_client_id or self._session_id
+
+    @property
+    def current_client_id(self) -> str:
+        context=self._client_context.get()
+        return context[1] if context else ''
+
+    def on_disconnect(self,handler:Callable[[str],Awaitable[None]]) -> None:
+        self._disconnect_handlers.append(handler)
 
     @property
     def shutdown_event(self) -> asyncio.Event:
@@ -107,7 +119,7 @@ class WebSocketBridge:
             try:
                 data = json.loads(msg.data)
                 if data.get("type") == "frontend_ready":
-                    if data.get("protocolVersion", 1) < 2:
+                    if data.get("protocolVersion", 1) < PROTOCOL_VERSION:
                         log.warning("Connexió rebutjada: protocol_version antiga (pestanya zombie)")
                         await ws.close(code=4001, message=b"Old protocol version")
                         return ws
@@ -115,7 +127,8 @@ class WebSocketBridge:
                 pass
 
         self._clients.add(ws)
-        self._session_id = uuid.uuid4().hex[:16]
+        self._session_id = client_id = uuid.uuid4().hex[:16]
+        self._client_ids[ws] = client_id
 
         handshake_complete = False
 
@@ -126,6 +139,7 @@ class WebSocketBridge:
                 handshake_complete = await self._dispatch_connection_message(
                     data,
                     handshake_complete=handshake_complete,
+                    client=ws,client_id=client_id,
                 )
             except Exception:
                 pass
@@ -141,6 +155,7 @@ class WebSocketBridge:
                     handshake_complete = await self._dispatch_connection_message(
                         data,
                         handshake_complete=handshake_complete,
+                        client=ws,client_id=client_id,
                     )
                 elif msg.type in (
                     aiohttp.WSMsgType.ERROR,
@@ -152,6 +167,9 @@ class WebSocketBridge:
             log.exception("Error a WebSocket")
         finally:
             self._clients.discard(ws)
+            self._client_ids.pop(ws,None)
+            for handler in self._disconnect_handlers:
+                await handler(client_id)
             log.debug("WebSocket desconnectat (clients actius: %d)", len(self._clients))
 
         return ws
@@ -164,6 +182,14 @@ class WebSocketBridge:
                     await ws.send_json(msg)
                 except Exception:
                     self._clients.discard(ws)
+
+    async def send_view(self,msg:dict[str,Any]) -> None:
+        """Resposta local a la connexió que origina l'operació asíncrona."""
+        context=self._client_context.get()
+        if context is None:
+            await self.send(msg)
+        elif not context[0].closed:
+            await context[0].send_json(msg)
 
     async def send_binary_resource(
         self,
@@ -186,7 +212,12 @@ class WebSocketBridge:
 
         import struct
         message = struct.pack("<I", header_len) + header_bytes + buffer
-        for ws in list(self._clients):
+        context=self._client_context.get()
+        view_id=metadata.get('viewId')
+        if view_id and (context is None or view_id!=context[1]):
+            return  # Un resync no pot reenviar el con d'una altra connexió.
+        clients=[context[0]] if view_id else list(self._clients)
+        for ws in clients:
             if not ws.closed:
                 try:
                     await ws.send_bytes(message)
@@ -200,9 +231,17 @@ class WebSocketBridge:
         if is_land_cover:
             log.info("MGP: WebSocketBridge.send_binary_resource [FI]")
 
-    async def send_star_catalog_status(self, status: dict[str, Any]) -> None:
-        """Envia l'estat del catàleg estel·lar a la UI."""
-        await self.send(status)
+    async def send_star_catalog_status(self, status: dict[str, Any], *, deep_counts:dict[str,int] | None = None) -> None:
+        """Catàleg compartit amb recompte profund de la vista destinatària."""
+        if deep_counts is None:
+            await self.send(status)
+            return
+        for ws in list(self._clients):
+            if not ws.closed:
+                try:
+                    await ws.send_json({**status,'deepResidentCount':deep_counts.get(self._client_ids.get(ws,''),0)})
+                except Exception:
+                    self._clients.discard(ws)
 
     async def send_celestial_frame_transform(self, transform: dict[str, Any]) -> None:
         """Envia la transformació equatorial→ENU al frontend.
@@ -230,7 +269,7 @@ class WebSocketBridge:
         }
         if star_data is not None:
             payload["star"] = star_data
-        await self.send(payload)
+        await self.send_view(payload)
 
     # ─── Astronomical Search (Pas 12) ──────────────────────────────────
 
@@ -289,6 +328,7 @@ class WebSocketBridge:
         source: str,
         height_offset: float = 0.0,
         navigation: bool = False,
+        geometric_horizon_deg: float = 0.0,
     ) -> None:
         await self.send({
             "type": "observer_location_changed",
@@ -299,12 +339,15 @@ class WebSocketBridge:
             "elevationSource": source,
             "heightOffset": height_offset,
             "navigation": navigation,
+            "geometricHorizonDeg": geometric_horizon_deg,
         })
 
     async def send_navigation_coordinates_changed(
         self,
         latitude_deg: float,
         longitude_deg: float,
+        eye_elevation_m: float = 0.0,
+        geometric_horizon_deg: float = 0.0,
     ) -> None:
         """Publish GPS coordinates without waiting for a DEM height lookup."""
 
@@ -312,6 +355,8 @@ class WebSocketBridge:
             "type": "navigation_coordinates_changed",
             "lat": latitude_deg,
             "lon": longitude_deg,
+            "eyeElevationM": eye_elevation_m,
+            "geometricHorizonDeg": geometric_horizon_deg,
         })
 
     async def send_horizon_status(self, status: dict[str, Any]) -> None:
@@ -457,6 +502,8 @@ class WebSocketBridge:
         data: dict[str, Any],
         *,
         handshake_complete: bool,
+        client: Any = None,
+        client_id: str = '',
     ) -> bool:
         """Dispatch one message while keeping the handshake one-shot per socket."""
         is_frontend_ready = data.get("type") == "frontend_ready"
@@ -464,7 +511,11 @@ class WebSocketBridge:
             log.warning("S'ha ignorat un frontend_ready duplicat a la mateixa connexió")
             return True
 
-        await self._dispatch(data)
+        token=self._client_context.set((client,client_id)) if client is not None else None
+        try:
+            await self._dispatch(data)
+        finally:
+            if token is not None:self._client_context.reset(token)
         return handshake_complete or is_frontend_ready
 
     async def _dispatch(self, data: dict[str, Any]) -> None:
@@ -496,9 +547,9 @@ class WebSocketBridge:
     async def _handle_handshake(self, _data: dict[str, Any]) -> None:
         self._connected = True
         log.debug("Handshake completat — sessió %s", self._session_id)
-        await self.send({
+        await self.send_view({
             "type": "handshake_ack",
-            "sessionId": self._session_id,
+            "sessionId": self.session_id,
             "protocolVersion": PROTOCOL_VERSION,
             "capabilities": ["camera", "viewport", "shutdown"],
         })

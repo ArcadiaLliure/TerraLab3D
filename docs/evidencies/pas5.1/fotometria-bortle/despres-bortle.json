@@ -1,0 +1,1289 @@
+{
+  "initial": {
+    "sky": {
+      "generation": 32,
+      "solarSystemGeneration": 36,
+      "sunAltitudeDeg": -57.721113112585336,
+      "sunAzimuthDeg": 297.2556792826401,
+      "sunDirectionENU": [
+        -0.4747472207869467,
+        -0.8454586811060728,
+        0.24457042931934772
+      ],
+      "twilightPhase": "night",
+      "twilightFactor": 1,
+      "atmosphereEnabled": true,
+      "turbidity": 2.5,
+      "horizonHaze": 0.3,
+      "lightPollutionEnabled": true,
+      "lightPollutionMode": "bortle",
+      "lightPollutionSource": "manual_bortle",
+      "bortleClass": 4,
+      "sqmZenith": null,
+      "configuredMagnitudeLimit": null,
+      "automaticEstimate": null,
+      "artificialBrightnessNormalized": 0.31640625,
+      "visibility": {
+        "zenithMagnitudeLimit": 6.1,
+        "extinctionCoefficient": 0.25,
+        "twilightSuppression": 0,
+        "fadeWidthMag": 0.75,
+        "skyBrightnessNormalized": 0.36640625,
+        "displayReferenceMagnitude": 4.3,
+        "useVisualMagnitude": false
+      },
+      "zenithColorLinear": [
+        0,
+        0,
+        0
+      ],
+      "horizonColorLinear": [
+        0,
+        0,
+        0
+      ],
+      "groundColorLinear": [
+        0.0007739938080495357,
+        0.0007739938080495357,
+        0.0007739938080495357
+      ],
+      "skyDiffuseIntensity": 0.02,
+      "solarDiscTransmission": 1,
+      "skyEclipseDimmingFactor": 1
+    },
+    "time": "2026-12-01T21:43:10.163072Z",
+    "mode": "combined"
+  },
+  "scenario": {
+    "instant": "2026-07-09T22:35:00Z",
+    "azimuth": 309.3,
+    "altitude": 35.3,
+    "fov": 120
+  },
+  "classes": [
+    {
+      "bortle": 1,
+      "sky": {
+        "generation": 40,
+        "solarSystemGeneration": 42,
+        "sunAltitudeDeg": -23.386715348209233,
+        "sunAzimuthDeg": 338.03698714982227,
+        "sunDirectionENU": [
+          -0.3432819788873015,
+          -0.3969350885353637,
+          0.8512344086446703
+        ],
+        "twilightPhase": "night",
+        "twilightFactor": 1,
+        "atmosphereEnabled": true,
+        "turbidity": 2.5,
+        "horizonHaze": 0.3,
+        "lightPollutionEnabled": true,
+        "lightPollutionMode": "bortle",
+        "lightPollutionSource": "manual_bortle",
+        "bortleClass": 1,
+        "sqmZenith": null,
+        "configuredMagnitudeLimit": null,
+        "automaticEstimate": null,
+        "artificialBrightnessNormalized": 0,
+        "visibility": {
+          "zenithMagnitudeLimit": 7.6,
+          "extinctionCoefficient": 0.25,
+          "twilightSuppression": 0,
+          "fadeWidthMag": 0.75,
+          "skyBrightnessNormalized": 0.05,
+          "displayReferenceMagnitude": 5.8,
+          "useVisualMagnitude": false
+        },
+        "zenithColorLinear": [
+          0,
+          0,
+          0
+        ],
+        "horizonColorLinear": [
+          0,
+          0,
+          0
+        ],
+        "groundColorLinear": [
+          0.0007739938080495357,
+          0.0007739938080495357,
+          0.0007739938080495357
+        ],
+        "skyDiffuseIntensity": 0.02,
+        "solarDiscTransmission": 1,
+        "skyEclipseDimmingFactor": 1,
+        "type": "sky_environment_snapshot"
+      },
+      "visibility": {
+        "zenithMagnitudeLimit": 7.6,
+        "extinctionCoefficient": 0.25,
+        "twilightSuppression": 0,
+        "fadeWidthMag": 0.75,
+        "skyBrightnessNormalized": 0.05,
+        "displayReferenceMagnitude": 5.8,
+        "useVisualMagnitude": false
+      },
+      "positivePixels": {
+        "one": 9198,
+        "four": 8656,
+        "eight": 8186,
+        "sixteen": 7576
+      },
+      "signalSum": 665153,
+      "generalVersion": "2f30dff38bca-2",
+      "generalCount": 62723,
+      "hardLimit": 15,
+      "pointScale": 0.3667694103284534,
+      "dpr": 1,
+      "rendererDpr": 1,
+      "toneMapping": 0,
+      "outputColorSpace": "srgb"
+    },
+    {
+      "bortle": 2,
+      "sky": {
+        "generation": 41,
+        "solarSystemGeneration": 42,
+        "sunAltitudeDeg": -23.386715348209233,
+        "sunAzimuthDeg": 338.03698714982227,
+        "sunDirectionENU": [
+          -0.3432819788873015,
+          -0.3969350885353637,
+          0.8512344086446703
+        ],
+        "twilightPhase": "night",
+        "twilightFactor": 1,
+        "atmosphereEnabled": true,
+        "turbidity": 2.5,
+        "horizonHaze": 0.3,
+        "lightPollutionEnabled": true,
+        "lightPollutionMode": "bortle",
+        "lightPollutionSource": "manual_bortle",
+        "bortleClass": 2,
+        "sqmZenith": null,
+        "configuredMagnitudeLimit": null,
+        "automaticEstimate": null,
+        "artificialBrightnessNormalized": 0.04296875,
+        "visibility": {
+          "zenithMagnitudeLimit": 7.1,
+          "extinctionCoefficient": 0.25,
+          "twilightSuppression": 0,
+          "fadeWidthMag": 0.75,
+          "skyBrightnessNormalized": 0.09296875,
+          "displayReferenceMagnitude": 5.3,
+          "useVisualMagnitude": false
+        },
+        "zenithColorLinear": [
+          0,
+          0,
+          0
+        ],
+        "horizonColorLinear": [
+          0,
+          0,
+          0
+        ],
+        "groundColorLinear": [
+          0.0007739938080495357,
+          0.0007739938080495357,
+          0.0007739938080495357
+        ],
+        "skyDiffuseIntensity": 0.02,
+        "solarDiscTransmission": 1,
+        "skyEclipseDimmingFactor": 1,
+        "type": "sky_environment_snapshot"
+      },
+      "visibility": {
+        "zenithMagnitudeLimit": 7.1,
+        "extinctionCoefficient": 0.25,
+        "twilightSuppression": 0,
+        "fadeWidthMag": 0.75,
+        "skyBrightnessNormalized": 0.09296875,
+        "displayReferenceMagnitude": 5.3,
+        "useVisualMagnitude": false
+      },
+      "positivePixels": {
+        "one": 5356,
+        "four": 5032,
+        "eight": 4775,
+        "sixteen": 4401
+      },
+      "signalSum": 388196,
+      "generalVersion": "2f30dff38bca-2",
+      "generalCount": 62723,
+      "hardLimit": 15,
+      "pointScale": 0.3667694103284534,
+      "dpr": 1,
+      "rendererDpr": 1,
+      "toneMapping": 0,
+      "outputColorSpace": "srgb"
+    },
+    {
+      "bortle": 3,
+      "sky": {
+        "generation": 42,
+        "solarSystemGeneration": 42,
+        "sunAltitudeDeg": -23.386715348209233,
+        "sunAzimuthDeg": 338.03698714982227,
+        "sunDirectionENU": [
+          -0.3432819788873015,
+          -0.3969350885353637,
+          0.8512344086446703
+        ],
+        "twilightPhase": "night",
+        "twilightFactor": 1,
+        "atmosphereEnabled": true,
+        "turbidity": 2.5,
+        "horizonHaze": 0.3,
+        "lightPollutionEnabled": true,
+        "lightPollutionMode": "bortle",
+        "lightPollutionSource": "manual_bortle",
+        "bortleClass": 3,
+        "sqmZenith": null,
+        "configuredMagnitudeLimit": null,
+        "automaticEstimate": null,
+        "artificialBrightnessNormalized": 0.15625,
+        "visibility": {
+          "zenithMagnitudeLimit": 6.6,
+          "extinctionCoefficient": 0.25,
+          "twilightSuppression": 0,
+          "fadeWidthMag": 0.75,
+          "skyBrightnessNormalized": 0.20625,
+          "displayReferenceMagnitude": 4.8,
+          "useVisualMagnitude": false
+        },
+        "zenithColorLinear": [
+          0,
+          0,
+          0
+        ],
+        "horizonColorLinear": [
+          0,
+          0,
+          0
+        ],
+        "groundColorLinear": [
+          0.0007739938080495357,
+          0.0007739938080495357,
+          0.0007739938080495357
+        ],
+        "skyDiffuseIntensity": 0.02,
+        "solarDiscTransmission": 1,
+        "skyEclipseDimmingFactor": 1,
+        "type": "sky_environment_snapshot"
+      },
+      "visibility": {
+        "zenithMagnitudeLimit": 6.6,
+        "extinctionCoefficient": 0.25,
+        "twilightSuppression": 0,
+        "fadeWidthMag": 0.75,
+        "skyBrightnessNormalized": 0.20625,
+        "displayReferenceMagnitude": 4.8,
+        "useVisualMagnitude": false
+      },
+      "positivePixels": {
+        "one": 3176,
+        "four": 2967,
+        "eight": 2821,
+        "sixteen": 2605
+      },
+      "signalSum": 229923,
+      "generalVersion": "2f30dff38bca-2",
+      "generalCount": 62723,
+      "hardLimit": 15,
+      "pointScale": 0.3667694103284534,
+      "dpr": 1,
+      "rendererDpr": 1,
+      "toneMapping": 0,
+      "outputColorSpace": "srgb"
+    },
+    {
+      "bortle": 4,
+      "sky": {
+        "generation": 43,
+        "solarSystemGeneration": 42,
+        "sunAltitudeDeg": -23.386715348209233,
+        "sunAzimuthDeg": 338.03698714982227,
+        "sunDirectionENU": [
+          -0.3432819788873015,
+          -0.3969350885353637,
+          0.8512344086446703
+        ],
+        "twilightPhase": "night",
+        "twilightFactor": 1,
+        "atmosphereEnabled": true,
+        "turbidity": 2.5,
+        "horizonHaze": 0.3,
+        "lightPollutionEnabled": true,
+        "lightPollutionMode": "bortle",
+        "lightPollutionSource": "manual_bortle",
+        "bortleClass": 4,
+        "sqmZenith": null,
+        "configuredMagnitudeLimit": null,
+        "automaticEstimate": null,
+        "artificialBrightnessNormalized": 0.31640625,
+        "visibility": {
+          "zenithMagnitudeLimit": 6.1,
+          "extinctionCoefficient": 0.25,
+          "twilightSuppression": 0,
+          "fadeWidthMag": 0.75,
+          "skyBrightnessNormalized": 0.36640625,
+          "displayReferenceMagnitude": 4.3,
+          "useVisualMagnitude": false
+        },
+        "zenithColorLinear": [
+          0,
+          0,
+          0
+        ],
+        "horizonColorLinear": [
+          0,
+          0,
+          0
+        ],
+        "groundColorLinear": [
+          0.0007739938080495357,
+          0.0007739938080495357,
+          0.0007739938080495357
+        ],
+        "skyDiffuseIntensity": 0.02,
+        "solarDiscTransmission": 1,
+        "skyEclipseDimmingFactor": 1,
+        "type": "sky_environment_snapshot"
+      },
+      "visibility": {
+        "zenithMagnitudeLimit": 6.1,
+        "extinctionCoefficient": 0.25,
+        "twilightSuppression": 0,
+        "fadeWidthMag": 0.75,
+        "skyBrightnessNormalized": 0.36640625,
+        "displayReferenceMagnitude": 4.3,
+        "useVisualMagnitude": false
+      },
+      "positivePixels": {
+        "one": 1888,
+        "four": 1762,
+        "eight": 1688,
+        "sixteen": 1559
+      },
+      "signalSum": 137314,
+      "generalVersion": "2f30dff38bca-2",
+      "generalCount": 62723,
+      "hardLimit": 15,
+      "pointScale": 0.3667694103284534,
+      "dpr": 1,
+      "rendererDpr": 1,
+      "toneMapping": 0,
+      "outputColorSpace": "srgb"
+    },
+    {
+      "bortle": 5,
+      "sky": {
+        "generation": 44,
+        "solarSystemGeneration": 42,
+        "sunAltitudeDeg": -23.386715348209233,
+        "sunAzimuthDeg": 338.03698714982227,
+        "sunDirectionENU": [
+          -0.3432819788873015,
+          -0.3969350885353637,
+          0.8512344086446703
+        ],
+        "twilightPhase": "night",
+        "twilightFactor": 1,
+        "atmosphereEnabled": true,
+        "turbidity": 2.5,
+        "horizonHaze": 0.3,
+        "lightPollutionEnabled": true,
+        "lightPollutionMode": "bortle",
+        "lightPollutionSource": "manual_bortle",
+        "bortleClass": 5,
+        "sqmZenith": null,
+        "configuredMagnitudeLimit": null,
+        "automaticEstimate": null,
+        "artificialBrightnessNormalized": 0.5,
+        "visibility": {
+          "zenithMagnitudeLimit": 5.6,
+          "extinctionCoefficient": 0.25,
+          "twilightSuppression": 0,
+          "fadeWidthMag": 0.75,
+          "skyBrightnessNormalized": 0.55,
+          "displayReferenceMagnitude": 3.8,
+          "useVisualMagnitude": false
+        },
+        "zenithColorLinear": [
+          0,
+          0,
+          0
+        ],
+        "horizonColorLinear": [
+          0,
+          0,
+          0
+        ],
+        "groundColorLinear": [
+          0.0007739938080495357,
+          0.0007739938080495357,
+          0.0007739938080495357
+        ],
+        "skyDiffuseIntensity": 0.02,
+        "solarDiscTransmission": 1,
+        "skyEclipseDimmingFactor": 1,
+        "type": "sky_environment_snapshot"
+      },
+      "visibility": {
+        "zenithMagnitudeLimit": 5.6,
+        "extinctionCoefficient": 0.25,
+        "twilightSuppression": 0,
+        "fadeWidthMag": 0.75,
+        "skyBrightnessNormalized": 0.55,
+        "displayReferenceMagnitude": 3.8,
+        "useVisualMagnitude": false
+      },
+      "positivePixels": {
+        "one": 1122,
+        "four": 1057,
+        "eight": 1006,
+        "sixteen": 913
+      },
+      "signalSum": 80158,
+      "generalVersion": "2f30dff38bca-2",
+      "generalCount": 62723,
+      "hardLimit": 15,
+      "pointScale": 0.3667694103284534,
+      "dpr": 1,
+      "rendererDpr": 1,
+      "toneMapping": 0,
+      "outputColorSpace": "srgb"
+    },
+    {
+      "bortle": 6,
+      "sky": {
+        "generation": 45,
+        "solarSystemGeneration": 42,
+        "sunAltitudeDeg": -23.386715348209233,
+        "sunAzimuthDeg": 338.03698714982227,
+        "sunDirectionENU": [
+          -0.3432819788873015,
+          -0.3969350885353637,
+          0.8512344086446703
+        ],
+        "twilightPhase": "night",
+        "twilightFactor": 1,
+        "atmosphereEnabled": true,
+        "turbidity": 2.5,
+        "horizonHaze": 0.3,
+        "lightPollutionEnabled": true,
+        "lightPollutionMode": "bortle",
+        "lightPollutionSource": "manual_bortle",
+        "bortleClass": 6,
+        "sqmZenith": null,
+        "configuredMagnitudeLimit": null,
+        "automaticEstimate": null,
+        "artificialBrightnessNormalized": 0.68359375,
+        "visibility": {
+          "zenithMagnitudeLimit": 5.1,
+          "extinctionCoefficient": 0.25,
+          "twilightSuppression": 0,
+          "fadeWidthMag": 0.75,
+          "skyBrightnessNormalized": 0.73359375,
+          "displayReferenceMagnitude": 3.3,
+          "useVisualMagnitude": false
+        },
+        "zenithColorLinear": [
+          0,
+          0,
+          0
+        ],
+        "horizonColorLinear": [
+          0,
+          0,
+          0
+        ],
+        "groundColorLinear": [
+          0.0007739938080495357,
+          0.0007739938080495357,
+          0.0007739938080495357
+        ],
+        "skyDiffuseIntensity": 0.02,
+        "solarDiscTransmission": 1,
+        "skyEclipseDimmingFactor": 1,
+        "type": "sky_environment_snapshot"
+      },
+      "visibility": {
+        "zenithMagnitudeLimit": 5.1,
+        "extinctionCoefficient": 0.25,
+        "twilightSuppression": 0,
+        "fadeWidthMag": 0.75,
+        "skyBrightnessNormalized": 0.73359375,
+        "displayReferenceMagnitude": 3.3,
+        "useVisualMagnitude": false
+      },
+      "positivePixels": {
+        "one": 633,
+        "four": 595,
+        "eight": 572,
+        "sixteen": 527
+      },
+      "signalSum": 46345,
+      "generalVersion": "2f30dff38bca-2",
+      "generalCount": 62723,
+      "hardLimit": 15,
+      "pointScale": 0.3667694103284534,
+      "dpr": 1,
+      "rendererDpr": 1,
+      "toneMapping": 0,
+      "outputColorSpace": "srgb"
+    },
+    {
+      "bortle": 7,
+      "sky": {
+        "generation": 46,
+        "solarSystemGeneration": 42,
+        "sunAltitudeDeg": -23.386715348209233,
+        "sunAzimuthDeg": 338.03698714982227,
+        "sunDirectionENU": [
+          -0.3432819788873015,
+          -0.3969350885353637,
+          0.8512344086446703
+        ],
+        "twilightPhase": "night",
+        "twilightFactor": 1,
+        "atmosphereEnabled": true,
+        "turbidity": 2.5,
+        "horizonHaze": 0.3,
+        "lightPollutionEnabled": true,
+        "lightPollutionMode": "bortle",
+        "lightPollutionSource": "manual_bortle",
+        "bortleClass": 7,
+        "sqmZenith": null,
+        "configuredMagnitudeLimit": null,
+        "automaticEstimate": null,
+        "artificialBrightnessNormalized": 0.84375,
+        "visibility": {
+          "zenithMagnitudeLimit": 4.6,
+          "extinctionCoefficient": 0.25,
+          "twilightSuppression": 0,
+          "fadeWidthMag": 0.75,
+          "skyBrightnessNormalized": 0.89375,
+          "displayReferenceMagnitude": 2.8,
+          "useVisualMagnitude": false
+        },
+        "zenithColorLinear": [
+          0,
+          0,
+          0
+        ],
+        "horizonColorLinear": [
+          0,
+          0,
+          0
+        ],
+        "groundColorLinear": [
+          0.0007739938080495357,
+          0.0007739938080495357,
+          0.0007739938080495357
+        ],
+        "skyDiffuseIntensity": 0.02,
+        "solarDiscTransmission": 1,
+        "skyEclipseDimmingFactor": 1,
+        "type": "sky_environment_snapshot"
+      },
+      "visibility": {
+        "zenithMagnitudeLimit": 4.6,
+        "extinctionCoefficient": 0.25,
+        "twilightSuppression": 0,
+        "fadeWidthMag": 0.75,
+        "skyBrightnessNormalized": 0.89375,
+        "displayReferenceMagnitude": 2.8,
+        "useVisualMagnitude": false
+      },
+      "positivePixels": {
+        "one": 387,
+        "four": 365,
+        "eight": 352,
+        "sixteen": 326
+      },
+      "signalSum": 29038,
+      "generalVersion": "2f30dff38bca-2",
+      "generalCount": 62723,
+      "hardLimit": 15,
+      "pointScale": 0.3667694103284534,
+      "dpr": 1,
+      "rendererDpr": 1,
+      "toneMapping": 0,
+      "outputColorSpace": "srgb"
+    },
+    {
+      "bortle": 8,
+      "sky": {
+        "generation": 47,
+        "solarSystemGeneration": 42,
+        "sunAltitudeDeg": -23.386715348209233,
+        "sunAzimuthDeg": 338.03698714982227,
+        "sunDirectionENU": [
+          -0.3432819788873015,
+          -0.3969350885353637,
+          0.8512344086446703
+        ],
+        "twilightPhase": "night",
+        "twilightFactor": 1,
+        "atmosphereEnabled": true,
+        "turbidity": 2.5,
+        "horizonHaze": 0.3,
+        "lightPollutionEnabled": true,
+        "lightPollutionMode": "bortle",
+        "lightPollutionSource": "manual_bortle",
+        "bortleClass": 8,
+        "sqmZenith": null,
+        "configuredMagnitudeLimit": null,
+        "automaticEstimate": null,
+        "artificialBrightnessNormalized": 0.95703125,
+        "visibility": {
+          "zenithMagnitudeLimit": 4.1,
+          "extinctionCoefficient": 0.25,
+          "twilightSuppression": 0,
+          "fadeWidthMag": 0.75,
+          "skyBrightnessNormalized": 1,
+          "displayReferenceMagnitude": 2.3,
+          "useVisualMagnitude": false
+        },
+        "zenithColorLinear": [
+          0,
+          0,
+          0
+        ],
+        "horizonColorLinear": [
+          0,
+          0,
+          0
+        ],
+        "groundColorLinear": [
+          0.0007739938080495357,
+          0.0007739938080495357,
+          0.0007739938080495357
+        ],
+        "skyDiffuseIntensity": 0.02,
+        "solarDiscTransmission": 1,
+        "skyEclipseDimmingFactor": 1,
+        "type": "sky_environment_snapshot"
+      },
+      "visibility": {
+        "zenithMagnitudeLimit": 4.1,
+        "extinctionCoefficient": 0.25,
+        "twilightSuppression": 0,
+        "fadeWidthMag": 0.75,
+        "skyBrightnessNormalized": 1,
+        "displayReferenceMagnitude": 2.3,
+        "useVisualMagnitude": false
+      },
+      "positivePixels": {
+        "one": 262,
+        "four": 246,
+        "eight": 232,
+        "sixteen": 221
+      },
+      "signalSum": 18271,
+      "generalVersion": "2f30dff38bca-2",
+      "generalCount": 62723,
+      "hardLimit": 15,
+      "pointScale": 0.3667694103284534,
+      "dpr": 1,
+      "rendererDpr": 1,
+      "toneMapping": 0,
+      "outputColorSpace": "srgb"
+    },
+    {
+      "bortle": 9,
+      "sky": {
+        "generation": 48,
+        "solarSystemGeneration": 42,
+        "sunAltitudeDeg": -23.386715348209233,
+        "sunAzimuthDeg": 338.03698714982227,
+        "sunDirectionENU": [
+          -0.3432819788873015,
+          -0.3969350885353637,
+          0.8512344086446703
+        ],
+        "twilightPhase": "night",
+        "twilightFactor": 1,
+        "atmosphereEnabled": true,
+        "turbidity": 2.5,
+        "horizonHaze": 0.3,
+        "lightPollutionEnabled": true,
+        "lightPollutionMode": "bortle",
+        "lightPollutionSource": "manual_bortle",
+        "bortleClass": 9,
+        "sqmZenith": null,
+        "configuredMagnitudeLimit": null,
+        "automaticEstimate": null,
+        "artificialBrightnessNormalized": 1,
+        "visibility": {
+          "zenithMagnitudeLimit": 3.5999999999999996,
+          "extinctionCoefficient": 0.25,
+          "twilightSuppression": 0,
+          "fadeWidthMag": 0.75,
+          "skyBrightnessNormalized": 1,
+          "displayReferenceMagnitude": 1.7999999999999996,
+          "useVisualMagnitude": false
+        },
+        "zenithColorLinear": [
+          0,
+          0,
+          0
+        ],
+        "horizonColorLinear": [
+          0,
+          0,
+          0
+        ],
+        "groundColorLinear": [
+          0.0007739938080495357,
+          0.0007739938080495357,
+          0.0007739938080495357
+        ],
+        "skyDiffuseIntensity": 0.02,
+        "solarDiscTransmission": 1,
+        "skyEclipseDimmingFactor": 1,
+        "type": "sky_environment_snapshot"
+      },
+      "visibility": {
+        "zenithMagnitudeLimit": 3.5999999999999996,
+        "extinctionCoefficient": 0.25,
+        "twilightSuppression": 0,
+        "fadeWidthMag": 0.75,
+        "skyBrightnessNormalized": 1,
+        "displayReferenceMagnitude": 1.7999999999999996,
+        "useVisualMagnitude": false
+      },
+      "positivePixels": {
+        "one": 162,
+        "four": 146,
+        "eight": 140,
+        "sixteen": 132
+      },
+      "signalSum": 10899,
+      "generalVersion": "2f30dff38bca-2",
+      "generalCount": 62723,
+      "hardLimit": 15,
+      "pointScale": 0.3667694103284534,
+      "dpr": 1,
+      "rendererDpr": 1,
+      "toneMapping": 0,
+      "outputColorSpace": "srgb"
+    }
+  ],
+  "toggles": {
+    "both": {
+      "sky": {
+        "generation": 49,
+        "solarSystemGeneration": 42,
+        "sunAltitudeDeg": -23.386715348209233,
+        "sunAzimuthDeg": 338.03698714982227,
+        "sunDirectionENU": [
+          -0.3432819788873015,
+          -0.3969350885353637,
+          0.8512344086446703
+        ],
+        "twilightPhase": "night",
+        "twilightFactor": 1,
+        "atmosphereEnabled": true,
+        "turbidity": 2.5,
+        "horizonHaze": 0.3,
+        "lightPollutionEnabled": true,
+        "lightPollutionMode": "bortle",
+        "lightPollutionSource": "manual_bortle",
+        "bortleClass": 1,
+        "sqmZenith": null,
+        "configuredMagnitudeLimit": null,
+        "automaticEstimate": null,
+        "artificialBrightnessNormalized": 0,
+        "visibility": {
+          "zenithMagnitudeLimit": 7.6,
+          "extinctionCoefficient": 0.25,
+          "twilightSuppression": 0,
+          "fadeWidthMag": 0.75,
+          "skyBrightnessNormalized": 0.05,
+          "displayReferenceMagnitude": 5.8,
+          "useVisualMagnitude": false
+        },
+        "zenithColorLinear": [
+          0,
+          0,
+          0
+        ],
+        "horizonColorLinear": [
+          0,
+          0,
+          0
+        ],
+        "groundColorLinear": [
+          0.0007739938080495357,
+          0.0007739938080495357,
+          0.0007739938080495357
+        ],
+        "skyDiffuseIntensity": 0.02,
+        "solarDiscTransmission": 1,
+        "skyEclipseDimmingFactor": 1,
+        "type": "sky_environment_snapshot"
+      },
+      "visibility": {
+        "zenithMagnitudeLimit": 7.6,
+        "extinctionCoefficient": 0.25,
+        "twilightSuppression": 0,
+        "fadeWidthMag": 0.75,
+        "skyBrightnessNormalized": 0.05,
+        "displayReferenceMagnitude": 5.8,
+        "useVisualMagnitude": false
+      },
+      "positivePixels": {
+        "one": 9198,
+        "four": 8656,
+        "eight": 8186,
+        "sixteen": 7576
+      },
+      "signalSum": 665160,
+      "generalVersion": "2f30dff38bca-2",
+      "generalCount": 62723,
+      "hardLimit": 15,
+      "pointScale": 0.3667694103284534,
+      "dpr": 1,
+      "rendererDpr": 1,
+      "toneMapping": 0,
+      "outputColorSpace": "srgb"
+    },
+    "noAtmosphere": {
+      "sky": {
+        "generation": 50,
+        "solarSystemGeneration": 42,
+        "sunAltitudeDeg": -23.386715348209233,
+        "sunAzimuthDeg": 338.03698714982227,
+        "sunDirectionENU": [
+          -0.3432819788873015,
+          -0.3969350885353637,
+          0.8512344086446703
+        ],
+        "twilightPhase": "night",
+        "twilightFactor": 1,
+        "atmosphereEnabled": false,
+        "turbidity": 2.5,
+        "horizonHaze": 0.3,
+        "lightPollutionEnabled": true,
+        "lightPollutionMode": "bortle",
+        "lightPollutionSource": "manual_bortle",
+        "bortleClass": 1,
+        "sqmZenith": null,
+        "configuredMagnitudeLimit": null,
+        "automaticEstimate": null,
+        "artificialBrightnessNormalized": 0,
+        "visibility": {
+          "zenithMagnitudeLimit": 7.6,
+          "extinctionCoefficient": 0,
+          "twilightSuppression": 0,
+          "fadeWidthMag": 0.75,
+          "skyBrightnessNormalized": 0.05,
+          "displayReferenceMagnitude": 5.8,
+          "useVisualMagnitude": false
+        },
+        "zenithColorLinear": [
+          0,
+          0,
+          0
+        ],
+        "horizonColorLinear": [
+          0,
+          0,
+          0
+        ],
+        "groundColorLinear": [
+          0,
+          0,
+          0
+        ],
+        "skyDiffuseIntensity": 0,
+        "solarDiscTransmission": 1,
+        "skyEclipseDimmingFactor": 1,
+        "type": "sky_environment_snapshot"
+      },
+      "visibility": {
+        "zenithMagnitudeLimit": 7.6,
+        "extinctionCoefficient": 0,
+        "twilightSuppression": 0,
+        "fadeWidthMag": 0.75,
+        "skyBrightnessNormalized": 0.05,
+        "displayReferenceMagnitude": 5.8,
+        "useVisualMagnitude": false
+      },
+      "positivePixels": {
+        "one": 12133,
+        "four": 11407,
+        "eight": 10864,
+        "sixteen": 10016
+      },
+      "signalSum": 888213,
+      "generalVersion": "2f30dff38bca-2",
+      "generalCount": 62723,
+      "hardLimit": 15,
+      "pointScale": 0.3667694103284534,
+      "dpr": 1,
+      "rendererDpr": 1,
+      "toneMapping": 0,
+      "outputColorSpace": "srgb"
+    },
+    "noPollution": {
+      "sky": {
+        "generation": 52,
+        "solarSystemGeneration": 42,
+        "sunAltitudeDeg": -23.386715348209233,
+        "sunAzimuthDeg": 338.03698714982227,
+        "sunDirectionENU": [
+          -0.3432819788873015,
+          -0.3969350885353637,
+          0.8512344086446703
+        ],
+        "twilightPhase": "night",
+        "twilightFactor": 1,
+        "atmosphereEnabled": true,
+        "turbidity": 2.5,
+        "horizonHaze": 0.3,
+        "lightPollutionEnabled": false,
+        "lightPollutionMode": "bortle",
+        "lightPollutionSource": "unavailable",
+        "bortleClass": null,
+        "sqmZenith": null,
+        "configuredMagnitudeLimit": null,
+        "automaticEstimate": null,
+        "artificialBrightnessNormalized": 0,
+        "visibility": {
+          "zenithMagnitudeLimit": 7.6,
+          "extinctionCoefficient": 0.25,
+          "twilightSuppression": 0,
+          "fadeWidthMag": 0.75,
+          "skyBrightnessNormalized": 0.05,
+          "displayReferenceMagnitude": 5.8,
+          "useVisualMagnitude": false
+        },
+        "zenithColorLinear": [
+          0,
+          0,
+          0
+        ],
+        "horizonColorLinear": [
+          0,
+          0,
+          0
+        ],
+        "groundColorLinear": [
+          0.0007739938080495357,
+          0.0007739938080495357,
+          0.0007739938080495357
+        ],
+        "skyDiffuseIntensity": 0.02,
+        "solarDiscTransmission": 1,
+        "skyEclipseDimmingFactor": 1,
+        "type": "sky_environment_snapshot"
+      },
+      "visibility": {
+        "zenithMagnitudeLimit": 7.6,
+        "extinctionCoefficient": 0.25,
+        "twilightSuppression": 0,
+        "fadeWidthMag": 0.75,
+        "skyBrightnessNormalized": 0.05,
+        "displayReferenceMagnitude": 5.8,
+        "useVisualMagnitude": false
+      },
+      "positivePixels": {
+        "one": 9198,
+        "four": 8656,
+        "eight": 8186,
+        "sixteen": 7576
+      },
+      "signalSum": 665160,
+      "generalVersion": "2f30dff38bca-2",
+      "generalCount": 62723,
+      "hardLimit": 15,
+      "pointScale": 0.3667694103284534,
+      "dpr": 1,
+      "rendererDpr": 1,
+      "toneMapping": 0,
+      "outputColorSpace": "srgb"
+    },
+    "urbanNoPollution": {
+      "sky": {
+        "generation": 55,
+        "solarSystemGeneration": 42,
+        "sunAltitudeDeg": -23.386715348209233,
+        "sunAzimuthDeg": 338.03698714982227,
+        "sunDirectionENU": [
+          -0.3432819788873015,
+          -0.3969350885353637,
+          0.8512344086446703
+        ],
+        "twilightPhase": "night",
+        "twilightFactor": 1,
+        "atmosphereEnabled": true,
+        "turbidity": 2.5,
+        "horizonHaze": 0.3,
+        "lightPollutionEnabled": false,
+        "lightPollutionMode": "bortle",
+        "lightPollutionSource": "unavailable",
+        "bortleClass": null,
+        "sqmZenith": null,
+        "configuredMagnitudeLimit": null,
+        "automaticEstimate": null,
+        "artificialBrightnessNormalized": 0,
+        "visibility": {
+          "zenithMagnitudeLimit": 7.6,
+          "extinctionCoefficient": 0.25,
+          "twilightSuppression": 0,
+          "fadeWidthMag": 0.75,
+          "skyBrightnessNormalized": 0.05,
+          "displayReferenceMagnitude": 5.8,
+          "useVisualMagnitude": false
+        },
+        "zenithColorLinear": [
+          0,
+          0,
+          0
+        ],
+        "horizonColorLinear": [
+          0,
+          0,
+          0
+        ],
+        "groundColorLinear": [
+          0.0007739938080495357,
+          0.0007739938080495357,
+          0.0007739938080495357
+        ],
+        "skyDiffuseIntensity": 0.02,
+        "solarDiscTransmission": 1,
+        "skyEclipseDimmingFactor": 1,
+        "type": "sky_environment_snapshot"
+      },
+      "visibility": {
+        "zenithMagnitudeLimit": 7.6,
+        "extinctionCoefficient": 0.25,
+        "twilightSuppression": 0,
+        "fadeWidthMag": 0.75,
+        "skyBrightnessNormalized": 0.05,
+        "displayReferenceMagnitude": 5.8,
+        "useVisualMagnitude": false
+      },
+      "positivePixels": {
+        "one": 9198,
+        "four": 8656,
+        "eight": 8186,
+        "sixteen": 7576
+      },
+      "signalSum": 665160,
+      "generalVersion": "2f30dff38bca-2",
+      "generalCount": 62723,
+      "hardLimit": 15,
+      "pointScale": 0.3667694103284534,
+      "dpr": 1,
+      "rendererDpr": 1,
+      "toneMapping": 0,
+      "outputColorSpace": "srgb"
+    }
+  },
+  "psf": [
+    {
+      "phase": 0,
+      "magnitude": 0,
+      "sum": 4068,
+      "peak": 251,
+      "pixels": 32
+    },
+    {
+      "phase": 0,
+      "magnitude": 2,
+      "sum": 1048,
+      "peak": 222,
+      "pixels": 12
+    },
+    {
+      "phase": 0,
+      "magnitude": 4,
+      "sum": 528,
+      "peak": 132,
+      "pixels": 4
+    },
+    {
+      "phase": 0,
+      "magnitude": 6,
+      "sum": 396,
+      "peak": 99,
+      "pixels": 4
+    },
+    {
+      "phase": 0,
+      "magnitude": 7,
+      "sum": 280,
+      "peak": 70,
+      "pixels": 4
+    },
+    {
+      "phase": 0,
+      "magnitude": 7.4,
+      "sum": 96,
+      "peak": 24,
+      "pixels": 4
+    },
+    {
+      "phase": 0,
+      "magnitude": 8,
+      "sum": 0,
+      "peak": 0,
+      "pixels": 0
+    },
+    {
+      "phase": 0.25,
+      "magnitude": 0,
+      "sum": 4066,
+      "peak": 254,
+      "pixels": 28
+    },
+    {
+      "phase": 0.25,
+      "magnitude": 2,
+      "sum": 1138,
+      "peak": 237,
+      "pixels": 8
+    },
+    {
+      "phase": 0.25,
+      "magnitude": 4,
+      "sum": 454,
+      "peak": 178,
+      "pixels": 4
+    },
+    {
+      "phase": 0.25,
+      "magnitude": 6,
+      "sum": 338,
+      "peak": 134,
+      "pixels": 4
+    },
+    {
+      "phase": 0.25,
+      "magnitude": 7,
+      "sum": 236,
+      "peak": 96,
+      "pixels": 4
+    },
+    {
+      "phase": 0.25,
+      "magnitude": 7.4,
+      "sum": 80,
+      "peak": 36,
+      "pixels": 4
+    },
+    {
+      "phase": 0.25,
+      "magnitude": 8,
+      "sum": 0,
+      "peak": 0,
+      "pixels": 0
+    },
+    {
+      "phase": 0.5,
+      "magnitude": 0,
+      "sum": 4026,
+      "peak": 254,
+      "pixels": 26
+    },
+    {
+      "phase": 0.5,
+      "magnitude": 2,
+      "sum": 1192,
+      "peak": 242,
+      "pixels": 8
+    },
+    {
+      "phase": 0.5,
+      "magnitude": 4,
+      "sum": 384,
+      "peak": 192,
+      "pixels": 2
+    },
+    {
+      "phase": 0.5,
+      "magnitude": 6,
+      "sum": 292,
+      "peak": 146,
+      "pixels": 2
+    },
+    {
+      "phase": 0.5,
+      "magnitude": 7,
+      "sum": 210,
+      "peak": 105,
+      "pixels": 2
+    },
+    {
+      "phase": 0.5,
+      "magnitude": 7.4,
+      "sum": 78,
+      "peak": 39,
+      "pixels": 2
+    },
+    {
+      "phase": 0.5,
+      "magnitude": 8,
+      "sum": 0,
+      "peak": 0,
+      "pixels": 0
+    },
+    {
+      "phase": 0.75,
+      "magnitude": 0,
+      "sum": 4066,
+      "peak": 254,
+      "pixels": 28
+    },
+    {
+      "phase": 0.75,
+      "magnitude": 2,
+      "sum": 1138,
+      "peak": 237,
+      "pixels": 8
+    },
+    {
+      "phase": 0.75,
+      "magnitude": 4,
+      "sum": 454,
+      "peak": 178,
+      "pixels": 4
+    },
+    {
+      "phase": 0.75,
+      "magnitude": 6,
+      "sum": 338,
+      "peak": 134,
+      "pixels": 4
+    },
+    {
+      "phase": 0.75,
+      "magnitude": 7,
+      "sum": 236,
+      "peak": 96,
+      "pixels": 4
+    },
+    {
+      "phase": 0.75,
+      "magnitude": 7.4,
+      "sum": 80,
+      "peak": 36,
+      "pixels": 4
+    },
+    {
+      "phase": 0.75,
+      "magnitude": 8,
+      "sum": 0,
+      "peak": 0,
+      "pixels": 0
+    }
+  ],
+  "errors": []
+}

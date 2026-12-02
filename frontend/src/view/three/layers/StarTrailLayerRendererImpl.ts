@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import {CAMERA_GLSL,cameraUniforms,updateCameraUniforms,type CameraPresentation} from "../cameraPhotometry";
+import {HORIZON_GLSL_FUNCTIONS,HORIZON_GLSL_UNIFORMS} from "../shaders/horizonOcclusionShader";
 import type { SceneDelta } from "../../../contracts/scene";
 import type { CelestialTransformState } from "../CelestialTransformState";
 import type { StarFieldRenderer, StarResourceEntry } from "../StarFieldRenderer";
@@ -45,7 +47,7 @@ export interface StarTrailRendererMetrics {
 type StarTrailCatalogSource = Pick<
   StarFieldRenderer,
   "getResources" | "setTrailSuppressed"
->;
+> & {getCameraPresentation?:()=>CameraPresentation|null};
 
 interface StarTrailViewport {
   getDrawingBufferSize(target: THREE.Vector2): THREE.Vector2;
@@ -57,6 +59,13 @@ const TRAIL_RADIUS = CELESTIAL_SCENE_RADIUS.distantSky;
 const TRAIL_VERTEX_SHADER = /* glsl */ `
 attribute vec3 equatorialPosition;
 attribute vec3 trailColor;
+attribute float trailMagnitude;
+${CAMERA_GLSL}
+${HORIZON_GLSL_UNIFORMS}
+${HORIZON_GLSL_FUNCTIONS}
+uniform mat3 u_equatorialToViewMatrix;
+uniform vec3 u_equatorialViewAnchor;
+uniform float u_photoExtinction,u_photoZenithLimit,u_photoTwilight;
 
 uniform mat3 u_equatorialToENUMatrix;
 uniform float u_exposureAngle;
@@ -71,6 +80,7 @@ uniform float u_rasterWidthPx;
 varying vec3 vColor;
 varying float vLineDistancePx;
 varying float vTrailValid;
+varying float vPhotoSignal,vPhotoAlpha,vPhotoLength,vPhotoAlong;
 
 void trailViewFrame(
     float trailT,
@@ -95,12 +105,17 @@ void trailViewFrame(
     );
     vec3 viewPosition = (modelViewMatrix * vec4(worldDirection * u_radius, 1.0)).xyz;
     vec3 rawViewTangent = mat3(modelViewMatrix) * worldTangent * u_radius;
+    if(u_photographic){
+      viewPosition=vec3(0.0,0.0,-1.0)+u_equatorialToViewMatrix*(rotatedEquatorial-u_equatorialViewAnchor);
+      rawViewTangent=u_equatorialToViewMatrix*vec3(rotatedEquatorial.y,-rotatedEquatorial.x,0.0);
+    }
     viewDirection = normalize(viewPosition);
     viewTangent = rawViewTangent
         - viewDirection * dot(viewDirection, rawViewTangent);
 }
 
 vec2 stereographicNdc(vec3 viewDirection) {
+    if(u_photographic) return vec2(projectionMatrix[0][0]*viewDirection.x,projectionMatrix[1][1]*viewDirection.y)/max(1e-8,-viewDirection.z)-vec2(projectionMatrix[2][0],projectionMatrix[2][1]);
     float denominator = max(1e-6, 1.0 - viewDirection.z);
     vec2 projected = (2.0 * viewDirection.xy) / denominator;
     return vec2(
@@ -110,6 +125,8 @@ vec2 stereographicNdc(vec3 viewDirection) {
 }
 
 vec2 stereographicNdcTangent(vec3 viewDirection, vec3 viewTangent) {
+    if(u_photographic) return vec2(projectionMatrix[0][0],projectionMatrix[1][1])*
+      (-viewTangent.xy*viewDirection.z+viewDirection.xy*viewTangent.z)/max(1e-12,viewDirection.z*viewDirection.z);
     float denominator = max(1e-6, 1.0 - viewDirection.z);
     float denominatorSquared = denominator * denominator;
     vec2 projectedTangent = 2.0 * vec2(
@@ -139,16 +156,37 @@ void main() {
     vec2 viewport = max(u_viewportSize, vec2(1.0));
     vec2 tangentPx = currentNdcTangent * viewport * 0.5;
     float tangentLengthPx = length(tangentPx);
-    vec2 tangentDirection = tangentPx / max(1e-6, tangentLengthPx);
+    float photoLength=tangentLengthPx*u_exposureAngle/u_photoDpr;
+    float sigma=u_photoSigmaCss;
+    float support=3.0*sigma;
+    vPhotoLength=photoLength;
+    if(u_photographic){
+      vec3 world=u_equatorialToENUMatrix*equatorialPosition;
+      float altitude=degrees(asin(clamp(world.y,-1.0,1.0)));
+      float h=max(0.0,altitude);
+      float airmass=1.0/(sin(radians(h))+0.50572*pow(h+6.07995,-1.6364));
+      float extinction=u_photoExtinction*max(0.0,airmass-1.0);
+      vPhotoAlpha=altitude<horizonElevationAtDirection(world)?0.0:
+        smoothstep(3.0,5.0,photoSnr(trailMagnitude,equatorialPosition.z,extinction));
+      if(trailMagnitude+extinction>u_photoZenithLimit-u_photoTwilight) vPhotoAlpha=0.0;
+      vPhotoSignal=u_photoSignalZero*pow(10.0,-0.4*(trailMagnitude+extinction));
+      float peak=vPhotoSignal/(2.50662827*sigma*max(photoLength,2.50662827*sigma));
+      if(photoGlareFraction(peak)>0.0)support=9.0*sigma;
+      currentNdc+=tangentPx/max(1e-8,tangentLengthPx)*(currentT-0.5)*2.0*support*u_photoDpr*2.0/viewport;
+    }
+    vPhotoAlong=(currentT-0.5)*(photoLength+2.0*support);
+    vec2 tangentDirection = tangentLengthPx>1e-6 ? tangentPx/tangentLengthPx : vec2(1.0,0.0);
     vec2 normalPx = vec2(-tangentDirection.y, tangentDirection.x);
+    float rasterWidth=u_photographic?2.0*support*u_photoDpr:u_rasterWidthPx;
     vec2 ribbonOffsetNdc = normalPx
         * position.y
-        * u_rasterWidthPx
+        * rasterWidth
         / viewport;
-    vLineDistancePx = position.y * u_rasterWidthPx * 0.5;
+    vLineDistancePx = position.y * rasterWidth * 0.5;
     bool invalidPoint = currentDenominator <= 1e-6
         || tangentLengthPx <= 1e-6
         || max(abs(currentNdc.x), abs(currentNdc.y)) > 3.0;
+    if(u_photographic) invalidPoint=currentViewDirection.z>=0.0 || vPhotoAlpha<0.02;
     vTrailValid = invalidPoint ? 0.0 : 1.0;
 
     gl_Position = invalidPoint
@@ -158,14 +196,36 @@ void main() {
 `;
 
 const TRAIL_FRAGMENT_SHADER = /* glsl */ `
+${CAMERA_GLSL}
 uniform float u_alpha;
 uniform float u_lineWidthPx;
 varying vec3 vColor;
 varying float vLineDistancePx;
 varying float vTrailValid;
+varying float vPhotoSignal,vPhotoAlpha,vPhotoLength,vPhotoAlong;
+
+float erfApprox(float x){float s=sign(x);float a=abs(x);float t=1.0/(1.0+0.3275911*a);
+ return s*(1.0-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*exp(-a*a));}
+
+float gaussianTrail(float sigma,float y,float alongPosition,float trailLength){
+  float along=trailLength<0.05?exp(-0.5*alongPosition*alongPosition/(sigma*sigma))/(2.50662827*sigma):
+    0.5*(erfApprox((alongPosition+trailLength*0.5)/(1.41421356*sigma))-
+      erfApprox((alongPosition-trailLength*0.5)/(1.41421356*sigma)))/trailLength;
+  return exp(-0.5*y*y/(sigma*sigma))/(2.50662827*sigma)*along;
+}
 
 void main() {
     if (vTrailValid < 0.999) discard;
+    if(u_photographic){
+      if(outsidePhoto(gl_FragCoord.xy/u_photoViewport*2.0-1.0))discard;
+      float sigma=u_photoSigmaCss;
+      float y=vLineDistancePx/u_photoDpr;
+      float peak=vPhotoSignal/(2.50662827*sigma*max(vPhotoLength,2.50662827*sigma));
+      float halo=photoGlareFraction(peak);
+      float profile=(1.0-halo)*gaussianTrail(sigma,y,vPhotoAlong,vPhotoLength);
+      if(halo>0.0)profile+=halo*gaussianTrail(3.0*sigma,y,vPhotoAlong,vPhotoLength);
+      gl_FragColor=vec4(min(vColor*vPhotoSignal*profile*vPhotoAlpha,vec3(60000.0)),1.0);
+    }else{
     float halfLineWidthPx = u_lineWidthPx * 0.5;
     float coverage = clamp(
         halfLineWidthPx + ${TRAIL_ANTIALIAS_RADIUS_PHYSICAL_PX.toFixed(1)} - abs(vLineDistancePx),
@@ -173,6 +233,7 @@ void main() {
         1.0
     );
     gl_FragColor = vec4(vColor, u_alpha * coverage);
+    }
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
 }
@@ -318,7 +379,7 @@ export class StarTrailLayerRendererImpl implements StarTrailLayerRenderer {
     if (this.state === "idle") return;
 
     const currentResourceKey = this.currentCatalogResourceKey();
-    if (currentResourceKey !== null && currentResourceKey !== this.sourceResourceKey) {
+    if (currentResourceKey !== this.sourceResourceKey) {
       this.rebuildGeometry();
     }
 
@@ -370,36 +431,39 @@ export class StarTrailLayerRendererImpl implements StarTrailLayerRenderer {
   }
 
   private rebuildGeometry(): void {
-    const targetEntry = this.currentCatalogResource();
-    if (targetEntry === undefined) return;
-
+    const entries = this.currentCatalogResources();
     this.releaseGeometry();
-    this.sourceResourceKey = `${targetEntry.resourceId}@${targetEntry.version}`;
+    this.sourceResourceKey = this.currentCatalogResourceKey();
+    if (entries.length === 0) return;
     this.allocatedSegmentsPerStar = trailSegmentCountForDuration(this.durationSeconds);
 
-    const selectedIndices = selectTrailStarIndices(
-      targetEntry.magnitudesArray,
-      this.lastMagnitudeLimit,
-    );
-    this.selectedStarsCount = selectedIndices.length;
-    if (selectedIndices.length === 0) return;
+    const selections = entries.map(entry => ({entry,indices:selectTrailStarIndices(this.state==="camera_preview" ? entry.visualMagnitudesArray??entry.magnitudesArray : entry.magnitudesArray,
+      this.lastMagnitudeLimit,this.state === "camera_preview" ? entry.starCount : undefined)}));
+    this.selectedStarsCount = selections.reduce((sum,value)=>sum+value.indices.length,0);
+    if (this.selectedStarsCount === 0) return;
 
-    const positions = new Float32Array(selectedIndices.length * 3);
-    const colors = new Float32Array(selectedIndices.length * 3);
-    const sourceColors = targetEntry.geometry.getAttribute("color")?.array as
-      | Float32Array
-      | undefined;
+    const positions = new Float32Array(this.selectedStarsCount * 3);
+    const colors = new Float32Array(this.selectedStarsCount * 3);
+    const magnitudes = new Float32Array(this.selectedStarsCount);
+    let outputIndex = 0;
+    for (const {entry:targetEntry,indices:selectedIndices} of selections) {
+      const colorAttribute = targetEntry.geometry.getAttribute("color");
+      const sourceColors = colorAttribute?.array;
+      const colorScale = colorAttribute?.normalized && sourceColors instanceof Uint8Array ? 255 : 1;
 
-    for (let outputIndex = 0; outputIndex < selectedIndices.length; outputIndex++) {
-      const catalogIndex = selectedIndices[outputIndex]!;
-      const sourceOffset = catalogIndex * 3;
-      const outputOffset = outputIndex * 3;
-      positions[outputOffset] = targetEntry.equatorialPositions[sourceOffset]!;
-      positions[outputOffset + 1] = targetEntry.equatorialPositions[sourceOffset + 1]!;
-      positions[outputOffset + 2] = targetEntry.equatorialPositions[sourceOffset + 2]!;
-      colors[outputOffset] = quantizeTrailLinearChannel(sourceColors?.[sourceOffset] ?? 1.0);
-      colors[outputOffset + 1] = quantizeTrailLinearChannel(sourceColors?.[sourceOffset + 1] ?? 1.0);
-      colors[outputOffset + 2] = quantizeTrailLinearChannel(sourceColors?.[sourceOffset + 2] ?? 1.0);
+      for (const catalogIndex of selectedIndices) {
+        const sourceOffset = catalogIndex * 3;
+        const outputOffset = outputIndex * 3;
+        positions[outputOffset] = targetEntry.equatorialPositions[sourceOffset]!;
+        positions[outputOffset + 1] = targetEntry.equatorialPositions[sourceOffset + 1]!;
+        positions[outputOffset + 2] = targetEntry.equatorialPositions[sourceOffset + 2]!;
+        const channel=(offset:number)=>this.state==="camera_preview" ? (sourceColors?.[offset]??colorScale)/colorScale : quantizeTrailLinearChannel((sourceColors?.[offset]??colorScale)/colorScale);
+        colors[outputOffset] = channel(sourceOffset);
+        colors[outputOffset + 1] = channel(sourceOffset+1);
+        colors[outputOffset + 2] = channel(sourceOffset+2);
+        magnitudes[outputIndex]=targetEntry.visualMagnitudesArray?.[catalogIndex]??targetEntry.magnitudesArray[catalogIndex]!;
+        outputIndex++;
+      }
     }
 
     const ribbon = buildTrailRibbonGeometryData(this.allocatedSegmentsPerStar);
@@ -414,7 +478,8 @@ export class StarTrailLayerRendererImpl implements StarTrailLayerRenderer {
       "trailColor",
       new THREE.InstancedBufferAttribute(colors, 3),
     );
-    this.linesGeometry.instanceCount = selectedIndices.length;
+    this.linesGeometry.instanceCount = this.selectedStarsCount;
+    this.linesGeometry.setAttribute("trailMagnitude",new THREE.InstancedBufferAttribute(magnitudes,1));
 
     const transform = new THREE.Matrix3();
     if (this.transformState?.isValid) {
@@ -425,6 +490,10 @@ export class StarTrailLayerRendererImpl implements StarTrailLayerRenderer {
       vertexShader: TRAIL_VERTEX_SHADER,
       fragmentShader: TRAIL_FRAGMENT_SHADER,
       uniforms: {
+        ...cameraUniforms(),
+        u_equatorialToViewMatrix:{value:new THREE.Matrix3()},u_equatorialViewAnchor:{value:new THREE.Vector3()},
+        u_photoExtinction:{value:0},u_photoZenithLimit:{value:99},u_photoTwilight:{value:0},
+        u_horizonTexture:{value:null},u_horizonSampleCount:{value:0},u_horizonTextureWidth:{value:1},u_horizonTextureHeight:{value:1},u_horizonEnabled:{value:0},u_geometricHorizonDeg:{value:0},
         u_equatorialToENUMatrix: { value: transform },
         u_exposureAngle: { value: 0.0 },
         u_radius: { value: TRAIL_RADIUS },
@@ -514,10 +583,25 @@ export class StarTrailLayerRendererImpl implements StarTrailLayerRenderer {
     this.viewport.getDrawingBufferSize(this.drawingBufferSize);
     uniform<THREE.Vector2>(uniforms, "u_viewportSize").value.copy(this.drawingBufferSize);
     const pixelRatio = Math.max(1e-6, this.viewport.getPixelRatio());
+    const photo=this.state==="camera_preview"?this.starCatalog.getCameraPresentation?.()??null:null;
+    this.linesMaterial.blending=photo?THREE.AdditiveBlending:THREE.NormalBlending;
+    updateCameraUniforms(uniforms,photo,this.drawingBufferSize.x,this.drawingBufferSize.y);
+    if(photo){
+      const source=this.currentCatalogResource()?.material.uniforms;
+      if(source){
+        for(const key of ["u_equatorialToViewMatrix","u_equatorialViewAnchor","u_horizonTexture","u_horizonSampleCount","u_horizonTextureWidth","u_horizonTextureHeight","u_horizonEnabled","u_geometricHorizonDeg"]){
+          uniforms[key]!.value=source[key]!.value;
+        }
+        uniforms.u_photoExtinction!.value=source.u_extinctionCoefficient!.value;
+        uniforms.u_photoZenithLimit!.value=source.u_zenithMagnitudeLimit!.value;
+        uniforms.u_photoTwilight!.value=source.u_twilightSuppression!.value;
+      }
+    }
     uniform<number>(uniforms, "u_lineWidthPx").value = TRAIL_LINE_WIDTH_CSS_PX * pixelRatio;
     uniform<number>(uniforms, "u_rasterWidthPx").value = TRAIL_LINE_WIDTH_CSS_PX
       * pixelRatio
       + 2.0 * TRAIL_ANTIALIAS_RADIUS_PHYSICAL_PX;
+    if(photo) uniform<number>(uniforms,"u_rasterWidthPx").value=6*photo.sigmaCss*pixelRatio;
   }
 
   private syncStarFieldSuppression(): void {
@@ -534,9 +618,15 @@ export class StarTrailLayerRendererImpl implements StarTrailLayerRenderer {
       ?? resources.values().next().value;
   }
 
+  private currentCatalogResources(): StarResourceEntry[] {
+    if (this.state === "camera_preview") return [...this.starCatalog.getResources().values()];
+    const current = this.currentCatalogResource();
+    return current ? [current] : [];
+  }
+
   private currentCatalogResourceKey(): string | null {
-    const resource = this.currentCatalogResource();
-    return resource ? `${resource.resourceId}@${resource.version}` : null;
+    const resources = this.currentCatalogResources();
+    return resources.length ? resources.map(resource=>`${resource.resourceId}@${resource.version}`).join("|") : null;
   }
 }
 

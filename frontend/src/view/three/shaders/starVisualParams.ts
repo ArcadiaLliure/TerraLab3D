@@ -22,8 +22,8 @@ export const STAR_VISUAL_PARAMS = {
   brightBoostFactor: 4.0,
   /** Mida màxima de punt en device px */
   maxPointSize: 64.0,
-  /** Mida mínima de punt en device px */
-  minPointSize: 1.0,
+  /** Suport mínim del perfil circular en CSS px, convertit amb el DPR real. */
+  minPointSize: 2.0,
   /** FOV horitzontal on la mida fotomètrica s'aplica sense compensació */
   referenceHorizontalFovDeg: 45.0,
   /** Evita que el gran angular faci desaparèixer les estrelles brillants */
@@ -82,7 +82,7 @@ export function computeStarPointSizeDevicePx(
     baseSize += (p.brightBoostThreshold - magnitude) * p.brightBoostFactor;
   }
   const devicePx = baseSize * pointScale * dpr;
-  return Math.max(p.minPointSize, Math.min(p.maxPointSize, devicePx));
+  return Math.max(p.minPointSize * dpr, Math.min(p.maxPointSize, devicePx));
 }
 
 /**

@@ -35,6 +35,7 @@ class TileEntry:
     mag_min: float
     mag_max: float | None
     star_count: int
+    namespace: str = "gaia-local"
 
 
 class TileManifest:
@@ -132,6 +133,7 @@ class TileManifest:
                     mag_min=float(raw_item.get("mag_min", self._general_tile.mag_max) or self._general_tile.mag_max),
                     mag_max=_optional_float(raw_item.get("mag_max", None)),
                     star_count=max(0, int(raw_item.get("star_count", 0) or 0)),
+                    namespace=str(raw_item.get("namespace", "gaia-local")),
                 )
             )
 
@@ -162,10 +164,12 @@ class TileManifest:
         dec_center_clamped = max(-90.0, min(90.0, float(dec_center)))
         radius = max(0.0, float(radius_deg))
 
-        ra_min = (ra_center_norm - radius) % 360.0
-        ra_max = (ra_center_norm + radius) % 360.0
         dec_min = max(-90.0, dec_center_clamped - radius)
         dec_max = min(90.0, dec_center_clamped + radius)
+        width = 180.0 if radius >= 90 or dec_min <= -90 or dec_max >= 90 else math.degrees(
+            math.asin(min(1.0, math.sin(math.radians(radius))/math.cos(math.radians(dec_center_clamped)))))
+        ra_min = 0.0 if width >= 180 else (ra_center_norm-width)%360.0
+        ra_max = 360.0 if width >= 180 else (ra_center_norm+width)%360.0
 
         matched: list[TileEntry] = []
         for tile in self._deep_tiles:

@@ -6,6 +6,8 @@
 
 El cel passa contínuament de dia a nit; existeixen crepuscles civil, nàutic i astronòmic; alba i posta són visuals i direccionals; zenit i horitzó tenen aspecte diferent; hi ha glow al voltant de la direcció solar; no hi ha quadrícules/tiles visibles; Bortle 1 i Bortle 9 són clarament diferents; mode Bortle funciona; mode magnitud manual funciona; mode automàtic funciona només si hi ha font real; les estrelles s'atenuen de manera contínua; les estrelles invisibles deixen de ser pickables; Gaia NO es reenvia; els buffers estel·lars NO es reconstrueixen; la translació local no recalcula atmosfera ni contaminació; camera rotation NO genera bridge calls.
 
+La [correcció del Pas 5.1](../../evidencies/pas5.1/fotometria-bortle/README.md) verifica les nou classes amb diferències de framebuffer i picking real. La visibilitat ambiental i la transferència de pantalla queden separades; es corregeix la pèrdua de punts d'un píxel en gran angular. Bortle 1 i contaminació desactivada comparteixen el mateix límit natural; desactivar atmosfera elimina extinció i crepuscle. No s'ha recalibrat VIIRS/XOCL.
+
 ## Fonts a consultar
 
 - `TerraLab/render/sky_renderer.py` — `sky_color_phys()` i `draw_background()`
@@ -29,6 +31,7 @@ Completar aquesta vertical funcional de punta a punta, mantenint la separació d
 - [Pas 3 — Rellotge de simulació, temps sideral i moviment visible](pas3.md)
 
 **En depenen:**
+- [Pas 5.1](../pendent/pas5.1-cataleg-estellar-simbad.md)
 - [Subfita 7.4 — Estimació VIIRS i contrast estel·lar](estimacio-viirs-contrast-estel-lar.md)
 - [Pas 8.7 — Il·luminació física de l'escena](pas8.7.md)
 - [Pas 10 — Via Làctia i pols galàctica Planck](pas10.md)

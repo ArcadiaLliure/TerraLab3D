@@ -1,10 +1,8 @@
 import type { NavigationMode, NavigationCameraPose, MotionState, NavigationReadiness } from "../../../contracts/navigation";
 import type { ObservationMode } from "../../../contracts/observation_contracts";
 
-export type LocationRelocationOutcome = "flight-started" | "terrain-reload" | "destination-unavailable";
-
 export interface LocationPageCallbacks {
-  onRelocate: (lat: number, lon: number, height: number) => LocationRelocationOutcome;
+  onRelocate: (lat: number, lon: number, height: number) => void;
   onSetRealtime: (enabled: boolean) => void;
   onOffsetDay: (offsetDays: number) => void;
   onSetDate: (dateIso: string) => void;
@@ -105,7 +103,8 @@ export class LocationPage {
       const lon = Number(this.inputLon.value);
       const height = Number(this.inputHeight.value);
       if (
-        !Number.isFinite(lat)
+        this.inputLat.value === "" || this.inputLon.value === ""
+        || !Number.isFinite(lat)
         || !Number.isFinite(lon)
         || !Number.isFinite(height)
         || Math.abs(lat) > 90
@@ -115,17 +114,8 @@ export class LocationPage {
         return;
       }
       this.btnRelocate.textContent = "Reubicant...";
-      const outcome = this.callbacks.onRelocate(lat, lon, height);
-      if (outcome === "flight-started") {
-        this.notifyFlightStarted();
-      } else if (outcome === "terrain-reload") {
-        this.showStatus("✓ Reubicant observador...", "var(--color-gold)");
-        setTimeout(() => {
-          this.btnRelocate.textContent = "Reubicar";
-        }, 1500);
-      } else if (outcome === "destination-unavailable") {
-        this.notifyError("El destí no és dins del DEM carregat");
-      }
+      this.showStatus("Reubicant l’observador…", "var(--color-gold)");
+      this.callbacks.onRelocate(lat, lon, height);
     };
 
     this.statusLabel = document.createElement("div");
@@ -429,11 +419,6 @@ export class LocationPage {
   public notifySuccess(): void {
     this.btnRelocate.textContent = "Reubicar";
     this.showStatus("✓ Ubicació actualitzada", "var(--color-success)");
-  }
-
-  public notifyFlightStarted(): void {
-    this.btnRelocate.textContent = "Reubicar";
-    this.showStatus("✓ Avió en ruta dins del DEM carregat", "var(--color-success)");
   }
 
   public notifyError(message = "No s'ha pogut actualitzar la ubicació"): void {

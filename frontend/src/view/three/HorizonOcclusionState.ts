@@ -12,6 +12,7 @@ export interface HorizonGpuUniformValues {
   readonly textureWidth: number;
   readonly textureHeight: number;
   readonly enabled: number;
+  readonly geometricElevationDeg: number;
 }
 
 export interface HorizonOcclusionSnapshot {
@@ -31,6 +32,8 @@ export class HorizonOcclusionState {
   private snapshot: HorizonOcclusionSnapshot;
   private readonly listeners = new Set<HorizonListener>();
   private enabled = true;
+  private observer: { lat: number; lon: number; eyeElevationM: number } | null = null;
+  private geometricElevationDeg = 0;
   private disposed = false;
   private readonly lookupTimesMs: number[] = [];
   private textureBuildCount = 0;
@@ -55,6 +58,23 @@ export class HorizonOcclusionState {
   public setEnabled(enabled: boolean): void {
     this.enabled = enabled;
     this.notify();
+  }
+
+  public updateObserver(lat: number, lon: number, eyeElevationM: number, geometricElevationDeg: number): void {
+    this.observer = { lat, lon, eyeElevationM };
+    this.geometricElevationDeg = geometricElevationDeg;
+    this.notify();
+  }
+
+  private useActiveProfile(): boolean {
+    if (!this.enabled) return false;
+    if (this.observer === null) return true;
+    const { metadata } = this.snapshot;
+    const { lat, lon, eyeElevationM } = this.observer;
+    const lonDelta = Math.abs(((metadata.longitudeDeg - lon + 540) % 360) - 180);
+    return this.hasDemBackedProfile && Math.abs(metadata.latitudeDeg - lat) < 0.009
+      && lonDelta * Math.abs(Math.cos(lat * Math.PI / 180)) < 0.009
+      && (metadata.eyeElevationM === null || Math.abs(metadata.eyeElevationM - eyeElevationM) < 25);
   }
 
   public subscribe(listener: HorizonListener): () => void {
@@ -89,16 +109,17 @@ export class HorizonOcclusionState {
   public horizonElevationAtAzimuth(azimuthDeg: number): number {
     const started = performance.now();
     const snapshot = this.snapshot;
-    if (!this.enabled || snapshot.metadata.sampleCount === 0) return 0;
+    if (!this.useActiveProfile() || snapshot.metadata.sampleCount === 0) return this.geometricElevationDeg;
     const normalized = ((azimuthDeg - snapshot.metadata.azimuthStartDeg) % 360 + 360) % 360;
     const position = normalized / snapshot.metadata.angularStepDeg;
     const leftFloor = Math.floor(position);
     const left = leftFloor % snapshot.metadata.sampleCount;
     const right = (left + 1) % snapshot.metadata.sampleCount;
     const fraction = position - leftFloor;
-    const leftValue = snapshot.validMask[left] !== 0 ? snapshot.horizonElevationDeg[left]! : 0;
-    const rightValue = snapshot.validMask[right] !== 0 ? snapshot.horizonElevationDeg[right]! : 0;
-    const value = leftValue + (rightValue - leftValue) * fraction;
+    if (snapshot.validMask[left] === 0 || snapshot.validMask[right] === 0) return this.geometricElevationDeg;
+    const leftValue = snapshot.horizonElevationDeg[left]!;
+    const rightValue = snapshot.horizonElevationDeg[right]!;
+    const value = Math.max(this.geometricElevationDeg, leftValue + (rightValue - leftValue) * fraction);
     this.lookupTimesMs.push(performance.now() - started);
     if (this.lookupTimesMs.length > 1024) this.lookupTimesMs.shift();
     return value;
@@ -129,7 +150,8 @@ export class HorizonOcclusionState {
       sampleCount: this.snapshot.metadata.sampleCount,
       textureWidth: this.snapshot.textureWidth,
       textureHeight: this.snapshot.textureHeight,
-      enabled: this.enabled ? 1 : 0,
+      enabled: this.useActiveProfile() ? 1 : 0,
+      geometricElevationDeg: this.geometricElevationDeg,
     };
   }
 
@@ -200,7 +222,7 @@ export class HorizonOcclusionState {
     const textureHeight = Math.ceil(metadata.sampleCount / width);
     const packed = new Float32Array(width * textureHeight);
     for (let index = 0; index < metadata.sampleCount; index++) {
-      packed[index] = valid[index] !== 0 ? horizon[index]! : 0;
+      packed[index] = valid[index] !== 0 ? horizon[index]! : -91;
     }
     const texture = new THREE.DataTexture(
       packed,

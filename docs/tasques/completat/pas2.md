@@ -60,6 +60,8 @@ Gestió de recursos amb `dispose()`, cancel·lació cooperativa i degradació co
 
 L’usuari pot canviar d’ubicació, veure les coordenades i l’alçada efectiva, i comprovar visualment que el sistema local i els punts cardinals s’actualitzen sense reiniciar l’escena.
 
+El botó **Reubicar** fixa les coordenades i l'alçada addicional de l'observador i retorna la càmera a l'origen local, també si l'usuari torna a introduir les coordenades de l'origen. La confirmació del canvi és independent de la preparació del DEM. [Prova de reubicació durant la càrrega](../../evidencies/navegacio-cel/README.md#goto-reubicació-i-progrés-del-relleu)
+
 ## Proves i evidències obligatòries
 
 - [x] Proves de validació i normalització geogràfica.

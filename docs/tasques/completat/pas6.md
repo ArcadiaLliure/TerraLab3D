@@ -36,6 +36,7 @@ Aconseguir identificació estel·lar interactiva totalment desacoblada de l'estr
 - [Pas 5 — Camp estel·lar Gaia real, fallback i buffers persistents](pas5.md)
 
 **En depenen:**
+- [Pas 5.1](../pendent/pas5.1-cataleg-estellar-simbad.md)
 - [Pas 13 — Picking real, hover, selecció i inspecció](pas13.md)
 - [Pas 19 — Modes d'observació: ull nu, càmera fotogràfica i telescopi/Scope](pas19-modes-optics.md)
 - [Pas 23 — Constel·lacions IAU, traçat de referència i documents d'usuari](pas23-constellacions.md)

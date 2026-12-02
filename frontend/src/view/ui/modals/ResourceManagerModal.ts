@@ -13,6 +13,9 @@ export class ResourceManagerModal {
     private activeDomain: "sky" | "earth" = "sky";
     private activeCategorySky: string = "solar_system";
     private activeCategoryEarth: string = "elevation";
+    private simbadMagnitude: number | null = null;
+    private gaiaMagnitude: number | null = null;
+    private pendingResourceId: string | null = null;
     
     constructor(private manager: ResourceManager) {
         this.element = document.createElement("div");
@@ -89,8 +92,10 @@ export class ResourceManagerModal {
         this.element.appendChild(this.contentBox);
 
         this.unsubCatalog = this.manager.subscribeCatalog(() => {
+            this.selectRequestedResource();
             this.renderTabs();
             this.renderList();
+            this.scrollToRequestedResource();
         });
         this.unsubJobs = this.manager.subscribeJobs(() => this.renderList());
         
@@ -280,9 +285,7 @@ export class ResourceManagerModal {
             if (desc.description) {
                 const descDiv = document.createElement("div");
                 descDiv.style.marginBottom = "4px";
-                descDiv.textContent = desc.id === "sky.stars.full"
-                    ? "Camp general de tot el cel (Gaia DR3, G < 8). Es reutilitza el catàleg local si és vàlid."
-                    : desc.description;
+                descDiv.textContent = desc.description;
                 infoBox.appendChild(descDiv);
             }
             if (desc.variants.length === 0 && desc.originalSourceUrl) {
@@ -317,7 +320,13 @@ export class ResourceManagerModal {
             const variantsGrid = document.createElement("div");
             variantsGrid.style.cssText = "display: flex; flex-direction: column; gap: 8px;";
             
-            for (const variant of desc.variants) {
+            if (desc.id === "sky.stars.simbad") {
+                this.renderSimbad(variantsGrid, desc);
+            }
+            if (desc.id === "sky.stars.full") {
+                this.renderGaia(variantsGrid, desc);
+            }
+            for (const variant of desc.id === "sky.stars.simbad" ? [] : desc.variants.filter(v=>desc.id!=="sky.stars.full" || v.id!=="dr3")) {
                 const variantRow = document.createElement("div");
                 variantRow.style.cssText = `
                     position: relative; overflow: hidden;
@@ -455,7 +464,7 @@ export class ResourceManagerModal {
                 } else {
                     const autoDownloadSupported = desc.acquisitionKind !== "EXTERNAL_FILE"
                         && desc.acquisitionKind !== "GENERATED_DATASET"
-                        && (desc.acquisitionKind !== "TAP_QUERY" || (desc.id === "sky.stars.full" && variant.id === "dr3")) &&
+                        && (desc.acquisitionKind !== "TAP_QUERY" || (desc.id === "sky.stars.full" && variant.id === "dr3") || desc.id === "sky.stars.simbad") &&
                         (!(desc.acquisitionKind === "HTTP_BUNDLE" || desc.acquisitionKind === "STATIC_FILE") || !!variant.sourceUrl || (variant.sourceUrls && variant.sourceUrls.length > 0));
                     if (autoDownloadSupported) {
                         const dlBtn = document.createElement("button");
@@ -496,12 +505,148 @@ export class ResourceManagerModal {
         }
     }
 
-    public open(): void {
+    public open(resourceId?: string): void {
         document.body.appendChild(this.element);
+        this.pendingResourceId = resourceId ?? null;
+        this.selectRequestedResource();
+        this.renderTabs(); this.renderList();
+        this.scrollToRequestedResource();
         this.manager.requestCatalog();
     }
 
+    private selectRequestedResource(): void {
+        if (!this.pendingResourceId) return;
+        const descriptor = this.manager.getDescriptor(this.pendingResourceId);
+        if (!descriptor) return;
+        this.activeDomain = descriptor.domain;
+        if (descriptor.domain === "sky") this.activeCategorySky = descriptor.category;
+        else this.activeCategoryEarth = descriptor.category;
+    }
+
+    private scrollToRequestedResource(): void {
+        if (!this.pendingResourceId || !this.element.isConnected) return;
+        const card = Array.from(this.listContainer.querySelectorAll<HTMLElement>("[data-resource-id]"))
+            .find(element => element.dataset.resourceId === this.pendingResourceId);
+        if (card) {
+            card.scrollIntoView({block:"center"});
+            this.pendingResourceId = null;
+        }
+    }
+
+    private renderSimbad(container: HTMLElement, descriptor: ResourceDescriptor): void {
+        const variant = descriptor.variants[0];
+        if (!variant) return;
+        const state = this.manager.getInstallState(descriptor.id, variant.id);
+        const active = ["QUEUED", "DOWNLOADING", "VERIFYING", "PROCESSING"].includes(state.status);
+        const limit = Number(state.manifestData?.magnitudeLimit ?? 6.5);
+        const row = document.createElement("div");
+        row.style.cssText = "display:flex;flex-direction:column;gap:8px;font-size:12px;";
+        const label = document.createElement("label");
+        label.textContent = "Magnitud V màxima: ";
+        const input = document.createElement("input");
+        input.type = "number"; input.min = "-27"; input.max = "100"; input.step = "any";
+        input.style.cssText = "width:90px;padding:4px 8px;border:1px solid var(--color-border);border-radius:4px;background:var(--color-surface);color:var(--color-text-bright);font:inherit;";
+        input.setAttribute("aria-label", "Magnitud V màxima SIMBAD");
+        input.value = String(this.simbadMagnitude ?? state.manifestData?.requestedMagnitudeLimit ?? 8);
+        input.disabled = active;
+        input.oninput = () => { this.simbadMagnitude = input.valueAsNumber; };
+        label.appendChild(input);
+        const status = document.createElement("div");
+        status.textContent = state.manifestData?.starCount
+            ? `Biblioteca completa fins a V ≤ ${limit.toLocaleString("ca")} · ${Number(state.manifestData.starCount).toLocaleString("ca")} registres`
+            : "Inclou totes les estrelles més brillants que el límit escollit. El Sol és a Sistema Solar.";
+        const detail = document.createElement("div");
+        detail.textContent = state.error || this.manager.getJobState(`${descriptor.id}_${variant.id}`)?.currentFile ||
+            "Els lots verificats es conserven en pausar. Augmentar el límit afegeix només l’interval pendent.";
+        const controls = document.createElement("div");
+        const button = document.createElement("button");
+        const buttonStyle = "padding:5px 10px;margin-right:8px;font:inherit;border:1px solid var(--color-border);border-radius:4px;background:var(--color-surface);color:var(--color-text-bright);cursor:pointer;";
+        button.style.cssText = buttonStyle;
+        button.textContent = active ? "Pausar" : state.status === "PAUSED" ? "Reprendre per lots" : "Descarrega per lots";
+        button.onclick = () => {
+            if (active) this.manager.pauseDownload(descriptor.id,variant.id);
+            else if (input.checkValidity() && Number.isFinite(input.valueAsNumber)) {
+                this.manager.startDownload(descriptor.id,variant.id,input.valueAsNumber);
+            } else input.reportValidity();
+        };
+        controls.appendChild(button);
+        if (!active && state.status !== "PAUSED" && state.manifestData?.starCount !== undefined) {
+            const remove = document.createElement("button");
+            remove.style.cssText = buttonStyle + "color:#ff8a80;";
+            remove.textContent = "Eliminar";
+            remove.onclick = () => {
+                if (confirm("Voleu eliminar la biblioteca SIMBAD local i el snapshot anterior?")) {
+                    this.manager.deleteResource(descriptor.id,variant.id);
+                }
+            };
+            controls.appendChild(remove);
+        }
+        if (active || state.status === "PAUSED") {
+            const cancel = document.createElement("button");
+            cancel.style.cssText = buttonStyle + "color:#ff8a80;";
+            cancel.textContent = "Cancel·lar";
+            cancel.onclick = () => this.manager.cancelDownload(descriptor.id,variant.id);
+            controls.appendChild(cancel);
+        }
+        row.append(label,status,detail,controls);
+        container.appendChild(row);
+    }
+
+    private renderGaia(container: HTMLElement, descriptor: ResourceDescriptor): void {
+        const state = this.manager.getInstallState(descriptor.id,"dr3");
+        const local = this.manager.getInstallState(descriptor.id,"local");
+        const manifest = [local.manifestData,state.manifestData].filter(value => value?.starCount)
+            .sort((a,b) => Number(b?.magnitudeLimit ?? -Infinity)-Number(a?.magnitudeLimit ?? -Infinity))[0];
+        const active = ["QUEUED","DOWNLOADING","VERIFYING","PROCESSING"].includes(state.status);
+        const style = "padding:5px 10px;margin-right:8px;font:inherit;border:1px solid var(--color-border);border-radius:4px;background:var(--color-surface);color:var(--color-text-bright);cursor:pointer;";
+        const row = document.createElement("div");
+        row.style.cssText = "display:flex;flex-direction:column;gap:8px;font-size:12px;";
+        const description = document.createElement("div");
+        description.textContent = manifest?.starCount
+            ? `${Number(manifest.starCount).toLocaleString("ca")} registres declarats · ${Number(manifest.tileCount ?? 0).toLocaleString("ca")} tessel·les locals · fins a G=${manifest.magnitudeLimit ?? "?"}`
+            : "Biblioteca Gaia no verificada. Verifiqueu els fitxers locals o baixeu els intervals que falten.";
+        const base = document.createElement("div");
+        base.textContent = "El general és una base de càrrega; les tessel·les locals aporten la profunditat del camp. G no és Johnson V.";
+        base.style.color = "var(--color-text-muted)";
+        const label = document.createElement("label"); label.textContent = "Magnitud G màxima: ";
+        const input = document.createElement("input");
+        input.type = "number"; input.min = "-27"; input.max = "100"; input.step = "any";
+        input.setAttribute("aria-label","Magnitud G màxima Gaia");
+        input.style.cssText = "width:90px;padding:4px 8px;border:1px solid var(--color-border);border-radius:4px;background:var(--color-surface);color:var(--color-text-bright);font:inherit;";
+        input.value = String(this.gaiaMagnitude ?? state.manifestData?.requestedMagnitudeLimit ?? manifest?.magnitudeLimit ?? 15);
+        input.disabled = active; input.oninput = () => {this.gaiaMagnitude = input.valueAsNumber;}; label.appendChild(input);
+        const detail = document.createElement("div"); detail.setAttribute("role","status");
+        detail.textContent = (["No hi ha adquirent per TAP_QUERY","No hi ha acquirer per TAP_QUERY"].includes(state.error ?? "")
+            ? "L'intent anterior va fallar. Podeu tornar a iniciar la descàrrega per lots."
+            : state.error) || this.manager.getJobState(`${descriptor.id}_dr3`)?.currentFile ||
+            "Només s'adquireixen regions i intervals pendents. Reduir l'objectiu no esborra dades ja instal·lades.";
+        const controls = document.createElement("div");
+        const download = document.createElement("button"); download.style.cssText = style;
+        download.textContent = active ? "Pausar" : state.status === "PAUSED" ? "Reprendre per lots" : "Descarrega per lots";
+        download.onclick = () => {
+            if (active) this.manager.pauseDownload(descriptor.id,"dr3");
+            else if (input.checkValidity() && Number.isFinite(input.valueAsNumber)) this.manager.startDownload(descriptor.id,"dr3",input.valueAsNumber);
+            else input.reportValidity();
+        };
+        const verify = document.createElement("button"); verify.style.cssText = style;
+        verify.textContent = "Verifica biblioteca local"; verify.disabled = active;
+        verify.onclick = () => this.manager.requestCatalog(true);
+        controls.append(download,verify);
+        if (active || state.status === "PAUSED") {
+            const cancel = document.createElement("button"); cancel.style.cssText = style + "color:#ff8a80;";
+            cancel.textContent = "Cancel·lar"; cancel.onclick = () => this.manager.cancelDownload(descriptor.id,"dr3");
+            controls.appendChild(cancel);
+        } else if (local.status === "READY" || state.status === "READY") {
+            const remove = document.createElement("button"); remove.style.cssText = style + "color:#ff8a80;";
+            remove.textContent = "Eliminar instal·lació activa";
+            remove.onclick = () => { if (confirm("Voleu eliminar el general i les tessel·les Gaia de la instal·lació activa?")) this.manager.deleteResource(descriptor.id,"dr3"); };
+            controls.appendChild(remove);
+        }
+        row.append(description,base,label,detail,controls); container.appendChild(row);
+    }
+
     public close(): void {
+        this.pendingResourceId = null;
         this.element.remove();
     }
 

@@ -10,4 +10,5 @@ export const DEFAULT_SKY_VISIBILITY: SkyVisibilityState = {
   twilightSuppression: 0,
   fadeWidthMag: 0.75,
   skyBrightnessNormalized: 0,
+  displayReferenceMagnitude: 5.8,
 };

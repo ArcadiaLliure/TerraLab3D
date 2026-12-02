@@ -103,6 +103,12 @@ class HorizonCoordinator:
         return self._active_terrain is not None
 
     @property
+    def active_terrain_radius_m(self) -> float:
+        if self._active_terrain is None:
+            return 0.0
+        return float(self._active_terrain.polar_distances_m[-1])
+
+    @property
     def is_busy(self) -> bool:
         """Whether the latest-wins worker is still preparing a profile or mesh."""
 
@@ -130,6 +136,7 @@ class HorizonCoordinator:
     async def activate_observer_fallback(self, request: HorizonRequest) -> HorizonProfile:
         """Invalidate another location immediately; never display its old profile."""
 
+        self._latest_generation = max(self._latest_generation, request.generation)
         profile = self._flat_profile(request)
         self._active_profile = profile
         self._active_terrain = None
@@ -225,7 +232,10 @@ class HorizonCoordinator:
                 await self._status(request, "queued", 0.0)
                 try:
                     await self._status(request, "opening_source", 0.02)
-                    cache_key = self._cache_key(request)
+                    metadata = await asyncio.to_thread(self._elevation_port.metadata)
+                    if self._cancel_event.is_set():
+                        raise DemSamplingCancelled()
+                    cache_key = self._cache_key(request, source_fingerprint=metadata.fingerprint)
                     profile = None if request.force_recalculate else self._cache_get(cache_key)
                     if profile is None:
                         await self._status(request, "sampling", 0.05)
@@ -308,7 +318,6 @@ class HorizonCoordinator:
                             await asyncio.gather(*tuple(progress_tasks), return_exceptions=True)
                         elapsed_ms = (time.perf_counter() - started) * 1000.0
                         self._bake_ms.append(elapsed_ms)
-                        metadata = self._elevation_port.metadata()
                         radius_m = resolve_visible_radius_m(
                             request.settings,
                             request.observer_eye_elevation_m or 0.0,
@@ -456,10 +465,9 @@ class HorizonCoordinator:
                     if request.generation == self._latest_generation:
                         fallback = self._flat_profile(request, quality=HorizonQuality.ERROR)
                         self._active_profile = fallback
-                        self._active_terrain = None
-                        self._active_terrain_profile = None
                         await self._publish(fallback)
-                        await self._publish_terrain(fallback, None)
+                        if request.build_terrain_mesh and self._active_terrain is None:
+                            await self._publish_terrain(fallback, None)
                     await self._status(request, "error", None, message=str(exc))
         finally:
             self._task = None
@@ -698,14 +706,17 @@ class HorizonCoordinator:
             })
         await self._progress_publisher(payload)
 
-    def _cache_key(self, request: HorizonRequest, *, fallback: bool = False) -> str:
-        source = self._elevation_port.metadata()
+    def _cache_key(
+        self, request: HorizonRequest, *, fallback: bool = False, source_fingerprint: str = "",
+    ) -> str:
+        if not fallback and not source_fingerprint:
+            source_fingerprint = self._elevation_port.metadata().fingerprint
         values = {
             "lat": round(request.latitude_deg, 8),
             "lon": round(request.longitude_deg, 8),
             "elevation": request.terrain_elevation_m,
             "heightOffset": request.height_offset_m,
-            "demFingerprint": source.fingerprint,
+            "demFingerprint": source_fingerprint,
             "settings": asdict(request.settings),
             "kernelVersion": HORIZON_KERNEL_VERSION,
             "fallback": fallback,
@@ -837,6 +848,8 @@ def pack_terrain_mesh(
             "nearAxisM": terrain.near_axis_m.astype(float).tolist(),
             "polarDistanceM": terrain.polar_distances_m.astype(float).tolist(),
             "polarAzimuthStepDeg": terrain.polar_azimuth_step_deg,
+            **({"polarAzimuthCounts": terrain.polar_azimuth_counts.tolist()}
+               if terrain.polar_azimuth_counts is not None else {}),
             "centerEastM": terrain.center_east_m,
             "centerNorthM": terrain.center_north_m,
         },

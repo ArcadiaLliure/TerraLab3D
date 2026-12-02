@@ -28,10 +28,6 @@ class StarCatalogPort(Protocol):
         """Carrega el catàleg general (full-sky brillant/moderat)."""
         ...
 
-    def load_fallback_catalog(self) -> StarBatch | None:
-        """Carrega el catàleg fallback inclòs."""
-        ...
-
     def query_cone(
         self,
         ra_deg: float,

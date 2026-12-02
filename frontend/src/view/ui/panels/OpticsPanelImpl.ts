@@ -5,6 +5,7 @@ import type {
   ObservationSnapshotMessage,
   TelescopeSnapshot,
 } from "../../../contracts/observation_contracts";
+import type {StarCatalogStatusMessage} from '../../../contracts/bridge_messages';
 
 export interface OpticsPanelCallbacks {
   onCameraChanged(camera: CameraCaptureSnapshot): void;
@@ -33,6 +34,8 @@ export class OpticsPanelImpl {
   private selectedTargetName: string | null = null;
   private debounceTimer: number | null = null;
   private snapshot: ObservationSnapshotMessage | null = null;
+  private cameraDraft: CameraCaptureSnapshot | null = null;
+  private catalogCoverage='';
   private fastMovement = false;
   private holdTimer: number | null = null;
 
@@ -83,6 +86,7 @@ export class OpticsPanelImpl {
   }
 
   presentError(error: ObservationErrorMessage): void {
+    this.cameraDraft = null;
     this.status.textContent = error.message;
     this.status.dataset["state"] = "error";
     for (const input of this.element.querySelectorAll<HTMLInputElement>("[data-field]")) {
@@ -250,19 +254,30 @@ export class OpticsPanelImpl {
   }
 
   private presentCamera(snapshot: ObservationSnapshotMessage): void {
+    if (this.cameraDraft && this.debounceTimer === null && Object.entries(this.cameraDraft)
+      .every(([key,value]) => value === snapshot.camera[key as keyof CameraCaptureSnapshot])) this.cameraDraft = null;
+    const camera = this.cameraDraft ?? snapshot.camera;
     const active = this.profileSelect.value;
     this.profileSelect.replaceChildren(...snapshot.cameraProfiles.map(profile => {
       const option = document.createElement("option"); option.value = profile.profileId; option.textContent = profile.name; return option;
     }));
-    this.profileSelect.value = snapshot.camera.selectedProfileId || active;
+    this.profileSelect.value = camera.selectedProfileId || active;
     this.presentProfileDraft();
-    this.setInputValues(this.cameraInputs, snapshot.camera as unknown as Record<string, unknown>);
-    this.trackingInput.checked = snapshot.camera.trackingEnabled;
+    this.setInputValues(this.cameraInputs, camera as unknown as Record<string, unknown>);
+    this.trackingInput.checked = camera.trackingEnabled;
     const field = snapshot.field;
     const preview = snapshot.photographicPreview;
     this.metrics.textContent = field && preview
-      ? `Camp ${field.widthDeg.toFixed(2)}° × ${field.heightDeg.toFixed(2)}° · Ω ${field.solidAngleSr?.toExponential(3)} sr · Magnitud límit estimada ${preview.estimatedLimitMagnitude.toFixed(2)}`
+      ? `Camp ${field.widthDeg.toFixed(2)}° × ${field.heightDeg.toFixed(2)}° · Ω ${field.solidAngleSr?.toExponential(3)} sr · Magnitud límit estimada ${preview.estimatedLimitMagnitude.toFixed(2)} · Obertura ${(snapshot.camera.focalLengthMm/snapshot.camera.fNumber).toFixed(1)} mm${this.catalogCoverage}${preview.referenceDetector ? ' · Detector de referència · Exposició única, corba de visualització suau; fons panoràmic exclòs' : ''}`
       : "";
+  }
+
+  presentStarCatalog(status:StarCatalogStatusMessage):void {
+    const parts:string[]=[];
+    if(status.catalogMode!=='gaia' && status.simbadMagnitudeLimit!=null)parts.push(`SIMBAD V ≤ ${status.simbadMagnitudeLimit}`);
+    if(status.catalogMode!=='simbad' && status.catalogMagnitudeLimit!=null)parts.push(`Gaia G ≤ ${status.catalogMagnitudeLimit}`);
+    this.catalogCoverage=parts.length?` · Cobertura local: ${parts.join(' / ')}`:'';
+    if(this.snapshot?.mode==='camera')this.presentCamera(this.snapshot);
   }
 
   private presentTelescope(snapshot: ObservationSnapshotMessage): void {
@@ -272,9 +287,8 @@ export class OpticsPanelImpl {
   }
 
   private scheduleCamera(): void {
-    this.schedule(() => {
-      if (!this.snapshot) return;
-      this.callbacks.onCameraChanged({
+    // Capturar l'edició abans que un snapshot intermedi pugui substituir el DOM.
+    const draft: CameraCaptureSnapshot = {
         selectedProfileId: this.profileSelect.value,
         focalLengthMm: this.value(this.cameraInputs, "focalLengthMm"),
         fNumber: this.value(this.cameraInputs, "fNumber"),
@@ -283,8 +297,9 @@ export class OpticsPanelImpl {
         trackingEnabled: this.trackingInput.checked,
         frameRotationDeg: this.value(this.cameraInputs, "frameRotationDeg"),
         opticalTransmission: this.optionalValue(this.cameraInputs, "opticalTransmission"),
-      });
-    });
+      };
+    this.cameraDraft = draft;
+    this.schedule(() => this.callbacks.onCameraChanged(draft));
   }
 
   private scheduleTelescope(): void {
@@ -369,7 +384,10 @@ export class OpticsPanelImpl {
     const button = document.createElement("button"); button.type = "button"; button.textContent = text; button.onclick = action; return button;
   }
   private setInputValues(inputs: Map<string, HTMLInputElement>, values: Record<string, unknown>): void {
-    for (const [field, input] of inputs) if (document.activeElement !== input) input.value = values[field] == null ? "" : String(values[field]);
+    for (const [field, input] of inputs) {
+      if(values[field]===Number(input.value))input.classList.remove('invalid');
+      if(document.activeElement!==input)input.value=values[field]==null?'':String(values[field]);
+    }
   }
   private value(inputs: Map<string, HTMLInputElement>, field: string): number { return Number(inputs.get(field)?.value); }
   private optionalValue(inputs: Map<string, HTMLInputElement>, field: string): number | null {

@@ -6,6 +6,7 @@
   "required": ["type", "schemaVersion", "observationRevision", "mode", "cameraProfiles", "camera", "telescope", "field", "metrics", "photographicPreview", "deepCatalog", "warning"],
   "properties": {
     "type": { "const": "observation_snapshot" },
+    "viewId": { "type": "string" },
     "schemaVersion": { "const": 1 },
     "observationRevision": { "type": "integer", "minimum": 0 },
     "mode": { "enum": ["eye", "camera", "telescope"] },
@@ -16,6 +17,7 @@
     "metrics": { "$ref": "#/$defs/metrics" },
     "photographicPreview": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/photographicPreview" }] },
     "deepCatalog": { "$ref": "#/$defs/deepCatalog" },
+    "queryMagnitudeLimit": { "type": ["number", "null"] },
     "warning": { "type": ["string", "null"] }
   },
   "additionalProperties": false,
@@ -105,15 +107,29 @@
       "type": "object",
       "required": ["modelId", "estimatedLimitMagnitude", "capturedPhotonIndex", "isoDetectionGainMagnitude", "atmosphericTransmission", "totalTransmission", "shortExposurePenaltyMagnitude", "skyPenaltyMagnitude"],
       "properties": {
-        "modelId": { "const": "terralab.photographic-limiting-magnitude.v1" },
-        "estimatedLimitMagnitude": { "type": "number", "minimum": -12, "maximum": 22 },
+        "modelId": { "enum": ["terralab.photographic-limiting-magnitude.v1", "terralab.reference-camera.v2"] },
+        "estimatedLimitMagnitude": { "type": "number" },
         "capturedPhotonIndex": { "$ref": "#/$defs/positive" },
         "isoDetectionGainMagnitude": { "type": "number" },
         "atmosphericTransmission": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
         "totalTransmission": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
         "shortExposurePenaltyMagnitude": { "type": "number", "minimum": 0 },
-        "skyPenaltyMagnitude": { "type": "number", "minimum": 0 }
+        "skyPenaltyMagnitude": { "type": "number", "minimum": 0 },
+        "queryLimitMagnitude": { "type": ["number", "null"] },
+        "zeroMagnitudeElectrons": { "type": "number", "minimum": 0 },
+        "skyElectronsPerPixel": { "type": "number", "minimum": 0 },
+        "readNoiseElectrons": { "$ref": "#/$defs/positive" },
+        "fullWellElectrons": { "$ref": "#/$defs/positive" },
+        "digitalGain": { "$ref": "#/$defs/positive" },
+        "pixelScaleArcsec": { "$ref": "#/$defs/positive" },
+        "psfSigmaPixels": { "$ref": "#/$defs/positive" },
+        "exposureSeconds": { "$ref": "#/$defs/positive" },
+        "referenceDetector": { "type": "boolean" }
       },
+      "allOf": [{
+        "if": { "properties": { "modelId": { "const": "terralab.reference-camera.v2" } } },
+        "then": { "required": ["queryLimitMagnitude", "zeroMagnitudeElectrons", "skyElectronsPerPixel", "readNoiseElectrons", "fullWellElectrons", "digitalGain", "pixelScaleArcsec", "psfSigmaPixels", "exposureSeconds", "referenceDetector"] }
+      }],
       "additionalProperties": false
     },
     "deepCatalog": {
@@ -122,7 +138,7 @@
       "properties": {
         "state": { "enum": ["idle", "loading", "ready", "cancelled", "unavailable", "error"] },
         "deepQueryRevision": { "type": "integer", "minimum": 0 },
-        "residentMagnitudeLimit": { "$ref": "#/$defs/positive" },
+        "residentMagnitudeLimit": { "type": "number", "minimum": 0 },
         "selectedStarCount": { "type": "integer", "minimum": 0, "maximum": 250000 },
         "truncated": { "type": "boolean" },
         "message": { "type": ["string", "null"] }

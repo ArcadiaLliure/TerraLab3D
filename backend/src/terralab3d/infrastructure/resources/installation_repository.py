@@ -184,6 +184,25 @@ class ResourceInstallationRepository:
                 )
                 changed = True
         
+        from terralab3d.infrastructure.adapters.simbad_catalog import RESOURCE_ID, VARIANT, snapshot_path, read_snapshot
+        import zipfile
+        simbad = snapshot_path()
+        from terralab3d.infrastructure.adapters.simbad_store import summary, store_path
+        indexed = summary()
+        if indexed is not None:
+            self.set_resource_state(ResourceId(RESOURCE_ID), ResourceInstallState.READY, VariantId(VARIANT),
+                resolved_path=str(store_path()), downloaded_bytes=store_path().stat().st_size, manifest_data=indexed)
+        elif simbad.is_file():
+            try:
+                manifest, _ = read_snapshot(simbad)
+                self.set_resource_state(ResourceId(RESOURCE_ID), ResourceInstallState.READY, VariantId(VARIANT),
+                                        resolved_path=str(simbad), downloaded_bytes=simbad.stat().st_size,
+                                        manifest_data={"starCount":manifest["count"], "sha256":manifest["sha256"], "magnitudeLimit":6.5})
+            except (OSError, ValueError, TypeError, KeyError, zipfile.BadZipFile):
+                self.set_resource_state(ResourceId(RESOURCE_ID), ResourceInstallState.ERROR, VariantId(VARIANT))
+        elif resources.get(f"{RESOURCE_ID}::{VARIANT}", {}).get("status") == ResourceInstallState.READY.value:
+            self.clear_resource_state(ResourceId(RESOURCE_ID), VariantId(VARIANT))
+
         # Discovery de Gaia
         from terralab3d.infrastructure.adapters.star_catalog_adapter import GaiaStarCatalogAdapter
 
@@ -193,9 +212,12 @@ class ResourceInstallationRepository:
             gaia = GaiaStarCatalogAdapter(gaia_dir).load_general_catalog()
         gaia_present = gaia is not None and len(gaia) > 0
         local_gaia = resources.get("sky.stars.full::local", {})
-        if gaia_present and local_gaia.get("status") != ResourceInstallState.READY.value:
+        from terralab3d.infrastructure.adapters.gaia_library import library_summary
+        gaia_summary = library_summary(gaia_dir) if gaia_present else None
+        if gaia_present and (local_gaia.get("status") != ResourceInstallState.READY.value
+                             or local_gaia.get("manifestData") != gaia_summary):
             self.set_resource_state(ResourceId("sky.stars.full"), ResourceInstallState.READY,
-                                    VariantId("local"), resolved_path=str(gaia_dir))
+                                    VariantId("local"), resolved_path=str(gaia_dir), manifest_data=gaia_summary)
             changed = True
         if not gaia_present:
             for variant in ("local", "dr3"):

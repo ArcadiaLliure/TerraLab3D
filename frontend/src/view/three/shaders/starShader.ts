@@ -2,7 +2,9 @@ import {
   HORIZON_GLSL_FUNCTIONS,
   HORIZON_GLSL_UNIFORMS,
 } from "./horizonOcclusionShader";
-import { EYE_RESPONSE_HALF_MAG, MAGNITUDE_FLUX_EXPONENT, MINIMUM_STAR_ALPHA } from "./starVisibilityConstants";
+import { MAGNITUDE_FLUX_EXPONENT, MINIMUM_STAR_ALPHA } from "./starVisibilityConstants";
+import { STAR_VISUAL_PARAMS } from "./starVisualParams";
+import { CAMERA_GLSL } from "../cameraPhotometry";
 
 /** Photometric star shader with the shared terrain-horizon lookup. */
 export const STAR_VERTEX_SHADER = /* glsl */ `
@@ -23,16 +25,21 @@ export const STAR_VERTEX_SHADER = /* glsl */ `
   uniform float u_extinctionCoefficient;
   uniform float u_twilightSuppression;
   uniform float u_fadeWidthMag;
+  uniform float u_displayReferenceMagnitude;
   ${HORIZON_GLSL_UNIFORMS}
 
   varying vec3 vColor;
   varying float vMagnitude;
   varying float vAlpha;
+  varying float vDisplayIntensity;
+  varying float vPhotoPeak;
+  varying float vPhotoDiameter;
+  ${CAMERA_GLSL}
   ${HORIZON_GLSL_FUNCTIONS}
 
   void main() {
     vColor = color;
-    vMagnitude = magnitude;
+    vMagnitude = u_useVisualMagnitude ? visualMagnitude : magnitude;
     vec3 posWorld = u_equatorialToENUMatrix * position;
     float altitudeDeg = degrees(asin(clamp(posWorld.y / length(posWorld), -1.0, 1.0)));
 
@@ -48,20 +55,24 @@ export const STAR_VERTEX_SHADER = /* glsl */ `
     float denominator = sin(radians(hAtmosphere))
       + 0.50572 * pow(hAtmosphere + 6.07995, -1.6364);
     float airmass = hAtmosphere >= 90.0 ? 1.0 : 1.0 / denominator;
+    float extinction = u_extinctionCoefficient * (airmass - 1.0);
     float effectiveLimit = u_zenithMagnitudeLimit
-      - u_extinctionCoefficient * (airmass - 1.0)
+      - extinction
       - u_twilightSuppression;
-    float contrastMagnitude = u_useVisualMagnitude ? visualMagnitude : magnitude;
+    float contrastMagnitude = vMagnitude;
     vAlpha = 1.0 - smoothstep(
       effectiveLimit - u_fadeWidthMag,
       effectiveLimit,
       contrastMagnitude
     );
-    if (u_nakedEyeResponse) {
-      vAlpha /= 1.0 + pow(10.0, ${MAGNITUDE_FLUX_EXPONENT} * (contrastMagnitude - ${EYE_RESPONSE_HALF_MAG}));
-    }
+    float relativeFlux = pow(10.0, clamp(-${MAGNITUDE_FLUX_EXPONENT} *
+      (vMagnitude + extinction - u_displayReferenceMagnitude), -30.0, 30.0));
+    vDisplayIntensity = relativeFlux / (1.0 + relativeFlux);
+    vPhotoPeak=u_photoSignalZero*pow(10.0,-0.4*(vMagnitude+extinction))/(6.2831853*u_photoSigmaCss*u_photoSigmaCss);
+    if(u_photographic) vAlpha=contrastMagnitude>effectiveLimit?0.0:
+      smoothstep(3.0,5.0,photoSnr(vMagnitude,position.z,extinction));
 
-    if (magnitude > u_magnitudeLimit || vAlpha < ${MINIMUM_STAR_ALPHA}) {
+    if (vMagnitude > u_magnitudeLimit || vAlpha < ${MINIMUM_STAR_ALPHA}) {
       gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
       gl_PointSize = 0.0;
       return;
@@ -75,9 +86,17 @@ export const STAR_VERTEX_SHADER = /* glsl */ `
       + u_equatorialToViewMatrix * (position - u_equatorialViewAnchor);
     vec4 mvPosition = vec4(viewDirection * u_radius, 1.0);
     gl_Position = projectionMatrix * mvPosition;
-    float baseSize = max(1.8, (7.0 - magnitude) * 1.8);
-    if (magnitude < 1.0) baseSize += (1.0 - magnitude) * 4.0;
-    gl_PointSize = clamp(baseSize * u_pointScale * u_devicePixelRatio, 1.0, 64.0);
+    float baseSize = max(1.8, (7.0 - vMagnitude) * 1.8);
+    if (vMagnitude < 1.0) baseSize += (1.0 - vMagnitude) * 4.0;
+    // Un punt subpíxel pot perdre tots els fragments del disc circular.
+    gl_PointSize = clamp(baseSize * u_pointScale * u_devicePixelRatio, ${STAR_VISUAL_PARAMS.minPointSize.toFixed(1)} * u_devicePixelRatio, 64.0);
+    if(u_photographic){
+      float radius=u_photoSigmaCss*sqrt(max(9.0,2.0*log(max(vPhotoPeak,1.0)/0.0003)));
+      float haloPeak=vPhotoPeak*photoGlareFraction(vPhotoPeak)/9.0;
+      if(haloPeak>0.0003)radius=max(radius,3.0*u_photoSigmaCss*sqrt(2.0*log(haloPeak/0.0003)));
+      gl_PointSize=clamp(2.0*radius*u_devicePixelRatio,2.0*u_devicePixelRatio,u_photoMaxPointSize);
+    }
+    vPhotoDiameter=gl_PointSize/u_devicePixelRatio;
   }
 `;
 
@@ -86,21 +105,33 @@ export const STAR_FRAGMENT_SHADER = /* glsl */ `
   varying vec3 vColor;
   varying float vMagnitude;
   varying float vAlpha;
+  varying float vDisplayIntensity;
+  varying float vPhotoPeak;
+  varying float vPhotoDiameter;
+  ${CAMERA_GLSL}
 
   void main() {
+    if(u_photographic){
+      if(outsidePhoto(gl_FragCoord.xy/u_photoViewport*2.0-1.0)) discard;
+      vec2 delta=(gl_PointCoord-vec2(0.5))*vPhotoDiameter;
+      float profile=exp(-0.5*dot(delta,delta)/(u_photoSigmaCss*u_photoSigmaCss));
+      float halo=photoGlareFraction(vPhotoPeak);
+      profile=(1.0-halo)*profile+halo/9.0*exp(-dot(delta,delta)/(18.0*u_photoSigmaCss*u_photoSigmaCss));
+      gl_FragColor=vec4(min(vColor*vPhotoPeak*profile*vAlpha,vec3(60000.0)),1.0);
+    }else{
     vec2 coord = gl_PointCoord - vec2(0.5);
     float distSq = dot(coord, coord);
     if (distSq > 0.25) discard;
     float dist = sqrt(distSq) * 2.0;
-    float coreAlpha = smoothstep(1.0, 0.15, dist);
+    float coreAlpha = (1.0 - smoothstep(0.15, 1.0, dist));
     float spikeAlpha = 0.0;
     if (!u_nakedEyeResponse && vMagnitude < 1.5) {
       float spikeWidth = 0.04;
       float dx = abs(coord.x);
       float dy = abs(coord.y);
       float spikeIntensity = (1.5 - vMagnitude) * 0.7;
-      float spikeX = smoothstep(spikeWidth, 0.0, dy) * smoothstep(0.48, 0.0, dx);
-      float spikeY = smoothstep(spikeWidth, 0.0, dx) * smoothstep(0.48, 0.0, dy);
+      float spikeX = (1.0 - smoothstep(0.0, spikeWidth, dy)) * (1.0 - smoothstep(0.0, 0.48, dx));
+      float spikeY = (1.0 - smoothstep(0.0, spikeWidth, dx)) * (1.0 - smoothstep(0.0, 0.48, dy));
       spikeAlpha = (spikeX + spikeY) * spikeIntensity;
     }
     float finalAlpha = clamp(coreAlpha + spikeAlpha, 0.0, 1.0);
@@ -108,7 +139,12 @@ export const STAR_FRAGMENT_SHADER = /* glsl */ `
     if (dist < 0.3) {
       finalColor = mix(vColor, vec3(1.0), (0.3 - dist) / 0.3 * 0.6);
     }
-    gl_FragColor = vec4(finalColor, finalAlpha * vAlpha);
+    // Composició de llum lineal ABANS de codificar sRGB. Aplicar aquesta
+    // intensitat com a alfa després de la gamma enfosquia de nou les febles.
+    gl_FragColor = u_nakedEyeResponse
+      ? vec4(finalColor * finalAlpha * vAlpha * vDisplayIntensity, 1.0)
+      : vec4(finalColor, finalAlpha * vAlpha);
+    }
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }

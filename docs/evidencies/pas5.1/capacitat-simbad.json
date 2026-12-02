@@ -1,0 +1,83 @@
+{
+  "queried_at": "2026-12-01T09:07:17.235946+00:00",
+  "endpoint": "https://simbad.cfa.harvard.edu/simbad/sim-tap/",
+  "queries": [
+    {
+      "selection": "8",
+      "adql": "SELECT COUNT(*) AS n FROM flux v JOIN basic b ON b.oid=v.oidref JOIN otypedef t ON t.otype=b.otype WHERE v.filter='V' AND v.system='V' AND (t.path='*' OR t.path LIKE '* > %') AND b.ra IS NOT NULL AND b.dec IS NOT NULL AND v.flux<=8",
+      "error": "TimeoutError: The read operation timed out",
+      "elapsed_seconds": 60.241
+    }
+  ],
+  "capabilities": {
+    "retentionPeriod": {
+      "default": {
+        "value": "432000"
+      },
+      "hard": {
+        "value": "8640000"
+      }
+    },
+    "executionDuration": {
+      "default": {
+        "value": "1080"
+      },
+      "hard": {
+        "value": "3600"
+      }
+    },
+    "outputLimit": {
+      "default": {
+        "value": "50000",
+        "unit": "row"
+      },
+      "hard": {
+        "value": "2000000",
+        "unit": "row"
+      }
+    },
+    "uploadLimit": {
+      "default": {
+        "value": "200000",
+        "unit": "row"
+      },
+      "hard": {
+        "value": "200000",
+        "unit": "row"
+      }
+    }
+  },
+  "async_attempts": [
+    {
+      "adql": "SELECT v.flux AS visual_magnitude, COUNT(*) AS n FROM flux v JOIN basic b ON b.oid=v.oidref JOIN otypedef t ON t.otype=b.otype WHERE v.filter='V' AND v.system='V' AND (t.path='*' OR t.path LIKE '* > %') AND b.ra IS NOT NULL AND b.dec IS NOT NULL AND v.flux IS NOT NULL GROUP BY v.flux ORDER BY v.flux",
+      "started_at": "2026-12-01T09:09:04.419821+00:00",
+      "phase": "ERROR",
+      "errors": [
+        "Incorrect ADQL query:  Encountered \".\". Was expecting one of: <EOF> \",\" \";\" \"ASC\" \"DESC\""
+      ],
+      "temporary_job_deleted": true
+    }
+  ],
+  "async_job": {
+    "adql": "SELECT v.flux AS visual_magnitude, COUNT(*) AS n FROM flux v JOIN basic b ON b.oid=v.oidref JOIN otypedef t ON t.otype=b.otype WHERE v.filter='V' AND v.system='V' AND (t.path='*' OR t.path LIKE '* > %') AND b.ra IS NOT NULL AND b.dec IS NOT NULL AND v.flux IS NOT NULL GROUP BY v.flux",
+    "started_at": "2026-12-01T09:10:15.520510+00:00",
+    "phase": "COMPLETED",
+    "checked_at": "2026-12-01T09:13:45.379374+00:00",
+    "statuses": [
+      "OK"
+    ],
+    "distinct_magnitudes": 34703,
+    "result_bytes": 1245458,
+    "counts_by_limit": {
+      "6.5": 8306,
+      "8": 40811,
+      "10": 341279,
+      "12": 2152529,
+      "16": 3937612,
+      "20": 4899181
+    },
+    "total_with_finite_V": 5141332,
+    "invalid_magnitude_rows": 0,
+    "temporary_job_deleted": true
+  }
+}

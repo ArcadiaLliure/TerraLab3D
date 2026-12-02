@@ -31,6 +31,7 @@ import {
   computeStarVisualRadiusCssPx,
 } from "../shaders/starVisualParams";
 import { CELESTIAL_SCENE_RADIUS } from "../celestialScenePolicy";
+import {cameraSnr,outsidePhotograph,type CameraPresentation} from "../cameraPhotometry";
 
 const LOG_PREFIX = "MGP: [StarPickProvider]";
 
@@ -65,7 +66,10 @@ export interface StarPickProviderDeps {
   getSkyVisibilityState: () => SkyVisibilityState | null;
   getPointScale: () => number;
   usesNakedEyeResponse?: () => boolean;
+  usesVisualMagnitude?: () => boolean;
+  getCameraPresentation?: () => CameraPresentation | null;
   isStarLayerVisible: () => boolean;
+  isResourcePickable?: (resourceId: string) => boolean;
   horizonOcclusionState?: HorizonOcclusionState;
 }
 
@@ -128,6 +132,11 @@ export class StarPickProvider {
     }
   }
 
+  pruneIndices():void {
+    const resources=this.deps.getStarResources();
+    for(const id of this.spatialIndices.keys())if(!resources.has(id))this.disposeIndex(id);
+  }
+
   /**
    * Realitza un picking local contra totes les estrelles residents visibles.
    *
@@ -164,6 +173,8 @@ export class StarPickProvider {
       (localX / rect.width) * 2 - 1,
       -(localY / rect.height) * 2 + 1,
     );
+    const photo=this.deps.getCameraPresentation?.()??null;
+    if(photo && outsidePhotograph(_ndcVec.x,_ndcVec.y,photo)) return null;
 
     // 2. Obtenir ray REAL de la càmera via Raycaster
     _raycaster.setFromCamera(_ndcVec, camera);
@@ -177,14 +188,15 @@ export class StarPickProvider {
     // 4. Calcular radi angular de consulta basat en FOV i hit radius
     const dpr = this.deps.renderer.getPixelRatio();
     const maxHitCssPx = fixedRadiusCssPx ?? 30;
-    const queryAngleRad = this.computeQueryAngleRad(
+    const exposureAngle=photo && !photo.tracking ? 15.041067*photo.photo.exposureSeconds!*Math.PI/(180*3600) : 0;
+    const queryAngleRad = Math.min(Math.PI,exposureAngle+this.computeQueryAngleRad(
       _ndcVec.x,
       _ndcVec.y,
       maxHitCssPx,
       rect.width,
       rect.height,
       camera,
-    );
+    ));
 
     // 5. Consultar candidats per cada recurs registrat
     const magnitudeLimit = this.deps.getMagnitudeLimit();
@@ -194,7 +206,7 @@ export class StarPickProvider {
 
     const resources = this.deps.getStarResources();
     for (const [resId, entry] of resources) {
-      if (!entry.points.visible) continue;
+      if (!(this.deps.isResourcePickable?.(resId) ?? entry.points.visible)) continue;
       // A binary resource may survive a bridge reconnect while this picker is
       // newly created.  Make the persistent CPU index self-healing instead of
       // silently turning every visible star into a miss.
@@ -219,7 +231,9 @@ export class StarPickProvider {
         if (mag === undefined) continue;
 
         // Rebutjar per magnitud (límit dur del catàleg)
-        if (mag > magnitudeLimit) continue;
+        const useVisual = this.deps.usesVisualMagnitude?.() ?? this.deps.usesNakedEyeResponse?.() ?? visibilityState.useVisualMagnitude;
+        const contrastMagnitude = useVisual ? entry.visualMagnitudesArray?.[starIdx] ?? mag : mag;
+        if (contrastMagnitude > magnitudeLimit) continue;
 
         // Posició equatorial
         const eqX = entry.equatorialPositions[starIdx * 3];
@@ -236,13 +250,18 @@ export class StarPickProvider {
         // Avaluar altitud i visibilitat fotomètrica real (Pas 7)
         // Altitud: asin(world.y / radius)
         const altitudeDeg = Math.asin(Math.max(-1.0, Math.min(1.0, _worldPos.y))) * (180.0 / Math.PI);
-        const contrastMagnitude = visibilityState.useVisualMagnitude ? entry.visualMagnitudesArray?.[starIdx] ?? mag : mag;
         const evalResult = StarVisibilityEvaluator.evaluate(
           contrastMagnitude, altitudeDeg, visibilityState, this.deps.usesNakedEyeResponse?.(),
         );
         
-        if (!evalResult.visible) {
+        if (!photo && !evalResult.visible) {
           continue; // Invisible fotomètricament
+        }
+        if(photo){
+          const extinction=visibilityState.zenithMagnitudeLimit-visibilityState.twilightSuppression-evalResult.effectiveLimit;
+          const snr=cameraSnr(contrastMagnitude,eqZ,extinction,photo);
+          const t=Math.max(0,Math.min(1,(snr-3)/2));
+          if(contrastMagnitude>evalResult.effectiveLimit || t*t*(3-2*t)<StarVisibilityEvaluator.MINIMUM_PICKABLE_ALPHA) continue;
         }
         
         // Reescalar la posició a l'esfera
@@ -258,8 +277,25 @@ export class StarPickProvider {
         if (_screenPos.z > 1 || _screenPos.z < -1) continue;
 
         // NDC → CSS px
-        const screenX = ((_screenPos.x + 1) / 2) * rect.width;
-        const screenY = ((1 - _screenPos.y) / 2) * rect.height;
+        let screenX = ((_screenPos.x + 1) / 2) * rect.width;
+        let screenY = ((1 - _screenPos.y) / 2) * rect.height;
+        // Mateix arc sideral i projecció perspectiva que la previsualització.
+        if(exposureAngle>0){
+          let previousX=screenX,previousY=screenY,best=Infinity;
+          const segments=Math.max(1,Math.min(96,Math.ceil(exposureAngle/.005)));
+          for(let segment=1;segment<=segments;segment++){
+            const a=exposureAngle*segment/segments,c=Math.cos(a),s=Math.sin(a);
+            _worldPos.set(eqX*c-eqY*s,eqX*s+eqY*c,eqZ)
+              .applyMatrix3(transformState.equatorialToThree).multiplyScalar(SKY_RADIUS).add(camera.position);
+            _screenPos.copy(_worldPos).project(camera);
+            const x=(_screenPos.x+1)*rect.width/2,y=(1-_screenPos.y)*rect.height/2;
+            const vx=x-previousX,vy=y-previousY;
+            const t=Math.max(0,Math.min(1,((localX-previousX)*vx+(localY-previousY)*vy)/Math.max(1e-12,vx*vx+vy*vy)));
+            const px=previousX+t*vx,py=previousY+t*vy,d=Math.hypot(localX-px,localY-py);
+            if(d<best){best=d;screenX=px;screenY=py;}
+            previousX=x;previousY=y;
+          }
+        }
 
         // Verificar que està dins del viewport
         if (screenX < -50 || screenX > rect.width + 50 ||
@@ -271,8 +307,8 @@ export class StarPickProvider {
         const dist = Math.sqrt(dx * dx + dy * dy);
 
         // Mida visual i hit radius
-        const visualRadius = computeStarVisualRadiusCssPx(mag, pointScale, dpr);
-        const hitRadius = computeStarHitRadiusCssPx(mag, pointScale, dpr);
+        const visualRadius = photo ? Math.max(1,3*photo.sigmaCss) : computeStarVisualRadiusCssPx(contrastMagnitude, pointScale, dpr);
+        const hitRadius = photo ? Math.max(4,visualRadius+2) : computeStarHitRadiusCssPx(contrastMagnitude, pointScale, dpr);
 
         const effectiveRadius = fixedRadiusCssPx ?? hitRadius;
         if (dist > effectiveRadius) continue;
@@ -290,7 +326,7 @@ export class StarPickProvider {
           visualRadiusCssPx: visualRadius,
           hitRadiusCssPx: hitRadius,
           normalizedDist,
-          magnitude: mag,
+          magnitude: contrastMagnitude,
           rolePriority: ROLE_PRIORITY[entry.role] ?? 99,
           screenXCssPx: screenX,
           screenYCssPx: screenY,

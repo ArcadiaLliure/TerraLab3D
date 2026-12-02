@@ -6,6 +6,8 @@
 
 La volta celeste mostra una Via Làctia orientada correctament i un mapa de pols Planck opcional, amb opacitat afectada pel cel i la contaminació lumínica.
 
+La [correcció de càmera del Pas 5.1](../../evidencies/pas5.1/camera-fotografia/README.md) verifica que `milkyway_2020` és una visualització de catàlegs que encara conté fonts febles. Exclou aquest panorama i la capa il·lustrativa Planck en la previsualització fotomètrica per evitar duplicitats; conserva recursos i preferències i els recupera en sortir de càmera. No s'ha descarregat ni substituït el mapa.
+
 ## Fonts a consultar
 
 - `TerraLab/render/sky/milkyway_overlay.py`

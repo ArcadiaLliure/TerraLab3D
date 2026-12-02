@@ -110,13 +110,23 @@ class PhotographicPreview:
     total_transmission: float
     short_exposure_penalty_magnitude: float
     sky_penalty_magnitude: float
+    query_limit_magnitude: float | None = None
+    zero_magnitude_electrons: float = 0.0
+    sky_electrons_per_pixel: float = 0.0
+    read_noise_electrons: float = 4.0
+    full_well_electrons: float = 50000.0
+    digital_gain: float = 1.0
+    pixel_scale_arcsec: float = 1.0
+    psf_sigma_pixels: float = 1.0
+    exposure_seconds: float = 1.0
+    reference_detector: bool = True
 
 
 @dataclass(frozen=True, slots=True)
 class DeepCatalogStatus:
     state: str = "idle"
     deep_query_revision: int = 0
-    resident_magnitude_limit: float = 8.0
+    resident_magnitude_limit: float = 0.0
     selected_star_count: int = 0
     truncated: bool = False
     message: str | None = None
@@ -135,3 +145,4 @@ class ObservationSnapshot:
     photographic_preview: PhotographicPreview | None
     deep_catalog: DeepCatalogStatus
     warning: str | None = None
+    query_magnitude_limit: float | None = None

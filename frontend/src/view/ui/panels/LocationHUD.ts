@@ -193,11 +193,16 @@ export class LocationHUD {
   }
 
   /** Update live GPS position and local cota during navigation without waiting for server. */
-  public updateNavigationCoordinates(lat: number, lon: number, cotaLocal?: number | null): void {
+  public updateNavigationCoordinates(
+    lat: number, lon: number, cotaLocal?: number | null, eyeElevationM?: number,
+  ): void {
     this.observer.lat = lat;
     this.observer.lon = lon;
     if (cotaLocal !== undefined) {
       this.observer.cotaLocal = cotaLocal;
+    }
+    if (eyeElevationM !== undefined) {
+      this.observer.effectiveHeight = eyeElevationM;
     }
     this.renderObserverHUD();
   }
@@ -303,17 +308,17 @@ export class LocationHUD {
 
     if (model.kind === "star") {
       const bpRpText = model.fields.bpRp !== null && model.fields.bpRp !== undefined ? model.fields.bpRp.toFixed(2) : "N/A";
-      const role = model.fields.sourceRole;
-      const sourceId = model.fields.sourceId;
-      const source = role === "fallback" ? "Catàleg de reserva"
-        : role === "supplement" || (role === "general" && String(sourceId).startsWith("-")) ? "Suplement brillant del catàleg de reserva"
-        : (role === "general" || role === "deep_tile") && sourceId ? "Gaia" : "Pendent de confirmar";
+      const photo = model.fields.photometry;
+      const fmt = (n: number | null | undefined) => n?.toFixed(2) ?? "—";
+      const name = photo?.aliases.find((a: string) => a.startsWith("NAME "))?.slice(5) ?? photo?.name;
       html += `
-        <div style="font-weight: 600; margin-bottom: 4px; color: #f1cd88;">Estrella seleccionada${trackingBadge}</div>
-        <div>ID: ${model.fields.sourceId ?? (model.targetRef as any).sourceId ?? "Pendent de resolució..."}</div>
-        <div>RA: ${model.fields.raDeg?.toFixed(4) ?? "N/A"}° &nbsp; Dec: ${model.fields.decDeg?.toFixed(4) ?? "N/A"}°</div>
-        <div>Mag: ${model.fields.magnitude?.toFixed(2) ?? "N/A"} &nbsp; BP-RP: ${bpRpText}</div>
-        <div style="font-size: 11px;">Font de l'estrella: ${source}</div>
+        <div style="font-weight: 600; margin-bottom: 4px; color: #f1cd88;">${escapeHtml(name ?? "Estrella seleccionada")}${trackingBadge}</div>
+        <div>${escapeHtml(model.fields.sourceId ?? "Pendent de resolució")}</div>
+        <div>RA ${model.fields.raDeg?.toFixed(4) ?? "—"}° &nbsp; Dec ${model.fields.decDeg?.toFixed(4) ?? "—"}°</div>
+        ${photo ? `<div>Johnson V ${fmt(photo.v)} · B ${fmt(photo.b)} · Gaia G ${fmt(photo.g)}</div>
+        <div>B−V ${fmt(photo.b != null && photo.v != null ? photo.b-photo.v : null)} · BP−RP ${bpRpText}</div>
+        <div>${escapeHtml(photo.source)} · ${escapeHtml(photo.visualOrigin)} ${fmt(photo.visual)}</div>
+        <div>${escapeHtml([photo.quality,photo.reference].filter(Boolean).join(" · "))}</div>` : ""}
       `;
     } else if (model.kind === "deep_sky") {
       const mag = model.fields.magnitude !== null ? model.fields.magnitude.toFixed(2) : "N/A";

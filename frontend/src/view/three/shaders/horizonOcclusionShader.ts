@@ -4,6 +4,7 @@ export const HORIZON_GLSL_UNIFORMS = /* glsl */ `
   uniform float u_horizonTextureWidth;
   uniform float u_horizonTextureHeight;
   uniform float u_horizonEnabled;
+  uniform float u_geometricHorizonDeg;
 `;
 
 export const HORIZON_GLSL_FUNCTIONS = /* glsl */ `
@@ -19,17 +20,16 @@ export const HORIZON_GLSL_FUNCTIONS = /* glsl */ `
   }
 
   float horizonElevationAtDirection(vec3 localThreeDirection) {
-    if (u_horizonEnabled < 0.5 || u_horizonSampleCount < 1.0) return 0.0;
+    if (u_horizonEnabled < 0.5 || u_horizonSampleCount < 1.0) return u_geometricHorizonDeg;
     vec3 direction = normalize(localThreeDirection);
     float azimuthDeg = degrees(atan(direction.x, -direction.z));
     if (azimuthDeg < 0.0) azimuthDeg += 360.0;
     float position = azimuthDeg * u_horizonSampleCount / 360.0;
     float leftIndex = floor(position);
     float fraction = position - leftIndex;
-    return mix(
-      horizonSampleAtIndex(leftIndex),
-      horizonSampleAtIndex(leftIndex + 1.0),
-      fraction
-    );
+    float left = horizonSampleAtIndex(leftIndex);
+    float right = horizonSampleAtIndex(leftIndex + 1.0);
+    if (left < -90.0 || right < -90.0) return u_geometricHorizonDeg;
+    return max(u_geometricHorizonDeg, mix(left, right, fraction));
   }
 `;

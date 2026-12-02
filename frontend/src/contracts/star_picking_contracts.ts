@@ -33,7 +33,22 @@ export interface StarPickHit {
 
 // ─── Estrella resolta (backend → frontend) ───────────────────────────
 
+export interface StarPhotometry {
+  readonly source: string;
+  readonly name: string | null;
+  readonly aliases: readonly string[];
+  readonly v: number | null;
+  readonly b: number | null;
+  readonly g: number | null;
+  readonly visual: number;
+  readonly quality: string | null;
+  readonly reference: string | null;
+  readonly visualOrigin: string;
+  readonly gaiaId: string | null;
+}
+
 export interface ResolvedStar {
+  readonly photometry?: StarPhotometry;
   readonly kind: "star";
   readonly resourceId: string;
   readonly resourceVersion: string;
@@ -56,6 +71,7 @@ export interface StarBufferLayoutEntry {
 }
 
 export interface StarResourceMetadata {
+  readonly viewId?: string;
   readonly type: "star_resource";
   readonly resourceId: string;
   readonly version: string;

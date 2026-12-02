@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import type { SkyEnvironmentSnapshot } from "../../contracts/sky_environment_contracts";
+import type { ObservationSnapshotMessage } from "../../contracts/observation_contracts";
 import type { SkyglowAngularMetadata } from "../../contracts/skyglow_contracts";
 import { setThreeFromEnu } from "./celestialCoordinates";
 import { skyFragmentShader, skyVertexShader } from "./shaders/skyShader";
@@ -56,7 +57,9 @@ export class AtmosphereRenderer {
         u_zenithColorLinear: this.zenithColor,
         u_horizonColorLinear: this.horizonColor,
         u_groundColorLinear: this.groundColor,
+        u_geometricHorizonDeg: { value: 0 },
         u_diagnosticMode: this.diagnosticMode,
+        u_photoSkyLevel: {value:-1},
         u_skyglowTexture: this.u_skyglowTexture,
         u_skyglowAzimuths: this.u_skyglowAzimuths,
         u_skyglowElevations: this.u_skyglowElevations,
@@ -72,6 +75,16 @@ export class AtmosphereRenderer {
     this.mesh.renderOrder = ATMOSPHERE_RENDER_ORDER;
     this.mesh.frustumCulled = false;
     this.parent.add(this.mesh);
+  }
+
+  setGeometricHorizon(elevationDeg: number): void {
+    this.material.uniforms.u_geometricHorizonDeg!.value = elevationDeg;
+  }
+
+  setObservation(snapshot: ObservationSnapshotMessage): void {
+    const p=snapshot.photographicPreview;
+    this.material.uniforms.u_photoSkyLevel!.value=snapshot.mode === "camera" && p?.referenceDetector
+      ? p.skyElectronsPerPixel!*p.digitalGain!/p.fullWellElectrons! : -1;
   }
 
   updateEnvironment(snapshot: SkyEnvironmentSnapshot): void {

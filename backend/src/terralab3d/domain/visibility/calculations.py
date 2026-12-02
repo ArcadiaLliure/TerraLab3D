@@ -25,14 +25,12 @@ def classify_visibility(
 ) -> TrajectoryVisibilityState:
     if not valid or provenance is HorizonProvenance.INSUFFICIENT:
         return TrajectoryVisibilityState.INSUFFICIENT_DATA
-    if (
-        provenance is HorizonProvenance.REAL
-        and horizon_elevation_deg > 0.0
-        and altitude_deg < horizon_elevation_deg
-    ):
-        return TrajectoryVisibilityState.TERRAIN_OCCLUDED
-    if altitude_deg < 0.0:
-        return TrajectoryVisibilityState.BELOW_ASTRONOMICAL_HORIZON
+    if altitude_deg < horizon_elevation_deg:
+        return (
+            TrajectoryVisibilityState.TERRAIN_OCCLUDED
+            if provenance is HorizonProvenance.REAL
+            else TrajectoryVisibilityState.BELOW_ASTRONOMICAL_HORIZON
+        )
     return TrajectoryVisibilityState.VISIBLE
 
 

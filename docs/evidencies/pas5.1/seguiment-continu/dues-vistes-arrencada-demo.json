@@ -1,0 +1,138 @@
+{
+  "firstA": {
+    "id": "d0966fbe32284763",
+    "resourceId": "stars:deep:camera:d0966fbe32284763",
+    "version": "3dfdb74e3207-2",
+    "count": 28,
+    "metadataOwner": "d0966fbe32284763",
+    "pose": {
+      "azimuthDeg": 180,
+      "altitudeDeg": 30,
+      "horizontalFovDeg": 60,
+      "rollDeg": 0
+    },
+    "query": {
+      "type": "request_camera_depth",
+      "observationRevision": 2,
+      "deepQueryRevision": 8,
+      "raDeg": 73.90999851748347,
+      "decDeg": -18.787596691038,
+      "radiusDeg": 0.12932323813395855,
+      "photometricLimit": 15
+    }
+  },
+  "firstB": {
+    "id": "5956c3a48b6d4c7b",
+    "resourceId": "stars:deep:camera:5956c3a48b6d4c7b",
+    "version": "3dfdb74e3207-3",
+    "count": 48,
+    "metadataOwner": "5956c3a48b6d4c7b",
+    "pose": {
+      "azimuthDeg": 120,
+      "altitudeDeg": 45,
+      "horizontalFovDeg": 0.152,
+      "rollDeg": 0
+    },
+    "query": {
+      "type": "request_camera_depth",
+      "observationRevision": 2,
+      "deepQueryRevision": 1,
+      "raDeg": 112.59133109117357,
+      "decDeg": 11.531726875199737,
+      "radiusDeg": 0.12932323813395855,
+      "photometricLimit": 15
+    }
+  },
+  "reconnected": {
+    "id": "b0bab0cdfddb4d94",
+    "resourceId": "stars:deep:camera:b0bab0cdfddb4d94",
+    "version": "3dfdb74e3207-5",
+    "count": 48,
+    "metadataOwner": "b0bab0cdfddb4d94",
+    "pose": {
+      "azimuthDeg": 120,
+      "altitudeDeg": 45,
+      "horizontalFovDeg": 0.152,
+      "rollDeg": 0
+    },
+    "query": {
+      "type": "request_camera_depth",
+      "observationRevision": 2,
+      "deepQueryRevision": 1,
+      "raDeg": 112.59133109117357,
+      "decDeg": 11.531726875199737,
+      "radiusDeg": 0.12932323813395855,
+      "photometricLimit": 15
+    }
+  },
+  "socketReconnected": {
+    "id": "7f5a610938264bf5",
+    "resourceId": "stars:deep:camera:7f5a610938264bf5",
+    "version": "3dfdb74e3207-6",
+    "count": 28,
+    "metadataOwner": "7f5a610938264bf5",
+    "pose": {
+      "azimuthDeg": 160,
+      "altitudeDeg": 45,
+      "horizontalFovDeg": 0.152,
+      "rollDeg": 0
+    },
+    "query": {
+      "type": "request_camera_depth",
+      "observationRevision": 2,
+      "deepQueryRevision": 3,
+      "raDeg": 87.91369476736804,
+      "decDeg": -1.94718106385617,
+      "radiusDeg": 0.12932323813395855,
+      "photometricLimit": 15
+    }
+  },
+  "restoredA": {
+    "id": "d0966fbe32284763",
+    "resourceId": "stars:deep:camera:d0966fbe32284763",
+    "version": "3dfdb74e3207-9",
+    "count": 9,
+    "metadataOwner": "d0966fbe32284763",
+    "pose": {
+      "azimuthDeg": 250,
+      "altitudeDeg": 45,
+      "horizontalFovDeg": 0.152,
+      "rollDeg": 0
+    },
+    "query": {
+      "type": "request_camera_depth",
+      "observationRevision": 2,
+      "deepQueryRevision": 14,
+      "raDeg": 30.043045932057396,
+      "decDeg": 16.49584621389231,
+      "radiusDeg": 0.12932323813395855,
+      "photometricLimit": 15
+    }
+  },
+  "restoredB": {
+    "id": "7f5a610938264bf5",
+    "resourceId": "stars:deep:camera:7f5a610938264bf5",
+    "version": "3dfdb74e3207-11",
+    "count": 48,
+    "metadataOwner": "7f5a610938264bf5",
+    "pose": {
+      "azimuthDeg": 120,
+      "altitudeDeg": 45,
+      "horizontalFovDeg": 0.152,
+      "rollDeg": 0
+    },
+    "query": {
+      "type": "request_camera_depth",
+      "observationRevision": 2,
+      "deepQueryRevision": 11,
+      "raDeg": 112.59133109117357,
+      "decDeg": 11.531726875199737,
+      "radiusDeg": 0.12932323813395855,
+      "photometricLimit": 15
+    }
+  },
+  "picking": true,
+  "cleanup": true,
+  "localCounts": true,
+  "foreignResources": 0
+}

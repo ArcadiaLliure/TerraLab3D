@@ -24,6 +24,8 @@ import type { CelestialTransformState } from "./CelestialTransformState";
 import type { HorizonOcclusionState } from "./HorizonOcclusionState";
 import { CELESTIAL_SCENE_RADIUS } from "./celestialScenePolicy";
 import { computeStarFovScale } from "./shaders/starVisualParams";
+import type { ObservationSnapshotMessage } from "../../contracts/observation_contracts";
+import {cameraPresentation,cameraUniforms,updateCameraUniforms,type CameraPresentation} from "./cameraPhotometry";
 
 export interface StarResourceEntry {
   readonly resourceId: string;
@@ -45,12 +47,25 @@ export interface StarResourceEntry {
 export class StarFieldRenderer {
   private readonly rootGroup = new THREE.Group();
   private readonly resources = new Map<string, StarResourceEntry>();
-  private magnitudeLimit = 8.0;
+  private magnitudeLimit = 3.4e38; // Màxim finit float32; cap filtre de catàleg implícit.
+  private observationLimit: number | null = null;
+  private effectiveVisibilityState: SkyVisibilityState | null = null;
   private nakedEyeResponse = true;
   private pointScale = 1.0;
   private fovPointScale = computeStarFovScale(60.0);
   private isVisible = true;
   private trailSuppressed = false;
+  private devicePixelRatio = 1;
+  private viewportWidth = 1280;
+  private viewportHeight = 850;
+  private observation:ObservationSnapshotMessage|null = null;
+  private cameraPresentation:CameraPresentation|null = null;
+  private maxPointSize=64;
+  public setMaxPointSize(value:number):void {this.maxPointSize=value;}
+
+  public setObservation(snapshot:ObservationSnapshotMessage):void {this.observation=snapshot;}
+  public getCameraPresentation():CameraPresentation|null {return this.cameraPresentation;}
+  public usesVisualMagnitude():boolean {return this.nakedEyeResponse || this.observation?.mode==="camera";}
 
   /** Shared celestial transform and visibility state. */
   private transformState: CelestialTransformState | null = null;
@@ -96,6 +111,11 @@ export class StarFieldRenderer {
     return this.isVisible;
   }
 
+  public isResourcePickable(resourceId: string): boolean {
+    return this.isVisible && this.resources.has(resourceId)
+      && !(resourceId === "stars:fallback" && this.resources.has("stars:general"));
+  }
+
   public getMagnitudeLimit(): number {
     return this.magnitudeLimit;
   }
@@ -109,6 +129,7 @@ export class StarFieldRenderer {
     this.nakedEyeResponse = enabled;
     for (const entry of this.resources.values()) {
       uniform<boolean>(entry.material, "u_nakedEyeResponse").value = enabled;
+      uniform<boolean>(entry.material, "u_useVisualMagnitude").value = this.usesVisualMagnitude();
       uniform<number>(entry.material, "u_pointScale").value = this.getPointScale();
       entry.material.uniformsNeedUpdate = true;
     }
@@ -128,15 +149,25 @@ export class StarFieldRenderer {
     }
   }
 
+  public setObservationMagnitudeLimit(limit: number | null): void {
+    if (this.observationLimit === limit) return;
+    this.observationLimit = limit;
+    if (this.currentVisibilityState) this.updateVisibilityUniforms(this.currentVisibilityState);
+  }
+
+  public getVisibilityState(): SkyVisibilityState | null { return this.effectiveVisibilityState; }
+
   /** Actualitza els paràmetres de visibilitat atmosfèrica i contaminació lumínica. */
   public updateVisibilityUniforms(state: SkyVisibilityState): void {
     this.currentVisibilityState = state;
+    state = this.observationLimit === null ? state : {...state,zenithMagnitudeLimit:this.observationLimit};
+    this.effectiveVisibilityState = state;
     for (const entry of this.resources.values()) {
       uniform<number>(entry.material, "u_zenithMagnitudeLimit").value = state.zenithMagnitudeLimit;
       uniform<number>(entry.material, "u_extinctionCoefficient").value = state.extinctionCoefficient;
       uniform<number>(entry.material, "u_twilightSuppression").value = state.twilightSuppression;
       uniform<number>(entry.material, "u_fadeWidthMag").value = state.fadeWidthMag;
-      uniform<boolean>(entry.material, "u_useVisualMagnitude").value = state.useVisualMagnitude ?? false;
+      uniform<number>(entry.material, "u_displayReferenceMagnitude").value = state.displayReferenceMagnitude ?? 5.8;
       entry.material.uniformsNeedUpdate = true;
     }
   }
@@ -186,6 +217,7 @@ export class StarFieldRenderer {
    */
   public prepareView(camera: THREE.PerspectiveCamera): boolean {
     this.updateCameraFov(horizontalFovDeg(camera));
+    this.cameraPresentation=cameraPresentation(this.observation,camera,this.viewportHeight);
     if (!this.transformState?.isValid) return false;
 
     camera.updateMatrixWorld(true);
@@ -203,6 +235,9 @@ export class StarFieldRenderer {
     for (const entry of this.resources.values()) {
       uniform<THREE.Matrix3>(entry.material, "u_equatorialToViewMatrix")
         .value.copy(this.equatorialToView);
+      updateCameraUniforms(entry.material.uniforms,this.cameraPresentation,this.viewportWidth*this.devicePixelRatio,this.viewportHeight*this.devicePixelRatio);
+      entry.material.uniforms.u_photoMaxPointSize!.value=this.maxPointSize;
+      uniform<boolean>(entry.material,"u_useVisualMagnitude").value=this.usesVisualMagnitude();
       uniform<THREE.Vector3>(entry.material, "u_equatorialViewAnchor")
         .value.copy(this.viewAnchorEquatorial);
       entry.material.uniformsNeedUpdate = true;
@@ -217,12 +252,31 @@ export class StarFieldRenderer {
     const starCount = metadata.starCount as number;
     const layout = metadata.bufferLayout;
 
-    if (!resourceId || !starCount || !layout) {
+    if (!resourceId || !version || !Number.isSafeInteger(starCount) || starCount <= 0 ||
+        !layout || metadata.byteLength !== payloadBuffer.byteLength) {
       console.error("MGP: [StarFieldRenderer] [registerBinaryResource] [Metadata binària invàlida]", metadata);
       return;
     }
 
-    // Si ja existia una versió anterior d'aquest recurs, reemplaçar-la netament
+    const attributes: [string, string, number, number][] = [
+      ["positions", "float32", 3, 4], ["magnitudes", "float32", 1, 4],
+      ["colors", "uint8", 3, 1], ["catalogIndices", "uint32", 1, 4],
+    ];
+    if (layout.visualMagnitudes) attributes.push(["visualMagnitudes", "float32", 1, 4]);
+    let end = 0;
+    for (const [name, dtype, components, width] of attributes) {
+      const entry = layout[name];
+      if (!entry || entry.dtype !== dtype || entry.components !== components ||
+          !Number.isSafeInteger(entry.offset) || entry.offset < end || entry.offset % width !== 0 ||
+          entry.length !== starCount * components * width || entry.offset + entry.length > payloadBuffer.byteLength) {
+        console.error("Disposició invàlida del buffer estel·lar", name);
+        return;
+      }
+      end = entry.offset + entry.length;
+    }
+    if (end !== payloadBuffer.byteLength) return;
+
+    // La geometria vigent es conserva fins a validar la nova versió.
     if (this.resources.has(resourceId)) {
       const existing = this.resources.get(resourceId)!;
       if (existing.version === version) {
@@ -232,7 +286,6 @@ export class StarFieldRenderer {
         );
         return;
       }
-      this.disposeResource(resourceId);
     }
 
     // Desglossar buffers des de l'ArrayBuffer segons el layout
@@ -283,25 +336,28 @@ export class StarFieldRenderer {
       vertexShader: STAR_VERTEX_SHADER,
       fragmentShader: STAR_FRAGMENT_SHADER,
       uniforms: {
+        ...cameraUniforms(),
         u_equatorialToENUMatrix: { value: mat3 },
         u_equatorialToViewMatrix: { value: new THREE.Matrix3() },
         u_equatorialViewAnchor: { value: new THREE.Vector3(0, 0, -1) },
         u_magnitudeLimit: { value: this.magnitudeLimit },
-        u_useVisualMagnitude: { value: this.currentVisibilityState?.useVisualMagnitude ?? false },
+        u_useVisualMagnitude: { value: this.usesVisualMagnitude() },
         u_nakedEyeResponse: { value: this.nakedEyeResponse },
         u_pointScale: { value: this.getPointScale() },
-        u_devicePixelRatio: { value: window.devicePixelRatio || 1.0 },
+        u_devicePixelRatio: { value: this.devicePixelRatio },
         u_radius: { value: CELESTIAL_SCENE_RADIUS.distantSky },
         u_horizonTexture: { value: this.horizonState?.gpuUniformValues().texture ?? null },
         u_horizonSampleCount: { value: this.horizonState?.gpuUniformValues().sampleCount ?? 0 },
         u_horizonTextureWidth: { value: this.horizonState?.gpuUniformValues().textureWidth ?? 1 },
         u_horizonTextureHeight: { value: this.horizonState?.gpuUniformValues().textureHeight ?? 1 },
         u_horizonEnabled: { value: this.horizonState?.gpuUniformValues().enabled ?? 0 },
+        u_geometricHorizonDeg: { value: this.horizonState?.gpuUniformValues().geometricElevationDeg ?? 0 },
         // Visibilitat (Pas 7) - valors per defecte o l'últim rebut
-        u_zenithMagnitudeLimit: { value: this.currentVisibilityState?.zenithMagnitudeLimit ?? DEFAULT_SKY_VISIBILITY.zenithMagnitudeLimit },
+        u_zenithMagnitudeLimit: { value: this.effectiveVisibilityState?.zenithMagnitudeLimit ?? DEFAULT_SKY_VISIBILITY.zenithMagnitudeLimit },
         u_extinctionCoefficient: { value: this.currentVisibilityState?.extinctionCoefficient ?? DEFAULT_SKY_VISIBILITY.extinctionCoefficient },
         u_twilightSuppression: { value: this.currentVisibilityState?.twilightSuppression ?? DEFAULT_SKY_VISIBILITY.twilightSuppression },
         u_fadeWidthMag: { value: this.currentVisibilityState?.fadeWidthMag ?? DEFAULT_SKY_VISIBILITY.fadeWidthMag },
+        u_displayReferenceMagnitude: { value: this.effectiveVisibilityState?.displayReferenceMagnitude ?? 5.8 },
       },
       transparent: true,
       depthWrite: false,
@@ -328,7 +384,14 @@ export class StarFieldRenderer {
       visualMagnitudesArray: visualMagnitudes,
       equatorialPositions: positions,
     };
+    const previous=role==='deep_tile'?this.getResource('stars:deep:camera'):this.resources.get(resourceId);
     this.resources.set(resourceId, entry);
+    if(previous){
+      if(previous.resourceId!==resourceId)this.resources.delete(previous.resourceId);
+      previous.points.removeFromParent();
+      previous.geometry.dispose();
+      previous.material.dispose();
+    }
     this.syncCatalogueVisibility();
 
     console.log(
@@ -336,7 +399,9 @@ export class StarFieldRenderer {
     );
   }
 
-  public updateViewport(dpr: number): void {
+  public updateViewport(dpr: number,width=this.viewportWidth,height=this.viewportHeight): void {
+    this.devicePixelRatio = dpr;
+    this.viewportWidth=width;this.viewportHeight=height;
     for (const entry of this.resources.values()) {
       uniform<number>(entry.material, "u_devicePixelRatio").value = dpr;
       entry.material.uniformsNeedUpdate = true;
@@ -363,17 +428,18 @@ export class StarFieldRenderer {
 
   /** Retorna un recurs per ID, o undefined. */
   public getResource(resourceId: string): StarResourceEntry | undefined {
-    return this.resources.get(resourceId);
+    return this.resources.get(resourceId) ?? (resourceId==='stars:deep:camera'
+      ? [...this.resources.values()].find(entry=>entry.role==='deep_tile') : undefined);
   }
 
   public disposeResource(resourceId: string): void {
-    const entry = this.resources.get(resourceId);
+    const entry = this.getResource(resourceId);
     if (!entry) return;
 
     entry.points.removeFromParent();
     entry.geometry.dispose();
     entry.material.dispose();
-    this.resources.delete(resourceId);
+    this.resources.delete(entry.resourceId);
     this.syncCatalogueVisibility();
   }
 
@@ -403,6 +469,7 @@ export class StarFieldRenderer {
       uniform<number>(entry.material, "u_horizonTextureWidth").value = values.textureWidth;
       uniform<number>(entry.material, "u_horizonTextureHeight").value = values.textureHeight;
       uniform<number>(entry.material, "u_horizonEnabled").value = values.enabled;
+      uniform<number>(entry.material, "u_geometricHorizonDeg").value = values.geometricElevationDeg;
       entry.material.uniformsNeedUpdate = true;
     }
   }

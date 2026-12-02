@@ -26,12 +26,17 @@ class SkyVisibilityState:
             Estrelles dins d'aquesta finestra s'atenuen suaument.
         sky_brightness_normalized: Brillantor total del cel normalitzada [0, 1].
             Combinació de natural + artificial + crepuscle.
+        display_reference_magnitude: Referència zenital de la transferència de
+            contrast de pantalla. No substitueix ni modifica la magnitud V.
     """
     zenith_magnitude_limit: float = 6.5 #S'ha canviat de 7.25 a 6.5
     extinction_coefficient: float = 0.25
     twilight_suppression: float = 0.0
     fade_width_mag: float = 0.75
     sky_brightness_normalized: float = 0.0
+    # Referència de contrast de l'oracle TerraLab, stars_renderer.py:1715–1725.
+    # És una transferència de pantalla, no una modificació de la magnitud V.
+    display_reference_magnitude: float = 5.8
 
 
 class SkyVisibilityCalculator:
@@ -67,4 +72,5 @@ class SkyVisibilityCalculator:
             twilight_suppression=twilight_suppression_mag,
             fade_width_mag=0.75,
             sky_brightness_normalized=total_brightness,
+            display_reference_magnitude=max(-2.0,min(17.0,bortle_zenith_mag-1.8)),
         )

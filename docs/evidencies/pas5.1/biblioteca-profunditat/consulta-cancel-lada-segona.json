@@ -1,0 +1,134 @@
+{
+  "error": "Waiting failed: 90000ms exceeded",
+  "state": {
+    "observation": {
+      "schemaVersion": 1,
+      "observationRevision": 3,
+      "mode": "eye",
+      "cameraProfiles": [
+        {
+          "profileId": "camera:aps-c",
+          "name": "APS-C",
+          "sensor": {
+            "key": "aps_c",
+            "widthMm": 23.6,
+            "heightMm": 15.7,
+            "resolutionWidthPx": null,
+            "resolutionHeightPx": null,
+            "squarePixels": true,
+            "pixelPitchUm": null,
+            "pixelPitchXUm": null,
+            "pixelPitchYUm": null
+          },
+          "builtIn": true
+        },
+        {
+          "profileId": "camera:full-frame",
+          "name": "Full Frame",
+          "sensor": {
+            "key": "full_frame",
+            "widthMm": 36,
+            "heightMm": 24,
+            "resolutionWidthPx": null,
+            "resolutionHeightPx": null,
+            "squarePixels": true,
+            "pixelPitchUm": null,
+            "pixelPitchXUm": null,
+            "pixelPitchYUm": null
+          },
+          "builtIn": true
+        }
+      ],
+      "camera": {
+        "selectedProfileId": "camera:aps-c",
+        "focalLengthMm": 250,
+        "fNumber": 4,
+        "iso": 800,
+        "exposureSeconds": 2,
+        "trackingEnabled": false,
+        "frameRotationDeg": 0,
+        "opticalTransmission": null
+      },
+      "telescope": {
+        "focalLengthMm": 400,
+        "apertureDiameterMm": 80,
+        "eyepieceFocalLengthMm": 20,
+        "eyepieceAfovDeg": 50
+      },
+      "field": null,
+      "metrics": {
+        "pixelScaleXArcsec": null,
+        "pixelScaleYArcsec": null,
+        "magnification": null,
+        "exitPupilMm": null,
+        "trueFovDeg": null
+      },
+      "photographicPreview": null,
+      "deepCatalog": {
+        "state": "idle",
+        "deepQueryRevision": 4,
+        "residentMagnitudeLimit": 0,
+        "selectedStarCount": 0,
+        "truncated": false,
+        "message": null
+      },
+      "warning": null,
+      "queryMagnitudeLimit": 10,
+      "type": "observation_snapshot"
+    },
+    "catalog": {
+      "type": "star_catalog_status",
+      "gaiaAvailability": "ready",
+      "effectiveSource": "gaia",
+      "reconciliation": {
+        "gaia": 62723,
+        "simbad": 0,
+        "exactes": 0,
+        "astrometriques": 0,
+        "suplements": 0,
+        "ambigues": 0,
+        "components_gaia": 0,
+        "components_simbad": 0,
+        "qualitat": 0
+      },
+      "generalStarCount": 62723,
+      "fallbackStarCount": 0,
+      "deepResidentCount": 0,
+      "simbadMagnitudeLimit": 8,
+      "residentMagnitudeLimit": 7.9999918937683105,
+      "catalogMagnitudeLimit": 15,
+      "gaiaLibrary": {
+        "generalStarCount": 62723,
+        "deepStarCount": 43638538,
+        "starCount": 43701261,
+        "tileCount": 2592,
+        "declaredTileCount": 2592,
+        "magnitudeLimit": 15,
+        "generalMagnitudeLimit": 8,
+        "missingTileCount": 0
+      },
+      "catalogMode": "gaia",
+      "availableCatalogs": {
+        "simbad": true,
+        "gaia": true
+      },
+      "automaticSelection": false,
+      "catalogVersion": "f8e24616f5e3-3",
+      "selectionError": null
+    },
+    "pose": {
+      "azimuthDeg": 142.1,
+      "altitudeDeg": 31.6,
+      "horizontalFovDeg": 12,
+      "rollDeg": 0
+    },
+    "resources": [
+      [
+        "stars:general",
+        "f8e24616f5e3-3",
+        62723,
+        true
+      ]
+    ]
+  }
+}

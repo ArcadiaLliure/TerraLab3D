@@ -23,6 +23,8 @@ export interface TerrainNavigationSampling {
   readonly nearAxisM: Float32Array<ArrayBufferLike>;
   readonly polarDistanceM: Float32Array<ArrayBufferLike>;
   readonly polarAzimuthStepDeg: number;
+  readonly polarAzimuthCounts?: Uint16Array<ArrayBufferLike>;
+  readonly surfaceIndexCount?: number;
   /** Centre of this mesh chunk in the persistent observer ENU world. */
   readonly centerEastM?: number;
   readonly centerNorthM?: number;
@@ -46,6 +48,8 @@ export class TechnicalTerrainSampler implements TerrainSampler {
   private nearVertexCount = 0;
   private polarAzimuthCount = 0;
   private polarAzimuthStepDeg = 0;
+  private polarAzimuthCounts: Uint16Array<ArrayBufferLike> | undefined;
+  private polarRingOffsets = new Uint32Array(0);
   private centerEastM = 0;
   private centerNorthM = 0;
   private hasStructuredDemSampling = false;
@@ -96,6 +100,7 @@ export class TechnicalTerrainSampler implements TerrainSampler {
     this.nearVertexCount = 0;
     this.polarAzimuthCount = 0;
     this.polarAzimuthStepDeg = 0;
+    this.polarAzimuthCounts = undefined;
     this.centerEastM = 0;
     this.centerNorthM = 0;
     if (!sampling || !isIdentityMatrix(matrixWorld)) return;
@@ -106,17 +111,39 @@ export class TechnicalTerrainSampler implements TerrainSampler {
     const nearAxisM = sampling.nearAxisM;
     const polarDistanceM = sampling.polarDistanceM;
     const nearVertexCount = nearAxisM.length * nearAxisM.length;
+    if (sampling.surfaceIndexCount !== undefined
+      && nearAxisM.length >= 2 && nearVertexCount <= position.count) {
+      this.positions = position.array;
+      this.normals = normal.array;
+      this.validVertices = indexedVertexMask(geometry, position.count, sampling.surfaceIndexCount);
+      this.nearAxisM = nearAxisM;
+      this.centerEastM = sampling.centerEastM ?? 0;
+      this.centerNorthM = sampling.centerNorthM ?? 0;
+      this.hasStructuredDemSampling = true;
+      return;
+    }
     const polarVertexCount = position.count - nearVertexCount;
     if (
       nearAxisM.length < 2
       || polarDistanceM.length < 2
       || polarVertexCount <= 0
-      || polarVertexCount % polarDistanceM.length !== 0
       || !Number.isFinite(sampling.polarAzimuthStepDeg)
       || sampling.polarAzimuthStepDeg <= 0
     ) return;
+    const counts = sampling.polarAzimuthCounts;
     const polarAzimuthCount = polarVertexCount / polarDistanceM.length;
-    if (polarAzimuthCount < 3) return;
+    if (counts) {
+      if (counts.length !== polarDistanceM.length) return;
+      this.polarRingOffsets = new Uint32Array(counts.length + 1);
+      this.polarRingOffsets[0] = nearVertexCount;
+      for (let i = 0; i < counts.length; i++) {
+        const count = counts[i]!;
+        const previous = counts[i - 1] ?? count;
+        if (count < 3 || (count !== previous && count !== 2 * previous && previous !== 2 * count)) return;
+        this.polarRingOffsets[i + 1] = this.polarRingOffsets[i]! + count;
+      }
+      if (this.polarRingOffsets[counts.length] !== position.count) return;
+    } else if (!Number.isInteger(polarAzimuthCount) || polarAzimuthCount < 3) return;
 
     this.positions = position.array;
     this.normals = normal.array;
@@ -126,6 +153,7 @@ export class TechnicalTerrainSampler implements TerrainSampler {
     this.nearVertexCount = nearVertexCount;
     this.polarAzimuthCount = polarAzimuthCount;
     this.polarAzimuthStepDeg = sampling.polarAzimuthStepDeg;
+    this.polarAzimuthCounts = counts;
     this.centerEastM = Number.isFinite(sampling.centerEastM) ? sampling.centerEastM! : 0;
     this.centerNorthM = Number.isFinite(sampling.centerNorthM) ? sampling.centerNorthM! : 0;
     this.hasStructuredDemSampling = true;
@@ -153,14 +181,20 @@ export class TechnicalTerrainSampler implements TerrainSampler {
     const northIndex = lowerGridIndex(this.nearAxisM, northM);
     if (eastIndex < 0 || northIndex < 0) return null;
     const axisLength = this.nearAxisM.length;
-    return this.interpolateVertices(
-      northIndex * axisLength + eastIndex,
-      northIndex * axisLength + eastIndex + 1,
-      (northIndex + 1) * axisLength + eastIndex,
-      (northIndex + 1) * axisLength + eastIndex + 1,
-      gridFraction(this.nearAxisM, eastIndex, eastM),
-      gridFraction(this.nearAxisM, northIndex, northM),
-    );
+    const a = northIndex * axisLength + eastIndex;
+    const b = a + 1;
+    const c = a + axisLength;
+    const d = c + 1;
+    const u = gridFraction(this.nearAxisM, eastIndex, eastM);
+    const v = gridFraction(this.nearAxisM, northIndex, northM);
+    if (!this.polarDistanceM.length) {
+      if (this.validVertices[a] !== 1 || this.validVertices[b] !== 1
+        || this.validVertices[c] !== 1 || this.validVertices[d] !== 1) return null;
+      return u + v <= 1
+        ? this.blendVertices(a, b, c, d, 1 - u - v, u, v, 0)
+        : this.blendVertices(a, b, c, d, 0, 1 - v, 1 - u, u + v - 1);
+    }
+    return this.interpolateVertices(a, b, c, d, u, v);
   }
 
   private samplePolarGrid(eastM: number, northM: number): GroundSample | null {
@@ -168,6 +202,10 @@ export class TechnicalTerrainSampler implements TerrainSampler {
     const radialIndex = lowerGridIndex(this.polarDistanceM, distanceM);
     if (radialIndex < 0) return null;
     const azimuthDeg = ((Math.atan2(eastM, northM) * RAD2DEG) + 360) % 360;
+    if (this.polarAzimuthCounts) {
+      return this.sampleBalancedSector(radialIndex, azimuthDeg, eastM, northM)
+        ?? this.sampleBalancedSector(radialIndex + 1, azimuthDeg, eastM, northM);
+    }
     const azimuthPosition = azimuthDeg / this.polarAzimuthStepDeg;
     const azimuthIndex = Math.floor(azimuthPosition) % this.polarAzimuthCount;
     const nextAzimuth = (azimuthIndex + 1) % this.polarAzimuthCount;
@@ -183,6 +221,55 @@ export class TechnicalTerrainSampler implements TerrainSampler {
     );
   }
 
+  /** Sample the same triangles as the GPU, including the 2:1 ring transitions. */
+  private sampleBalancedSector(row: number, azimuthDeg: number, eastM: number, northM: number): GroundSample | null {
+    const inner = this.polarAzimuthCounts?.[row];
+    const outer = this.polarAzimuthCounts?.[row + 1];
+    if (inner === undefined || outer === undefined) return null;
+    const sectors = Math.min(inner, outer);
+    const azimuth = Math.floor(azimuthDeg * sectors / 360) % sectors;
+    const next = (azimuth + 1) % sectors;
+    const a = this.polarRingOffsets[row]! + (inner / sectors) * azimuth;
+    const b = this.polarRingOffsets[row]! + (inner / sectors) * next;
+    const c = this.polarRingOffsets[row + 1]! + (outer / sectors) * azimuth;
+    const d = this.polarRingOffsets[row + 1]! + (outer / sectors) * next;
+    const mid = inner > outer ? a + 1 : c + 1;
+    if (this.validVertices[a] !== 1 || this.validVertices[b] !== 1
+      || this.validVertices[c] !== 1 || this.validVertices[d] !== 1
+      || (inner !== outer && this.validVertices[mid] !== 1)) return null;
+    if (inner > outer) {
+      return this.sampleTriangle(a, mid, c, eastM, northM)
+        ?? this.sampleTriangle(mid, d, c, eastM, northM)
+        ?? this.sampleTriangle(mid, b, d, eastM, northM);
+    }
+    if (outer > inner) {
+      return this.sampleTriangle(a, b, mid, eastM, northM)
+        ?? this.sampleTriangle(a, mid, c, eastM, northM)
+        ?? this.sampleTriangle(b, d, mid, eastM, northM);
+    }
+    return this.sampleTriangle(a, b, c, eastM, northM)
+      ?? this.sampleTriangle(b, d, c, eastM, northM);
+  }
+
+  private sampleTriangle(a: number, b: number, c: number, eastM: number, northM: number): GroundSample | null {
+    const positions = this.positions!;
+    const ax = positions[a * 3]!;
+    const az = positions[a * 3 + 2]!;
+    const bx = positions[b * 3]! - ax;
+    const bz = positions[b * 3 + 2]! - az;
+    const cx = positions[c * 3]! - ax;
+    const cz = positions[c * 3 + 2]! - az;
+    const x = eastM - ax;
+    const z = -northM - az;
+    const determinant = bx * cz - bz * cx;
+    if (Math.abs(determinant) < 1e-9) return null;
+    const wb = (x * cz - z * cx) / determinant;
+    const wc = (z * bx - x * bz) / determinant;
+    const wa = 1 - wb - wc;
+    if (Math.min(wa, wb, wc) < -1e-6) return null;
+    return this.blendVertices(a, b, c, c, wa, wb, wc, 0);
+  }
+
   /** Bilinear interpolation of four vertices in the uploaded DEM mesh. */
   private interpolateVertices(
     lowerLeft: number,
@@ -192,7 +279,6 @@ export class TechnicalTerrainSampler implements TerrainSampler {
     horizontalFraction: number,
     verticalFraction: number,
   ): GroundSample | null {
-    if (!this.positions || !this.normals) return null;
     if (
       this.validVertices[lowerLeft] !== 1
       || this.validVertices[lowerRight] !== 1
@@ -203,12 +289,16 @@ export class TechnicalTerrainSampler implements TerrainSampler {
     const upperWeight = verticalFraction;
     const leftWeight = 1 - horizontalFraction;
     const rightWeight = horizontalFraction;
-    const lowerLeftWeight = lowerWeight * leftWeight;
-    const lowerRightWeight = lowerWeight * rightWeight;
-    const upperLeftWeight = upperWeight * leftWeight;
-    const upperRightWeight = upperWeight * rightWeight;
-    const positions = this.positions;
-    const normals = this.normals;
+    return this.blendVertices(lowerLeft, lowerRight, upperLeft, upperRight,
+      lowerWeight * leftWeight, lowerWeight * rightWeight, upperWeight * leftWeight, upperWeight * rightWeight);
+  }
+
+  private blendVertices(
+    lowerLeft: number, lowerRight: number, upperLeft: number, upperRight: number,
+    lowerLeftWeight: number, lowerRightWeight: number, upperLeftWeight: number, upperRightWeight: number,
+  ): GroundSample | null {
+    const positions = this.positions!;
+    const normals = this.normals!;
     const heightM = (
       positions[lowerLeft * 3 + 1]! * lowerLeftWeight
       + positions[lowerRight * 3 + 1]! * lowerRightWeight
@@ -276,14 +366,14 @@ export class TechnicalTerrainSampler implements TerrainSampler {
   }
 }
 
-function indexedVertexMask(geometry: THREE.BufferGeometry, vertexCount: number): Uint8Array {
+function indexedVertexMask(geometry: THREE.BufferGeometry, vertexCount: number, surfaceCount?: number): Uint8Array {
   const mask = new Uint8Array(vertexCount);
   const index = geometry.getIndex();
   if (!index) {
     mask.fill(1);
     return mask;
   }
-  for (let offset = 0; offset < index.count; offset++) {
+  for (let offset = 0; offset < (surfaceCount ?? index.count); offset++) {
     const vertex = index.getX(offset);
     if (vertex >= 0 && vertex < vertexCount) mask[vertex] = 1;
   }

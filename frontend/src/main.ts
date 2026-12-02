@@ -28,7 +28,6 @@ import { CelestialSelectionController, fromSearchResult } from "./application/Ce
 import { buildInspectionModel } from "./application/InspectionModelBuilder";
 import { ResourceManagerModal } from "./view/ui/modals/ResourceManagerModal";
 import {
-  projectCoordinateToTerrainWorld,
   projectTerrainCoordinate,
   type TerrainWorldAnchor,
 } from "./application/TerrainCoordinateProjector";
@@ -94,6 +93,7 @@ function main(): void {
   // observer position reported by the aircraft/HUD.
   let terrainWorldAnchor: TerrainWorldAnchor | null = null;
   let terrainWorldHeightOffsetM = 0;
+  let pendingRelocation: { lat: number; lon: number; height: number } | null = null;
 
   const resourceManagerModal = new ResourceManagerModal(resourceManager);
 
@@ -108,6 +108,8 @@ function main(): void {
 
   // 1.5. Sky environment
   const atmosphereRenderer = new AtmosphereRenderer(sceneHost.getCelestialRoot());
+  // El fons de l'atmosfera ja pinta el límit geomètric sense inventar una superfície.
+  sceneHost.getHorizonLayerRenderer().setVisible(false);
   // Default to true, SkyPage will manage this later
   atmosphereRenderer.setPureColors(false);
   let satelliteOrbitsVisible = false;
@@ -145,7 +147,10 @@ function main(): void {
   let trajectoryRequestRevision = 0;
   let lastTrajectoryHorizonKey = "";
   let lastTrajectoryCenterMs = 0;
+  let trajectoryNavigationTimer: ReturnType<typeof setTimeout> | null = null;
+  let lastTrajectoryObserver: { lat: number; lon: number; eye: number } | null = null;
   let skyPage: SkyPage;
+  let lastStarCatalogVersion: string | null | undefined;
   let earthPage: EarthPage;
 
   let lastSkyglowMetadata: any = null;
@@ -235,6 +240,27 @@ function main(): void {
     );
   };
 
+  const updateLocalHorizon = (lat: number, lon: number, eye: number, angle: number, moving: boolean) => {
+    sceneHost.getHorizonOcclusionState().updateObserver(lat, lon, eye, angle);
+    atmosphereRenderer.setGeometricHorizon(angle);
+    earthPage.updateGeometricHorizon(angle);
+    if (!moving) {
+      lastTrajectoryObserver = { lat, lon, eye };
+      return;
+    }
+    const prior = lastTrajectoryObserver;
+    const longitudeDelta = prior ? ((lon - prior.lon + 540) % 360) - 180 : 0;
+    if (prior && Math.abs(eye - prior.eye) < 25
+        && Math.hypot(lat - prior.lat, longitudeDelta * Math.cos(lat * Math.PI / 180)) < 0.001) return;
+    lastTrajectoryObserver = { lat, lon, eye };
+    if (trajectoryNavigationTimer === null) {
+      trajectoryNavigationTimer = setTimeout(() => {
+        trajectoryNavigationTimer = null;
+        if (trajectoryConfiguration.enabled && selectedTrajectoryTarget() !== null) requestSelectedApparentTrajectory();
+      }, 500);
+    }
+  };
+
   const readyGalacticResource = (
     resourceId: "sky.milky_way" | "sky.planck_dust",
   ): GalacticTextureResource => {
@@ -276,35 +302,9 @@ function main(): void {
 
   const locationPage = new LocationPage({
     onRelocate: (lat, lon, height) => {
-      const terrainLayer = sceneHost.getDemTerrainLayerRenderer();
-      const hasResidentTerrain = terrainLayer.getNavigationMesh() !== null;
-      if (!hasResidentTerrain || !terrainWorldAnchor) {
-        bridge.sendSetObserverLocation(lat, lon, height);
-        return "terrain-reload";
-      }
-
-      const destination = projectCoordinateToTerrainWorld(terrainWorldAnchor, {
-        latitudeDeg: lat,
-        longitudeDeg: lon,
-      });
-      if (!destination) {
-        bridge.sendSetObserverLocation(lat, lon, height);
-        return "terrain-reload";
-      }
-
-      // Preserve the loaded mesh. CameraRig validates that this coordinate is
-      // actually sampled by it before starting the fast aircraft movement.
-      const started = cameraRig.gotoFlightTo(
-        destination.eastM,
-        destination.northM,
-        0,
-        Math.max(100, height + 1.7),
-      );
-      if (started) {
-        return "flight-started";
-      }
+      cameraRig.cancelGotoFlight();
+      pendingRelocation = { lat, lon, height };
       bridge.sendSetObserverLocation(lat, lon, height);
-      return "terrain-reload";
     },
     onSetRealtime: (enabled) => {
       timeBar.setRealtimeMode(enabled);
@@ -327,6 +327,7 @@ function main(): void {
   if (locContainer) locationPage.mount(locContainer);
 
   skyPage = new SkyPage(bridge, resourceManager, {
+    onManageResource: resourceId => resourceManagerModal.open(resourceId),
     onSearchSelected: (selection) => {
       console.log("MGP: [main.ts] [onSearchSelected]", selection);
       const target = fromSearchResult(selection as any);
@@ -611,10 +612,13 @@ function main(): void {
     worldRoot: sceneHost.getWorldRoot(),
     getStarResources: () => sceneHost.getStarFieldRenderer().getResources(),
     getMagnitudeLimit: () => sceneHost.getStarFieldRenderer().getMagnitudeLimit(),
-    getSkyVisibilityState: () => currentSkyVisibilityState,
+    getSkyVisibilityState: () => sceneHost.getStarFieldRenderer().getVisibilityState() ?? currentSkyVisibilityState,
     getPointScale: () => sceneHost.getStarFieldRenderer().getPointScale(),
     usesNakedEyeResponse: () => sceneHost.getStarFieldRenderer().usesNakedEyeResponse(),
+    usesVisualMagnitude: () => sceneHost.getStarFieldRenderer().usesVisualMagnitude(),
+    getCameraPresentation: () => sceneHost.getStarFieldRenderer().getCameraPresentation(),
     isStarLayerVisible: () => sceneHost.getStarFieldRenderer().visible,
+    isResourcePickable: resourceId => sceneHost.getStarFieldRenderer().isResourcePickable(resourceId),
     horizonOcclusionState: sceneHost.getHorizonOcclusionState(),
   });
   const solarSystemPickProvider = new SolarSystemPickProvider({
@@ -677,7 +681,7 @@ function main(): void {
   );
 
   cameraRig.onUserInteraction(() => {
-    focusTrackingController.stopTracking();
+    if(!observationController?.onUserInteraction()) focusTrackingController.stopTracking();
     const selState = selectionController.getState();
     if (selState.selectedTarget) {
       const model = buildInspectionModel(selState, sceneHost);
@@ -688,7 +692,7 @@ function main(): void {
   selectionController.subscribe((state) => {
     if (state.selectedTarget) {
       focusTrackingController.startTracking(state.selectedTarget);
-    } else {
+    } else if(!observationController?.isCameraTracking()) {
       focusTrackingController.stopTracking();
     }
 
@@ -756,13 +760,16 @@ function main(): void {
     getTerrainMeshes: () => sceneHost.getDemTerrainLayerRenderer().getGotoTargetMeshes(),
     getTerrainWorldAnchor: () => terrainWorldAnchor,
     onGoto: (destination) => {
-      cameraRig.gotoFlightTo(
+      if (!cameraRig.gotoFlightTo(
         destination.eastM,
         destination.northM,
         destination.terrainUpM,
-      );
+      )) {
+        terrainGotoController.reportFailure("Goto indisponible. El trajecte requereix cobertura DEM i una altura de vol accessible.");
+      }
     },
   });
+  cameraRig.onGotoFailure(message => terrainGotoController.reportFailure(message));
   gestureRouter.attach(sceneHost.renderer.domElement);
   pickingController.mount(canvasContainer);
   measurementController = new MeasurementController({
@@ -806,6 +813,7 @@ function main(): void {
     currentNavMode = mode;
     updateGroundLightsVisibility();
     locationPage.syncNavigationMode(mode);
+    if (mode === "walk") terrainGotoController.clearStatus();
     bridge.sendNavigationModeChanged(mode);
   });
 
@@ -815,6 +823,7 @@ function main(): void {
   });
 
   // 4. Bridge ↔ Camera wiring
+  let lastTerrainFov = cameraRig.pose().horizontalFovDeg;
   cameraRig.onPoseChanged((pose) => {
     bridge.sendCameraChanged(
       pose.azimuthDeg,
@@ -822,6 +831,10 @@ function main(): void {
       pose.horizontalFovDeg,
       pose.rollDeg,
     );
+    if (Math.abs(lastTerrainFov - pose.horizontalFovDeg) >= 2) {
+      lastTerrainFov = pose.horizontalFovDeg;
+      bridge.sendCameraPoseChanged(cameraRig.getNavigationPose(), cameraRig.getMotionState());
+    }
     // Phase 4: Update FOV for grid LOD switching
     sceneHost.setCurrentFov(pose.horizontalFovDeg);
     observationController?.onScientificPointingChanged(pose);
@@ -945,19 +958,6 @@ function main(): void {
   }
 
   const temporalSceneCoordinator = new TemporalSceneCoordinator();
-  let gaiaAvailability = "loading";
-  const updateActiveStarCatalog = () => {
-    const stars = sceneHost.getStarFieldRenderer();
-    const gaia = stars.getResource("stars:general");
-    const fallback = stars.getResource("stars:fallback");
-    skyPage.updateStarCatalogStatus({
-      gaiaAvailability,
-      effectiveSource: gaia ? "gaia" : fallback ? "fallback" : "none",
-      generalStarCount: gaia?.starCount ?? 0,
-      fallbackStarCount: fallback?.starCount ?? 0,
-    });
-  };
-
   const backendListener: BackendMessageListener = {
     onSetCameraPose(p) {
       cameraRig.animateTo(
@@ -976,7 +976,7 @@ function main(): void {
         f.transitionMs ?? 600,
       );
     },
-    onObserverLocationChanged(lat, lon, elevation, heightOffset, effectiveHeight, elevationSource, navigation) {
+    onObserverLocationChanged(lat, lon, elevation, heightOffset, effectiveHeight, elevationSource, navigation, angle) {
       currentObserverLatitude = lat;
       currentObserverElevationM = elevation;
       if (!navigation) {
@@ -984,9 +984,15 @@ function main(): void {
         // world. Camera GPS updates must retain that persistent anchor.
         const changedAnchor = terrainWorldAnchor?.latitudeDeg !== lat
           || terrainWorldAnchor.longitudeDeg !== lon || terrainWorldHeightOffsetM !== heightOffset;
+        const relocated = pendingRelocation?.lat === lat && pendingRelocation.lon === lon
+          && pendingRelocation.height === heightOffset;
+        if (relocated) pendingRelocation = null;
         terrainWorldAnchor = { latitudeDeg: lat, longitudeDeg: lon };
         terrainWorldHeightOffsetM = heightOffset;
-        if (changedAnchor) cameraRig.resetToOrigin(heightOffset);
+        if (changedAnchor || relocated) {
+          earthPage.clearHorizonProgress();
+          cameraRig.resetToOrigin(heightOffset);
+        }
         lastGroundLightsLat = lat;
         lastGroundLightsLon = lon;
         lastGroundLightsRequestTime = performance.now();
@@ -994,7 +1000,7 @@ function main(): void {
         lastSkyglowLon = lon;
         lastSkyglowRequestTime = performance.now();
       }
-      if (!navigation) {
+      if (!navigation && pendingRelocation === null) {
         locationPage.updateConfiguredObserverInputs(lat, lon);
         locationPage.notifySuccess();
       }
@@ -1009,7 +1015,8 @@ function main(): void {
           bridge.requestSkyglowSnapshot(lat, lon, elevation ?? undefined);
       }
       
-      if (trajectoryConfiguration.enabled) requestSelectedApparentTrajectory();
+      if (angle !== undefined) updateLocalHorizon(lat, lon, effectiveHeight ?? heightOffset + 1.7, angle, navigation);
+      if (!navigation && trajectoryConfiguration.enabled) requestSelectedApparentTrajectory();
     },
     onGroundLightsSnapshot(snapshot) {
       // Pas 7.3 suspès: no s'actualitza el renderer visual.
@@ -1020,14 +1027,16 @@ function main(): void {
         cellsCount: snapshot.cells.length,
       });
     },
-    onNavigationCoordinatesChanged(lat, lon) {
+    onNavigationCoordinatesChanged(lat, lon, eye, angle) {
       currentObserverLatitude = lat;
-      locationHUD.updateNavigationCoordinates(lat, lon);
+      locationHUD.updateNavigationCoordinates(lat, lon, undefined, eye);
       sceneHost.setObserverLatitude(lat);
+      if (eye !== undefined && angle !== undefined) updateLocalHorizon(lat, lon, eye, angle, true);
       checkFlightGroundLights(lat, lon);
       checkFlightSkyglow(lat, lon);
     },
     onLocationError(msg) {
+      pendingRelocation = null;
       locationPage.notifyError();
       alert("Error d'ubicació: " + msg);
     },
@@ -1067,8 +1076,29 @@ function main(): void {
       });
     },
     onStarCatalogStatus(status) {
-      gaiaAvailability = status.gaiaAvailability;
-      updateActiveStarCatalog();
+      observationController?.presentStarCatalog(status);
+      if (lastStarCatalogVersion !== undefined && lastStarCatalogVersion !== status.catalogVersion) {
+        const selected = selectionController.getState().selectedTarget;
+        if (selected?.kind === "star" && selected.resourceId.startsWith("stars:deep:camera")) selectionController.clearSelection();
+        observationController?.onStarCatalogChanged();
+        starPickProvider.pruneIndices();
+      }
+      if (status.catalogVersion === null) {
+        sceneHost.getStarFieldRenderer().disposeResource("stars:general");
+        starPickProvider.disposeIndex("stars:general");
+        if (selectionController.getState().selectedTarget?.kind === "star") selectionController.clearSelection();
+      }
+      lastStarCatalogVersion = status.catalogVersion;
+      skyPage.updateStarCatalogStatus(status);
+      for (const [id, empty] of [["stars:general", status.effectiveSource === "none"],
+        ["stars:deep:camera", status.deepResidentCount === 0]] as const) {
+        const resourceId=sceneHost.getStarFieldRenderer().getResource(id)?.resourceId;
+        if (empty && resourceId) {
+          sceneHost.getStarFieldRenderer().disposeResource(id);
+          starPickProvider.disposeIndex(resourceId);
+          selectionController.handleResourceEviction(resourceId);
+        }
+      }
     },
     onSurfaceProgress(msg) {
       console.info("MGP: main.onSurfaceProgress [INICI]");
@@ -1095,11 +1125,15 @@ function main(): void {
       observationController?.onScientificPointingChanged(cameraRig.pose());
     },
     onBinaryResourceReady(metadata, bufferPayload) {
+      if (metadata.role === "terrain_tile") {
+        sceneHost.getDemTerrainLayerRenderer().applyTileResource(metadata, bufferPayload);
+        return;
+      }
       if (metadata.role === "horizon_profile") {
         const horizonState = sceneHost.getHorizonOcclusionState();
         const applied = horizonState.applyBinaryResource(metadata, bufferPayload);
         if (applied) {
-          navigationWorld.setTechnicalPresentationVisible(!horizonState.hasDemBackedProfile);
+          navigationWorld.setTechnicalPresentationVisible(false);
           if (trajectoryConfiguration.enabled && selectedTrajectoryTarget() !== null) {
             requestSelectedApparentTrajectory();
           }
@@ -1109,6 +1143,8 @@ function main(): void {
       if (metadata.role === "terrain_mesh" || metadata.role === "terrain_stream_chunk") {
         const demTerrain = sceneHost.getDemTerrainLayerRenderer();
         if (demTerrain.applyBinaryResource(metadata, bufferPayload)) {
+          if (metadata.role === "terrain_mesh" && metadata.cleared === true) earthPage.clearTerrainProgress();
+          earthPage.updateVisibleTerrain(demTerrain.getWideTerrainRadiusM());
           sceneHost.getLightingController().invalidateShadowGeometry();
           navigationWorld.setDemTerrainMesh(
             demTerrain.getNavigationMesh(),
@@ -1171,10 +1207,11 @@ function main(): void {
       sceneHost.getStarFieldRenderer().registerBinaryResource(metadata, bufferPayload);
       const resourceId = metadata.resourceId as string;
       const entry = sceneHost.getStarFieldRenderer().getResource(resourceId);
+      starPickProvider.pruneIndices();
       if (entry) starPickProvider.buildIndex(resourceId, entry);
-      if (entry?.role === "general" || entry?.role === "fallback") updateActiveStarCatalog();
       const target = selectionController.getState().selectedTarget;
-      if (entry?.role === "general" && target?.kind === "star" && target.resourceId === "stars:fallback") {
+      if (entry && target?.kind === "star" && (target.resourceId === resourceId && target.resourceVersion !== entry.version ||
+        metadata.role==='deep_tile' && target.resourceId.startsWith('stars:deep:camera') && target.resourceId!==resourceId)) {
         selectionController.clearSelection();
       }
     },
@@ -1192,8 +1229,21 @@ function main(): void {
         }
       }
     },
+    onTerrainStreamStatus(status) {
+      earthPage.updateTerrainStreamStatus(status);
+    },
+    onTerrainTileLayout(layout) {
+      const terrain = sceneHost.getDemTerrainLayerRenderer();
+      if (terrain.applyTileLayout(layout)) {
+        navigationWorld.setTerrainTiles(terrain.getResidentTiles());
+        earthPage.updateVisibleTerrain(terrain.getWideTerrainRadiusM());
+        sceneHost.getLightingController().invalidateShadowGeometry();
+      }
+    },
     onObservationSnapshot(snapshot) {
       observationController?.present(snapshot);
+      atmosphereRenderer.setObservation(snapshot);
+      skyPage.presentObservationMode(snapshot.mode);
     },
     onObservationError(error) {
       observationController?.presentError(error);
@@ -1348,6 +1398,7 @@ function main(): void {
       terrainGotoController.dispose();
       navigationWorld.dispose();
       atmosphereRenderer.dispose();
+      if (trajectoryNavigationTimer !== null) clearTimeout(trajectoryNavigationTimer);
       observationController?.dispose();
       observationHUD.dispose();
       opticsPanel.dispose();
@@ -1391,6 +1442,7 @@ function main(): void {
     starTrailRenderer.update(timestampMs);
 
     // Actualitza el seguiment automàtic de càmera utilitzant l'estat visual ja interpolat
+    observationController?.updateTracking();
     focusTrackingController.update();
 
     // Aplica les matrius finals de càmera
@@ -1502,6 +1554,15 @@ function main(): void {
       hudUpdateAccum = 0;
       const navPose = cameraRig.getNavigationPose();
       const motionState = cameraRig.getMotionState();
+
+      const terrain = sceneHost.getDemTerrainLayerRenderer();
+      if (terrain.getNavigationMesh()) {
+        const ground = terrainSampler.sampleGround(navPose.positionEastM, navPose.positionNorthM, navPose.positionUpM);
+        const clearanceM = navPose.positionUpM - (ground?.heightM ?? 0);
+        if (terrain.updateLocalDetailVisibility(clearanceM)) {
+          sceneHost.getLightingController().invalidateShadowGeometry();
+        }
+      }
 
       if (terrainWorldAnchor) {
         const geo = projectTerrainCoordinate(

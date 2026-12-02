@@ -1,0 +1,179 @@
+{
+  "engine": "firefox",
+  "label": "despres",
+  "version": "TerraLab3D · 78fcbd1",
+  "initial": {
+    "pose": {
+      "azimuthDeg": 250.39999999999998,
+      "altitudeDeg": 51.30000000000001,
+      "horizontalFovDeg": 0.152,
+      "rollDeg": 0
+    },
+    "count": 28,
+    "star": [
+      0.7670971155166626,
+      0.5332602262496948,
+      0.3566449284553528
+    ],
+    "observation": {
+      "schemaVersion": 1,
+      "observationRevision": 13,
+      "mode": "camera",
+      "cameraProfiles": [
+        {
+          "profileId": "camera:aps-c",
+          "name": "APS-C",
+          "sensor": {
+            "key": "aps_c",
+            "widthMm": 23.6,
+            "heightMm": 15.7,
+            "resolutionWidthPx": null,
+            "resolutionHeightPx": null,
+            "squarePixels": true,
+            "pixelPitchUm": null,
+            "pixelPitchXUm": null,
+            "pixelPitchYUm": null
+          },
+          "builtIn": true
+        },
+        {
+          "profileId": "camera:full-frame",
+          "name": "Full Frame",
+          "sensor": {
+            "key": "full_frame",
+            "widthMm": 36,
+            "heightMm": 24,
+            "resolutionWidthPx": null,
+            "resolutionHeightPx": null,
+            "squarePixels": true,
+            "pixelPitchUm": null,
+            "pixelPitchXUm": null,
+            "pixelPitchYUm": null
+          },
+          "builtIn": true
+        }
+      ],
+      "camera": {
+        "selectedProfileId": "camera:aps-c",
+        "focalLengthMm": 10000,
+        "fNumber": 1.8,
+        "iso": 800,
+        "exposureSeconds": 500,
+        "trackingEnabled": true,
+        "frameRotationDeg": 0,
+        "opticalTransmission": null
+      },
+      "telescope": {
+        "focalLengthMm": 400,
+        "apertureDiameterMm": 80,
+        "eyepieceFocalLengthMm": 20,
+        "eyepieceAfovDeg": 50
+      },
+      "field": {
+        "widthDeg": 0.13521797689172724,
+        "heightDeg": 0.08995435535816808,
+        "shape": "rectangle",
+        "diagonalDeg": 0.16240588751628826,
+        "aspectRatio": 1.5031847133757963,
+        "solidAngleSr": 0.000003705196278825872
+      },
+      "metrics": {
+        "pixelScaleXArcsec": null,
+        "pixelScaleYArcsec": null,
+        "magnification": null,
+        "exitPupilMm": null,
+        "trueFovDeg": null
+      },
+      "photographicPreview": {
+        "modelId": "terralab.reference-camera.v2",
+        "estimatedLimitMagnitude": 24.37618214425641,
+        "capturedPhotonIndex": 32906126951880.76,
+        "isoDetectionGainMagnitude": 0,
+        "atmosphericTransmission": 0.7943282347242815,
+        "totalTransmission": 0.6354625877794252,
+        "shortExposurePenaltyMagnitude": 0,
+        "skyPenaltyMagnitude": 0,
+        "queryLimitMagnitude": 24.37618214425641,
+        "zeroMagnitudeElectrons": 32906126951880.76,
+        "skyElectronsPerPixel": 436.8222165695568,
+        "readNoiseElectrons": 4,
+        "fullWellElectrons": 50000,
+        "digitalGain": 8,
+        "pixelScaleArcsec": 0.0825059224,
+        "psfSigmaPixels": 15.464446766694234,
+        "exposureSeconds": 500,
+        "referenceDetector": true
+      },
+      "deepCatalog": {
+        "state": "ready",
+        "deepQueryRevision": 5,
+        "residentMagnitudeLimit": 0,
+        "selectedStarCount": 28,
+        "truncated": false,
+        "message": null
+      },
+      "warning": null,
+      "queryMagnitudeLimit": 24.37618214425641,
+      "type": "observation_snapshot",
+      "viewId": "5eea3aebe68e4cd1"
+    },
+    "requestCount": 3
+  },
+  "tracking": {
+    "frames": 549,
+    "absent": 0,
+    "gpu": {
+      "before": {
+        "signal": 22655,
+        "x": 652.5420657691459,
+        "y": 368.2303023615096
+      },
+      "after": {
+        "signal": 22617,
+        "x": 652.5411637264004,
+        "y": 368.23241367113235
+      },
+      "driftPx": 0.002295933238966342
+    },
+    "driftPx": 6.148728241458069e-10,
+    "pose": {
+      "azimuthDeg": 251.8862466454184,
+      "altitudeDeg": 50.19375432525761,
+      "horizontalFovDeg": 0.152,
+      "rollDeg": 0.5970995892809015
+    },
+    "requestCount": 3
+  },
+  "zoom": {
+    "absent": 0,
+    "requests": 0
+  },
+  "renewal": {
+    "frames": 38,
+    "absent": 0
+  },
+  "fixed": {
+    "frames": 852,
+    "absent": 0,
+    "start": {
+      "azimuthDeg": 252.07451933843322,
+      "altitudeDeg": 50.050072647428706,
+      "horizontalFovDeg": 0.152,
+      "rollDeg": 0.6699981810331792
+    },
+    "end": {
+      "azimuthDeg": 252.07451933843322,
+      "altitudeDeg": 50.050072647428706,
+      "horizontalFovDeg": 0.152,
+      "rollDeg": 0.6699981810331792
+    },
+    "requests": 3
+  },
+  "image": {
+    "hdr": true,
+    "targetBuildCount": 1,
+    "resizeCount": 0,
+    "bytes": 9740880
+  },
+  "errors": []
+}

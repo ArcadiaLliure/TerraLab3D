@@ -93,6 +93,10 @@ export class NavigationWorld {
     this.sampler.setDetailTerrains(layers);
   }
 
+  setTerrainTiles(layers: readonly TerrainDetailLayer[]): void {
+    this.sampler.setTiles(layers);
+  }
+
   metrics(): {
     readonly pbrMaterialBuildCount: number;
     readonly technicalPresentationVisible: boolean;

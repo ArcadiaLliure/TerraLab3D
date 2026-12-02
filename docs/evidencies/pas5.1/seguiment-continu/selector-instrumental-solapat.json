@@ -1,0 +1,78 @@
+{
+  "before": {
+    "deep": {
+      "state": "ready",
+      "deepQueryRevision": 554,
+      "residentMagnitudeLimit": 0,
+      "selectedStarCount": 24844,
+      "truncated": false,
+      "message": null
+    },
+    "count": 24844,
+    "limit": 16.317977929004822
+  },
+  "after": {
+    "catalog": {
+      "type": "star_catalog_status",
+      "gaiaAvailability": "ready",
+      "effectiveSource": "simbad",
+      "reconciliation": {
+        "gaia": 0,
+        "simbad": 40811,
+        "exactes": 0,
+        "astrometriques": 0,
+        "suplements": 40416,
+        "ambigues": 0,
+        "components_gaia": 0,
+        "components_simbad": 296,
+        "qualitat": 99
+      },
+      "generalStarCount": 0,
+      "fallbackStarCount": 40416,
+      "deepResidentCount": 0,
+      "simbadMagnitudeLimit": 8,
+      "residentMagnitudeLimit": 8,
+      "catalogMagnitudeLimit": 8,
+      "gaiaLibrary": {
+        "generalStarCount": 62723,
+        "deepStarCount": 43638538,
+        "starCount": 43701261,
+        "tileCount": 2592,
+        "declaredTileCount": 2592,
+        "magnitudeLimit": 15,
+        "generalMagnitudeLimit": 8,
+        "missingTileCount": 0
+      },
+      "catalogMode": "simbad",
+      "availableCatalogs": {
+        "simbad": true,
+        "gaia": true
+      },
+      "automaticSelection": false,
+      "catalogVersion": "04513f7eef0d-32",
+      "selectionError": null
+    },
+    "deep": {
+      "state": "unavailable",
+      "deepQueryRevision": 558,
+      "residentMagnitudeLimit": 0,
+      "selectedStarCount": 0,
+      "truncated": false,
+      "message": "Totes les fonts SIMBAD locals ja són al recurs general (fins a V ≤ 8)."
+    },
+    "deepGpuPresent": false
+  },
+  "restored": {
+    "deep": {
+      "state": "ready",
+      "deepQueryRevision": 563,
+      "residentMagnitudeLimit": 0,
+      "selectedStarCount": 26,
+      "truncated": false,
+      "message": null
+    },
+    "count": 26
+  },
+  "escapePreservesCamera": true,
+  "errors": []
+}

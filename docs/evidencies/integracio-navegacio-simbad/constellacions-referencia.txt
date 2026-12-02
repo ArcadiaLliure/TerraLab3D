@@ -1,0 +1,147 @@
+﻿Picking Betelgeuse { x: 475.6548745034245, y: 140.53260139026074, delta: 230 }
+Picking Rigel { x: 689.3935386660332, y: 265.87667730751366, delta: 233 }
+Picking Bellatrix { x: 572.068855942579, y: 103.46192932367724, delta: 233 }
+Picking Saiph { x: 598.1990722305861, y: 331.3890096764233, delta: 231 }
+Picking Mintaka { x: 590.7537272704435, y: 197.5821969494016, delta: 223 }
+Picking Alnilam { x: 583.4053301762893, y: 215.0602973086443, delta: 233 }
+Picking Alnitak { x: 574.2197636000355, y: 230.92041379644024, delta: 216 }
+Picking Meissa { x: 519.2379823233103, y: 74.37597305505832, delta: 174 }
+Constel·lació UMa
+Constel·lació UMi
+Constel·lació Cas
+Constel·lació Cyg
+Constel·lació Tau
+Constel·lació Leo
+Constel·lació Sco
+Constel·lació Cru
+Constel·lació Aur
+Constel·lació Gem
+{
+  status: {
+    type: 'star_catalog_status',
+    gaiaAvailability: 'ready',
+    effectiveSource: 'simbad+gaia',
+    reconciliation: {
+      gaia: 62723,
+      simbad: 40811,
+      exactes: 14477,
+      astrometriques: 25029,
+      suplements: 367,
+      ambigues: 543,
+      components_gaia: 147,
+      components_simbad: 296,
+      qualitat: 99
+    },
+    generalStarCount: 62943,
+    fallbackStarCount: 0,
+    deepResidentCount: 0,
+    simbadMagnitudeLimit: 8,
+    residentMagnitudeLimit: 8,
+    catalogMode: 'combined',
+    availableCatalogs: { simbad: true, gaia: true },
+    automaticSelection: true,
+    catalogVersion: '30721723d150-1',
+    selectionError: null
+  },
+  starCount: 62943,
+  bytes: 1699464,
+  hash: '5a9732dd4f54c00a',
+  retransmissions: 0,
+  frameP50: 6.699999999254942,
+  frameP95: 46.5,
+  verifiedHash: '5a9732dd4f54c00a',
+  estimatedAttributeBytes: 2014176,
+  drawCalls: 511,
+  gpu: 'WebKit WebGL',
+  effectiveHeight: 377.6505615234375,
+  orio: {
+    Betelgeuse: {
+      delta: 230,
+      x: 475.6548745034245,
+      y: 140.53260139026074,
+      pickMs: 71.01490000000013,
+      band: 'V publicada'
+    },
+    Rigel: {
+      delta: 233,
+      x: 689.3935386660332,
+      y: 265.87667730751366,
+      pickMs: 147.1232,
+      band: 'V publicada'
+    },
+    Bellatrix: {
+      delta: 233,
+      x: 572.068855942579,
+      y: 103.46192932367724,
+      pickMs: 161.1790000000001,
+      band: 'V publicada'
+    },
+    Saiph: {
+      delta: 231,
+      x: 598.1990722305861,
+      y: 331.3890096764233,
+      pickMs: 94.30929999999898,
+      band: 'V publicada'
+    },
+    Mintaka: {
+      delta: 223,
+      x: 590.7537272704435,
+      y: 197.5821969494016,
+      pickMs: 80.15879999999925,
+      band: 'V de fotometria Tycho transformada'
+    },
+    Alnilam: {
+      delta: 233,
+      x: 583.4053301762893,
+      y: 215.0602973086443,
+      pickMs: 70.80109999999877,
+      band: 'V publicada'
+    },
+    Alnitak: {
+      delta: 216,
+      x: 574.2197636000355,
+      y: 230.92041379644024,
+      pickMs: 63.02509999999893,
+      band: 'V publicada'
+    },
+    Meissa: {
+      delta: 174,
+      x: 519.2379823233103,
+      y: 74.37597305505832,
+      pickMs: 86.45770000000084,
+      band: 'V publicada'
+    }
+  },
+  constellations: {
+    UMa: {
+      Dubhe: [Object],
+      Merak: [Object],
+      Phecda: [Object],
+      Megrez: [Object],
+      Alioth: [Object],
+      Mizar: [Object],
+      Alkaid: [Object]
+    },
+    UMi: { Polaris: [Object], Kochab: [Object], Pherkad: [Object] },
+    Cas: {
+      Caph: [Object],
+      Schedar: [Object],
+      '* gam Cas': [Object],
+      Ruchbah: [Object],
+      Segin: [Object]
+    },
+    Cyg: { Deneb: [Object], Sadr: [Object], Albireo: [Object] },
+    Tau: { Aldebaran: [Object], Elnath: [Object] },
+    Leo: { Regulus: [Object], Denebola: [Object], Algieba: [Object] },
+    Sco: { Antares: [Object], Shaula: [Object], Sargas: [Object] },
+    Cru: {
+      Acrux: [Object],
+      Mimosa: [Object],
+      Gacrux: [Object],
+      Imai: [Object]
+    },
+    Aur: { Capella: [Object], Menkalinan: [Object] },
+    Gem: { Castor: [Object], Pollux: [Object] }
+  },
+  resyncMs: 2270.897799999999
+}

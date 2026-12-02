@@ -34,6 +34,7 @@ A més, el Pas 23 incorpora l'homologació visual dels traçats i la base comuna
 - [Pas 22.5 — Normalització de la documentació viva](pas22.5-normalitzacio-documental.md)
 
 **En depenen:**
+- [Pas 5.1](../pendent/pas5.1-cataleg-estellar-simbad.md)
 - [Pas 31 — “El millor d'aquesta nit” i planificador](../pendent/pas31-millor-nit-planificador.md)
 - [Pas 38 — Homologació final, recuperació i rendiment](../pendent/pas38-homologacio-final.md)
 

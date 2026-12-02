@@ -152,6 +152,16 @@ def test_horizon_request_adds_the_fixed_observer_eye_height() -> None:
     assert request.observer_eye_elevation_m == pytest.approx(103.7)
 
 
+def test_relocation_fallback_does_not_wait_for_dem_metadata() -> None:
+    class PendingElevationPort(_SyntheticElevationPort):
+        def metadata(self) -> ElevationSourceMetadata:
+            raise AssertionError("El perfil provisional no ha de consultar el DEM")
+
+    coordinator = _coordinator(PendingElevationPort())
+    profile = asyncio.run(coordinator.activate_observer_fallback(_request(1)))
+    assert profile.quality is HorizonQuality.FLAT_FALLBACK
+
+
 def test_flight_profile_request_can_retain_the_resident_world_mesh() -> None:
     coordinator = _coordinator(_SyntheticElevationPort())
     request = replace(_request(1), build_terrain_mesh=False)
@@ -202,7 +212,7 @@ def test_predictive_flight_refresh_tracks_settled_height_once() -> None:
 
 def test_stream_visibility_window_obeys_the_live_user_radius() -> None:
     unchanged = decide_visibility_window_refresh(
-        distance_from_loaded_center_m=20_000.0,
+        distance_from_loaded_center_m=2_000.0,
         loaded_radius_m=150_000.0,
         requested_radius_m=150_000.0,
         lead_distance_m=10_000.0,
@@ -211,6 +221,12 @@ def test_stream_visibility_window_obeys_the_live_user_radius() -> None:
         distance_from_loaded_center_m=20_000.0,
         loaded_radius_m=150_000.0,
         requested_radius_m=300_000.0,
+        lead_distance_m=10_000.0,
+    )
+    moved = decide_visibility_window_refresh(
+        distance_from_loaded_center_m=5_000.0,
+        loaded_radius_m=150_000.0,
+        requested_radius_m=150_000.0,
         lead_distance_m=10_000.0,
     )
     consumed = decide_visibility_window_refresh(
@@ -228,6 +244,8 @@ def test_stream_visibility_window_obeys_the_live_user_radius() -> None:
     )
 
     assert unchanged.should_refresh is False
+    assert moved.should_refresh and moved.reason == "recentre"
+    assert moved.requested_radius_m == pytest.approx(150_000.0)
     assert enlarged.should_refresh is True
     assert enlarged.requested_radius_m == pytest.approx(300_000.0)
     assert enlarged.reason == "range-changed"
@@ -457,6 +475,43 @@ def test_npy_nodata_sentinels_never_become_elevation_samples(tmp_path: Path) -> 
     adapter.close()
 
 
+def test_dense_npy_sweep_matches_sparse_bilinear_samples(tmp_path: Path) -> None:
+    source = np.arange(64 * 64, dtype=np.float32).reshape(64, 64)
+    source[5, 8] = -8888.0
+    np.save(tmp_path / "Y_(0_10000)X_(0_10000).npy", source)
+    adapter = RasterioElevationAdapter(tmp_path)
+    east, north = np.meshgrid(np.linspace(80, 9910, 60), np.linspace(93, 9940, 60))
+    dense = adapter.sample_points(ElevationBatchRequest(north, east, input_crs="EPSG:25831"))
+    assert adapter.raster_bytes_read == source.nbytes
+    # Splitting the same input forces the sparse mmap path for each group.
+    for rows in (slice(0, 30), slice(30, 60)):
+        sparse = adapter.sample_points(ElevationBatchRequest(north[rows], east[rows], input_crs="EPSG:25831"))
+        assert np.array_equal(sparse.valid_mask, dense.valid_mask[rows])
+        assert np.array_equal(sparse.values_m, dense.values_m[rows])
+    assert not dense.valid_mask.all()
+    adapter.close()
+
+
+def test_visual_overview_reuses_a_tile_and_keeps_nodata(tmp_path: Path) -> None:
+    source = np.arange(100 * 100, dtype=np.float32).reshape(100, 100)
+    source[32:40, 16:24] = -9999.0
+    np.save(tmp_path / "Y_(0_10000)X_(0_10000).npy", source)
+    adapter = RasterioElevationAdapter(tmp_path, local_resolution_m=100)
+    request = ElevationBatchRequest(
+        np.asarray([8_450., 6_550.]), np.asarray([1_550., 1_850.]),
+        input_crs="EPSG:25831", visual_overview_m=400,
+    )
+    native = adapter.sample_points(replace(request, visual_overview_m=None))
+    first = adapter.sample_points(request)
+    bytes_read = adapter.raster_bytes_read
+    second = adapter.sample_points(request)
+    assert adapter.raster_bytes_read - bytes_read < source.nbytes
+    assert first.valid_mask.tolist() == native.valid_mask.tolist() == [True, False]
+    assert np.array_equal(second.values_m, first.values_m)
+    assert first.values_m[0] == pytest.approx(native.values_m[0])
+    adapter.close()
+
+
 def test_dem_chain_prefers_precision_and_falls_back_after_npy_nodata(tmp_path: Path) -> None:
     np.save(
         tmp_path / "Y_(0_10000)X_(0_10000).npy",
@@ -593,6 +648,36 @@ def test_streamed_dem_chunk_keeps_its_global_enu_center_and_binary_contract() ->
     assert navigation_sampling["centerNorthM"] == -500.0
     assert navigation_sampling["polarAzimuthStepDeg"] == pytest.approx(mesh.polar_azimuth_step_deg)
     assert len(payload) == metadata["byteLength"]
+
+
+def test_balanced_visual_lod_has_connected_rings_and_keeps_full_extent() -> None:
+    port = _SyntheticElevationPort()
+    request = _request(1, step=5.0)
+    profile = _coordinator(port)._bake(request, threading.Event(), "balanced")  # noqa: SLF001
+    mesh = TerrainMeshBuilder(port, _IdentityProjector()).build(
+        request, profile, threading.Event(), visual_radius_m=150_000.0, balanced_lod=True,
+    )
+    counts = mesh.polar_azimuth_counts
+    assert counts is not None
+    assert counts.sum() == mesh.polar_vertex_count
+    assert mesh.polar_distances_m[-1] == 150_000.0
+    assert mesh.vertex_count < 240_000
+    at_one_and_half_km = int(np.searchsorted(mesh.polar_distances_m, 1_500.0))
+    assert 2 * np.pi * mesh.polar_distances_m[at_one_and_half_km] / counts[at_one_and_half_km] < 14
+    at_six_km = int(np.searchsorted(mesh.polar_distances_m, 6_000.0))
+    assert 2 * np.pi * mesh.polar_distances_m[at_six_km] / counts[at_six_km] < 55
+    assert mesh.polar_distances_m[at_six_km] - mesh.polar_distances_m[at_six_km - 1] < 85
+    polar_faces = mesh.indices.reshape(-1, 3)
+    polar_faces = polar_faces[polar_faces[:, 0] >= mesh.near_vertex_count]
+    vertices = mesh.positions[polar_faces]
+    assert np.all(np.cross(vertices[:, 1] - vertices[:, 0], vertices[:, 2] - vertices[:, 0])[:, 1] > 0)
+    edges = np.concatenate((polar_faces[:, [0, 1]], polar_faces[:, [1, 2]], polar_faces[:, [2, 0]]))
+    _, incidence = np.unique(np.sort(edges, axis=1), axis=0, return_counts=True)
+    # Only the inner and outer perimeter edges may belong to a single face.
+    assert np.count_nonzero(incidence == 1) == counts[0] + counts[-1]
+    assert np.all(incidence <= 2)
+    metadata, _ = pack_terrain_mesh(profile, mesh)
+    assert metadata["navigationSampling"]["polarAzimuthCounts"] == counts.tolist()
 
 
 def test_latest_wins_publishes_only_latest_request() -> None:

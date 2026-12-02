@@ -124,7 +124,8 @@ export class TrajectoryVisibilityPanel {
       eventTexts.push(`${event.kind === "rise" ? "↑" : "↓"} ${time}`);
     }
     const eventsSummary = eventTexts.length > 0 ? ` · ${eventTexts.join("  ")}` : "";
-    const horizonInfo = metadata.horizonQuality === "REAL" ? " (horitzó DEM)" : "";
+    const horizonInfo = metadata.horizonQuality === "REAL" ? " (horitzó DEM)"
+      : metadata.horizonQuality === "PARTIAL_DEM" ? " (DEM parcial i curvatura)" : " (curvatura terrestre)";
     this.status.textContent = `${metadata.displayName ?? metadata.bodyId} · ${classification}${circumpolar}${horizonInfo}${eventsSummary}`;
     this.status.style.color = metadata.intervalClassification === "insufficient_data"
       ? "var(--color-warning)"

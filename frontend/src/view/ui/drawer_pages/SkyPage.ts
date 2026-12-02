@@ -8,10 +8,12 @@ import type {
 import type {
   AstronomicalSearchResultPayload,
   StarTrailsSnapshotMessage,
+  StarCatalogStatusMessage,
 } from "../../../contracts/bridge_messages";
 import type { WebSocketBridge } from "../../../bridge/WebSocketBridge";
 
 export interface SkyPageOptions {
+  onManageResource?: (resourceId: string) => void;
   onStarLayerToggled?: (visible: boolean) => void;
   onAtmosphereToggled?: (enabled: boolean) => void;
   onLightPollutionToggled?: (enabled: boolean) => void;
@@ -42,6 +44,7 @@ export interface SkyPageOptions {
 }
 
 import { ResourceBackedLayerRow } from "../components/ResourceBackedLayerRow";
+import { StarCatalogCombo } from "../components/StarCatalogCombo";
 import { SearchWidget } from "../components/SearchWidget";
 import { StarTrailsPanel } from "../components/StarTrailsPanel";
 import {
@@ -59,9 +62,11 @@ export class SkyPage {
   
   // Elements UI que s'actualitzen dinàmicament
   private starSourceLabel!: HTMLSpanElement;
+  private starCatalogCombo!: StarCatalogCombo;
   private starCountLabel!: HTMLSpanElement;
   private starsToggleBtn!: HTMLButtonElement;
   private starsVisible = true;
+  private readonly photographicHint = document.createElement('p');
   
   private atmoToggleBtn!: HTMLButtonElement;
   private pureColorsToggleBtn!: HTMLButtonElement;
@@ -442,7 +447,7 @@ export class SkyPage {
     this.lpMagInput = document.createElement("input");
     this.lpMagInput.type = "range";
     this.lpMagInput.min = "3.0";
-    this.lpMagInput.max = "8.0";
+    this.lpMagInput.max = "100";
     this.lpMagInput.step = "0.1";
     this.lpMagInput.value = "6.0";
     this.lpMagInput.oninput = () => {
@@ -473,8 +478,10 @@ export class SkyPage {
     titleRow.appendChild(this.starsToggleBtn);
 
     const sourceRow = document.createElement("div");
-    sourceRow.style.cssText = "font-size: 10px; display: flex; justify-content: space-between;";
+    sourceRow.style.cssText = "font-size:10px;display:flex;flex-direction:column;gap:4px;";
     sourceRow.innerHTML = "<span>Catàleg actiu:</span>";
+    this.starCatalogCombo = new StarCatalogCombo(this.resourceManager, mode => this.bridge.setStarCatalogMode(mode), this.options.onManageResource);
+    sourceRow.appendChild(this.starCatalogCombo.element);
     this.starSourceLabel = document.createElement("span");
     this.starSourceLabel.style.cssText = "font-weight: 600; color: var(--color-text-bright);";
     this.starSourceLabel.textContent = "Carregant...";
@@ -483,7 +490,7 @@ export class SkyPage {
 
     const countRow = document.createElement("div");
     countRow.style.cssText = "font-size: 10px; display: flex; justify-content: space-between;";
-    countRow.innerHTML = "<span>Fonts del catàleg base:</span>";
+    countRow.innerHTML = "<span>Fonts residents:</span>";
     this.starCountLabel = document.createElement("span");
     this.starCountLabel.style.cssText = "font-weight: 600; color: var(--color-text-bright);";
     this.starCountLabel.textContent = "0";
@@ -508,6 +515,10 @@ export class SkyPage {
       onVisibilityChanged: (visible) => this.options.onPlanckDustToggled?.(visible),
     });
     group.appendChild(this.planckDustRow.getElement());
+    this.photographicHint.className='photographic-background-hint';
+    this.photographicHint.textContent='En càmera, el fons panoràmic de Via Làctia i Planck queda exclòs per evitar duplicar fonts febles. Les opcions es recuperen en sortir-ne.';
+    this.photographicHint.hidden=true;
+    group.appendChild(this.photographicHint);
 
     this.ngcRow = new ResourceBackedLayerRow(this.resourceManager, {
       label: "Catàleg NGC/IC",
@@ -563,6 +574,10 @@ export class SkyPage {
     this.lpSourceLabel.textContent = lightPollutionStatus(snapshot, true);
   }
 
+  public presentObservationMode(mode:string):void {
+    this.photographicHint.hidden=mode!=='camera';
+  }
+
   public updateSolarSystem(snapshot: SolarSystemSnapshot): void {
     const moon = snapshot.moon;
     const source = snapshot.source;
@@ -609,27 +624,29 @@ export class SkyPage {
     this.moonSurfaceStatusLabel.title = resource.detail ?? resource.credits.join(" · ");
   }
 
-  public updateStarCatalogStatus(status: {
-    gaiaAvailability: string;
-    effectiveSource: string;
-    generalStarCount: number;
-    fallbackStarCount: number;
-  }): void {
-    if (status.effectiveSource === "gaia") {
-      this.starSourceLabel.textContent = "Gaia DR2/DR3";
-      this.starSourceLabel.style.color = "#4ade80"; // verd
-      this.starCountLabel.textContent = status.generalStarCount.toLocaleString();
-    } else if (status.effectiveSource === "fallback") {
-      this.starSourceLabel.textContent = "Catàleg de reserva";
-      this.starSourceLabel.title = status.gaiaAvailability === "available" || status.gaiaAvailability === "loading"
-        ? "Gaia s'està preparant" : "Gaia no està actiu en aquesta sessió";
-      this.starSourceLabel.style.color = "#facc15"; // groc
-      this.starCountLabel.textContent = status.fallbackStarCount.toLocaleString();
-    } else {
-      this.starSourceLabel.textContent = "Sense catàleg actiu";
-      this.starCountLabel.textContent = "0";
+  public updateStarCatalogStatus(status: StarCatalogStatusMessage): void {
+    this.lpMagInput.max = String(Math.max(Number(this.lpMagInput.value),status.catalogMagnitudeLimit ?? 100));
+    this.starCatalogCombo.update(status);
+    const sources: Record<string, string> = {
+      "simbad+gaia": "SIMBAD + Gaia · Johnson V / Gaia G", simbad: "SIMBAD local",
+      gaia: "Gaia · banda G", none: "Sense catàleg local disponible",
+    };
+    this.starSourceLabel.textContent = sources[status.effectiveSource] ?? "Preparant el camp estel·lar";
+    if (status.effectiveSource === "simbad") {
+      const limit = status.simbadMagnitudeLimit ?? 6.5;
+      this.starSourceLabel.textContent = `SIMBAD local (V ≤ ${limit.toLocaleString("ca")})`;
     }
-    if (status.effectiveSource !== "fallback") this.starSourceLabel.title = "";
+    if (status.effectiveSource.includes("gaia") && status.gaiaLibrary?.magnitudeLimit !== undefined) {
+      this.starSourceLabel.textContent += ` · biblioteca G ≤ ${status.gaiaLibrary.magnitudeLimit}`;
+    }
+    this.starSourceLabel.title = status.effectiveSource === "gaia"
+      ? "Fotometria Gaia G; V estimada quan la relació de color és aplicable."
+      : `Biblioteca SIMBAD fins a V ≤ ${status.simbadMagnitudeLimit ?? 6.5}. La selecció amb V publicada té cobertura desigual.`;
+    this.starSourceLabel.style.color = status.effectiveSource.includes("simbad") ? "#4ade80" : "#facc15";
+    this.starCountLabel.textContent = (status.generalStarCount + status.fallbackStarCount + status.deepResidentCount).toLocaleString();
+    this.starCountLabel.title = status.gaiaLibrary?.starCount
+      ? `Biblioteca Gaia: ${Number(status.gaiaLibrary.starCount).toLocaleString("ca")} registres declarats, fins a G=${status.gaiaLibrary.magnitudeLimit}. El recompte visible és el de recursos residents, no el total de la biblioteca.`
+      : "Fonts carregades als recursos residents; el catàleg complet es consulta per camp.";
   }
 
   public mount(container: HTMLElement): void {
@@ -637,6 +654,7 @@ export class SkyPage {
   }
 
   public dispose(): void {
+    this.starCatalogCombo.dispose();
     this.milkyWayRow.destroy();
     this.planckDustRow.destroy();
     this.ngcRow.destroy();

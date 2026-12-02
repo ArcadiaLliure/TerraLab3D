@@ -1,7 +1,5 @@
-/** Llindar comú d'alfa fotomètrica per pintar i seleccionar estrelles. */
+/** Llindar compartit del fade ambiental; independent de la resposta de pantalla. */
 export const MINIMUM_STAR_ALPHA = 0.02;
 
-// Resposta de pantalla comprimida per a ull nu. L'estrella de magnitud 4,5
-// marca la meitat d'opacitat. La pendent en flux ve de l'escala de Pogson.
-export const EYE_RESPONSE_HALF_MAG = 4.5;
+// Pogson: cinc magnituds corresponen a un factor 100 de flux.
 export const MAGNITUDE_FLUX_EXPONENT = 0.4;

@@ -12,6 +12,8 @@ export interface TerrainGotoDestination {
 export class TerrainGotoMenu {
   private readonly root: HTMLDivElement;
   private readonly gotoButton: HTMLButtonElement;
+  private readonly status = document.createElement("div");
+  private hideStatusTimer: number | undefined;
   private destination: TerrainGotoDestination | null = null;
 
   constructor(
@@ -31,10 +33,14 @@ export class TerrainGotoMenu {
       this.hide();
     });
     this.root.appendChild(this.gotoButton);
-    this.parent.appendChild(this.root);
+    this.status.className = "terrain-goto-status";
+    this.status.setAttribute("role", "status");
+    this.status.hidden = true;
+    this.parent.append(this.root, this.status);
   }
 
   show(clientX: number, clientY: number, destination: TerrainGotoDestination): void {
+    this.status.hidden = true;
     this.destination = destination;
     this.gotoButton.textContent = `Goto: ${formatCoordinate(destination.latitudeDeg)}, ${formatCoordinate(destination.longitudeDeg)}`;
     const bounds = this.parent.getBoundingClientRect();
@@ -51,7 +57,21 @@ export class TerrainGotoMenu {
   }
 
   dispose(): void {
+    window.clearTimeout(this.hideStatusTimer);
     this.root.remove();
+    this.status.remove();
+  }
+
+  reportFailure(message: string): void {
+    window.clearTimeout(this.hideStatusTimer);
+    this.status.textContent = message;
+    this.status.hidden = false;
+    this.hideStatusTimer = window.setTimeout(() => { this.status.hidden = true; }, 6500);
+  }
+
+  clearStatus(): void {
+    window.clearTimeout(this.hideStatusTimer);
+    this.status.hidden = true;
   }
 }
 

@@ -23,6 +23,15 @@ class ResolvedStarPick:
     bp_rp: float | None
     source_role: str  # "general" | "fallback" | "supplement" | "deep_tile"
 
+    identity: str = ""
+    photometry: dict | None = None
+
+    def to_wire(self):
+        return {"kind":"star", "resourceId":self.resource_id, "resourceVersion":self.version,
+                "catalogIndex":self.catalog_index, "sourceId":self.identity, "photometry":self.photometry,
+                "raDeg":self.ra_deg, "decDeg":self.dec_deg, "magnitude":self.magnitude,
+                "bpRp":self.bp_rp, "sourceRole":self.source_role}
+
 
 @dataclass(frozen=True, slots=True)
 class StarPickRequest:

@@ -22,12 +22,15 @@ import type {
   CameraMotionStoppedMessage,
   CameraResetCompletedMessage,
   FrontendPerformanceMetricsMessage,
+  StarCatalogStatusMessage,
 } from "../contracts/bridge_messages";
 import type { NavigationCameraPose, MotionState } from "../contracts/navigation";
 import type { LightingEnvironmentSnapshot } from "../contracts/lighting_environment_contracts";
 import type {
   HorizonProfileSettingsMessage,
   HorizonStatusMessage,
+  TerrainStreamStatusMessage,
+  TerrainTileLayoutMessage,
 } from "../contracts/horizon_contracts";
 import type {
   ApparentTrajectoryMetadata,
@@ -94,8 +97,9 @@ export interface BackendMessageListener {
     effectiveHeight: number | null,
     elevationSource: string,
     navigation: boolean,
+    geometricHorizonDeg?: number,
   ): void;
-  onNavigationCoordinatesChanged?(lat: number, lon: number): void;
+  onNavigationCoordinatesChanged?(lat: number, lon: number, eyeElevationM?: number, geometricHorizonDeg?: number): void;
   onLocationError?(message: string): void;
   onSimulationTimeSnapshot?(
     currentTimeIso: string,
@@ -104,14 +108,7 @@ export interface BackendMessageListener {
     sunAltitudes: number[],
     isRealtime: boolean
   ): void;
-  onStarCatalogStatus?(status: {
-    gaiaAvailability: string;
-    effectiveSource: string;
-    generalStarCount: number;
-    fallbackStarCount: number;
-    deepResidentCount: number;
-    errorMessage?: string;
-  }): void;
+  onStarCatalogStatus?(status: StarCatalogStatusMessage): void;
   onCelestialFrameTransform?(
     generation: number,
     matrix3x3: number[],
@@ -138,6 +135,8 @@ export interface BackendMessageListener {
   onAstronomicalSearchResult?(msg: import("../contracts/bridge_messages").AstronomicalSearchResultMessage): void;
   onStarTrailsSnapshot?(snapshot: import("../contracts/bridge_messages").StarTrailsSnapshotMessage): void;
   onHorizonStatus?(status: HorizonStatusMessage): void;
+  onTerrainStreamStatus?(status: TerrainStreamStatusMessage): void;
+  onTerrainTileLayout?(layout: TerrainTileLayoutMessage): void;
   onGroundLightsSnapshot?(snapshot: import("../contracts/ground_lights_contracts").GroundLightsSnapshot): void;
   onObservationSnapshot?(snapshot: ObservationSnapshotMessage): void;
   onObservationError?(error: ObservationErrorMessage): void;
@@ -192,7 +191,7 @@ export class WebSocketBridge {
     }
 
     this.ws.onopen = () => {
-      this.sendMessage({ type: "frontend_ready", protocolVersion: 2 });
+      this.sendMessage({ type: "frontend_ready", protocolVersion: 3 });
     };
 
     this.ws.onmessage = (event: MessageEvent) => {
@@ -211,7 +210,7 @@ export class WebSocketBridge {
       this.ws = null;
       if (this._disposed) return;
       if (event.code === 4001) {
-        this.setState("disconnected", "S'ha obert en una altra pestanya");
+        this.setState("disconnected", "Versió del bridge incompatible; recarregueu la pestanya");
         return; // DO NOT reconnect
       }
       this.setState("disconnected", "Connection closed");
@@ -418,6 +417,7 @@ export class WebSocketBridge {
             msg.effectiveHeight,
             msg.elevationSource,
             msg.navigation === true,
+            msg.geometricHorizonDeg,
           );
         }
         break;
@@ -531,9 +531,15 @@ export class WebSocketBridge {
           l.onHorizonStatus?.(msg);
         }
         break;
+      case "terrain_stream_status":
+        for (const l of this.messageListeners) l.onTerrainStreamStatus?.(msg);
+        break;
+      case "terrain_tile_layout":
+        for (const l of this.messageListeners) l.onTerrainTileLayout?.(msg);
+        break;
       case "navigation_coordinates_changed":
         for (const l of this.messageListeners) {
-          l.onNavigationCoordinatesChanged?.(msg.lat, msg.lon);
+          l.onNavigationCoordinatesChanged?.(msg.lat, msg.lon, msg.eyeElevationM, msg.geometricHorizonDeg);
         }
         break;
       case "surface_progress":
@@ -547,7 +553,8 @@ export class WebSocketBridge {
         }
         break;
       case "observation_snapshot":
-        for (const l of this.messageListeners) l.onObservationSnapshot?.(msg);
+        if(!msg.viewId || msg.viewId===this._sessionId)
+          for (const l of this.messageListeners) l.onObservationSnapshot?.(msg);
         break;
       case "observation_error":
         for (const l of this.messageListeners) l.onObservationError?.(msg);
@@ -717,8 +724,8 @@ export class WebSocketBridge {
 
   // ─── Resource Manager (Pas 8.6, 9) ──────────────────────────────────
 
-  public requestCatalogSnapshot(): void {
-    this.sendMessage({ type: "request_catalog_snapshot" });
+  public requestCatalogSnapshot(refreshLocal = false): void {
+    this.sendMessage({ type: "request_catalog_snapshot", ...(refreshLocal ? {refreshLocal:true} : {}) });
   }
 
   // ─── Astronomical Search (Pas 12) ──────────────────────────────────
@@ -733,8 +740,13 @@ export class WebSocketBridge {
     });
   }
 
-  public requestResourceDownload(resourceId: string, variantId: string): void {
-    this.sendMessage({ type: "request_resource_download", resourceId, variantId });
+  public requestResourceDownload(resourceId: string, variantId: string, magnitudeLimit?: number): void {
+    this.sendMessage({ type: "request_resource_download", resourceId, variantId,
+      ...(magnitudeLimit !== undefined ? { magnitudeLimit } : {}) });
+  }
+
+  public setStarCatalogMode(mode: "simbad" | "gaia" | "combined"): void {
+    this.sendMessage({ type: "set_star_catalog_mode", mode });
   }
 
   public importLocalResource(resourceId: string, variantId: string, sourcePath: string): void {
@@ -787,6 +799,7 @@ export class WebSocketBridge {
       rollDeg: pose.rollDeg,
       fovDeg: pose.fovDeg,
       navigationMode: pose.navigationMode,
+      landingRequested: pose.landingRequested ?? false,
       speedMps: motion.speedMps,
       velocityEastMps: motion.velocityEast,
       velocityNorthMps: motion.velocityNorth,

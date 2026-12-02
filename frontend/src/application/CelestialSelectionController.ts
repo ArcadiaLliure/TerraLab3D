@@ -59,7 +59,7 @@ export class CelestialSelectionController {
    * Cridat quan una resolució asíncrona de Gaia proporciona el `sourceId` canònic
    * i metadata, que volem adjuntar al target.
    */
-  public updateStarTargetWithSourceId(resourceId: string, catalogIndex: number, sourceId: string): void {
+  public updateStarTargetWithSourceId(resourceId: string, catalogIndex: number, sourceId: string, resolved?: import("../contracts/star_picking_contracts").ResolvedStar): void {
     const current = this.state.selectedTarget;
     if (
       current?.kind === "star" && 
@@ -70,7 +70,7 @@ export class CelestialSelectionController {
         this.updateState({
           selectedTarget: {
             ...current,
-            sourceId
+            sourceId, ...(resolved ? { resolved } : {})
           }
         });
       }
@@ -171,6 +171,7 @@ export function fromSearchResult(result: AstronomicalSearchResultPayload | null)
   if (!result) return null;
   
   if (result.kind === "star") {
+    if (result.star) return { ...result.star, resolved: result.star };
     if (result.targetRef) {
       // targetRef here usually contains resourceId, index. We might not have it strictly structured
       const parts = result.targetRef.split(":");

@@ -11,6 +11,13 @@ La càmera disposa de dos modes:
 - **Caminar:** exploració local vinculada a la superfície, amb altura d’ulls i col·lisió amb el terreny.
 - **Avió:** vol lliure tridimensional amb ascens, descens, pitch, yaw, roll i control de velocitat.
 
+El canvi d'avió a caminar col·loca la càmera a l'altura dels ulls sobre el
+punt que té a sota. Si encara falta una tessel·la visible de 10 m de pas o
+més fina, es mantenen les
+coordenades i l'aterratge queda pendent de la càrrega. El vol horitzontal i
+l'ascens es mantenen disponibles mentre es carreguen les tessel·les. El
+descens es limita a l'última referència vàlida sota el vol.
+
 Els objectes pròxims mostren paral·laxi real. El terreny i els objectes locals reaccionen a la translació; el cel astronòmic es manté a distància infinita i no presenta paral·laxi.
 
 Caminar o volar no recalcula automàticament la ubicació astronòmica, el temps sideral, les efemèrides, Gaia, la Via Làctia, NGC, la contaminació lumínica ni els datasets geogràfics.
@@ -79,7 +86,7 @@ Gestió de recursos amb `dispose()`, cancel·lació cooperativa i degradació co
 - [ ] El canvi de mode és estable.
 - [ ] El món local mostra paral·laxi i el cel no.
 - [ ] El moviment és consistent entre FPS.
-- [ ] La càmera no surt de la zona carregada.
+- [x] Caminar requereix una superfície vàlida. En vol es pot avançar mentre es prepara el terreny.
 - [ ] La càmera no travessa el terreny.
 - [ ] Caminar manté físicament `groundHeightM + eyeHeightM` sobre qualsevol superfície vàlida.
 - [ ] Caminar segueix pujades i baixades sense flotació ni penetració.

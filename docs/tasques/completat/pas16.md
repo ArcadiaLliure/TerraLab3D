@@ -96,18 +96,29 @@ resident i un fallback visual transparent quan no hi ha autoritat DEM.
 - La curvatura usa `R = 6.371.000 m` i la refracció opcional `R_eff = 7R/6`.
 - El radi manual d’1 a 530 km es conserva sense degradació científica silenciosa.
 - El perfil binari versionat governa l’oclusió de cossos, estrelles i cel profund.
-- `TerrainMeshBuilder` publica el pegat ENU i la malla polar com a buffers binaris
-  amb la convenció `X=E, Y=Up, Z=-N`.
-- La navegació, la col·lisió, el límit de cobertura i el Goto consulten la mateixa
-  malla DEM resident; aturar-se no inicia nous càlculs.
-- Els chunks detallats es preparen en segon pla, es retenen incrementalment i
-  respecten una memòria cau GPU LRU acotada.
+- La malla visual és un quadtree de tessel·les DEM binàries amb la convenció
+  `X=E, Y=Up, Z=-N`. Els quatre nivells propers fan servir 64 × 64 cel·les
+  i comencen a 5 m de pas. Els nivells llunyans fan servir 32 × 32 cel·les.
+- La selecció prioritza el pas projectat segons la distància, l'altura
+  i el camp visual. Una tessel·la pare es manté visible mentre es preparen
+  les quatre filles. Les faldilles de vora tanquen les juntes de resolució.
+- La col·lisió consulta el nivell més fi que hi ha al cau per a cada punt.
+  El Goto comprova el recorregut i recalcula la ruta si es refina el relleu
+  durant el trajecte. Els buits temporals de mostreig permeten mantenir el vol.
 - La geometria DEM no es barreja amb la cobertura categòrica; aquesta
   responsabilitat correspon al Pas 17.
 
 ### Mesura de referència
 
-Per a l’escena `41.21240330896238, 0.8072721734579367`, radi 150 km i pas 0,5°:
+La càrrega publica cada tessel·la a mesura que es resol, amb un límit de
+172 tessel·les visibles i un cau de 448 entrades. Els moviments de càmera
+reutilitzen les tessel·les comunes. Les malles amb pas de 160 m o superior
+poden consultar previsualitzacions NPY de 60 m. El perfil científic d'horitzó
+consulta el DEM original i conserva un indicador de progrés propi. La
+cobertura de la malla es calcula amb la superfície DEM dins del radi.
+[Prova WebGL de vol, aterratge i tessel·les](../../evidencies/navegacio-cel/README.md#terreny-per-tesselles-i-vol-continu)
+
+Mesura històrica per a l’escena `41.21240330896238, 0.8072721734579367` amb radi 150 km i pas 0,5°.
 
 | Mètrica | Resultat |
 | --- | ---: |

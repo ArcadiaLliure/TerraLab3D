@@ -109,6 +109,8 @@ class RasterioElevationAdapter:
         self._npy_grid_span = 10_000.0
         self._datasets: OrderedDict[int, Any] = OrderedDict()
         self._windows: OrderedDict[tuple[int, int, int], _CachedWindow] = OrderedDict()
+        self._npy_overviews: OrderedDict[tuple[int, int], tuple[np.ndarray, Affine]] = OrderedDict()
+        self._npy_overview_bytes = 0
         self._window_cache_bytes = 0
         self._transformers: dict[tuple[str, str], Transformer] = {}
         self._opened = False
@@ -346,6 +348,7 @@ class RasterioElevationAdapter:
             source = self._sources[int(source_index)]
             sampled_values, sampled_valid = self._sample_source(
                 source, x[point_indices], y[point_indices], request.cancellation_check,
+                visual_overview_m=request.visual_overview_m,
             )
             accepted = input_indices[point_indices[sampled_valid]]
             values[accepted] = sampled_values[sampled_valid]
@@ -414,6 +417,8 @@ class RasterioElevationAdapter:
                 _close_dataset(dataset)
             self._datasets.clear()
             self._windows.clear()
+            self._npy_overviews.clear()
+            self._npy_overview_bytes = 0
             self._window_cache_bytes = 0
             self._closed = True
             self._opened = False
@@ -499,9 +504,60 @@ class RasterioElevationAdapter:
 
     def _sample_source(
         self, source: _RasterSource, x: np.ndarray, y: np.ndarray, cancellation_check: Any,
+        *, visual_overview_m: float | None = None,
+    ) -> tuple[np.ndarray, np.ndarray]:
+        if source.format == "NPY" and visual_overview_m and source.resolution_m:
+            stride = int(visual_overview_m / source.resolution_m)
+            if 2 <= stride < min(source.width, source.height):
+                overview = self._npy_overview(source, stride)
+                values, valid = self._sample_raster(source, x, y, cancellation_check, overview)
+                if not valid.all():
+                    missing = ~valid
+                    values[missing], valid[missing] = self._sample_raster(
+                        source, x[missing], y[missing], cancellation_check,
+                    )
+                return values, valid
+        return self._sample_raster(source, x, y, cancellation_check)
+
+    def _npy_overview(self, source: _RasterSource, stride: int) -> tuple[np.ndarray, Affine]:
+        key = (source.index, stride)
+        existing = self._npy_overviews.get(key)
+        if existing is not None:
+            self._npy_overviews.move_to_end(key)
+            return existing
+        raster = np.load(source.path, allow_pickle=False)
+        self.raster_bytes_read += raster.nbytes
+        # Preserve coverage conservatively. A block with nodata falls back to
+        # full resolution when queried, including coastal edges.
+        finite = np.isfinite(raster)
+        for sentinel in _NPY_NODATA_SENTINELS:
+            finite &= raster != sentinel
+        aggregate = np.logical_and.reduceat(finite, np.arange(0, raster.shape[0], stride), axis=0)
+        aggregate = np.logical_and.reduceat(aggregate, np.arange(0, raster.shape[1], stride), axis=1)
+        overview = raster[::stride, ::stride].astype(np.float32, copy=True)
+        overview[~aggregate] = np.nan
+        west, south, east, north = source.bounds_native
+        height, width = raster.shape
+        affine = Affine((east - west) / width, 0.0, west, 0.0, -(north - south) / height, north)
+        transform = affine * Affine.translation((1 - stride) / 2, (1 - stride) / 2) * Affine.scale(stride)
+        self._npy_overviews[key] = (overview, transform)
+        self._npy_overview_bytes += overview.nbytes
+        while self._npy_overview_bytes > 64 * 1024 * 1024 and len(self._npy_overviews) > 1:
+            _, (evicted, _) = self._npy_overviews.popitem(last=False)
+            self._npy_overview_bytes -= evicted.nbytes
+        return overview, transform
+
+    def _sample_raster(
+        self, source: _RasterSource, x: np.ndarray, y: np.ndarray, cancellation_check: Any,
+        overview: tuple[np.ndarray, Affine] | None = None,
     ) -> tuple[np.ndarray, np.ndarray]:
         values = np.zeros(x.shape, dtype=np.float32)
-        transform, source_width, source_height = self._source_geometry(source)
+        if overview is None:
+            npy_values = None
+            transform, source_width, source_height = self._source_geometry(source)
+        else:
+            npy_values, transform = overview
+            source_height, source_width = npy_values.shape
         inverse = ~transform
         # Rasterio's affine inverse addresses pixel edges. Elevation samples
         # live at pixel centres, so subtract half a pixel before bilinear
@@ -535,17 +591,30 @@ class RasterioElevationAdapter:
         rows_top = np.clip(rows_top, 0, source_height - 1)
         rows_bottom = np.clip(rows_bottom, 0, source_height - 1)
 
+        # A dense sweep can touch most pages in a tile. Read it once in file
+        # order and share the array between the four bilinear corners.
+        if (
+            npy_values is None
+            and source.format == "NPY"
+            and np.count_nonzero(inside) >= max(2048, source_height)
+            and np.ptp(rows_top[inside]) >= source_height // 2
+            and np.ptp(cols_left[inside]) >= source_width // 2
+        ):
+            if cancellation_check is not None and cancellation_check():
+                raise DemSamplingCancelled()
+            npy_values = np.load(source.path, allow_pickle=False)
+            self.raster_bytes_read += npy_values.nbytes
         upper_left, upper_left_valid = self._sample_source_pixels(
-            source, cols_left, rows_top, inside, source_width, cancellation_check,
+            source, cols_left, rows_top, inside, source_width, cancellation_check, npy_values,
         )
         upper_right, upper_right_valid = self._sample_source_pixels(
-            source, cols_right, rows_top, inside, source_width, cancellation_check,
+            source, cols_right, rows_top, inside, source_width, cancellation_check, npy_values,
         )
         lower_left, lower_left_valid = self._sample_source_pixels(
-            source, cols_left, rows_bottom, inside, source_width, cancellation_check,
+            source, cols_left, rows_bottom, inside, source_width, cancellation_check, npy_values,
         )
         lower_right, lower_right_valid = self._sample_source_pixels(
-            source, cols_right, rows_bottom, inside, source_width, cancellation_check,
+            source, cols_right, rows_bottom, inside, source_width, cancellation_check, npy_values,
         )
         weights = (
             (1.0 - frac_x) * (1.0 - frac_y),
@@ -572,11 +641,34 @@ class RasterioElevationAdapter:
         inside: np.ndarray,
         source_width: int,
         cancellation_check: Any,
+        npy_values: np.ndarray | None = None,
     ) -> tuple[np.ndarray, np.ndarray]:
         values = np.zeros(columns.shape, dtype=np.float32)
         valid = np.zeros(columns.shape, dtype=np.bool_)
         inside_indices = np.flatnonzero(inside)
         if inside_indices.size == 0:
+            return values, valid
+        if source.format == "NPY":
+            # El DEM NPY ja és un mmap. Les consultes esparses no necessiten
+            # copiar la finestra sencera al cau de ràsters comprimibles.
+            if npy_values is None:
+                dataset = self._dataset(source)
+                ordered = inside_indices[np.argsort(rows[inside_indices] * source_width + columns[inside_indices])]
+            else:
+                dataset = npy_values
+                ordered = inside_indices
+            for start in range(0, ordered.size, 8192):
+                if cancellation_check is not None and cancellation_check():
+                    raise DemSamplingCancelled()
+                group = ordered[start:start + 8192]
+                samples = np.asarray(dataset[rows[group], columns[group]], dtype=np.float32)
+                point_valid = np.isfinite(samples)
+                for sentinel in _NPY_NODATA_SENTINELS:
+                    point_valid &= samples != sentinel
+                valid[group] = point_valid
+                values[group[point_valid]] = samples[point_valid]
+                if npy_values is None:
+                    self.raster_bytes_read += samples.nbytes
             return values, valid
         block = self._virtual_window_size
         block_x = columns[inside_indices] // block
@@ -607,27 +699,12 @@ class RasterioElevationAdapter:
         size = self._virtual_window_size
         col_off, row_off = block_x * size, block_y * size
         dataset = self._dataset(source)
-        source_height, source_width = (
-            (int(dataset.shape[-2]), int(dataset.shape[-1]))
-            if source.format == "NPY"
-            else (source.height, source.width)
+        width, height = min(size, source.width - col_off), min(size, source.height - row_off)
+        masked = dataset.read(
+            1, window=Window(col_off, row_off, width, height), masked=True, out_dtype="float32",
         )
-        width, height = min(size, source_width - col_off), min(size, source_height - row_off)
-        if source.format == "NPY":
-            values = np.asarray(
-                dataset[row_off : row_off + height, col_off : col_off + width],
-                dtype=np.float32,
-            ).copy()
-            valid = np.isfinite(values)
-            for sentinel in _NPY_NODATA_SENTINELS:
-                valid &= values != sentinel
-            values = np.where(valid, values, 0.0).astype(np.float32, copy=False)
-        else:
-            masked = dataset.read(
-                1, window=Window(col_off, row_off, width, height), masked=True, out_dtype="float32",
-            )
-            values = np.asarray(masked.filled(0.0), dtype=np.float32)
-            valid = ~np.ma.getmaskarray(masked) & np.isfinite(values)
+        values = np.asarray(masked.filled(0.0), dtype=np.float32)
+        valid = ~np.ma.getmaskarray(masked) & np.isfinite(values)
         cached = _CachedWindow(values, valid)
         self.raster_bytes_read += cached.bytes
         self._windows[key] = cached

@@ -20,10 +20,9 @@ from terralab3d.domain.horizon.models import EARTH_RADIUS_M, HorizonProfile, Hor
 from terralab3d.infrastructure.adapters.dem.adapter import DemSamplingCancelled
 
 
-TERRAIN_MESH_VERSION = 4
+TERRAIN_MESH_VERSION = 6
 TERRAIN_MESH_RESOURCE_ID = "earth.terrain.mesh"
 _NEAR_PATCH_HALF_EXTENT_M = 80.0
-_MIN_VISUAL_AZIMUTH_STEP_DEG = 0.05
 _DAY_PALETTE_STOPS = np.asarray(
     (
         (178, 194, 210),  # far atmospheric haze
@@ -54,6 +53,7 @@ class TerrainMeshBuffers:
     center_east_m: float
     center_north_m: float
     source_label: str
+    polar_azimuth_counts: np.ndarray | None = None
 
     @property
     def vertex_count(self) -> int:
@@ -69,6 +69,15 @@ class TerrainMeshBuffers:
             + self.source_ids.nbytes
             + self.indices.nbytes
         )
+
+    def coverage_fraction(self, radius_m: float) -> float:
+        faces = self.indices.reshape(-1, 3)
+        # The central Cartesian patch overlaps the first rings.
+        polar_faces = faces[faces[:, 0] >= self.near_vertex_count]
+        a, b, c = self.positions[polar_faces].transpose(1, 0, 2)
+        side, base = b - a, c - a
+        area = np.abs(side[:, 0] * base[:, 2] - side[:, 2] * base[:, 0]).sum(dtype=np.float64) / 2
+        return min(1.0, area / (math.pi * radius_m * radius_m))
 
 
 class TerrainMeshBuilder:
@@ -88,6 +97,7 @@ class TerrainMeshBuilder:
         center_east_m: float = 0.0,
         center_north_m: float = 0.0,
         visual_radius_m: float | None = None,
+        balanced_lod: bool = False,
     ) -> TerrainMeshBuffers:
         if request.terrain_elevation_m is None:
             raise DemSamplingCancelled("Cannot build a DEM mesh without observer elevation")
@@ -99,12 +109,11 @@ class TerrainMeshBuilder:
         # profile is still finishing. Its topology must nevertheless obey the
         # current user settings captured by this request, never the previous
         # profile's range or angular precision.
-        azimuth_step = _mesh_azimuth_step(request.settings.angular_step_deg)
-        azimuths = np.arange(0.0, 360.0, azimuth_step, dtype=np.float64)
         mesh_radius_m = max(250.0, float(
             profile.visible_radius_m if visual_radius_m is None else visual_radius_m
         ))
-        distances = _mesh_distance_rings(mesh_radius_m, metadata.resolution_m)
+        azimuth_step = _mesh_azimuth_step(request.settings.angular_step_deg, mesh_radius_m)
+        azimuths = np.arange(0.0, 360.0, azimuth_step, dtype=np.float64)
         effective_radius = EARTH_RADIUS_M * (
             request.settings.effective_earth_radius_factor
             if request.settings.atmospheric_refraction_enabled
@@ -130,45 +139,57 @@ class TerrainMeshBuilder:
             near_eastings,
         ).reshape((-1, 3))
         near_indices = _grid_indices(near_valid.reshape(near_east.shape), wrap_columns=False)
-        if progress_callback is not None:
-            progress_callback(1, len(azimuths) + 1)
-
-        n_rings = int(distances.size)
-        n_azimuths = int(azimuths.size)
-        polar_positions = np.zeros((n_rings, n_azimuths, 3), dtype=np.float32)
-        polar_valid = np.zeros((n_rings, n_azimuths), dtype=bool)
-        batch_columns = 32
-        for start in range(0, n_azimuths, batch_columns):
-            if cancel_event.is_set():
-                raise DemSamplingCancelled()
-            stop = min(n_azimuths, start + batch_columns)
-            radians = np.deg2rad(azimuths[start:stop])[None, :]
-            local_distances = distances[:, None]
-            east = center_east_m + np.sin(radians) * local_distances
-            north = center_north_m + np.cos(radians) * local_distances
+        counts = None
+        if balanced_lod:
+            distances, counts = _balanced_distance_rings(mesh_radius_m, metadata.resolution_m)
+            angles_by_count = {
+                count: np.arange(count) * (2 * math.pi / count) for count in np.unique(counts)
+            }
+            radians = np.concatenate([angles_by_count[count] for count in counts])
+            radii = np.repeat(distances, counts)
+        else:
+            distances = _mesh_distance_rings(mesh_radius_m, metadata.resolution_m)
+            radians = np.deg2rad(azimuths)[None, :]
+            radii = distances[:, None]
+        east = center_east_m + np.sin(radians) * radii
+        north = center_north_m + np.cos(radians) * radii
+        if counts is None:
             sampled_positions, sampled_valid = self._sample_positions(
-                request,
-                east,
-                north,
-                eye_ground,
-                effective_radius,
-                cancel_event,
+                request, east, north, eye_ground, effective_radius, cancel_event,
             )
-            polar_positions[:, start:stop] = sampled_positions.reshape(
-                n_rings, stop - start, 3,
-            )
-            polar_valid[:, start:stop] = sampled_valid.reshape(n_rings, stop - start)
             if progress_callback is not None:
-                progress_callback(stop + 1, n_azimuths + 1)
+                progress_callback(2, 2)
+        else:
+            # Read native samples for the foreground. The distant bands
+            # reuse an overview of the same DEM sources as the window moves.
+            cuts = np.unique(np.r_[0, np.searchsorted(radii, (3_200, 16_000, 28_000, 50_000, 90_000)), radii.size])
+            parts = []
+            if progress_callback is not None:
+                progress_callback(1, int(cuts.size))
+            for step, (start, stop) in enumerate(zip(cuts[:-1], cuts[1:], strict=True), start=2):
+                parts.append(self._sample_positions(
+                    request, east[start:stop], north[start:stop], eye_ground, effective_radius, cancel_event,
+                    visual_overview_m=60.0 if radii[start] >= 16_000 else None,
+                ))
+                if progress_callback is not None:
+                    progress_callback(step, int(cuts.size))
+            sampled_positions = np.concatenate([part[0] for part in parts])
+            sampled_valid = np.concatenate([part[1] for part in parts])
 
-        polar_normals = _polar_normals(polar_positions, polar_valid)
-        polar_indices = _grid_indices(polar_valid, wrap_columns=True)
+        if counts is None:
+            polar_positions = sampled_positions.reshape(distances.size, azimuths.size, 3)
+            polar_valid = sampled_valid.reshape(distances.size, azimuths.size)
+            polar_normals = _polar_normals(polar_positions, polar_valid).reshape(-1, 3)
+            polar_indices = _grid_indices(polar_valid, wrap_columns=True)
+        else:
+            polar_indices = _balanced_ring_indices(counts, sampled_valid)
+            polar_normals = _indexed_normals(sampled_positions, polar_indices, sampled_valid)
 
         near_count = int(near_positions.shape[0])
-        polar_count = int(polar_positions.size // 3)
-        positions = np.concatenate((near_positions, polar_positions.reshape((-1, 3))), axis=0)
-        normals = np.concatenate((near_normals, polar_normals.reshape((-1, 3))), axis=0)
-        valid = np.concatenate((near_valid.reshape(-1), polar_valid.reshape(-1)))
+        polar_count = int(sampled_positions.shape[0])
+        positions = np.concatenate((near_positions, sampled_positions), axis=0)
+        normals = np.concatenate((near_normals, polar_normals), axis=0)
+        valid = np.concatenate((near_valid, sampled_valid))
         # DEM-only colour remains continuous through a streamed chunk.  Its
         # palette is measured from the persistent world origin, never from a
         # chunk-local centre, so the overlap cannot form a colour ring.
@@ -176,10 +197,7 @@ class TerrainMeshBuilder:
             near_east + center_east_m,
             near_north + center_north_m,
         ).reshape(-1)
-        polar_world_distance = np.hypot(
-            center_east_m + np.sin(np.deg2rad(azimuths))[None, :] * distances[:, None],
-            center_north_m + np.cos(np.deg2rad(azimuths))[None, :] * distances[:, None],
-        ).reshape(-1)
+        polar_world_distance = np.hypot(east, north).reshape(-1)
         distances_per_vertex = np.concatenate((near_world_distance, polar_world_distance))
         colors = _fallback_palette_linear(distances_per_vertex, mesh_radius_m)
         colors[~valid, 3] = 0
@@ -203,6 +221,7 @@ class TerrainMeshBuilder:
             center_east_m=float(center_east_m),
             center_north_m=float(center_north_m),
             source_label="Material DEM: paleta de relleu (sense cobertura superficial)",
+            polar_azimuth_counts=counts,
         )
 
     def _sample_positions(
@@ -213,6 +232,8 @@ class TerrainMeshBuilder:
         observer_ground_m: float,
         effective_radius_m: float,
         cancel_event: threading.Event,
+        *,
+        visual_overview_m: float | None = None,
     ) -> tuple[np.ndarray, np.ndarray]:
         if cancel_event.is_set():
             raise DemSamplingCancelled()
@@ -228,6 +249,7 @@ class TerrainMeshBuilder:
             latitude_deg=np.asarray(latitude, dtype=np.float64),
             longitude_deg=np.asarray(longitude, dtype=np.float64),
             cancellation_check=cancel_event.is_set,
+            visual_overview_m=visual_overview_m,
         ))
         height = np.asarray(batch.values_m, dtype=np.float64)
         # A provider's valid mask is authoritative, but enforce the known
@@ -257,11 +279,74 @@ class TerrainMeshBuilder:
         return positions, valid.reshape(-1)
 
 
-def _mesh_azimuth_step(requested_step_deg: float) -> float:
+def _mesh_azimuth_step(requested_step_deg: float, radius_m: float) -> float:
     requested = max(0.005, float(requested_step_deg))
-    if requested >= _MIN_VISUAL_AZIMUTH_STEP_DEG:
-        return requested
-    return requested * math.ceil(_MIN_VISUAL_AZIMUTH_STEP_DEG / requested)
+    minimum = 0.25
+    if radius_m >= 25_000:
+        minimum = 1.0
+    if radius_m >= 50_000:
+        minimum = 2.0
+    return 360.0 / math.floor(360.0 / max(requested, minimum))
+
+
+def _balanced_distance_rings(radius_m: float, resolution_m: float | None) -> tuple[np.ndarray, np.ndarray]:
+    # More samples where a wide view from several kilometres up sees the
+    # ground. Reduce angular density in the far field without discarding it.
+    bands = (
+        (160, 90, 1.0),
+        (400, 180, 1.0),
+        (900, 360, 1.0),
+        (3_200, 720, 1.0),
+        (16_000, 720, 1.5),
+        (50_000, 360, 1.0),
+        (radius_m, 180, 1.0),
+    )
+    minimum_spacing = max(5.0, float(resolution_m or 30.0))
+    distances = [40.0]
+    counts = [bands[0][1]]
+    for stop, count, spacing_factor in bands:
+        stop = min(stop, radius_m)
+        while distances[-1] < stop:
+            distance = distances[-1]
+            step = max(minimum_spacing, spacing_factor * distance * (2 * math.pi / count))
+            # Avoid a narrow last strip when reaching a band boundary.
+            distances.append(stop if distance + 1.5 * step >= stop else distance + step)
+            counts.append(count)
+    return np.asarray(distances, dtype=np.float32), np.asarray(counts, dtype=np.int32)
+
+
+def _balanced_ring_indices(counts: np.ndarray, valid: np.ndarray) -> np.ndarray:
+    offsets = np.concatenate(([0], np.cumsum(counts)))
+    triangles = []
+    for row, (inner, outer) in enumerate(zip(counts[:-1], counts[1:], strict=True)):
+        sectors = min(inner, outer)
+        s = np.arange(sectors, dtype=np.uint32)
+        t = (s + 1) % sectors
+        a, b = offsets[row] + (inner // sectors) * s, offsets[row] + (inner // sectors) * t
+        c, d = offsets[row + 1] + (outer // sectors) * s, offsets[row + 1] + (outer // sectors) * t
+        if inner > outer:
+            m = a + 1
+            faces = ((a, m, c), (m, d, c), (m, b, d))
+        elif outer > inner:
+            m = c + 1
+            faces = ((a, b, m), (a, m, c), (b, d, m))
+        else:
+            faces = ((a, b, c), (b, d, c))
+        block = np.asarray(faces).transpose(2, 0, 1)
+        triangles.append(block[valid[block].all(axis=(1, 2))].reshape(-1, 3))
+    return np.concatenate(triangles, axis=0).astype(np.uint32, copy=False).ravel()
+
+
+def _indexed_normals(positions: np.ndarray, indices: np.ndarray, valid: np.ndarray) -> np.ndarray:
+    faces = indices.reshape(-1, 3)
+    a, b, c = positions[faces].transpose(1, 0, 2)
+    face_normals = np.cross(b - a, c - a)
+    normals = np.column_stack([
+        np.bincount(indices, weights=np.repeat(component, 3), minlength=len(positions))
+        for component in face_normals.T
+    ])
+    normals[normals[:, 1] <= 0] = (0, 1, 0)
+    return _normalise(normals, valid)
 
 
 def _mesh_distance_rings(radius_m: float, resolution_m: float | None) -> np.ndarray:
@@ -274,6 +359,15 @@ def _mesh_distance_rings(radius_m: float, resolution_m: float | None) -> np.ndar
         (100_000.0, 250_000.0, 45),
         (250_000.0, visual_max, 25),
     )
+    if visual_max >= 50_000:
+        # La malla general es carrega primer. El detall proper té el seu propi bloc.
+        zones = (
+            (40.0, 5_000.0, 48),
+            (5_000.0, 25_000.0, 44),
+            (25_000.0, 100_000.0, 44),
+            (100_000.0, 250_000.0, 32),
+            (250_000.0, visual_max, 24),
+        )
     segments: list[np.ndarray] = []
     for start, stop, budget in zones:
         stop = min(stop, visual_max)
@@ -282,7 +376,8 @@ def _mesh_distance_rings(radius_m: float, resolution_m: float | None) -> np.ndar
         count = max(2, min(budget, math.ceil((stop - start) / max(resolution * 2.0, 1.0)) + 1))
         segments.append(np.geomspace(start, stop, count))
     rings = np.unique(np.round(np.concatenate(segments)).astype(np.float32))
-    return rings[(rings > 0.0) & (rings <= visual_max)]
+    outer = np.float32(visual_max)
+    return np.append(rings[(rings > 0.0) & (rings < outer)], outer)
 
 
 def _near_patch_axis(half_extent_m: float = _NEAR_PATCH_HALF_EXTENT_M) -> np.ndarray:
@@ -300,20 +395,18 @@ def _near_patch_axis(half_extent_m: float = _NEAR_PATCH_HALF_EXTENT_M) -> np.nda
 
 
 def _grid_indices(valid: np.ndarray, *, wrap_columns: bool) -> np.ndarray:
-    rows, columns = valid.shape
-    triangles: list[int] = []
-    maximum_column = columns if wrap_columns else columns - 1
-    for row in range(rows - 1):
-        for column in range(maximum_column):
-            following = (column + 1) % columns
-            if not (valid[row, column] and valid[row, following] and valid[row + 1, column] and valid[row + 1, following]):
-                continue
-            inner = row * columns + column
-            inner_next = row * columns + following
-            outer = (row + 1) * columns + column
-            outer_next = (row + 1) * columns + following
-            triangles.extend((inner, inner_next, outer, inner_next, outer_next, outer))
-    return np.asarray(triangles, dtype=np.uint32)
+    columns = valid.shape[1]
+    east = np.roll(valid, -1, axis=1)
+    quads = valid[:-1] & east[:-1] & valid[1:] & east[1:]
+    if not wrap_columns:
+        quads = quads[:, :-1]
+    row, column = np.nonzero(quads)
+    inner = row * columns + column
+    inner_next = row * columns + (column + 1) % columns
+    outer = inner + columns
+    return np.column_stack((inner, inner_next, outer, inner_next, inner_next + columns, outer)).astype(
+        np.uint32, copy=False,
+    ).ravel()
 
 
 def _polar_normals(positions: np.ndarray, valid: np.ndarray) -> np.ndarray:

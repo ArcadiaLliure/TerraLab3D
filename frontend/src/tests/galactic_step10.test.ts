@@ -266,6 +266,11 @@ async function run(): Promise<void> {
   const sharedTransform = new CelestialTransformState();
   sharedTransform.update(1, [0, 1, 0, 0, 0, 1, 1, 0, 0]);
   renderer.setTransformState(sharedTransform);
+  renderer.setPhotographicMode(true);
+  check(!renderer.getLayerVisibility().milkyWayVisible && !renderer.getLayerVisibility().planckDustVisible,
+    'el fons panoràmic amb fonts febles no duplica el catàleg de càmera');
+  renderer.setPhotographicMode(false);
+  check(renderer.getLayerVisibility().milkyWayVisible,'sortir de càmera recupera la visibilitat sol·licitada sense recarregar');
   const rendererMatrix = renderer.getTransformMatrix().elements;
   const sharedMatrix = sharedTransform.equatorialToThree.elements;
   check(rendererMatrix.every((value, index) => Math.abs(value - sharedMatrix[index]!) < 1e-12),

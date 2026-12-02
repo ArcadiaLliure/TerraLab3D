@@ -26,10 +26,25 @@ from terralab3d.domain.optics.models import (
     CameraProfile,
     SensorFormat,
     TelescopeSettings,
+    DeepCatalogStatus,
 )
 from terralab3d.domain.stars.models import GaiaAvailability, StarBatch
 from terralab3d.infrastructure.adapters.persistence.adapter import AtomicTextPreferencesAdapter
 from terralab3d.infrastructure.adapters.star_catalog_adapter import GaiaStarCatalogAdapter
+
+
+def test_deep_status_no_retrocedeix_amb_una_cancel_lacio_tardana(tmp_path):
+    published = []
+    async def publish(payload):
+        published.append(payload)
+    async def exercise():
+        coordinator = ObservationCoordinator(AtomicTextPreferencesAdapter(tmp_path),publish)
+        await coordinator.set_deep_status(DeepCatalogStatus(state="ready",deep_query_revision=12))
+        await coordinator.set_deep_status(DeepCatalogStatus(state="idle",deep_query_revision=11))
+        assert coordinator.snapshot.deep_catalog.deep_query_revision == 12
+        assert coordinator.snapshot.deep_catalog.state == "ready"
+        assert len(published) == 1
+    asyncio.run(exercise())
 
 
 def test_camera_and_telescope_geometry_are_scientific() -> None:
@@ -265,6 +280,61 @@ def test_required_values_are_strictly_positive() -> None:
     invalid_optional = CameraProfile("bad", "Bad", SensorFormat("bad", 36.0, 24.0, pixel_pitch_um=math.nan))
     with pytest.raises(OpticalValidationError):
         camera_metrics(invalid_optional, camera_field(invalid_optional, CameraCaptureSettings("bad")), 250.0)
+
+
+def test_cons_simultanis_tenen_recurs_pick_i_cancel_lacio_independents():
+    from terralab3d.application.star_pick_resolver import StarPickResolver
+    from terralab3d.domain.stars.star_pick_models import StarPickRequest
+    coordinator=StarCoordinator();resolver=StarPickResolver();coordinator.set_pick_resolver(resolver)
+    adapter=object.__new__(GaiaStarCatalogAdapter);adapter._availability=GaiaAvailability.READY
+    adapter.query_cone=lambda ra,*a,**kw:iter([_batch([int(ra)+100],[9.],[ra])])
+    coordinator._adapter=adapter
+    published={}
+    async def publish(key,version,metadata,payload):published[key]=(version,metadata)
+    async def noop(_):pass
+    coordinator.set_publishers(publish,noop,noop)
+    async def scenario():
+        async def query(owner,ra,revision=1):return await coordinator.request_deep_catalog(
+            view_id=owner,deep_query_revision=revision,ra_deg=ra,dec_deg=0,radius_deg=5,photometric_limit=12)
+        results=await asyncio.gather(query('a',10),query('b',20))
+        assert all(r['state']=='ready' for r in results)
+        assert set(published)=={'stars:deep:camera:a','stars:deep:camera:b'}
+        assert coordinator.view_deep_counts=={'a':1,'b':1}
+        for owner,ra in (('a',10),('b',20)):
+            key=f'stars:deep:camera:{owner}';version,metadata=published[key]
+            pick=resolver.resolve(StarPickRequest('pick',1,key,version,0,'select'))
+            assert pick.status=='ok' and pick.resolved.ra_deg==ra
+            assert metadata['viewId']==owner
+        coordinator.cancel_deep_catalog(2,'a')
+        await query('b',30,2)
+        key='stars:deep:camera:a'
+        assert resolver.resolve(StarPickRequest('pick',1,key,published[key][0],0,'select')).status=='ok'
+        coordinator.release_view('a')
+        assert key not in coordinator._wire and key not in coordinator._batches
+        assert resolver.resolve(StarPickRequest('pick',1,key,published[key][0],0,'select')).status=='missing'
+        assert 'stars:deep:camera:b' in coordinator._batches
+        assert coordinator.view_deep_counts=={'b':1}
+    asyncio.run(scenario())
+
+
+def test_cancel_lar_una_vista_no_cancella_la_consulta_concurrent():
+    coordinator=StarCoordinator();adapter=object.__new__(GaiaStarCatalogAdapter)
+    adapter._availability=GaiaAvailability.READY
+    def batches(ra,*a,**kw):
+        if ra==10:coordinator.cancel_deep_catalog(2,'a')
+        yield _batch([int(ra)+100],[9.],[ra])
+    adapter.query_cone=batches;coordinator._adapter=adapter
+    published=[]
+    async def publish(key,*a):published.append(key)
+    async def noop(_):pass
+    coordinator.set_publishers(publish,noop,noop)
+    async def scenario():
+        async def query(owner,ra):return await coordinator.request_deep_catalog(view_id=owner,
+            deep_query_revision=1,ra_deg=ra,dec_deg=0,radius_deg=5,photometric_limit=12)
+        a,b=await asyncio.gather(query('a',10),query('b',20))
+        assert a['state']=='cancelled' and b['state']=='ready'
+        assert published==['stars:deep:camera:b']
+    asyncio.run(scenario())
 
 
 def _batch(source_ids: list[int], magnitudes: list[float], ras: list[float]) -> StarBatch:

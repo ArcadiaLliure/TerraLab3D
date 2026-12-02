@@ -7,6 +7,7 @@ Llegeix la configuració de la llibreria de dades de l'usuari des de:
 
 Estructura de la llibreria de dades (layout TerraLab3D):
 - root / "data" / "sky" / "gaia"
+- root / "data" / "sky" / "simbad"
 - root / "data" / "sky" / "ngc"
 - root / "data" / "sky" / "milky-way"
 - root / "data" / "sky" / "solar-system"
@@ -146,6 +147,8 @@ def resolve_resource_install_dir(resource_id: str) -> Path:
         d = root / "data" / "sky" / "milky-way"
     elif resource_id.startswith("sky.ngc"):
         d = root / "data" / "sky" / "ngc"
+    elif resource_id == "sky.stars.simbad":
+        d = root / "data" / "sky" / "simbad"
     elif resource_id.startswith("sky.stars") or resource_id.startswith("celestial.gaia"):
         d = root / "data" / "sky" / "gaia"
     elif resource_id.startswith("solar.saturn"):

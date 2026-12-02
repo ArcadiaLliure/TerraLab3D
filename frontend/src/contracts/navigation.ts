@@ -35,6 +35,7 @@ export interface NavigationCameraPose {
   fovDeg: number;
   /** Current navigation mode. */
   navigationMode: NavigationMode;
+  landingRequested?: boolean;
 }
 
 /** Creates a default pose at origin, looking north. */

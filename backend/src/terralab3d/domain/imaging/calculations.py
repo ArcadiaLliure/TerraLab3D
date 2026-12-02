@@ -1,8 +1,4 @@
-"""Model fotogràfic empíric V1, explícit i reproduïble.
-
-El model estima profunditat de detecció; no és una radiometria completa. El seu
-índex de fotons conserva la dependència física D²·t·T i deixa ISO fora del flux.
-"""
+"""Models de profunditat V1 històric i d'exposició única de referència V2."""
 
 from __future__ import annotations
 
@@ -72,3 +68,53 @@ class PhotographicLimitingMagnitudeModelV1:
         stops = math.log2(iso / 100.0)
         effective_stops = min(stops, 3.0) + 0.25 * max(0.0, stops - 3.0)
         return 2.5 + 1.25 * math.log10(2.0) * effective_stops
+
+
+class ReferenceCameraModel:
+    """Exposició única en V, amb detector explícit de referència, sense apilat.
+
+    Flux V=0: 9,71·10⁷ fotons/s/nm/m² (ESO/NOAO), banda de 88 nm.
+    QE 50%, soroll de lectura 4 e⁻, pou 50.000 e⁻, corrent fosc
+    0,02 e⁻/píxel/s i PSF mínima FWHM=2 píxels són hipòtesis, no
+    especificacions de la càmera de l'usuari. ISO només modifica el guany.
+    """
+    MODEL_ID = "terralab.reference-camera.v2"
+
+    def compute(self, values: PhotographicLimitingMagnitudeInputs) -> PhotographicPreview:
+        positive = PhotographicLimitingMagnitudeModelV1._positive
+        focal = positive("focalLengthMm",values.focal_length_mm)
+        f_number = positive("fNumber",values.f_number)
+        iso = positive("iso",values.iso)
+        exposure = positive("exposureSeconds",values.exposure_seconds)
+        pitch = positive("pixelPitchUm",values.pixel_pitch_um)
+        loss = float(values.atmospheric_loss_magnitude)
+        if not math.isfinite(loss) or loss < 0 or not math.isfinite(values.eye_limit_magnitude):
+            raise OpticalValidationError("atmosphericLossMagnitude","pèrdua o límit visual no vàlids")
+        optics = .8 if values.optical_transmission is None else float(values.optical_transmission)
+        if not math.isfinite(optics) or not 0 < optics <= 1:
+            raise OpticalValidationError("opticalTransmission","la transmissió òptica ha d'estar dins (0, 1]")
+        atmosphere = 10**(-.4*loss)
+        transmission = atmosphere*optics
+        area = math.pi*(focal/f_number/1000)**2/4
+        zero = 9.71e7*88*area*exposure*transmission*.5
+        scale = 206.264806*pitch/focal
+        sigma = math.hypot(2/2.35482,3/2.35482/scale)
+        sky_penalty = max(0.,7.6-values.eye_limit_magnitude)
+        # Cel de referència, lligat a la penalització vigent; no recalibra VIIRS.
+        sky = (zero*10**(-.4*(21.8-sky_penalty))*scale**2 if values.sky_background_enabled else 0.) + .02*exposure
+        def limit(trail_pixels):
+            noise_pixels = 4*math.pi*sigma*sigma + 2*sigma*trail_pixels
+            noise = noise_pixels*(sky+4**2)
+            signal = .5*(25+math.sqrt(625+100*noise))  # SNR=5
+            return -2.5*math.log10(signal/zero)
+        tracked = limit(0.)
+        estimated = limit(0. if values.tracking_enabled else 15.041067*exposure/scale)
+        return PhotographicPreview(
+            model_id=self.MODEL_ID,estimated_limit_magnitude=estimated,
+            captured_photon_index=zero,iso_detection_gain_magnitude=0.,
+            atmospheric_transmission=atmosphere,total_transmission=transmission,
+            short_exposure_penalty_magnitude=0.,sky_penalty_magnitude=sky_penalty,
+            query_limit_magnitude=tracked,zero_magnitude_electrons=zero,
+            sky_electrons_per_pixel=sky,read_noise_electrons=4.,full_well_electrons=50000.,
+            digital_gain=iso/100,psf_sigma_pixels=sigma,pixel_scale_arcsec=scale,
+            exposure_seconds=exposure,reference_detector=True)

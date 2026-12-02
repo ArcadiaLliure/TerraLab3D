@@ -46,6 +46,7 @@ Un checkout local només és una comoditat de lectura i s'ha de verificar contra
 18. Un pas no anticipa capacitats posteriors tret que siguin imprescindibles per tancar la seva vertical.
 19. Errors d'usuari no revelen stacktraces ni estructura interna; el log conserva context tècnic i correlació.
 20. Les dependències noves es documenten sense duplicats a [`backend/pyproject.toml`](../backend/pyproject.toml) o [`package.json`](../package.json), amb la justificació adequada.
+21. Les consultes i els recursos que depenen de l'enquadrament tenen propietari per connexió: revisió, cancel·lació, lliurament i alliberament no interfereixen amb altres vistes. La configuració científica compartida es publica separadament de l'estat local de cada consulta. Connectar una vista no modifica aquesta configuració.
 
 ## Treball transversal obligatori
 
@@ -295,6 +296,10 @@ El frontend conserva entitats i recursos. El backend publica diferències entre 
 ### Conseqüències
 
 Canviar la càmera no reconstrueix l'escena i canviar un segon no retransmet catàlegs, textures o terreny.
+
+Les tessel·les DEM tenen claus de graella estables dins de l'ancoratge. Els
+canvis de LOD publiquen la selecció visible i les tessel·les noves. El perfil
+d'horitzó conserva el seu cicle de càlcul independent.
 
 ## ADR 0003 — La projecció de pantalla pertany a la vista
 

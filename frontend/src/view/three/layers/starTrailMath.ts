@@ -145,7 +145,7 @@ export function estimateTrailGpuBytes(starCount: number, segmentCount: number): 
     ? (safeSegmentCount + 1) * 2 * 3 * Float32Array.BYTES_PER_ELEMENT
     : 0;
   const indexBytes = safeSegmentCount * 6 * Uint16Array.BYTES_PER_ELEMENT;
-  const instanceBytes = Math.max(0, starCount) * 2 * 3 * Float32Array.BYTES_PER_ELEMENT;
+  const instanceBytes = Math.max(0, starCount) * 7 * Float32Array.BYTES_PER_ELEMENT;
   return baseVertexBytes + indexBytes + instanceBytes;
 }
 

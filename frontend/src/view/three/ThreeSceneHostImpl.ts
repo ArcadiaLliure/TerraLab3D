@@ -42,6 +42,7 @@ import { CelestialEquator } from "./CelestialEquator";
 import { StarFieldRenderer } from "./StarFieldRenderer";
 import { DeepSkyRenderer } from "./DeepSkyRenderer";
 import { GalacticSkyRenderer } from "./GalacticSkyRenderer";
+import {CameraImageRenderer} from './CameraImageRenderer';
 import { SolarSystemRenderer } from "./SolarSystemRenderer";
 import { SolarSystemLabels } from "./SolarSystemLabels";
 import { SceneLightingController } from "./lighting/SceneLightingController";
@@ -71,6 +72,7 @@ export interface OverlayVisibility {
 }
 
 export class ThreeSceneHostImpl {
+  private readonly cameraImageRenderer=new CameraImageRenderer();
   readonly scene: THREE.Scene;
   readonly camera: THREE.PerspectiveCamera;
   readonly renderer: THREE.WebGLRenderer;
@@ -185,6 +187,8 @@ export class ThreeSceneHostImpl {
 
     // ─── Phase 5 & 11: Star Field & Deep Sky Renderers ───────────────
     this.starFieldRenderer = new StarFieldRenderer(this.horizonOcclusionState);
+    const gl=this.renderer.getContext();
+    this.starFieldRenderer.setMaxPointSize(gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1]);
     this.starFieldRenderer.attachToParent(this.celestialRoot);
     this.deepSkyRenderer = new DeepSkyRenderer(this.horizonOcclusionState);
     this.deepSkyRenderer.attachToParent(this.celestialRoot);
@@ -266,8 +270,12 @@ export class ThreeSceneHostImpl {
 
   presentObservation(snapshot: ObservationSnapshotMessage): void {
     this.observationSnapshot = snapshot;
+    this.starFieldRenderer.setObservation(snapshot);
+    this.galacticSkyRenderer.setPhotographicMode(snapshot.mode === "camera");
     this.updateObservationOverlays();
   }
+
+  getCameraImageMetrics(){return this.cameraImageRenderer.metrics();}
 
   private updateObservationOverlays(): void {
     if (!this.observationSnapshot) return;
@@ -374,6 +382,7 @@ export class ThreeSceneHostImpl {
       computeRenderPixelRatio(window.devicePixelRatio, rect.width, rect.height),
     );
     this.renderer.setSize(rect.width, rect.height);
+    this.starFieldRenderer.updateViewport(this.renderer.getPixelRatio(),rect.width,rect.height);
     container.appendChild(this.renderer.domElement);
 
     // Phase 4: Mount celestial labels
@@ -391,7 +400,7 @@ export class ThreeSceneHostImpl {
     );
     this.renderer.setPixelRatio(renderPixelRatio);
     this.renderer.setSize(widthPx, heightPx);
-    this.starFieldRenderer.updateViewport(renderPixelRatio);
+    this.starFieldRenderer.updateViewport(renderPixelRatio,widthPx,heightPx);
     this.labelViewportRevision++;
     this.updateObservationOverlays();
   }
@@ -450,7 +459,8 @@ export class ThreeSceneHostImpl {
       this.measurementLayerRenderer.updateTime(performance.now(), this.getCelestialSphereQuaternion());
     }
     this.renderer.autoClear = true;
-    this.renderer.render(this.scene, this.camera);
+    if(this.observationSnapshot?.mode==='camera')this.cameraImageRenderer.render(this.renderer,this.scene,this.camera);
+    else this.renderer.render(this.scene, this.camera);
 
     this.renderer.autoClear = false;
     this.imagingPreviewLayerRenderer.render(this.renderer);
@@ -623,6 +633,7 @@ export class ThreeSceneHostImpl {
     this.lightingController.dispose();
     this.scopeLayerRenderer.dispose();
     this.imagingPreviewLayerRenderer.dispose();
+    this.cameraImageRenderer.dispose();
     this.measurementLayerRenderer?.dispose();
     this.constellationLayerRenderer?.dispose();
 

@@ -24,6 +24,7 @@ Completar la vertical de «cercador d'objectes i efemèrides» de punta a punta,
 ## Dependències
 
 **Depèn de:**
+- [Pas 5.1](pas5.1-cataleg-estellar-simbad.md)
 - [Pas 31 — “El millor d'aquesta nit” i planificador](pas31-millor-nit-planificador.md)
 - [Pas 32 — Motor general d'efemèrides](pas32-motor-efemerides.md)
 

@@ -77,9 +77,24 @@ class LayerDatabase:
     @classmethod
     def _migrate_catalog(cls, descriptors: Dict[ResourceId, ResourceDescriptor]) -> Dict[ResourceId, ResourceDescriptor]:
         descriptors = cls._migrate_light_pollution_catalog(descriptors)
+        gaia = descriptors.get(ResourceId("sky.stars.full"))
+        if gaia is not None:
+            descriptors[gaia.id] = replace(gaia,
+                description="Biblioteca Gaia local: general i tessel·les per camp. Descàrrega incremental per magnitud G, sense límit visual fix a 8.",
+                variants=tuple(replace(v, title="Gaia DR3 · magnitud G configurable") if v.id == "dr3" else v
+                               for v in gaia.variants))
         current = descriptors.get(IAU_STAR_NAMES)
         if current is None and ResourceId("sky.stars.full") not in descriptors:
             return descriptors
+        from terralab3d.infrastructure.adapters.simbad_catalog import ENDPOINT, RESOURCE_ID, VARIANT
+        descriptors[ResourceId(RESOURCE_ID)] = ResourceDescriptor(
+            id=ResourceId(RESOURCE_ID), name="Estrelles SIMBAD per magnitud",
+            description="Descàrrega local per lots amb magnitud Johnson V màxima configurable i ampliació incremental.",
+            domain=ResourceDomain.SKY, category=ResourceCategory.DEEP_SKY,
+            provider="CDS, Strasbourg", acquisition_kind=AcquisitionKind.TAP_QUERY,
+            citation="Wenger et al. (2000), A&AS 143, 9–22", license="ODbL 1.0 (base SIMBAD)",
+            original_source_url=ENDPOINT, variants=(ResourceVariant(id=VariantId(VARIANT),
+                title="Johnson V · magnitud configurable", source_url=ENDPOINT, format="sqlite"),))
         variant = ResourceVariant(
             id=IAU_STAR_NAMES_2022, title="IAU-CSN · Edició 2022-04-04",
             source_url=IAU_STAR_NAMES_URL, format="txt", expected_bytes=71800,

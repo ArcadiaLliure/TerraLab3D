@@ -42,6 +42,14 @@ export class TerrainGotoController {
     this.menu.dispose();
   }
 
+  reportFailure(message: string): void {
+    this.menu.reportFailure(message);
+  }
+
+  clearStatus(): void {
+    this.menu.clearStatus();
+  }
+
   private onContextMenu(event: MouseEvent): void {
     const destination = this.pickDestination(event.clientX, event.clientY);
     if (!destination) {
@@ -67,7 +75,8 @@ export class TerrainGotoController {
     );
     this.raycaster.setFromCamera(this.pointer, this.options.camera);
     const meshes = this.options.getTerrainMeshes().filter((mesh) => mesh.visible && mesh.parent !== null);
-    const hit = this.raycaster.intersectObjects(meshes, false)[0];
+    const hit = this.raycaster.intersectObjects(meshes, false).find(entry =>
+      (entry.faceIndex ?? -1) < (entry.object.userData.surfaceFaces ?? Number.POSITIVE_INFINITY));
     if (!hit || !Number.isFinite(hit.point.x) || !Number.isFinite(hit.point.y) || !Number.isFinite(hit.point.z)) {
       return null;
     }

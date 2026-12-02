@@ -107,6 +107,11 @@ def horizon_distance_m(height_m: float, earth_radius_m: float) -> float:
     return math.sqrt(2.0 * earth_radius_m * height + height * height)
 
 
+def geometric_horizon_elevation_deg(eye_height_m: float, earth_radius_m: float = EARTH_RADIUS_M) -> float:
+    """Angle de la tangent a l'esfera respecte del pla horitzontal local."""
+    return -math.degrees(math.atan2(horizon_distance_m(eye_height_m, earth_radius_m), earth_radius_m))
+
+
 def resolve_visible_radius_m(
     settings: HorizonProfileSettings,
     observer_eye_elevation_m: float,

@@ -65,6 +65,9 @@ export interface TerrainSampler {
     referenceUpM?: number,
   ): GroundSample | null;
 
+  /** Query a displayed surface with sufficient detail to put the camera on it. */
+  sampleLandingGround?(eastM: number, northM: number): GroundSample | null;
+
   /** Whether the sampler is initialized and ready to answer queries. */
   isReady(): boolean;
 }

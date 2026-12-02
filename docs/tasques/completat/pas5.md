@@ -6,7 +6,7 @@
 
 La volta celeste mostra estrelles reals de Gaia o del catàleg fallback, amb posició, magnitud, color, mida, puntes i rotació sideral fluida.
 
-El panell «Camp estel·lar» indica quin catàleg base està actiu al render. Si Gaia local és llegible, el camp general es carrega directament. Si cal el catàleg de reserva, l'escena i l'inspector n'indiquen la procedència. L'adquisició TAP del gestor prepara una sola tesela general Gaia DR3 (`G < 8`) i l'activa en la mateixa sessió. Les teseles profundes d'una biblioteca existent es conserven.
+El panell «Camp estel·lar» indica quin catàleg base està actiu al render. Si Gaia local és llegible, el camp general es carrega directament. La correcció del [Pas 5.1](../pendent/pas5.1-cataleg-estellar-simbad.md) substitueix el fallback sintètic per SIMBAD real i ofereix SIMBAD/Gaia/Combinat. L'adquisició Gaia s'amplia per lots amb magnitud G configurable i conserva les tesel·les vàlides; el tall històric G<8 del general no limita la profunditat disponible. [Gestió i profunditat verificades](../../evidencies/pas5.1/biblioteca-profunditat/README.md). El Pas 5.1 continua pendent d'homologació completa.
 
 ## Fonts a consultar
 
@@ -29,6 +29,7 @@ Completar aquesta vertical funcional de punta a punta, mantenint la separació d
 - [Pas 3 — Rellotge de simulació, temps sideral i moviment visible](pas3.md)
 
 **En depenen:**
+- [Pas 5.1](../pendent/pas5.1-cataleg-estellar-simbad.md)
 - [Pas 6 — Picking estel·lar precís](pas6.md)
 - [Pas 10 — Via Làctia i pols galàctica Planck](pas10.md)
 - [Pas 11 — Cel profund NGC/IC](pas11.md)
