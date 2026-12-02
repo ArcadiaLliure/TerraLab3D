@@ -1,5 +1,7 @@
 # Inventari funcional verificat
 
+El [Pas 19.1](tasques/pendent/pas19.1-apilat-fotografic.md), a `apilat-fotografic`, incorpora una vertical parcial de sèrie fotogràfica V3: N captures, segons per presa, integració, revelat opcional, preset geomètric 90D i telescopi Visual/Fotogràfic. Clic simple sense moviment i doble clic amb centrat comprovats a Firefox/Chromium. [Evidències i homologació gràfica encara oberta](evidencies/pas19.1/README.md).
+
 La branca `integration/navegacio-simbad` reuneix els catàlegs i la navegació/terreny. [Comprovació conjunta de catàlegs, vol, horitzó i picking](evidencies/integracio-navegacio-simbad/README.md). Els estats dels passos següents conserven els seus criteris pendents.
 
 Aquest inventari separa tres realitats que abans es barrejaven:

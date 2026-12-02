@@ -651,6 +651,7 @@ function main(): void {
     gestureRouter,
     pickProvider,
     selectionController,
+    onPointingRequested:target=>observationController?.gotoTarget(target),
     resolveCallback: (reqId, gen, resId, resVer, catIdx, purpose) => {
       bridge.sendResolveStarPick(reqId, gen, resId, resVer, catIdx, purpose);
     },
@@ -690,7 +691,7 @@ function main(): void {
   });
 
   selectionController.subscribe((state) => {
-    if (state.selectedTarget) {
+    if (state.selectedTarget && !observationController?.isPhotographic()) {
       focusTrackingController.startTracking(state.selectedTarget);
     } else if(!observationController?.isCameraTracking()) {
       focusTrackingController.stopTracking();

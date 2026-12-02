@@ -25,6 +25,7 @@ import type { HorizonOcclusionState } from "./HorizonOcclusionState";
 import { CELESTIAL_SCENE_RADIUS } from "./celestialScenePolicy";
 import { computeStarFovScale } from "./shaders/starVisualParams";
 import type { ObservationSnapshotMessage } from "../../contracts/observation_contracts";
+import {activeCapture} from '../../contracts/observation_contracts';
 import {cameraPresentation,cameraUniforms,updateCameraUniforms,type CameraPresentation} from "./cameraPhotometry";
 
 export interface StarResourceEntry {
@@ -65,7 +66,7 @@ export class StarFieldRenderer {
 
   public setObservation(snapshot:ObservationSnapshotMessage):void {this.observation=snapshot;}
   public getCameraPresentation():CameraPresentation|null {return this.cameraPresentation;}
-  public usesVisualMagnitude():boolean {return this.nakedEyeResponse || this.observation?.mode==="camera";}
+  public usesVisualMagnitude():boolean {return this.nakedEyeResponse || activeCapture(this.observation)!==null;}
 
   /** Shared celestial transform and visibility state. */
   private transformState: CelestialTransformState | null = null;

@@ -6,6 +6,7 @@ import type {
   TelescopeSnapshot,
 } from "../../../contracts/observation_contracts";
 import type {StarCatalogStatusMessage} from '../../../contracts/bridge_messages';
+import {activeCapture} from '../../../contracts/observation_contracts';
 
 export interface OpticsPanelCallbacks {
   onCameraChanged(camera: CameraCaptureSnapshot): void;
@@ -30,6 +31,9 @@ export class OpticsPanelImpl {
   private readonly squarePixelsInput = document.createElement("input");
   private readonly telescopeInputs = new Map<string, HTMLInputElement>();
   private readonly trackingInput = document.createElement("input");
+  private readonly developInput = document.createElement("input");
+  private readonly integrationLabel = document.createElement("output");
+  private readonly telescopeKind = document.createElement("select");
   private selectedGotoButton: HTMLButtonElement | null = null;
   private selectedTargetName: string | null = null;
   private debounceTimer: number | null = null;
@@ -43,7 +47,7 @@ export class OpticsPanelImpl {
     this.element.className = "optics-panel";
     this.title.className = "optics-panel-title";
     this.title.textContent = "Instrument òptic";
-    this.element.append(this.title, this.cameraSection, this.telescopeSection, this.metrics, this.status);
+    this.element.append(this.title, this.telescopeSection, this.cameraSection, this.metrics, this.status);
     this.buildCameraSection();
     this.buildTelescopeSection();
     this.status.className = "optics-status";
@@ -52,9 +56,10 @@ export class OpticsPanelImpl {
   }
 
   present(snapshot: ObservationSnapshotMessage): void {
+    if(this.snapshot?.mode!==snapshot.mode)this.cameraDraft=null;
     this.snapshot = snapshot;
     this.element.hidden = snapshot.mode === "eye";
-    this.cameraSection.hidden = snapshot.mode !== "camera";
+    this.cameraSection.hidden = activeCapture(snapshot)===null;
     this.telescopeSection.hidden = snapshot.mode !== "telescope";
     if (snapshot.mode === "camera") {
       this.title.textContent = "Instrument: Càmera";
@@ -62,6 +67,7 @@ export class OpticsPanelImpl {
     } else if (snapshot.mode === "telescope") {
       this.title.textContent = "Instrument: Telescopi";
       this.presentTelescope(snapshot);
+      if(activeCapture(snapshot))this.presentCamera(snapshot);
     } else {
       this.title.textContent = "Instrument òptic";
     }
@@ -108,7 +114,8 @@ export class OpticsPanelImpl {
 
     const definitions: Array<[string, string, string]> = [
       ["focalLengthMm", "Focal (mm)", "1"], ["fNumber", "Número f", "0.1"],
-      ["iso", "ISO", "1"], ["exposureSeconds", "Exposició (s)", "0.1"],
+      ["iso", "ISO", "1"], ["exposureSeconds", "Exposició per captura (s)", "0.1"],
+      ["frameCount", "Nombre de captures", "1"],
       ["frameRotationDeg", "Rotació marc (°)", "0.1"],
     ];
     for (const [field, label, step] of definitions) {
@@ -120,6 +127,10 @@ export class OpticsPanelImpl {
     this.trackingInput.type = "checkbox";
     this.trackingInput.onchange = () => this.scheduleCamera();
     this.addLabelled(this.cameraSection, "Seguiment", this.trackingInput);
+    this.cameraInputs.get('frameCount')!.min='1';
+    this.developInput.type='checkbox';this.developInput.onchange=()=>this.scheduleCamera();
+    this.addLabelled(this.cameraSection,'Revelat automàtic',this.developInput);
+    this.addLabelled(this.cameraSection,'Integració total',this.integrationLabel);
 
     // Advanced sensor configuration (collapsible)
     const advanced = document.createElement("details");
@@ -168,6 +179,11 @@ export class OpticsPanelImpl {
 
   private buildTelescopeSection(): void {
     this.telescopeSection.className = "optics-section";
+    for(const [value,text] of [['visual','Visual'],['photographic','Fotogràfic']]){
+      const option=document.createElement('option');option.value=value!;option.textContent=text!;this.telescopeKind.append(option);
+    }
+    this.telescopeKind.onchange=()=>this.scheduleTelescope();
+    this.addLabelled(this.telescopeSection,'Modalitat',this.telescopeKind);
     const definitions: Array<[keyof TelescopeSnapshot, string]> = [
       ["focalLengthMm", "Focal tub (mm)"], ["apertureDiameterMm", "Obertura (mm)"],
       ["eyepieceFocalLengthMm", "Ocular (mm)"], ["eyepieceAfovDeg", "AFOV (°)"],
@@ -254,21 +270,27 @@ export class OpticsPanelImpl {
   }
 
   private presentCamera(snapshot: ObservationSnapshotMessage): void {
+    const authoritative=activeCapture(snapshot);
+    if(!authoritative)return;
     if (this.cameraDraft && this.debounceTimer === null && Object.entries(this.cameraDraft)
-      .every(([key,value]) => value === snapshot.camera[key as keyof CameraCaptureSnapshot])) this.cameraDraft = null;
-    const camera = this.cameraDraft ?? snapshot.camera;
+      .every(([key,value]) => value === authoritative[key as keyof CameraCaptureSnapshot])) this.cameraDraft = null;
+    const camera = this.cameraDraft ?? authoritative;
     const active = this.profileSelect.value;
     this.profileSelect.replaceChildren(...snapshot.cameraProfiles.map(profile => {
       const option = document.createElement("option"); option.value = profile.profileId; option.textContent = profile.name; return option;
     }));
     this.profileSelect.value = camera.selectedProfileId || active;
     this.presentProfileDraft();
-    this.setInputValues(this.cameraInputs, camera as unknown as Record<string, unknown>);
+    this.setInputValues(this.cameraInputs, {...camera,frameCount:camera.frameCount??1});
     this.trackingInput.checked = camera.trackingEnabled;
+    this.developInput.checked = camera.autoDevelop??false;
+    this.integrationLabel.textContent=`${camera.frameCount??1} × ${camera.exposureSeconds} s = ${((camera.frameCount??1)*camera.exposureSeconds).toLocaleString()} s`;
+    this.cameraInputs.get('focalLengthMm')!.readOnly=snapshot.mode==='telescope';
+    this.cameraInputs.get('fNumber')!.readOnly=snapshot.mode==='telescope';
     const field = snapshot.field;
     const preview = snapshot.photographicPreview;
     this.metrics.textContent = field && preview
-      ? `Camp ${field.widthDeg.toFixed(2)}° × ${field.heightDeg.toFixed(2)}° · Ω ${field.solidAngleSr?.toExponential(3)} sr · Magnitud límit estimada ${preview.estimatedLimitMagnitude.toFixed(2)} · Obertura ${(snapshot.camera.focalLengthMm/snapshot.camera.fNumber).toFixed(1)} mm${this.catalogCoverage}${preview.referenceDetector ? ' · Detector de referència · Exposició única, corba de visualització suau; fons panoràmic exclòs' : ''}`
+      ? `Camp ${field.widthDeg.toFixed(2)}° × ${field.heightDeg.toFixed(2)}° · Magnitud límit estimada ${preview.estimatedLimitMagnitude.toFixed(2)} · Obertura ${(camera.focalLengthMm/camera.fNumber).toFixed(1)} mm${this.catalogCoverage}${preview.referenceDetector ? ' · Detector de referència · Saturació per captura; apilat per mitjana' : ''}`
       : "";
   }
 
@@ -277,10 +299,13 @@ export class OpticsPanelImpl {
     if(status.catalogMode!=='gaia' && status.simbadMagnitudeLimit!=null)parts.push(`SIMBAD V ≤ ${status.simbadMagnitudeLimit}`);
     if(status.catalogMode!=='simbad' && status.catalogMagnitudeLimit!=null)parts.push(`Gaia G ≤ ${status.catalogMagnitudeLimit}`);
     this.catalogCoverage=parts.length?` · Cobertura local: ${parts.join(' / ')}`:'';
-    if(this.snapshot?.mode==='camera')this.presentCamera(this.snapshot);
+    if(this.snapshot && activeCapture(this.snapshot))this.presentCamera(this.snapshot);
   }
 
   private presentTelescope(snapshot: ObservationSnapshotMessage): void {
+    this.telescopeKind.value=snapshot.telescope.observationKind??'visual';
+    for(const key of ['eyepieceFocalLengthMm','eyepieceAfovDeg'])
+      this.telescopeInputs.get(key)!.parentElement!.hidden=this.telescopeKind.value==='photographic';
     this.setInputValues(this.telescopeInputs, snapshot.telescope as unknown as Record<string, unknown>);
     const value = snapshot.metrics;
     this.metrics.textContent = `${value.magnification?.toFixed(1)}× · pupil·la ${value.exitPupilMm?.toFixed(2)} mm · camp real ${value.trueFovDeg?.toFixed(2)}°`;
@@ -297,9 +322,14 @@ export class OpticsPanelImpl {
         trackingEnabled: this.trackingInput.checked,
         frameRotationDeg: this.value(this.cameraInputs, "frameRotationDeg"),
         opticalTransmission: this.optionalValue(this.cameraInputs, "opticalTransmission"),
+        frameCount:this.value(this.cameraInputs,'frameCount'),autoDevelop:this.developInput.checked,
       };
     this.cameraDraft = draft;
-    this.schedule(() => this.callbacks.onCameraChanged(draft));
+    this.integrationLabel.textContent=`${draft.frameCount} × ${draft.exposureSeconds} s = ${((draft.frameCount??1)*draft.exposureSeconds).toLocaleString()} s`;
+    this.schedule(() => {
+      if(this.snapshot?.mode==='telescope')this.callbacks.onTelescopeChanged({...this.snapshot.telescope,photography:draft});
+      else this.callbacks.onCameraChanged(draft);
+    });
   }
 
   private scheduleTelescope(): void {
@@ -308,6 +338,8 @@ export class OpticsPanelImpl {
       apertureDiameterMm: this.value(this.telescopeInputs, "apertureDiameterMm"),
       eyepieceFocalLengthMm: this.value(this.telescopeInputs, "eyepieceFocalLengthMm"),
       eyepieceAfovDeg: this.value(this.telescopeInputs, "eyepieceAfovDeg"),
+      observationKind:this.telescopeKind.value as 'visual'|'photographic',
+      ...(this.snapshot?.telescope.photography?{photography:this.snapshot.telescope.photography}:{}),
     }));
   }
 

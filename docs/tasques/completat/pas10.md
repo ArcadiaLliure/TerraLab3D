@@ -25,6 +25,7 @@ Completar aquesta vertical funcional de punta a punta, mantenint la separació d
 - [Pas 7 — Cel, atmosfera, contaminació lumínica i Bortle](pas7.md)
 
 **En depenen:**
+- [Pas 19.1 — Apilat fotogràfic i realisme instrumental](../pendent/pas19.1-apilat-fotografic.md).
 - [Pas 11 — Cel profund NGC/IC](pas11.md)
 - [Pas 27 — Carta de recursos d'espai profund](../pendent/pas27-recursos-espai-profund.md)
 - [Pas 38 — Homologació final, recuperació i rendiment](../pendent/pas38-homologacio-final.md)

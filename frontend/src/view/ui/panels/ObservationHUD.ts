@@ -1,4 +1,5 @@
 import type { ObservationSnapshotMessage } from "../../../contracts/observation_contracts";
+import {activeCapture} from '../../../contracts/observation_contracts';
 
 /** Retained screen-space summary for the active scientific instrument. */
 export class ObservationHUD {
@@ -17,11 +18,12 @@ export class ObservationHUD {
   present(snapshot: ObservationSnapshotMessage): void {
     this.element.hidden = snapshot.mode === "eye";
     this.element.dataset["mode"] = snapshot.mode;
-    if (snapshot.mode === "camera") {
+    const capture=activeCapture(snapshot);
+    if (capture) {
       const field = snapshot.field;
       const limit = snapshot.photographicPreview?.estimatedLimitMagnitude;
       this.element.textContent = field && limit !== undefined
-        ? `CÀMERA  ${field.widthDeg.toFixed(2)}° × ${field.heightDeg.toFixed(2)}°  ·  mlim ${limit.toFixed(2)}`
+        ? `${snapshot.mode==='telescope'?'TELESCOPI · FOTO':'CÀMERA'}  ${field.widthDeg.toFixed(2)}° × ${field.heightDeg.toFixed(2)}°  ·  mlim ${limit.toFixed(2)} · ${capture.frameCount??1} × ${capture.exposureSeconds} s`
         : "CÀMERA";
       return;
     }

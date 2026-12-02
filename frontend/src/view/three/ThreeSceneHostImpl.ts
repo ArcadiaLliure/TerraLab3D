@@ -30,6 +30,7 @@
 
 import * as THREE from "three";
 import type { ObservationSnapshotMessage } from "../../contracts/observation_contracts";
+import {activeCapture} from '../../contracts/observation_contracts';
 import type { MeasurementDocumentSnapshot } from "../../contracts/measurement_contracts";
 import type { ConstellationCatalogSnapshot, ConstellationDocumentSnapshot } from "../../contracts/constellation_contracts";
 import { MeasurementLayerRendererImpl } from "./layers/MeasurementLayerRenderer";
@@ -271,7 +272,8 @@ export class ThreeSceneHostImpl {
   presentObservation(snapshot: ObservationSnapshotMessage): void {
     this.observationSnapshot = snapshot;
     this.starFieldRenderer.setObservation(snapshot);
-    this.galacticSkyRenderer.setPhotographicMode(snapshot.mode === "camera");
+    this.galacticSkyRenderer.setPhotographicMode(activeCapture(snapshot)!==null);
+    this.cameraImageRenderer.setObservation(snapshot);
     this.updateObservationOverlays();
   }
 
@@ -284,8 +286,9 @@ export class ThreeSceneHostImpl {
     const mode = this.observationSnapshot.mode;
     const field = this.observationSnapshot.field;
 
-    const isCamera = mode === "camera";
-    const isTelescope = mode === "telescope";
+    const capture=activeCapture(this.observationSnapshot);
+    const isCamera = capture!==null;
+    const isTelescope = mode === "telescope" && !isCamera;
 
     this.imagingPreviewLayerRenderer.setVisible(isCamera);
     if (isCamera && field) {
@@ -293,7 +296,7 @@ export class ThreeSceneHostImpl {
         field,
         fovH,
         aspect,
-        this.observationSnapshot.camera.frameRotationDeg,
+        capture?.frameRotationDeg??0,
       );
     }
 
@@ -459,7 +462,7 @@ export class ThreeSceneHostImpl {
       this.measurementLayerRenderer.updateTime(performance.now(), this.getCelestialSphereQuaternion());
     }
     this.renderer.autoClear = true;
-    if(this.observationSnapshot?.mode==='camera')this.cameraImageRenderer.render(this.renderer,this.scene,this.camera);
+    if(activeCapture(this.observationSnapshot))this.cameraImageRenderer.render(this.renderer,this.scene,this.camera);
     else this.renderer.render(this.scene, this.camera);
 
     this.renderer.autoClear = false;

@@ -17,7 +17,7 @@ export class FocusTrackingController {
     this.cameraRig.onUserInteraction(() => {
       // Cancel·lar el seguiment automàtic si l'usuari interactua (fa pan)
       if (this.state !== "inactive") {
-        this.stopTracking();
+        this.stopTracking(false);
       }
     });
   }

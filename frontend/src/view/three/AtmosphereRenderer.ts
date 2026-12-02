@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import type { SkyEnvironmentSnapshot } from "../../contracts/sky_environment_contracts";
 import type { ObservationSnapshotMessage } from "../../contracts/observation_contracts";
+import {activeCapture} from '../../contracts/observation_contracts';
 import type { SkyglowAngularMetadata } from "../../contracts/skyglow_contracts";
 import { setThreeFromEnu } from "./celestialCoordinates";
 import { skyFragmentShader, skyVertexShader } from "./shaders/skyShader";
@@ -83,7 +84,7 @@ export class AtmosphereRenderer {
 
   setObservation(snapshot: ObservationSnapshotMessage): void {
     const p=snapshot.photographicPreview;
-    this.material.uniforms.u_photoSkyLevel!.value=snapshot.mode === "camera" && p?.referenceDetector
+    this.material.uniforms.u_photoSkyLevel!.value=activeCapture(snapshot) && p?.referenceDetector
       ? p.skyElectronsPerPixel!*p.digitalGain!/p.fullWellElectrons! : -1;
   }
 

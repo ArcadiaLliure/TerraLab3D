@@ -28,6 +28,8 @@ export interface CameraCaptureSnapshot {
   readonly trackingEnabled: boolean;
   readonly frameRotationDeg: number;
   readonly opticalTransmission: number | null;
+  readonly frameCount?: number;
+  readonly autoDevelop?: boolean;
 }
 
 export interface TelescopeSnapshot {
@@ -35,6 +37,8 @@ export interface TelescopeSnapshot {
   readonly apertureDiameterMm: number;
   readonly eyepieceFocalLengthMm: number;
   readonly eyepieceAfovDeg: number;
+  readonly observationKind?: "visual" | "photographic";
+  readonly photography?: CameraCaptureSnapshot;
 }
 
 export interface InstrumentFieldSnapshot {
@@ -55,7 +59,7 @@ export interface OpticalMetricsSnapshot {
 }
 
 export interface PhotographicPreviewSnapshot {
-  readonly modelId: "terralab.photographic-limiting-magnitude.v1" | "terralab.reference-camera.v2";
+  readonly modelId: "terralab.photographic-limiting-magnitude.v1" | "terralab.reference-camera.v2" | "terralab.reference-camera.v3";
   readonly estimatedLimitMagnitude: number;
   readonly capturedPhotonIndex: number;
   readonly isoDetectionGainMagnitude: number;
@@ -73,6 +77,11 @@ export interface PhotographicPreviewSnapshot {
   readonly psfSigmaPixels?: number;
   readonly exposureSeconds?: number;
   readonly referenceDetector?: boolean;
+  readonly frameCount?: number;
+  readonly integrationSeconds?: number;
+  readonly autoDevelop?: boolean;
+  readonly backgroundNoiseElectrons?: number;
+  readonly sensorSaturationElectrons?: number;
 }
 
 export interface DeepCatalogStatusSnapshot {
@@ -87,7 +96,7 @@ export interface DeepCatalogStatusSnapshot {
 export interface ObservationSnapshotMessage {
   readonly viewId?: string;
   readonly type: "observation_snapshot";
-  readonly schemaVersion: 1;
+  readonly schemaVersion: 1 | 2;
   readonly observationRevision: number;
   readonly mode: ObservationMode;
   readonly cameraProfiles: readonly CameraProfileSnapshot[];
@@ -153,4 +162,11 @@ export interface RequestCameraDepthMessage {
 export interface CancelCameraDepthMessage {
   readonly type: "cancel_camera_depth";
   readonly deepQueryRevision: number;
+}
+
+/** Estat de captura actiu; l'ocular visual no és una exposició fotogràfica. */
+export function activeCapture(snapshot: ObservationSnapshotMessage | null): CameraCaptureSnapshot | null {
+  if(snapshot?.mode==='camera')return snapshot.camera;
+  return snapshot?.mode==='telescope' && snapshot.telescope.observationKind==='photographic'
+    ? snapshot.telescope.photography ?? null : null;
 }

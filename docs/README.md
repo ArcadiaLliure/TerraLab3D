@@ -1,5 +1,7 @@
 # Pla de millores de TerraLab3D
 
+> **Punt de treball actual — [Pas 19.1, apilat fotogràfic i realisme instrumental](tasques/pendent/pas19.1-apilat-fotografic.md).** Encàrrec aprovat, branca `apilat-fotografic` des de `main` 3eb3d93. No modifica l'estat parcial del Pas 5.1 ni el punt general 7.1-D preservat més avall.
+
 Aquest és el punt d'entrada i la font de veritat del progrés. L'estat es basa en comportament observable, proves i evidències del repositori; l'existència d'un paquet, contracte o renderer buit no equival a una funcionalitat implementada.
 
 Consulta també les [normes d'arquitectura i execució](normes-arquitectura.md) i l'[inventari funcional verificat](inventari-funcional.md).
@@ -85,6 +87,7 @@ Els números 18 i 20 queden reservats com a traça històrica: meteorologia s'ha
 | Pas | Capacitat | Estat | Dependències |
 |---:|---|---|---|
 | 5.1 | [Catàleg estel·lar SIMBAD](tasques/pendent/pas5.1-cataleg-estellar-simbad.md) | `parcial` | 5, 6, 7, 7.4, 12, 13, 19, 23 |
+| 19.1 | [Apilat fotogràfic i realisme instrumental](tasques/pendent/pas19.1-apilat-fotografic.md) | `parcial` | 5.1, 10, 12, 19 |
 | 7.1 | [Nova vertical científica de llum nocturna](tasques/pendent/7.1.md) | `parcial` | Pas 7, font VIIRS 2024 |
 | 7.1-D | [SQM zenital i Bortle de referència](tasques/pendent/7.1-d-zenit-sqm.md) | `pendent` | 7.1-C i calibratge |
 | 7.1-E | [Claror lunar dispersada](tasques/pendent/7.1-e-lluna.md) | `pendent` | Contracte de composició |

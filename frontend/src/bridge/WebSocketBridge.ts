@@ -191,7 +191,7 @@ export class WebSocketBridge {
     }
 
     this.ws.onopen = () => {
-      this.sendMessage({ type: "frontend_ready", protocolVersion: 3 });
+      this.sendMessage({ type: "frontend_ready", protocolVersion: 4 });
     };
 
     this.ws.onmessage = (event: MessageEvent) => {

@@ -1,13 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://terralab3d.local/schemas/observation-state.schema.json",
-  "title": "TerraLab3D observation snapshot v1",
+  "title": "TerraLab3D observation snapshot v2",
   "type": "object",
   "required": ["type", "schemaVersion", "observationRevision", "mode", "cameraProfiles", "camera", "telescope", "field", "metrics", "photographicPreview", "deepCatalog", "warning"],
   "properties": {
     "type": { "const": "observation_snapshot" },
     "viewId": { "type": "string" },
-    "schemaVersion": { "const": 1 },
+    "schemaVersion": { "const": 2 },
     "observationRevision": { "type": "integer", "minimum": 0 },
     "mode": { "enum": ["eye", "camera", "telescope"] },
     "cameraProfiles": { "type": "array", "items": { "$ref": "#/$defs/cameraProfile" } },
@@ -63,7 +63,9 @@
         "exposureSeconds": { "$ref": "#/$defs/positive" },
         "trackingEnabled": { "type": "boolean" },
         "frameRotationDeg": { "type": "number", "minimum": -180, "maximum": 180 },
-        "opticalTransmission": { "$ref": "#/$defs/optionalTransmission" }
+        "opticalTransmission": { "$ref": "#/$defs/optionalTransmission" },
+        "frameCount": { "type": "integer", "minimum": 1 },
+        "autoDevelop": { "type": "boolean" }
       },
       "additionalProperties": false
     },
@@ -74,7 +76,9 @@
         "focalLengthMm": { "$ref": "#/$defs/positive" },
         "apertureDiameterMm": { "$ref": "#/$defs/positive" },
         "eyepieceFocalLengthMm": { "$ref": "#/$defs/positive" },
-        "eyepieceAfovDeg": { "$ref": "#/$defs/positive" }
+        "eyepieceAfovDeg": { "$ref": "#/$defs/positive" },
+        "observationKind": { "enum": ["visual", "photographic"] },
+        "photography": { "$ref": "#/$defs/camera" }
       },
       "additionalProperties": false
     },
@@ -107,7 +111,7 @@
       "type": "object",
       "required": ["modelId", "estimatedLimitMagnitude", "capturedPhotonIndex", "isoDetectionGainMagnitude", "atmosphericTransmission", "totalTransmission", "shortExposurePenaltyMagnitude", "skyPenaltyMagnitude"],
       "properties": {
-        "modelId": { "enum": ["terralab.photographic-limiting-magnitude.v1", "terralab.reference-camera.v2"] },
+        "modelId": { "enum": ["terralab.photographic-limiting-magnitude.v1", "terralab.reference-camera.v2", "terralab.reference-camera.v3"] },
         "estimatedLimitMagnitude": { "type": "number" },
         "capturedPhotonIndex": { "$ref": "#/$defs/positive" },
         "isoDetectionGainMagnitude": { "type": "number" },
@@ -124,10 +128,15 @@
         "pixelScaleArcsec": { "$ref": "#/$defs/positive" },
         "psfSigmaPixels": { "$ref": "#/$defs/positive" },
         "exposureSeconds": { "$ref": "#/$defs/positive" },
-        "referenceDetector": { "type": "boolean" }
+        "referenceDetector": { "type": "boolean" },
+        "frameCount": { "type": "integer", "minimum": 1 },
+        "integrationSeconds": { "$ref": "#/$defs/positive" },
+        "autoDevelop": { "type": "boolean" },
+        "backgroundNoiseElectrons": { "type": "number", "minimum": 0 },
+        "sensorSaturationElectrons": { "$ref": "#/$defs/positive" }
       },
       "allOf": [{
-        "if": { "properties": { "modelId": { "const": "terralab.reference-camera.v2" } } },
+        "if": { "properties": { "modelId": { "enum": ["terralab.reference-camera.v2", "terralab.reference-camera.v3"] } } },
         "then": { "required": ["queryLimitMagnitude", "zeroMagnitudeElectrons", "skyElectronsPerPixel", "readNoiseElectrons", "fullWellElectrons", "digitalGain", "pixelScaleArcsec", "psfSigmaPixels", "exposureSeconds", "referenceDetector"] }
       }],
       "additionalProperties": false

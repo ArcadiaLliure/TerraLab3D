@@ -42,6 +42,7 @@ export interface ScenePickingControllerDeps {
   pickProvider: CelestialPickProvider;
   selectionController: CelestialSelectionController;
   resolveCallback: ResolveCallback;
+  onPointingRequested?: (target: ReturnType<typeof fromPickHit>) => void;
 }
 
 const HOVER_DEBOUNCE_MS = 150;
@@ -80,6 +81,10 @@ export class ScenePickingController {
 
     // Wire gesture router
     deps.gestureRouter.onTap((x, y) => this.handleTap(x, y));
+    deps.gestureRouter.onDoubleTap((x,y)=>{
+      const hit=deps.pickProvider.pick(x,y);
+      if(hit)deps.onPointingRequested?.(fromPickHit(hit));
+    });
     deps.gestureRouter.onHover((x, y) => this.handleHover(x, y));
     deps.gestureRouter.onHoverClear(() => this.clearHover());
 

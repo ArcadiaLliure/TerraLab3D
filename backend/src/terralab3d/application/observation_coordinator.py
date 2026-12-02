@@ -11,7 +11,7 @@ from enum import Enum
 from typing import Any, Awaitable, Callable
 
 from terralab3d.application.ports.persistence import PreferencesPort
-from terralab3d.domain.imaging.calculations import ReferenceCameraModel
+from terralab3d.domain.imaging.calculations import StackedCameraModel
 from terralab3d.domain.imaging.models import PhotographicLimitingMagnitudeInputs
 from terralab3d.domain.optics.calculations import (
     OpticalValidationError,
@@ -52,10 +52,12 @@ class ObservationCoordinator:
         self._profiles: dict[str, CameraProfile] = {
             APS_C_ID: CameraProfile(APS_C_ID, "APS-C", SensorFormat("aps_c", 23.6, 15.7), True),
             FULL_FRAME_ID: CameraProfile(FULL_FRAME_ID, "Full Frame", SensorFormat("full_frame", 36.0, 24.0), True),
+            "camera:canon-90d": CameraProfile("camera:canon-90d", "Canon EOS 90D · detector de referència",
+                SensorFormat("canon_90d", 22.3, 14.8, 6960, 4640, pixel_pitch_um=3.2), True),
         }
         self._warning: str | None = None
         self._deep_status = DeepCatalogStatus()
-        self._photometry = ReferenceCameraModel()
+        self._photometry = StackedCameraModel()
         self._atmospheric_loss_mag = 0.20
         self._eye_limit_mag = 6.1
         self._sky_background_enabled = True
@@ -66,23 +68,32 @@ class ObservationCoordinator:
         field = None
         metrics = OpticalMetrics()
         preview = None
-        if self._mode is ObservationMode.CAMERA:
-            profile = self._profiles[self._camera.selected_profile_id]
-            field = camera_field(profile, self._camera)
-            metrics = camera_metrics(profile, field, self._camera.focal_length_mm)
+        telescope = self._telescope
+        photographic = self._mode is ObservationMode.CAMERA or (
+            self._mode is ObservationMode.TELESCOPE and telescope.observation_kind == "photographic")
+        if photographic:
+            capture = self._camera if self._mode is ObservationMode.CAMERA else replace(telescope.photography,
+                focal_length_mm=telescope.focal_length_mm,
+                f_number=telescope.focal_length_mm/telescope.aperture_diameter_mm)
+            if self._mode is ObservationMode.TELESCOPE:
+                telescope = replace(telescope, photography=capture)
+            profile = self._profiles[capture.selected_profile_id]
+            field = camera_field(profile, capture)
+            metrics = camera_metrics(profile, field, capture.focal_length_mm)
             preview = self._photometry.compute(PhotographicLimitingMagnitudeInputs(
-                focal_length_mm=self._camera.focal_length_mm,
-                f_number=self._camera.f_number,
-                iso=self._camera.iso,
-                exposure_seconds=self._camera.exposure_seconds,
+                focal_length_mm=capture.focal_length_mm,
+                f_number=capture.f_number,
+                iso=capture.iso,
+                exposure_seconds=capture.exposure_seconds,
                 atmospheric_loss_magnitude=self._atmospheric_loss_mag,
                 eye_limit_magnitude=self._eye_limit_mag,
-                optical_transmission=self._camera.optical_transmission,
+                optical_transmission=capture.optical_transmission,
                 pixel_pitch_um=profile.sensor.pixel_pitch_um or (
                     profile.sensor.width_mm*1000/profile.sensor.resolution_width_px
                     if profile.sensor.resolution_width_px else 4.0),
-                tracking_enabled=self._camera.tracking_enabled,
+                tracking_enabled=capture.tracking_enabled,
                 sky_background_enabled=self._sky_background_enabled,
+                frame_count=capture.frame_count, auto_develop=capture.auto_develop,
             ))
         elif self._mode is ObservationMode.TELESCOPE:
             field = telescope_field(self._telescope)
@@ -91,12 +102,12 @@ class ObservationCoordinator:
         if preview is not None:
             query_limit = preview.query_limit_magnitude if preview.query_limit_magnitude is not None else preview.estimated_limit_magnitude
         return ObservationSnapshot(
-            schema_version=1,
+            schema_version=2,
             observation_revision=self._revision,
             mode=self._mode,
             camera_profiles=tuple(self._profiles.values()),
             camera=self._camera,
-            telescope=self._telescope,
+            telescope=telescope,
             field=field,
             metrics=metrics,
             photographic_preview=preview,
@@ -130,18 +141,27 @@ class ObservationCoordinator:
         await self.publish_current()
 
     async def configure_camera(self, data: dict[str, Any]) -> None:
-        profile_id = str(data.get("selectedProfileId", self._camera.selected_profile_id))
+        candidate = self._capture_from_payload(data, self._camera)
+        self._camera = candidate
+        self._revision += 1
+        self._save_preferences()
+        await self.publish_current()
+
+    def _capture_from_payload(self, data: dict[str, Any], base: CameraCaptureSettings) -> CameraCaptureSettings:
+        profile_id = str(data.get("selectedProfileId", base.selected_profile_id))
         if profile_id not in self._profiles:
             raise OpticalValidationError("selectedProfileId", "perfil de càmera desconegut")
         candidate = CameraCaptureSettings(
             selected_profile_id=profile_id,
-            focal_length_mm=float(data.get("focalLengthMm", self._camera.focal_length_mm)),
-            f_number=float(data.get("fNumber", self._camera.f_number)),
-            iso=float(data.get("iso", self._camera.iso)),
-            exposure_seconds=float(data.get("exposureSeconds", self._camera.exposure_seconds)),
-            tracking_enabled=bool(data.get("trackingEnabled", self._camera.tracking_enabled)),
-            frame_rotation_deg=float(data.get("frameRotationDeg", self._camera.frame_rotation_deg)),
-            optical_transmission=self._optional_float(data.get("opticalTransmission", self._camera.optical_transmission)),
+            focal_length_mm=float(data.get("focalLengthMm", base.focal_length_mm)),
+            f_number=float(data.get("fNumber", base.f_number)),
+            iso=float(data.get("iso", base.iso)),
+            exposure_seconds=float(data.get("exposureSeconds", base.exposure_seconds)),
+            tracking_enabled=bool(data.get("trackingEnabled", base.tracking_enabled)),
+            frame_rotation_deg=float(data.get("frameRotationDeg", base.frame_rotation_deg)),
+            optical_transmission=self._optional_float(data.get("opticalTransmission", base.optical_transmission)),
+            frame_count=data.get("frameCount", base.frame_count),
+            auto_develop=bool(data.get("autoDevelop", base.auto_develop)),
         )
         if not -180.0 <= candidate.frame_rotation_deg <= 180.0:
             raise OpticalValidationError("frameRotationDeg", "la rotació del marc ha d'estar entre -180° i 180°")
@@ -152,13 +172,9 @@ class ObservationCoordinator:
             candidate.focal_length_mm, candidate.f_number, candidate.iso,
             candidate.exposure_seconds, self._atmospheric_loss_mag,
             self._eye_limit_mag, candidate.optical_transmission,
+            frame_count=candidate.frame_count, auto_develop=candidate.auto_develop,
         ))
-        previous_profile = self._camera.selected_profile_id
-        self._camera = candidate
-        self._revision += 1
-        if profile_id != previous_profile:
-            self._save_preferences()
-        await self.publish_current()
+        return candidate
 
     async def configure_telescope(self, data: dict[str, Any]) -> None:
         candidate = TelescopeSettings(
@@ -166,11 +182,20 @@ class ObservationCoordinator:
             aperture_diameter_mm=float(data.get("apertureDiameterMm", self._telescope.aperture_diameter_mm)),
             eyepiece_focal_length_mm=float(data.get("eyepieceFocalLengthMm", self._telescope.eyepiece_focal_length_mm)),
             eyepiece_afov_deg=float(data.get("eyepieceAfovDeg", self._telescope.eyepiece_afov_deg)),
+            observation_kind=str(data.get("observationKind", self._telescope.observation_kind)),
+            photography=self._telescope.photography,
         )
         telescope_field(candidate)
         telescope_metrics(candidate)
+        if candidate.observation_kind not in ("visual", "photographic"):
+            raise OpticalValidationError("observationKind", "modalitat telescòpica desconeguda")
+        capture_data = dict(data.get("photography", {}))
+        capture_data.update(focalLengthMm=candidate.focal_length_mm,
+            fNumber=candidate.focal_length_mm/candidate.aperture_diameter_mm)
+        candidate = replace(candidate, photography=self._capture_from_payload(capture_data, candidate.photography))
         self._telescope = candidate
         self._revision += 1
+        self._save_preferences()
         await self.publish_current()
 
     async def create_profile(self, data: dict[str, Any]) -> None:
@@ -203,6 +228,8 @@ class ObservationCoordinator:
         del self._profiles[profile_id]
         if self._camera.selected_profile_id == profile_id:
             self._camera = replace(self._camera, selected_profile_id=APS_C_ID)
+        if self._telescope.photography.selected_profile_id == profile_id:
+            self._telescope = replace(self._telescope, photography=replace(self._telescope.photography, selected_profile_id=APS_C_ID))
         self._save_preferences()
         self._revision += 1
         await self.publish_current()
@@ -248,7 +275,7 @@ class ObservationCoordinator:
             if raw is None:
                 return
             payload = json.loads(raw)
-            if payload.get("schemaVersion") != 1:
+            if payload.get("schemaVersion") not in (1, 2):
                 raise ValueError("versió no compatible")
             for item in payload.get("profiles", []):
                 profile_id = str(item["profileId"])
@@ -257,6 +284,18 @@ class ObservationCoordinator:
             selected = str(payload.get("selectedCameraProfileId", APS_C_ID))
             if selected in self._profiles:
                 self._camera = replace(self._camera, selected_profile_id=selected)
+            if "cameraCapture" in payload:
+                self._camera = self._capture_from_payload(payload["cameraCapture"], self._camera)
+            if "telescope" in payload:
+                item = payload["telescope"]
+                candidate = replace(self._telescope,
+                    focal_length_mm=float(item["focalLengthMm"]), aperture_diameter_mm=float(item["apertureDiameterMm"]),
+                    eyepiece_focal_length_mm=float(item["eyepieceFocalLengthMm"]), eyepiece_afov_deg=float(item["eyepieceAfovDeg"]),
+                    observation_kind=str(item.get("observationKind", "visual")))
+                telescope_field(candidate)
+                if candidate.observation_kind not in ("visual", "photographic"):
+                    raise ValueError("modalitat telescòpica desconeguda")
+                self._telescope = replace(candidate, photography=self._capture_from_payload(item.get("photography", {}), candidate.photography))
         except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError) as exc:
             self._warning = "No s'han pogut carregar els perfils de càmera; s'utilitzen els presets integrats."
             log.warning("MGP: [ObservationCoordinator] [load_preferences] [%s]", exc)
@@ -278,8 +317,10 @@ class ObservationCoordinator:
                 "pixelPitchYUm": sensor.pixel_pitch_y_um,
             })
         self._preferences.save_text(PREFERENCES_KEY, json.dumps({
-            "schemaVersion": 1,
+            "schemaVersion": 2,
             "selectedCameraProfileId": self._camera.selected_profile_id,
+            "cameraCapture": _camelize(asdict(self._camera)),
+            "telescope": _camelize(asdict(self._telescope)),
             "profiles": profiles,
         }, ensure_ascii=False, indent=2))
 

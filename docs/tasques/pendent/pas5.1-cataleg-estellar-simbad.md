@@ -69,6 +69,7 @@ Lliurar una vertical funcional de punta a punta que garanteixi:
 - Capacitats ja existents del [Pas 24 — Catàleg de recursos](pas24-cataleg-recursos-descarregues.md), només si són necessàries per al model d'adquisició adoptat. No exigeix completar tot el Pas 24.
 
 **En depenen:**
+- [Pas 19.1 — Apilat fotogràfic i realisme instrumental](pas19.1-apilat-fotografic.md).
 
 Passos que consumeixen el catàleg o la seva identitat.
 
