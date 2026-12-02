@@ -1053,8 +1053,7 @@ async def run() -> int:
                     deep_query_revision=revision,
                     ra_deg=float(data["raDeg"]),
                     dec_deg=float(data["decDeg"]),
-                    radius_deg=float(authoritative.field.diagonal_deg or authoritative.field.width_deg) * 0.55
-                        if authoritative.field else float(data["radiusDeg"]),
+                    radius_deg=observation_coordinator.deep_query_radius(float(data["radiusDeg"])),
                     photometric_limit=min(star_coordinator.catalog_magnitude_limit,authoritative.query_magnitude_limit)
                         if authoritative.query_magnitude_limit is not None else star_coordinator.catalog_magnitude_limit,
                 )

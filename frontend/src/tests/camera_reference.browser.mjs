@@ -33,8 +33,9 @@ try {
  await send({type:"set_atmosphere_enabled",enabled:true});await send({type:"set_light_pollution_enabled",enabled:true});
  await send({type:"set_light_pollution_mode",mode:"bortle"});await send({type:"set_bortle_class",bortleClass:1});
  await wait(()=>window.cameraTest.time?.startsWith("2026-07-09T22:35:00"));
- await send({type:"configure_camera",focalLengthMm:250,fNumber:4,iso:800,exposureSeconds:2,trackingEnabled:true});
+ await send({type:"configure_camera",focalLengthMm:250,fNumber:4,iso:800,exposureSeconds:2,trackingEnabled:false});
  await send({type:"set_observation_mode",mode:"camera"});await wait(()=>window.cameraTest.observation.mode==="camera");
+ await page.evaluate(()=>new Promise(r=>setTimeout(r,1100)));
  await page.evaluate(()=>window.__terraLab.cameraRig.setPose({azimuthDeg:16.6,altitudeDeg:13.8,horizontalFovDeg:7,rollDeg:0}));
  const samples=[];
  for(const setting of [{exposureSeconds:2,iso:800,trackingEnabled:true},{exposureSeconds:50,iso:200,trackingEnabled:true},
@@ -91,6 +92,9 @@ try {
  });
  await wait(()=>window.cameraTest.observation.camera.iso===400 && window.cameraTest.observation.camera.trackingEnabled && window.cameraTest.observation.deepCatalog.state==='ready');
  const draftTest={latencyMs:Date.now()-draftStart,camera:await page.evaluate(()=>window.cameraTest.observation.camera)};
+ // La prova de salt temporal amb objectiu fix exigeix desactivar la muntura.
+ await send({type:'configure_camera',trackingEnabled:false});
+ await wait(()=>!window.cameraTest.observation.camera.trackingEnabled && window.cameraTest.observation.deepCatalog.state==='ready');
  const beforeJump=await page.evaluate(()=>({revision:window.cameraTest.observation.deepCatalog.deepQueryRevision,
    ra:window.cameraTest.requests.filter(m=>m.type==='request_camera_depth').at(-1).raDeg}));
  await send({type:'set_simulation_time',currentTimeIso:'2026-07-10T02:35:00Z'});

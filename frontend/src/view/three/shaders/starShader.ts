@@ -92,7 +92,9 @@ export const STAR_VERTEX_SHADER = /* glsl */ `
     gl_PointSize = clamp(baseSize * u_pointScale * u_devicePixelRatio, ${STAR_VISUAL_PARAMS.minPointSize.toFixed(1)} * u_devicePixelRatio, 64.0);
     if(u_photographic){
       float radius=u_photoSigmaCss*sqrt(max(9.0,2.0*log(max(vPhotoPeak,1.0)/0.0003)));
-      gl_PointSize=clamp(2.0*radius*u_devicePixelRatio,2.0*u_devicePixelRatio,64.0);
+      float haloPeak=vPhotoPeak*photoGlareFraction(vPhotoPeak)/9.0;
+      if(haloPeak>0.0003)radius=max(radius,3.0*u_photoSigmaCss*sqrt(2.0*log(haloPeak/0.0003)));
+      gl_PointSize=clamp(2.0*radius*u_devicePixelRatio,2.0*u_devicePixelRatio,u_photoMaxPointSize);
     }
     vPhotoDiameter=gl_PointSize/u_devicePixelRatio;
   }
@@ -113,7 +115,9 @@ export const STAR_FRAGMENT_SHADER = /* glsl */ `
       if(outsidePhoto(gl_FragCoord.xy/u_photoViewport*2.0-1.0)) discard;
       vec2 delta=(gl_PointCoord-vec2(0.5))*vPhotoDiameter;
       float profile=exp(-0.5*dot(delta,delta)/(u_photoSigmaCss*u_photoSigmaCss));
-      gl_FragColor=vec4(clamp(vColor*vPhotoPeak*profile*vAlpha,0.0,1.0),1.0);
+      float halo=photoGlareFraction(vPhotoPeak);
+      profile=(1.0-halo)*profile+halo/9.0*exp(-dot(delta,delta)/(18.0*u_photoSigmaCss*u_photoSigmaCss));
+      gl_FragColor=vec4(min(vColor*vPhotoPeak*profile*vAlpha,vec3(60000.0)),1.0);
     }else{
     vec2 coord = gl_PointCoord - vec2(0.5);
     float distSq = dot(coord, coord);

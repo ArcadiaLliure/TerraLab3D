@@ -681,7 +681,7 @@ function main(): void {
   );
 
   cameraRig.onUserInteraction(() => {
-    focusTrackingController.stopTracking();
+    if(!observationController?.onUserInteraction()) focusTrackingController.stopTracking();
     const selState = selectionController.getState();
     if (selState.selectedTarget) {
       const model = buildInspectionModel(selState, sceneHost);
@@ -692,7 +692,7 @@ function main(): void {
   selectionController.subscribe((state) => {
     if (state.selectedTarget) {
       focusTrackingController.startTracking(state.selectedTarget);
-    } else {
+    } else if(!observationController?.isCameraTracking()) {
       focusTrackingController.stopTracking();
     }
 
@@ -1439,6 +1439,7 @@ function main(): void {
     starTrailRenderer.update(timestampMs);
 
     // Actualitza el seguiment automàtic de càmera utilitzant l'estat visual ja interpolat
+    observationController?.updateTracking();
     focusTrackingController.update();
 
     // Aplica les matrius finals de càmera

@@ -60,6 +60,8 @@ export class StarFieldRenderer {
   private viewportHeight = 850;
   private observation:ObservationSnapshotMessage|null = null;
   private cameraPresentation:CameraPresentation|null = null;
+  private maxPointSize=64;
+  public setMaxPointSize(value:number):void {this.maxPointSize=value;}
 
   public setObservation(snapshot:ObservationSnapshotMessage):void {this.observation=snapshot;}
   public getCameraPresentation():CameraPresentation|null {return this.cameraPresentation;}
@@ -234,6 +236,7 @@ export class StarFieldRenderer {
       uniform<THREE.Matrix3>(entry.material, "u_equatorialToViewMatrix")
         .value.copy(this.equatorialToView);
       updateCameraUniforms(entry.material.uniforms,this.cameraPresentation,this.viewportWidth*this.devicePixelRatio,this.viewportHeight*this.devicePixelRatio);
+      entry.material.uniforms.u_photoMaxPointSize!.value=this.maxPointSize;
       uniform<boolean>(entry.material,"u_useVisualMagnitude").value=this.usesVisualMagnitude();
       uniform<THREE.Vector3>(entry.material, "u_equatorialViewAnchor")
         .value.copy(this.viewAnchorEquatorial);
@@ -283,7 +286,6 @@ export class StarFieldRenderer {
         );
         return;
       }
-      this.disposeResource(resourceId);
     }
 
     // Desglossar buffers des de l'ArrayBuffer segons el layout
@@ -382,7 +384,13 @@ export class StarFieldRenderer {
       visualMagnitudesArray: visualMagnitudes,
       equatorialPositions: positions,
     };
+    const previous=this.resources.get(resourceId);
     this.resources.set(resourceId, entry);
+    if(previous){
+      previous.points.removeFromParent();
+      previous.geometry.dispose();
+      previous.material.dispose();
+    }
     this.syncCatalogueVisibility();
 
     console.log(

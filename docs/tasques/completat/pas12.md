@@ -6,6 +6,8 @@
 
 L’usuari pot cercar estrelles, planetes, Sol, Lluna, NGC o coordenades i orientar-hi la càmera o el scope.
 
+La [correcció instrumental del Pas 5.1](../../evidencies/pas5.1/seguiment-continu/README.md) reutilitza el resolutor i el controlador de seguiment per ancorar el camp de càmera en RA/Dec, encara que no hi hagi selecció. Conserva l'orientació inicial, compensa la rotació i manté l'ancoratge després de substituir un recurs profund.
+
 ## Fonts a consultar
 
 - `TerraLab/astro/search_engine.py`

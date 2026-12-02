@@ -5,6 +5,7 @@ import {cameraUniforms,updateCameraUniforms,type CameraPresentation} from '../vi
 import {StarTrailLayerRendererImpl} from '../view/three/layers/StarTrailLayerRendererImpl';
 import {StarPickProvider} from '../view/three/picking/StarPickProvider';
 import {DEFAULT_SKY_VISIBILITY} from '../contracts/sky_visibility_defaults';
+import {CameraImageRenderer} from '../view/three/CameraImageRenderer';
 
 (window as any).runCameraGpu=()=>{
  const canvas=document.createElement('canvas'),renderer=new THREE.WebGLRenderer({canvas,antialias:false});
@@ -60,6 +61,19 @@ import {DEFAULT_SKY_VISIBILITY} from '../contracts/sky_visibility_defaults';
  resource.visualMagnitudesArray[0]=25;
  const faint=picker.pick(rect.left+128,rect.top+128);
  picker.dispose();
+ // Fons 0,2 lineal + PSF: composició HDR abans de la corba i d'una sola gamma.
+ trails.setCameraPreview(false,2,20);renderer.setPixelRatio(1);renderer.setSize(256,256);
+ uniforms.u_devicePixelRatio.value=1;updateCameraUniforms(uniforms,photo,256,256);
+ scene.background=new THREE.Color().setRGB(.2,.2,.2);
+ const image=new CameraImageRenderer();
+ const profile=(magnitude:number)=>{
+  geometry.getAttribute('visualMagnitude').setX(0,magnitude);geometry.getAttribute('visualMagnitude').needsUpdate=true;
+  image.render(renderer,scene,camera);
+  const gl=renderer.getContext(),pixels=new Uint8Array(256*256*4);gl.readPixels(0,0,256,256,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+  return [0,1,2,3,4,6,9,12].map(offset=>pixels[((128*256)+128+offset)*4]);
+ };
+ const composition={weak:profile(10),bright:profile(4),extreme:profile(-10),metrics:image.metrics()};
+ image.dispose();
  trails.dispose();geometry.dispose();material.dispose();renderer.dispose();
- return {samples,picking:{center,outside,faint}};
+ return {samples,picking:{center,outside,faint},composition};
 };

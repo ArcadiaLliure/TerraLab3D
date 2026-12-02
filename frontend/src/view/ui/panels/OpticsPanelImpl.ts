@@ -5,6 +5,7 @@ import type {
   ObservationSnapshotMessage,
   TelescopeSnapshot,
 } from "../../../contracts/observation_contracts";
+import type {StarCatalogStatusMessage} from '../../../contracts/bridge_messages';
 
 export interface OpticsPanelCallbacks {
   onCameraChanged(camera: CameraCaptureSnapshot): void;
@@ -34,6 +35,7 @@ export class OpticsPanelImpl {
   private debounceTimer: number | null = null;
   private snapshot: ObservationSnapshotMessage | null = null;
   private cameraDraft: CameraCaptureSnapshot | null = null;
+  private catalogCoverage='';
   private fastMovement = false;
   private holdTimer: number | null = null;
 
@@ -266,8 +268,16 @@ export class OpticsPanelImpl {
     const field = snapshot.field;
     const preview = snapshot.photographicPreview;
     this.metrics.textContent = field && preview
-      ? `Camp ${field.widthDeg.toFixed(2)}° × ${field.heightDeg.toFixed(2)}° · Ω ${field.solidAngleSr?.toExponential(3)} sr · Magnitud límit estimada ${preview.estimatedLimitMagnitude.toFixed(2)}${preview.referenceDetector ? ' · Detector de referència, exposició única sense processar; fons panoràmic exclòs' : ''}`
+      ? `Camp ${field.widthDeg.toFixed(2)}° × ${field.heightDeg.toFixed(2)}° · Ω ${field.solidAngleSr?.toExponential(3)} sr · Magnitud límit estimada ${preview.estimatedLimitMagnitude.toFixed(2)} · Obertura ${(snapshot.camera.focalLengthMm/snapshot.camera.fNumber).toFixed(1)} mm${this.catalogCoverage}${preview.referenceDetector ? ' · Detector de referència · Exposició única, corba de visualització suau; fons panoràmic exclòs' : ''}`
       : "";
+  }
+
+  presentStarCatalog(status:StarCatalogStatusMessage):void {
+    const parts:string[]=[];
+    if(status.catalogMode!=='gaia' && status.simbadMagnitudeLimit!=null)parts.push(`SIMBAD V ≤ ${status.simbadMagnitudeLimit}`);
+    if(status.catalogMode!=='simbad' && status.catalogMagnitudeLimit!=null)parts.push(`Gaia G ≤ ${status.catalogMagnitudeLimit}`);
+    this.catalogCoverage=parts.length?` · Cobertura local: ${parts.join(' / ')}`:'';
+    if(this.snapshot?.mode==='camera')this.presentCamera(this.snapshot);
   }
 
   private presentTelescope(snapshot: ObservationSnapshotMessage): void {
@@ -374,7 +384,10 @@ export class OpticsPanelImpl {
     const button = document.createElement("button"); button.type = "button"; button.textContent = text; button.onclick = action; return button;
   }
   private setInputValues(inputs: Map<string, HTMLInputElement>, values: Record<string, unknown>): void {
-    for (const [field, input] of inputs) if (document.activeElement !== input) input.value = values[field] == null ? "" : String(values[field]);
+    for (const [field, input] of inputs) {
+      if(values[field]===Number(input.value))input.classList.remove('invalid');
+      if(document.activeElement!==input)input.value=values[field]==null?'':String(values[field]);
+    }
   }
   private value(inputs: Map<string, HTMLInputElement>, field: string): number { return Number(inputs.get(field)?.value); }
   private optionalValue(inputs: Map<string, HTMLInputElement>, field: string): number | null {

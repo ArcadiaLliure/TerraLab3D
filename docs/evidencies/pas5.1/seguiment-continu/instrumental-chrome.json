@@ -1,0 +1,797 @@
+{
+  "engine": "chrome",
+  "browserVersion": "Chrome/158.0.8127.37",
+  "samples": [
+    {
+      "observation": {
+        "schemaVersion": 1,
+        "observationRevision": 16,
+        "mode": "camera",
+        "cameraProfiles": [
+          {
+            "profileId": "camera:aps-c",
+            "name": "APS-C",
+            "sensor": {
+              "key": "aps_c",
+              "widthMm": 23.6,
+              "heightMm": 15.7,
+              "resolutionWidthPx": null,
+              "resolutionHeightPx": null,
+              "squarePixels": true,
+              "pixelPitchUm": null,
+              "pixelPitchXUm": null,
+              "pixelPitchYUm": null
+            },
+            "builtIn": true
+          },
+          {
+            "profileId": "camera:full-frame",
+            "name": "Full Frame",
+            "sensor": {
+              "key": "full_frame",
+              "widthMm": 36,
+              "heightMm": 24,
+              "resolutionWidthPx": null,
+              "resolutionHeightPx": null,
+              "squarePixels": true,
+              "pixelPitchUm": null,
+              "pixelPitchXUm": null,
+              "pixelPitchYUm": null
+            },
+            "builtIn": true
+          }
+        ],
+        "camera": {
+          "selectedProfileId": "camera:aps-c",
+          "focalLengthMm": 250,
+          "fNumber": 4,
+          "iso": 800,
+          "exposureSeconds": 2,
+          "trackingEnabled": true,
+          "frameRotationDeg": 0,
+          "opticalTransmission": null
+        },
+        "telescope": {
+          "focalLengthMm": 400,
+          "apertureDiameterMm": 80,
+          "eyepieceFocalLengthMm": 20,
+          "eyepieceAfovDeg": 50
+        },
+        "field": {
+          "widthDeg": 5.404710357730191,
+          "heightDeg": 3.596993100306407,
+          "shape": "rectangle",
+          "diagonalDeg": 6.489294033507476,
+          "aspectRatio": 1.5031847133757963,
+          "solidAngleSr": 0.005918812362995548
+        },
+        "metrics": {
+          "pixelScaleXArcsec": null,
+          "pixelScaleYArcsec": null,
+          "magnification": null,
+          "exitPupilMm": null,
+          "trueFovDeg": null
+        },
+        "photographicPreview": {
+          "modelId": "terralab.reference-camera.v2",
+          "estimatedLimitMagnitude": 13.288361720007437,
+          "capturedPhotonIndex": 16658726.769389637,
+          "isoDetectionGainMagnitude": 0,
+          "atmosphericTransmission": 0.7943282347242815,
+          "totalTransmission": 0.6354625877794252,
+          "shortExposurePenaltyMagnitude": 0,
+          "skyPenaltyMagnitude": 0,
+          "queryLimitMagnitude": 13.288361720007437,
+          "zeroMagnitudeElectrons": 16658726.769389637,
+          "skyElectronsPerPixel": 0.385725995421341,
+          "readNoiseElectrons": 4,
+          "fullWellElectrons": 50000,
+          "digitalGain": 8,
+          "pixelScaleArcsec": 3.300236896,
+          "psfSigmaPixels": 0.9329334927744855,
+          "exposureSeconds": 2,
+          "referenceDetector": true
+        },
+        "deepCatalog": {
+          "state": "ready",
+          "deepQueryRevision": 499,
+          "residentMagnitudeLimit": 0,
+          "selectedStarCount": 12067,
+          "truncated": false,
+          "message": null
+        },
+        "warning": null,
+        "queryMagnitudeLimit": 13.288361720007437,
+        "type": "observation_snapshot"
+      },
+      "pose": {
+        "azimuthDeg": 16.599999999999966,
+        "altitudeDeg": 13.800000000000006,
+        "horizontalFovDeg": 7,
+        "rollDeg": 0
+      },
+      "pixels": 3614,
+      "saturated": 0,
+      "sum": 8832,
+      "linearEnergy": 3.733357916914613,
+      "outsidePixels": 0,
+      "diffuse": {
+        "localFrameReady": true,
+        "milkyWayVisible": false,
+        "planckDustVisible": false
+      },
+      "uniforms": [
+        {
+          "id": "stars:general",
+          "visible": true,
+          "limit": 13.288361720007437,
+          "signal": 43.61614786198824,
+          "sigma": 0.46555614231354964,
+          "useV": true
+        },
+        {
+          "id": "stars:deep:camera",
+          "visible": true,
+          "limit": 13.288361720007437,
+          "signal": 43.61614786198824,
+          "sigma": 0.46555614231354964,
+          "useV": true
+        }
+      ],
+      "actualDpr": 1,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x00002487) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "generalCount": 62943,
+      "deepCount": 12067,
+      "trails": false,
+      "version": "TerraLab3D · 739ffef",
+      "latencyMs": 1041,
+      "frames": {
+        "p50Ms": 5.599999999998545,
+        "p95Ms": 5.700000000000728,
+        "calls": 1,
+        "geometries": 192,
+        "textures": 24
+      }
+    },
+    {
+      "observation": {
+        "schemaVersion": 1,
+        "observationRevision": 17,
+        "mode": "camera",
+        "cameraProfiles": [
+          {
+            "profileId": "camera:aps-c",
+            "name": "APS-C",
+            "sensor": {
+              "key": "aps_c",
+              "widthMm": 23.6,
+              "heightMm": 15.7,
+              "resolutionWidthPx": null,
+              "resolutionHeightPx": null,
+              "squarePixels": true,
+              "pixelPitchUm": null,
+              "pixelPitchXUm": null,
+              "pixelPitchYUm": null
+            },
+            "builtIn": true
+          },
+          {
+            "profileId": "camera:full-frame",
+            "name": "Full Frame",
+            "sensor": {
+              "key": "full_frame",
+              "widthMm": 36,
+              "heightMm": 24,
+              "resolutionWidthPx": null,
+              "resolutionHeightPx": null,
+              "squarePixels": true,
+              "pixelPitchUm": null,
+              "pixelPitchXUm": null,
+              "pixelPitchYUm": null
+            },
+            "builtIn": true
+          }
+        ],
+        "camera": {
+          "selectedProfileId": "camera:aps-c",
+          "focalLengthMm": 250,
+          "fNumber": 4,
+          "iso": 200,
+          "exposureSeconds": 50,
+          "trackingEnabled": true,
+          "frameRotationDeg": 0,
+          "opticalTransmission": null
+        },
+        "telescope": {
+          "focalLengthMm": 400,
+          "apertureDiameterMm": 80,
+          "eyepieceFocalLengthMm": 20,
+          "eyepieceAfovDeg": 50
+        },
+        "field": {
+          "widthDeg": 5.404710357730191,
+          "heightDeg": 3.596993100306407,
+          "shape": "rectangle",
+          "diagonalDeg": 6.489294033507476,
+          "aspectRatio": 1.5031847133757963,
+          "solidAngleSr": 0.005918812362995548
+        },
+        "metrics": {
+          "pixelScaleXArcsec": null,
+          "pixelScaleYArcsec": null,
+          "magnification": null,
+          "exitPupilMm": null,
+          "trueFovDeg": null
+        },
+        "photographicPreview": {
+          "modelId": "terralab.reference-camera.v2",
+          "estimatedLimitMagnitude": 16.580194661838203,
+          "capturedPhotonIndex": 416468169.2347409,
+          "isoDetectionGainMagnitude": 0,
+          "atmosphericTransmission": 0.7943282347242815,
+          "totalTransmission": 0.6354625877794252,
+          "shortExposurePenaltyMagnitude": 0,
+          "skyPenaltyMagnitude": 0,
+          "queryLimitMagnitude": 16.580194661838203,
+          "zeroMagnitudeElectrons": 416468169.2347409,
+          "skyElectronsPerPixel": 9.643149885533525,
+          "readNoiseElectrons": 4,
+          "fullWellElectrons": 50000,
+          "digitalGain": 2,
+          "pixelScaleArcsec": 3.300236896,
+          "psfSigmaPixels": 0.9329334927744855,
+          "exposureSeconds": 50,
+          "referenceDetector": true
+        },
+        "deepCatalog": {
+          "state": "ready",
+          "deepQueryRevision": 501,
+          "residentMagnitudeLimit": 0,
+          "selectedStarCount": 45453,
+          "truncated": false,
+          "message": null
+        },
+        "warning": null,
+        "queryMagnitudeLimit": 16.580194661838203,
+        "type": "observation_snapshot"
+      },
+      "pose": {
+        "azimuthDeg": 16.599999999999966,
+        "altitudeDeg": 13.800000000000006,
+        "horizontalFovDeg": 7,
+        "rollDeg": 0
+      },
+      "pixels": 32038,
+      "saturated": 0,
+      "sum": 67879,
+      "linearEnergy": 30.609150245136973,
+      "outsidePixels": 0,
+      "diffuse": {
+        "localFrameReady": true,
+        "milkyWayVisible": false,
+        "planckDustVisible": false
+      },
+      "uniforms": [
+        {
+          "id": "stars:general",
+          "visible": true,
+          "limit": 16.580194661838203,
+          "signal": 272.6009241374265,
+          "sigma": 0.46555614231354964,
+          "useV": true
+        },
+        {
+          "id": "stars:deep:camera",
+          "visible": true,
+          "limit": 16.580194661838203,
+          "signal": 272.6009241374265,
+          "sigma": 0.46555614231354964,
+          "useV": true
+        }
+      ],
+      "actualDpr": 1,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x00002487) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "generalCount": 62943,
+      "deepCount": 45453,
+      "trails": false,
+      "version": "TerraLab3D · 739ffef",
+      "latencyMs": 1159,
+      "frames": {
+        "p50Ms": 5.599999999998545,
+        "p95Ms": 5.700000000000728,
+        "calls": 1,
+        "geometries": 192,
+        "textures": 24
+      }
+    },
+    {
+      "observation": {
+        "schemaVersion": 1,
+        "observationRevision": 18,
+        "mode": "camera",
+        "cameraProfiles": [
+          {
+            "profileId": "camera:aps-c",
+            "name": "APS-C",
+            "sensor": {
+              "key": "aps_c",
+              "widthMm": 23.6,
+              "heightMm": 15.7,
+              "resolutionWidthPx": null,
+              "resolutionHeightPx": null,
+              "squarePixels": true,
+              "pixelPitchUm": null,
+              "pixelPitchXUm": null,
+              "pixelPitchYUm": null
+            },
+            "builtIn": true
+          },
+          {
+            "profileId": "camera:full-frame",
+            "name": "Full Frame",
+            "sensor": {
+              "key": "full_frame",
+              "widthMm": 36,
+              "heightMm": 24,
+              "resolutionWidthPx": null,
+              "resolutionHeightPx": null,
+              "squarePixels": true,
+              "pixelPitchUm": null,
+              "pixelPitchXUm": null,
+              "pixelPitchYUm": null
+            },
+            "builtIn": true
+          }
+        ],
+        "camera": {
+          "selectedProfileId": "camera:aps-c",
+          "focalLengthMm": 250,
+          "fNumber": 4,
+          "iso": 1600,
+          "exposureSeconds": 50,
+          "trackingEnabled": true,
+          "frameRotationDeg": 0,
+          "opticalTransmission": null
+        },
+        "telescope": {
+          "focalLengthMm": 400,
+          "apertureDiameterMm": 80,
+          "eyepieceFocalLengthMm": 20,
+          "eyepieceAfovDeg": 50
+        },
+        "field": {
+          "widthDeg": 5.404710357730191,
+          "heightDeg": 3.596993100306407,
+          "shape": "rectangle",
+          "diagonalDeg": 6.489294033507476,
+          "aspectRatio": 1.5031847133757963,
+          "solidAngleSr": 0.005918812362995548
+        },
+        "metrics": {
+          "pixelScaleXArcsec": null,
+          "pixelScaleYArcsec": null,
+          "magnification": null,
+          "exitPupilMm": null,
+          "trueFovDeg": null
+        },
+        "photographicPreview": {
+          "modelId": "terralab.reference-camera.v2",
+          "estimatedLimitMagnitude": 16.580194661838203,
+          "capturedPhotonIndex": 416468169.2347409,
+          "isoDetectionGainMagnitude": 0,
+          "atmosphericTransmission": 0.7943282347242815,
+          "totalTransmission": 0.6354625877794252,
+          "shortExposurePenaltyMagnitude": 0,
+          "skyPenaltyMagnitude": 0,
+          "queryLimitMagnitude": 16.580194661838203,
+          "zeroMagnitudeElectrons": 416468169.2347409,
+          "skyElectronsPerPixel": 9.643149885533525,
+          "readNoiseElectrons": 4,
+          "fullWellElectrons": 50000,
+          "digitalGain": 16,
+          "pixelScaleArcsec": 3.300236896,
+          "psfSigmaPixels": 0.9329334927744855,
+          "exposureSeconds": 50,
+          "referenceDetector": true
+        },
+        "deepCatalog": {
+          "state": "ready",
+          "deepQueryRevision": 503,
+          "residentMagnitudeLimit": 0,
+          "selectedStarCount": 45453,
+          "truncated": false,
+          "message": null
+        },
+        "warning": null,
+        "queryMagnitudeLimit": 16.580194661838203,
+        "type": "observation_snapshot"
+      },
+      "pose": {
+        "azimuthDeg": 16.599999999999966,
+        "altitudeDeg": 13.800000000000006,
+        "horizontalFovDeg": 7,
+        "rollDeg": 0
+      },
+      "pixels": 73558,
+      "saturated": 0,
+      "sum": 311280,
+      "linearEnergy": 188.75234657133515,
+      "outsidePixels": 0,
+      "diffuse": {
+        "localFrameReady": true,
+        "milkyWayVisible": false,
+        "planckDustVisible": false
+      },
+      "uniforms": [
+        {
+          "id": "stars:general",
+          "visible": true,
+          "limit": 16.580194661838203,
+          "signal": 2180.807393099412,
+          "sigma": 0.46555614231354964,
+          "useV": true
+        },
+        {
+          "id": "stars:deep:camera",
+          "visible": true,
+          "limit": 16.580194661838203,
+          "signal": 2180.807393099412,
+          "sigma": 0.46555614231354964,
+          "useV": true
+        }
+      ],
+      "actualDpr": 1,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x00002487) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "generalCount": 62943,
+      "deepCount": 45453,
+      "trails": false,
+      "version": "TerraLab3D · 739ffef",
+      "latencyMs": 1113,
+      "frames": {
+        "p50Ms": 5.599999999998545,
+        "p95Ms": 5.700000000000728,
+        "calls": 1,
+        "geometries": 192,
+        "textures": 24
+      }
+    },
+    {
+      "observation": {
+        "schemaVersion": 1,
+        "observationRevision": 19,
+        "mode": "camera",
+        "cameraProfiles": [
+          {
+            "profileId": "camera:aps-c",
+            "name": "APS-C",
+            "sensor": {
+              "key": "aps_c",
+              "widthMm": 23.6,
+              "heightMm": 15.7,
+              "resolutionWidthPx": null,
+              "resolutionHeightPx": null,
+              "squarePixels": true,
+              "pixelPitchUm": null,
+              "pixelPitchXUm": null,
+              "pixelPitchYUm": null
+            },
+            "builtIn": true
+          },
+          {
+            "profileId": "camera:full-frame",
+            "name": "Full Frame",
+            "sensor": {
+              "key": "full_frame",
+              "widthMm": 36,
+              "heightMm": 24,
+              "resolutionWidthPx": null,
+              "resolutionHeightPx": null,
+              "squarePixels": true,
+              "pixelPitchUm": null,
+              "pixelPitchXUm": null,
+              "pixelPitchYUm": null
+            },
+            "builtIn": true
+          }
+        ],
+        "camera": {
+          "selectedProfileId": "camera:aps-c",
+          "focalLengthMm": 250,
+          "fNumber": 4,
+          "iso": 800,
+          "exposureSeconds": 2,
+          "trackingEnabled": false,
+          "frameRotationDeg": 0,
+          "opticalTransmission": null
+        },
+        "telescope": {
+          "focalLengthMm": 400,
+          "apertureDiameterMm": 80,
+          "eyepieceFocalLengthMm": 20,
+          "eyepieceAfovDeg": 50
+        },
+        "field": {
+          "widthDeg": 5.404710357730191,
+          "heightDeg": 3.596993100306407,
+          "shape": "rectangle",
+          "diagonalDeg": 6.489294033507476,
+          "aspectRatio": 1.5031847133757963,
+          "solidAngleSr": 0.005918812362995548
+        },
+        "metrics": {
+          "pixelScaleXArcsec": null,
+          "pixelScaleYArcsec": null,
+          "magnification": null,
+          "exitPupilMm": null,
+          "trueFovDeg": null
+        },
+        "photographicPreview": {
+          "modelId": "terralab.reference-camera.v2",
+          "estimatedLimitMagnitude": 12.854157726813026,
+          "capturedPhotonIndex": 16658726.769389637,
+          "isoDetectionGainMagnitude": 0,
+          "atmosphericTransmission": 0.7943282347242815,
+          "totalTransmission": 0.6354625877794252,
+          "shortExposurePenaltyMagnitude": 0,
+          "skyPenaltyMagnitude": 0,
+          "queryLimitMagnitude": 13.288361720007437,
+          "zeroMagnitudeElectrons": 16658726.769389637,
+          "skyElectronsPerPixel": 0.385725995421341,
+          "readNoiseElectrons": 4,
+          "fullWellElectrons": 50000,
+          "digitalGain": 8,
+          "pixelScaleArcsec": 3.300236896,
+          "psfSigmaPixels": 0.9329334927744855,
+          "exposureSeconds": 2,
+          "referenceDetector": true
+        },
+        "deepCatalog": {
+          "state": "ready",
+          "deepQueryRevision": 505,
+          "residentMagnitudeLimit": 0,
+          "selectedStarCount": 12067,
+          "truncated": false,
+          "message": null
+        },
+        "warning": null,
+        "queryMagnitudeLimit": 13.288361720007437,
+        "type": "observation_snapshot"
+      },
+      "pose": {
+        "azimuthDeg": 16.599999999999966,
+        "altitudeDeg": 13.800000000000006,
+        "horizontalFovDeg": 7,
+        "rollDeg": 0
+      },
+      "pixels": 3598,
+      "saturated": 0,
+      "sum": 8806,
+      "linearEnergy": 3.7074722483550016,
+      "outsidePixels": 0,
+      "diffuse": {
+        "localFrameReady": true,
+        "milkyWayVisible": false,
+        "planckDustVisible": false
+      },
+      "uniforms": [
+        {
+          "id": "stars:general",
+          "visible": true,
+          "limit": 13.288361720007437,
+          "signal": 43.61614786198824,
+          "sigma": 0.46555614231354964,
+          "useV": true
+        },
+        {
+          "id": "stars:deep:camera",
+          "visible": true,
+          "limit": 13.288361720007437,
+          "signal": 43.61614786198824,
+          "sigma": 0.46555614231354964,
+          "useV": true
+        }
+      ],
+      "actualDpr": 1,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x00002487) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "generalCount": 62943,
+      "deepCount": 12067,
+      "trails": true,
+      "version": "TerraLab3D · 739ffef",
+      "latencyMs": 1026,
+      "frames": {
+        "p50Ms": 5.599999999998545,
+        "p95Ms": 5.700000000000728,
+        "calls": 1,
+        "geometries": 192,
+        "textures": 24
+      }
+    }
+  ],
+  "errors": [],
+  "draftTest": {
+    "latencyMs": 1074,
+    "camera": {
+      "selectedProfileId": "camera:aps-c",
+      "focalLengthMm": 250,
+      "fNumber": 4,
+      "iso": 400,
+      "exposureSeconds": 2,
+      "trackingEnabled": true,
+      "frameRotationDeg": 0,
+      "opticalTransmission": null
+    }
+  },
+  "timeJump": {
+    "pose": {
+      "azimuthDeg": 16.599999999999966,
+      "altitudeDeg": 13.800000000000006,
+      "horizontalFovDeg": 7,
+      "rollDeg": 0
+    },
+    "query": {
+      "type": "request_camera_depth",
+      "observationRevision": 21,
+      "deepQueryRevision": 509,
+      "raDeg": 114.99133357851872,
+      "decDeg": 59.01120291708345,
+      "radiusDeg": 3.747567304350568,
+      "photometricLimit": 13.288361720007437
+    }
+  },
+  "requests": [
+    {
+      "type": "request_camera_depth",
+      "observationRevision": 13,
+      "deepQueryRevision": 495,
+      "raDeg": 87.4329507467337,
+      "decDeg": 68.78759669103802,
+      "radiusDeg": 40.18095012723248,
+      "photometricLimit": 7.6
+    },
+    {
+      "observationRevision": 13,
+      "type": "configure_camera",
+      "focalLengthMm": 250,
+      "fNumber": 4,
+      "iso": 800,
+      "exposureSeconds": 2,
+      "trackingEnabled": false
+    },
+    {
+      "type": "cancel_camera_depth",
+      "deepQueryRevision": 496
+    },
+    {
+      "type": "request_camera_depth",
+      "observationRevision": 15,
+      "deepQueryRevision": 497,
+      "raDeg": 87.4329507467337,
+      "decDeg": 68.78759669103802,
+      "radiusDeg": 3.747567304350568,
+      "photometricLimit": 13.288361720007437
+    },
+    {
+      "observationRevision": 15,
+      "type": "configure_camera",
+      "exposureSeconds": 2,
+      "iso": 800,
+      "trackingEnabled": true
+    },
+    {
+      "type": "cancel_camera_depth",
+      "deepQueryRevision": 498
+    },
+    {
+      "type": "request_camera_depth",
+      "observationRevision": 16,
+      "deepQueryRevision": 499,
+      "raDeg": 54.82705890414411,
+      "decDeg": 59.01120291708345,
+      "radiusDeg": 3.747567304350568,
+      "photometricLimit": 13.288361720007437
+    },
+    {
+      "observationRevision": 16,
+      "type": "configure_camera",
+      "exposureSeconds": 50,
+      "iso": 200,
+      "trackingEnabled": true
+    },
+    {
+      "type": "cancel_camera_depth",
+      "deepQueryRevision": 500
+    },
+    {
+      "type": "request_camera_depth",
+      "observationRevision": 17,
+      "deepQueryRevision": 501,
+      "raDeg": 54.82705890414411,
+      "decDeg": 59.01120291708345,
+      "radiusDeg": 3.747567304350568,
+      "photometricLimit": 15
+    },
+    {
+      "observationRevision": 17,
+      "type": "configure_camera",
+      "exposureSeconds": 50,
+      "iso": 1600,
+      "trackingEnabled": true
+    },
+    {
+      "type": "cancel_camera_depth",
+      "deepQueryRevision": 502
+    },
+    {
+      "type": "request_camera_depth",
+      "observationRevision": 18,
+      "deepQueryRevision": 503,
+      "raDeg": 54.82705890414411,
+      "decDeg": 59.01120291708345,
+      "radiusDeg": 3.747567304350568,
+      "photometricLimit": 15
+    },
+    {
+      "observationRevision": 18,
+      "type": "configure_camera",
+      "exposureSeconds": 2,
+      "iso": 800,
+      "trackingEnabled": false
+    },
+    {
+      "type": "cancel_camera_depth",
+      "deepQueryRevision": 504
+    },
+    {
+      "type": "request_camera_depth",
+      "observationRevision": 19,
+      "deepQueryRevision": 505,
+      "raDeg": 54.82705890414417,
+      "decDeg": 59.01120291708348,
+      "radiusDeg": 3.747567304350568,
+      "photometricLimit": 13.288361720007437
+    },
+    {
+      "type": "configure_camera",
+      "observationRevision": 20,
+      "selectedProfileId": "camera:aps-c",
+      "focalLengthMm": 250,
+      "fNumber": 4,
+      "iso": 400,
+      "exposureSeconds": 2,
+      "trackingEnabled": true,
+      "frameRotationDeg": 0,
+      "opticalTransmission": null
+    },
+    {
+      "type": "cancel_camera_depth",
+      "deepQueryRevision": 506
+    },
+    {
+      "type": "request_camera_depth",
+      "observationRevision": 20,
+      "deepQueryRevision": 507,
+      "raDeg": 54.82705890414417,
+      "decDeg": 59.011202917083466,
+      "radiusDeg": 3.747567304350568,
+      "photometricLimit": 13.288361720007437
+    },
+    {
+      "observationRevision": 20,
+      "type": "configure_camera",
+      "trackingEnabled": false
+    },
+    {
+      "type": "cancel_camera_depth",
+      "deepQueryRevision": 508
+    },
+    {
+      "type": "request_camera_depth",
+      "observationRevision": 21,
+      "deepQueryRevision": 509,
+      "raDeg": 114.99133357851872,
+      "decDeg": 59.01120291708345,
+      "radiusDeg": 3.747567304350568,
+      "photometricLimit": 13.288361720007437
+    }
+  ]
+}

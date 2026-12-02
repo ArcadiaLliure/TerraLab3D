@@ -8,6 +8,7 @@ export class FocusTrackingController {
   private state: TrackingState = "inactive";
   private currentTarget: CelestialTargetRef | null = null;
   private rotateField = false;
+  private fieldRotationOffsetDeg = 0;
   
   constructor(
     private readonly cameraRig: CameraRigImpl,
@@ -29,7 +30,7 @@ export class FocusTrackingController {
     return this.currentTarget;
   }
 
-  public startTracking(target: CelestialTargetRef | null, rotateField = false): void {
+  public startTracking(target: CelestialTargetRef | null, rotateField = false, preserveFraming = false): void {
     if (!target) return;
 
     if (this.currentTarget === target && this.state !== "inactive") {
@@ -39,11 +40,18 @@ export class FocusTrackingController {
     
     this.currentTarget = target;
     this.rotateField = rotateField;
+    this.fieldRotationOffsetDeg = 0;
     this.state = "acquiring";
     
     const resolved = this.resolver.resolve(target);
     if (resolved) {
       const pose = this.cameraRig.pose();
+      if(preserveFraming){
+        this.fieldRotationOffsetDeg=pose.rollDeg-resolved.fieldRotationDeg;
+        this.state='tracking';
+        this.cameraRig.setTrackingState(true);
+        return;
+      }
       // Animem fins a l'objectiu la primera vegada
       this.cameraRig.animateTo(resolved.azimuthDeg, resolved.altitudeDeg, pose.horizontalFovDeg, 600);
       this.state = "tracking";
@@ -51,14 +59,14 @@ export class FocusTrackingController {
     }
   }
 
-  public stopTracking(): void {
+  public stopTracking(resetRoll = true): void {
     if (this.state !== "inactive") {
         this.state = "inactive";
         this.currentTarget = null;
         this.rotateField = false;
         this.cameraRig.setTrackingState(false);
         const pose = this.cameraRig.pose();
-        if (pose.rollDeg !== 0) this.cameraRig.setPose({ ...pose, rollDeg: 0 });
+        if (resetRoll && pose.rollDeg !== 0) this.cameraRig.setPose({ ...pose, rollDeg: 0 });
         console.debug("MGP: [FocusTrackingController] Tracking aturat");
     }
   }
@@ -93,7 +101,7 @@ export class FocusTrackingController {
       ...pose,
       azimuthDeg: resolved.azimuthDeg,
       altitudeDeg: resolved.altitudeDeg,
-      rollDeg: this.rotateField ? resolved.fieldRotationDeg : 0,
+      rollDeg: this.rotateField ? resolved.fieldRotationDeg+this.fieldRotationOffsetDeg : 0,
     });
   }
 }

@@ -1,5 +1,7 @@
 # Càmera: exposició única, PSF i refresc
 
+> Evidència històrica de `d31da60` / `739ffef`. La [revisió de seguiment, PSF i continuïtat](../seguiment-continu/README.md) substitueix la presentació directa de càmera per composició HDR lineal i una corba fixa de visualització, i amplia l'homologació al camp estret. Els valors i les captures d'aquesta primera fita es conserven amb el seu significat original.
+
 Fita correctiva del [Pas 5.1](../../../tasques/pendent/pas5.1-cataleg-estellar-simbad.md), 2 de desembre de 2026. Base Git `68f9375`, directori habitual `F:/Python/TerraLab3D`, branca `integration/navegacio-simbad`. La correcció es prova amb l'entrypoint oficial i dades locals; no s'ha creat cap worktree ni avançat `main`.
 
 Codi funcional consolidat a `d31da60`. [Arrencada del commit](arrencada-commit.json): detector V2 i avís al menú comprovats, panorama exclòs en càmera i recuperat a ull nu, 62.943 fonts generals, cap error de pàgina. El primer intent d'aquesta prova curta ometia `observationRevision` i va acabar en timeout perquè el bridge rebutjava correctament la comanda; s'ha corregit la comanda i repetit només aquesta prova. La revisió final conserva explícitament un límit de consulta vàlid igual a zero, sense confondre'l amb absència, i repeteix les 23 proves backend afectades.

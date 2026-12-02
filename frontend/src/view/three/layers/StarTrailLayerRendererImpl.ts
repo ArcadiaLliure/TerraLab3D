@@ -158,10 +158,9 @@ void main() {
     float tangentLengthPx = length(tangentPx);
     float photoLength=tangentLengthPx*u_exposureAngle/u_photoDpr;
     float sigma=u_photoSigmaCss;
+    float support=3.0*sigma;
     vPhotoLength=photoLength;
-    vPhotoAlong=(currentT-0.5)*(photoLength+6.0*sigma);
     if(u_photographic){
-      currentNdc+=tangentPx/max(1e-8,tangentLengthPx)*(currentT-0.5)*6.0*sigma*u_photoDpr*2.0/viewport;
       vec3 world=u_equatorialToENUMatrix*equatorialPosition;
       float altitude=degrees(asin(clamp(world.y,-1.0,1.0)));
       float h=max(0.0,altitude);
@@ -171,14 +170,19 @@ void main() {
         smoothstep(3.0,5.0,photoSnr(trailMagnitude,equatorialPosition.z,extinction));
       if(trailMagnitude+extinction>u_photoZenithLimit-u_photoTwilight) vPhotoAlpha=0.0;
       vPhotoSignal=u_photoSignalZero*pow(10.0,-0.4*(trailMagnitude+extinction));
+      float peak=vPhotoSignal/(2.50662827*sigma*max(photoLength,2.50662827*sigma));
+      if(photoGlareFraction(peak)>0.0)support=9.0*sigma;
+      currentNdc+=tangentPx/max(1e-8,tangentLengthPx)*(currentT-0.5)*2.0*support*u_photoDpr*2.0/viewport;
     }
+    vPhotoAlong=(currentT-0.5)*(photoLength+2.0*support);
     vec2 tangentDirection = tangentLengthPx>1e-6 ? tangentPx/tangentLengthPx : vec2(1.0,0.0);
     vec2 normalPx = vec2(-tangentDirection.y, tangentDirection.x);
+    float rasterWidth=u_photographic?2.0*support*u_photoDpr:u_rasterWidthPx;
     vec2 ribbonOffsetNdc = normalPx
         * position.y
-        * u_rasterWidthPx
+        * rasterWidth
         / viewport;
-    vLineDistancePx = position.y * u_rasterWidthPx * 0.5;
+    vLineDistancePx = position.y * rasterWidth * 0.5;
     bool invalidPoint = currentDenominator <= 1e-6
         || tangentLengthPx <= 1e-6
         || max(abs(currentNdc.x), abs(currentNdc.y)) > 3.0;
@@ -203,17 +207,24 @@ varying float vPhotoSignal,vPhotoAlpha,vPhotoLength,vPhotoAlong;
 float erfApprox(float x){float s=sign(x);float a=abs(x);float t=1.0/(1.0+0.3275911*a);
  return s*(1.0-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*exp(-a*a));}
 
+float gaussianTrail(float sigma,float y,float alongPosition,float trailLength){
+  float along=trailLength<0.05?exp(-0.5*alongPosition*alongPosition/(sigma*sigma))/(2.50662827*sigma):
+    0.5*(erfApprox((alongPosition+trailLength*0.5)/(1.41421356*sigma))-
+      erfApprox((alongPosition-trailLength*0.5)/(1.41421356*sigma)))/trailLength;
+  return exp(-0.5*y*y/(sigma*sigma))/(2.50662827*sigma)*along;
+}
+
 void main() {
     if (vTrailValid < 0.999) discard;
     if(u_photographic){
       if(outsidePhoto(gl_FragCoord.xy/u_photoViewport*2.0-1.0))discard;
       float sigma=u_photoSigmaCss;
       float y=vLineDistancePx/u_photoDpr;
-      float along=vPhotoLength<0.05?exp(-0.5*vPhotoAlong*vPhotoAlong/(sigma*sigma))/(2.50662827*sigma):
-        0.5*(erfApprox((vPhotoAlong+vPhotoLength*0.5)/(1.41421356*sigma))-
-             erfApprox((vPhotoAlong-vPhotoLength*0.5)/(1.41421356*sigma)))/vPhotoLength;
-      float profile=exp(-0.5*y*y/(sigma*sigma))/(2.50662827*sigma)*along;
-      gl_FragColor=vec4(clamp(vColor*vPhotoSignal*profile*vPhotoAlpha,0.0,1.0),1.0);
+      float peak=vPhotoSignal/(2.50662827*sigma*max(vPhotoLength,2.50662827*sigma));
+      float halo=photoGlareFraction(peak);
+      float profile=(1.0-halo)*gaussianTrail(sigma,y,vPhotoAlong,vPhotoLength);
+      if(halo>0.0)profile+=halo*gaussianTrail(3.0*sigma,y,vPhotoAlong,vPhotoLength);
+      gl_FragColor=vec4(min(vColor*vPhotoSignal*profile*vPhotoAlpha,vec3(60000.0)),1.0);
     }else{
     float halfLineWidthPx = u_lineWidthPx * 0.5;
     float coverage = clamp(

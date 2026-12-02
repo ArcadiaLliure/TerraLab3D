@@ -79,6 +79,7 @@ export class CameraRigImpl implements CameraRig {
   private altitudeDeg = 20;
   private hFovDeg = 60;
   private rollDeg = 0;
+  private preserveInstrumentRoll = false;
 
   // ─── Translation state (Phase 3.5) ─────────────────────────────────
   private positionEastM = 0;
@@ -183,6 +184,9 @@ export class CameraRigImpl implements CameraRig {
   setTrackingState(isTracking: boolean): void {
     this.isTrackingTarget = isTracking;
   }
+
+  /** La muntura fotogràfica conserva la rotació encara que l'observador camini. */
+  setInstrumentRoll(active:boolean):void {this.preserveInstrumentRoll=active;}
 
   setInteractionBlocked(blocked: boolean): void {
     this.interactionBlocked = blocked;
@@ -655,7 +659,7 @@ export class CameraRigImpl implements CameraRig {
       settings.visualGroundSmoothing,
     );
     this.positionUpM = visualPose.positionUpM;
-    this.rollDeg = 0; // Walk = no roll
+    if(!this.preserveInstrumentRoll)this.rollDeg = 0;
 
     this.applyToCamera();
   }

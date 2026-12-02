@@ -84,7 +84,7 @@ export class AtmosphereRenderer {
   setObservation(snapshot: ObservationSnapshotMessage): void {
     const p=snapshot.photographicPreview;
     this.material.uniforms.u_photoSkyLevel!.value=snapshot.mode === "camera" && p?.referenceDetector
-      ? Math.min(1,p.skyElectronsPerPixel!*p.digitalGain!/p.fullWellElectrons!) : -1;
+      ? p.skyElectronsPerPixel!*p.digitalGain!/p.fullWellElectrons! : -1;
   }
 
   updateEnvironment(snapshot: SkyEnvironmentSnapshot): void {

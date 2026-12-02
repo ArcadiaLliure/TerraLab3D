@@ -23,13 +23,10 @@ import type { CelestialTargetRef } from "../contracts/celestial_selection_contra
 import type { StarCatalogStatusMessage } from "../contracts/bridge_messages";
 
 export function cameraDeepQueryKey(
-  azimuthDeg: number,
-  altitudeDeg: number,
   instrumentalDiagonalDeg: number,
   photometricLimit: number,
 ): string {
   return [
-    azimuthDeg.toFixed(6), altitudeDeg.toFixed(6),
     instrumentalDiagonalDeg.toFixed(6), photometricLimit.toFixed(4),
   ].join(":");
 }
@@ -47,6 +44,8 @@ export class ObservationModeController {
   private readonly direction = new THREE.Vector3();
   private readonly lastDeepEquatorial = new THREE.Vector3();
   private catalogLimit = 0;
+  private cameraAnchor: Extract<CelestialTargetRef,{kind:'coordinate'}> | null = null;
+  private cameraNeedsAnchor = false;
 
   constructor(
     private readonly bridge: WebSocketBridge,
@@ -94,7 +93,15 @@ export class ObservationModeController {
     if (snapshot.deepCatalog.deepQueryRevision < (this.snapshot?.deepCatalog.deepQueryRevision ?? 0)) return;
     // El servidor conserva la revisió entre recàrregues del navegador.
     this.deepQueryRevision = Math.max(this.deepQueryRevision,snapshot.deepCatalog.deepQueryRevision);
+    const wasTracking=this.snapshot?.mode==='camera' && this.snapshot.camera.trackingEnabled;
+    const willTrack=snapshot.mode==='camera' && snapshot.camera.trackingEnabled;
+    if(willTrack && !wasTracking){this.cameraAnchor=null;this.cameraNeedsAnchor=true;}
+    if(!willTrack){this.cameraAnchor=null;this.cameraNeedsAnchor=false;}
     this.snapshot = snapshot;
+    this.cameraRig.setInstrumentRoll(snapshot.mode==='camera');
+    if(wasTracking && !willTrack) this.focusTrackingController.stopTracking(snapshot.mode!=='camera');
+    if(snapshot.deepCatalog.state==='ready' && snapshot.deepCatalog.selectedStarCount===0)
+      this.sceneHost.getStarFieldRenderer().disposeResource('stars:deep:camera');
     this.panel.present(snapshot);
     this.hud.present(snapshot);
     this.locationPage.presentObservationMode(snapshot.mode);
@@ -130,7 +137,41 @@ export class ObservationModeController {
 
   onSelectionChanged(target: CelestialTargetRef | null): void {
     this.selectedTarget = target;
+    if(target && this.snapshot?.mode==='camera' && this.snapshot.camera.trackingEnabled){
+      const resolved=this.trackingResolver.resolve(target);
+      if(resolved){
+        this.cameraAnchor=this.pointingCoordinate(resolved.azimuthDeg,resolved.altitudeDeg);
+        this.cameraNeedsAnchor=false;
+        this.focusTrackingController.startTracking(this.cameraAnchor,true);
+      }
+    }
     this.syncInstrumentTracking();
+  }
+
+  /** El pan reancora la muntura; el zoom conserva la coordenada seguida. */
+  isCameraTracking():boolean {return this.snapshot?.mode==='camera' && this.snapshot.camera.trackingEnabled;}
+
+  onUserInteraction(): boolean {
+    if(this.snapshot?.mode!=='camera' || !this.snapshot.camera.trackingEnabled) return false;
+    this.focusTrackingController.stopTracking(false);
+    this.cameraAnchor=null;
+    this.cameraNeedsAnchor=true;
+    return true;
+  }
+
+  updateTracking(): void {
+    if(!this.cameraNeedsAnchor || !this.transform.isValid || this.cameraRig.isAnimating()) return;
+    const pose=this.cameraRig.pose();
+    this.cameraAnchor=this.pointingCoordinate(pose.azimuthDeg,pose.altitudeDeg);
+    this.cameraNeedsAnchor=false;
+    this.focusTrackingController.startTracking(this.cameraAnchor,true,true);
+  }
+
+  private pointingCoordinate(azimuthDeg:number,altitudeDeg:number): Extract<CelestialTargetRef,{kind:'coordinate'}> {
+    const eq=setThreeFromAzimuthAltitude(this.direction,azimuthDeg,altitudeDeg)
+      .applyMatrix3(this.transform.threeToEquatorial).normalize();
+    return {kind:'coordinate',frame:'J2000',raDeg:(THREE.MathUtils.radToDeg(Math.atan2(eq.y,eq.x))+360)%360,
+      decDeg:THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(eq.z,-1,1)))};
   }
 
   manualGoto(raDeg: number, decDeg: number): void {
@@ -170,12 +211,14 @@ export class ObservationModeController {
     const snapshot = this.snapshot;
     if (!snapshot || snapshot.mode === "eye") return;
 
-    const shouldTrack = snapshot.mode === "telescope"
-      || (snapshot.mode === "camera" && snapshot.camera.trackingEnabled);
-    if (shouldTrack && this.selectedTarget) {
+    if(snapshot.mode==='camera' && snapshot.camera.trackingEnabled){
+      this.updateTracking();
+      if(this.cameraAnchor && this.focusTrackingController.getTrackingState()==='inactive')
+        this.focusTrackingController.startTracking(this.cameraAnchor,true,true);
+    }else if (snapshot.mode==='telescope' && this.selectedTarget) {
       this.focusTrackingController.startTracking(this.selectedTarget, true);
     } else if (snapshot.mode === "camera" && !snapshot.camera.trackingEnabled) {
-      this.focusTrackingController.stopTracking();
+      this.focusTrackingController.stopTracking(false);
     }
   }
 
@@ -222,12 +265,14 @@ export class ObservationModeController {
         Math.tan(THREE.MathUtils.degToRad(this.sceneHost.camera.fov/2)))))*1.05);
     const equatorial = setThreeFromAzimuthAltitude(this.direction,pose.azimuthDeg,pose.altitudeDeg)
       .applyMatrix3(this.transform.scientificThreeToEquatorial ?? this.transform.threeToEquatorial).normalize();
+    if(this.cameraAnchor){
+      const ra=THREE.MathUtils.degToRad(this.cameraAnchor.raDeg),dec=THREE.MathUtils.degToRad(this.cameraAnchor.decDeg);
+      equatorial.set(Math.cos(dec)*Math.cos(ra),Math.cos(dec)*Math.sin(ra),Math.sin(dec));
+    }
     // Marge cobert pel con: evita reconsultar a cada tick, però invalida salts
     // temporals o d'ubicació encara que la càmera visual no s'hagi mogut.
     const margin=Math.max(.02,radius*.025);
     const key = snapshot.observationRevision + ":" + snapshot.mode + ":" + cameraDeepQueryKey(
-      pose.azimuthDeg,
-      pose.altitudeDeg,
       radius,
       limit,
     );
@@ -241,9 +286,9 @@ export class ObservationModeController {
       this.deepActive = false;
       this.bridge.cancelCameraDepth(++this.deepQueryRevision);
     }
-    // Never show stars from the previous cone while the new scientific key
-    // is being debounced or calculated.
-    this.sceneHost.getStarFieldRenderer().disposeResource("stars:deep:camera");
+    // Conservar el camp resident fins a rebre la nova versió completa. Les
+    // direccions equatorials antigues continuen sent reals i es projecten amb
+    // la càmera actual; no s'han de buidar durant el debounce o la consulta.
     this.pendingDeepTimer = window.setTimeout(() => {
       this.pendingDeepTimer = null;
       // Un canvi d'estat de descàrrega no invalida el mateix camp científic.
@@ -280,6 +325,7 @@ export class ObservationModeController {
   }
 
   presentStarCatalog(status: StarCatalogStatusMessage): void {
+    this.panel.presentStarCatalog(status);
     const limit = status.catalogMagnitudeLimit ?? status.residentMagnitudeLimit ?? 0;
     if (limit === this.catalogLimit) return;
     this.catalogLimit = limit;

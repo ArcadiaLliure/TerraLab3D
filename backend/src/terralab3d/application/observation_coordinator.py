@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import uuid
 from dataclasses import asdict, replace
 from enum import Enum
@@ -107,6 +108,16 @@ class ObservationCoordinator:
     @property
     def observation_revision(self) -> int:
         return self._revision
+
+    def deep_query_radius(self, requested_radius: float) -> float:
+        """Cobertura amb marge per renovar un camp sense retirar el resident."""
+        if not math.isfinite(requested_radius) or requested_radius<=0:
+            raise OpticalValidationError('radiusDeg','el radi ha de ser finit i positiu')
+        field = self.snapshot.field
+        if field is None:
+            return min(180.,float(requested_radius))
+        radius = float(field.diagonal_deg or field.width_deg)*.55
+        return min(180.,radius+2*max(.02,radius*.025))
 
     async def publish_current(self) -> None:
         await self._publish(self.to_payload(self.snapshot))

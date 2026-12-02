@@ -68,6 +68,8 @@ def test_snapshot_real_compleix_esquema(tmp_path):
     async def publish(payload): messages.append(payload)
     async def exercise():
         coordinator=ObservationCoordinator(AtomicTextPreferencesAdapter(tmp_path),publish)
+        with pytest.raises(OpticalValidationError):
+            coordinator.deep_query_radius(float('nan'))
         await coordinator.set_mode('camera')
         payload=messages[-1]
         schema=json.loads((Path(__file__).parents[2]/'contracts/schemas/observation-state.schema.json').read_text(encoding='utf-8'))
@@ -75,4 +77,17 @@ def test_snapshot_real_compleix_esquema(tmp_path):
         assert payload['photographicPreview']['modelId']==MODEL.MODEL_ID
         await coordinator.update_environment(0,7.6,False)
         assert coordinator.snapshot.photographic_preview.sky_electrons_per_pixel == pytest.approx(.04)
+    asyncio.run(exercise())
+
+
+def test_cobertura_del_con_conserva_el_marge_en_camps_estrets(tmp_path):
+    import asyncio
+    async def publish(_): pass
+    async def exercise():
+        coordinator=ObservationCoordinator(AtomicTextPreferencesAdapter(tmp_path),publish)
+        await coordinator.set_mode('camera')
+        await coordinator.configure_camera({'focalLengthMm':10000})
+        radius=coordinator.snapshot.field.diagonal_deg*.55
+        assert coordinator.deep_query_radius(1) == pytest.approx(radius+.04)
+        assert coordinator.deep_query_radius(1)>radius
     asyncio.run(exercise())

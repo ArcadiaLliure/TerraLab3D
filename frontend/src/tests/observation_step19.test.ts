@@ -34,11 +34,10 @@ const equatorialRoll = trackedFieldRotationDeg(
 assert(near(equatorialRoll, 90), "tracked field aligns with transformed celestial north");
 assert(near(trackedFieldRotationDeg({ x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }), 0), "zenith singularity has a stable fallback");
 
-const scientificKey = cameraDeepQueryKey(180, 30, 4.5, 12.25);
-assert(scientificKey === cameraDeepQueryKey(180, 30, 4.5, 12.25), "visual zoom, viewport, DPR and transform ticks are absent from the Gaia key");
-assert(scientificKey !== cameraDeepQueryKey(180.01, 30, 4.5, 12.25), "scientific pointing invalidates Gaia");
-assert(scientificKey !== cameraDeepQueryKey(180, 30, 5.0, 12.25), "instrumental field invalidates Gaia");
-assert(scientificKey !== cameraDeepQueryKey(180, 30, 4.5, 13.0), "photometric depth invalidates Gaia");
+const scientificKey = cameraDeepQueryKey(4.5, 12.25);
+assert(scientificKey === cameraDeepQueryKey(4.5, 12.25), "el zoom visual i l’azimut del seguiment no formen part de la clau");
+assert(scientificKey !== cameraDeepQueryKey(5.0, 12.25), "instrumental field invalidates Gaia");
+assert(scientificKey !== cameraDeepQueryKey(4.5, 13.0), "photometric depth invalidates Gaia");
 
 const root = new THREE.Group();
 const fakeCatalog = {
@@ -104,7 +103,7 @@ const resumed=Object.assign(Object.create(ObservationModeController.prototype),{
   panel:{present:noop},hud:{present:noop},locationPage:{presentObservationMode:noop},
   sceneHost:{presentObservation:noop,getStarFieldRenderer:()=>({
     setMagnitudeLimit:noop,setObservationMagnitudeLimit:noop,setNakedEyeResponse:noop})},
-  trailRenderer:{setCameraPreview:noop},cameraRig:{pose:()=>pose},
+  trailRenderer:{setCameraPreview:noop},cameraRig:{pose:()=>pose,setInstrumentRoll:noop},
   syncInstrumentTracking:noop,scheduleDeepQuery:noop,
 });
 resumed.present({observationRevision:3,deepCatalog:{deepQueryRevision:12},mode:"eye",camera:{exposureSeconds:2}});

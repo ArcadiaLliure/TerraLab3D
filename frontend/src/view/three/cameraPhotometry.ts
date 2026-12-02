@@ -41,7 +41,7 @@ export function outsidePhotograph(x:number,y:number,state:CameraPresentation):bo
 }
 
 export function cameraUniforms() {
- return {u_photographic:{value:false},u_photoSignalZero:{value:0},u_photoSigmaCss:{value:.45},
+ return {u_photographic:{value:false},u_photoSignalZero:{value:0},u_photoSigmaCss:{value:.45},u_photoMaxPointSize:{value:64},
   u_photoZeroElectrons:{value:0},u_photoSkyElectrons:{value:0},u_photoReadNoise:{value:4},
   u_photoPixelScale:{value:1},u_photoSigmaSensor:{value:1},u_photoTracking:{value:true},u_photoExposure:{value:0},
   u_photoHalfSize:{value:new THREE.Vector2(1,1)},u_photoRotation:{value:0},u_photoDpr:{value:1},u_photoViewport:{value:new THREE.Vector2(1,1)}};
@@ -62,7 +62,11 @@ export const CAMERA_GLSL = `
  uniform bool u_photographic,u_photoTracking;
  uniform float u_photoSignalZero,u_photoSigmaCss,u_photoZeroElectrons,u_photoSkyElectrons,u_photoReadNoise;
  uniform float u_photoPixelScale,u_photoSigmaSensor,u_photoExposure,u_photoRotation,u_photoDpr;
+ uniform float u_photoMaxPointSize;
  uniform vec2 u_photoHalfSize,u_photoViewport;
+ // Halo de presentació individual: redistribueix com a màxim l'1% del flux
+ // quan la PSF supera la saturació de pantalla. Cap halo per a fonts febles.
+ float photoGlareFraction(float peak){return 0.01*smoothstep(1.0,8.0,peak);}
  bool outsidePhoto(vec2 ndc){float c=cos(u_photoRotation),s=sin(u_photoRotation);
   return any(greaterThan(abs(mat2(c,-s,s,c)*ndc),u_photoHalfSize));}
  float photoSnr(float magnitude,float eqZ,float extinction){
