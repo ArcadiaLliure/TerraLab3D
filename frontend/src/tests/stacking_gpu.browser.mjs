@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
-import {writeFile} from 'node:fs/promises';
+import {writeFile,readFile} from 'node:fs/promises';
 import puppeteer from 'puppeteer';
 const [engine='chrome',output]=process.argv.slice(2);
+const reference=JSON.parse(await readFile(new URL('../../../docs/evidencies/pas19.1/pleiades/referencia-psf.json',import.meta.url),'utf8'));
 const browser=await puppeteer.launch({browser:engine==='firefox'?'firefox':'chrome',headless:true,
  executablePath:engine==='firefox'?'C:/Program Files/Mozilla Firefox/firefox.exe':'C:/Program Files/Google/Chrome/Application/chrome.exe'});
 try{
@@ -9,11 +10,13 @@ try{
  page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
  await page.goto('about:blank');
  await page.addScriptTag({path:new URL('../../.test-dist/stacking.gpu.js',import.meta.url).pathname.replace(/^\/(\w:)/,'$1')});
- const {samples,noise,bench}=await page.evaluate(()=>window.runStackingGpu());
+ // BiDi pot limitar la profunditat d'arrays dins d'objectes retornats.
+ // Serialització explícita per conservar també els vectors RGB a Firefox.
+ const {samples,noise,bench}=JSON.parse(await page.evaluate(()=>JSON.stringify(window.runStackingGpu())));
  for(const sample of samples){
-  const {sigma,cap,peak}=sample;
-  // Integral analítica, contrastada separadament amb quadratura NumPy.
-  sample.expected=2*Math.PI*sigma*sigma*(peak<=cap?peak:cap*(1+Math.log(peak/cap)));
+  const {sigma,cap,peak,color}=sample;
+  // Quadratura NumPy independent del shader, amb ales ÒPTIQUES abans del pou.
+  sample.expected=reference.samples.find(row=>row.cap===cap&&row.peak===peak&&row.color.every((v,i)=>v===color[i])).integral*sigma*sigma;
   sample.relativeError=sample.energy/sample.expected-1;
  }
  const result={engine,samples,noise,bench,errors};if(output)await writeFile(output,JSON.stringify(result,null,2)+'\n');

@@ -467,6 +467,7 @@ export class ThreeSceneHostImpl {
     else this.renderer.render(this.scene, this.camera);
 
     this.renderer.autoClear = false;
+    this.deepSkyRenderer.renderOverlay(this.renderer,this.scene,this.camera);
     this.imagingPreviewLayerRenderer.render(this.renderer);
     this.scopeLayerRenderer.render(this.renderer);
     this.renderer.autoClear = true;

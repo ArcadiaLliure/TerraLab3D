@@ -20,7 +20,7 @@ Millorar la resposta instrumental i l'aspecte fotogràfic preservant identitat, 
 
 ## Dependències
 
-**Depèn de:** [Pas 19](../completat/pas19-modes-optics.md), [Pas 5.1](pas5.1-cataleg-estellar-simbad.md), [Pas 10](../completat/pas10.md), [Pas 12](../completat/pas12.md).
+**Depèn de:** [Pas 19](../completat/pas19-modes-optics.md), [Pas 5.1](pas5.1-cataleg-estellar-simbad.md), [Pas 10](../completat/pas10.md), [Pas 11](../completat/pas11.md), [Pas 12](../completat/pas12.md).
 
 **En depenen:** [Pas 38](pas38-homologacio-final.md).
 
@@ -32,7 +32,11 @@ Millorar la resposta instrumental i l'aspecte fotogràfic preservant identitat, 
 
 V3 calcula electrons per presa, variància de la mitjana, SNR i saturació abans del revelat. ISO modifica el guany, no els fotons. N=1 equival a presa única; la mitjana no multiplica el fons per N. Cada subpresa sense seguiment conserva la seva traça. Schema d'observació 2, bridge 4, migració a N=1/revelat off. El fons ESO requereix separació determinista de fonts puntuals, verificació de residus i calibratge relatiu declarat abans d'activar-se.
 
-Implementació vigent: pou de 50.000 e⁻, guany ISO/100 i límit efectiu `min(pou,pou/guany)` per subpresa. La PSF puntual reté la integral del perfil gaussià retallat abans del reescalat; quan queda submostrejada, la reconstrucció pels moments evita estendre el retall en discs plans de pantalla. Les traces convolucionen la PSF amb el moviment de cada subpresa i tenen retall propi; la paritat quantitativa de traces saturades continua oberta. El soroll de presentació és una aproximació estable de lectura i Poisson, amb variància de la mitjana i sense animació aleatòria a cada frame. L'asinh opcional conserva el mateix estirament a igual subpresa.
+Implementació vigent: pou de 50.000 e⁻, guany ISO/100 i límit efectiu `min(pou,pou/guany)` per subpresa. La PSF visual de referència reparteix el mateix flux en un nucli gaussià (99%) i dues ales (0,75% a 3σ i 0,25% a 24σ), abans del retall del sensor. Els quatre paràmetres arriben des del model Python; són hipòtesis explícites, no una mesura de l'objectiu. La reconstrucció pels moments conserva la integral captada i evita discs plans en submostrejar. El càlcul SNR continua aproximant la PSF pel nucli; queda pendent el calibratge òptic complet. Les traces convolucionen el perfil amb el moviment de cada subpresa i tenen retall propi; la paritat quantitativa de traces saturades continua oberta. El soroll estable i l'asinh opcional conserven els criteris de la mitjana.
+
+Els contorns NGC són anotacions en una passada posterior a la composició fotogràfica, amb amplada constant en CSS i sense halo emissiu. Exposició, ISO, apilat i revelat no els processen. Es conserva la geometria angular, el filtre d'horitzó, les etiquetes i el picking. [Plèiades, comparació abans/després i proves de píxels](../../evidencies/pas19.1/pleiades/README.md).
+
+En fotografia V3, la cromaticitat RGB es normalitza a luminància lineal unitària abans d'aplicar el flux V i el perfil òptic. Això retira la pèrdua cromàtica que no formava part del model del detector. El banc vigent inclou colors blancs, blaus i vermells; no s'aplica aquesta revisió a la resposta a ull nu ni al model històric V2.
 
 El derivat local ESO `eso0932a-diffuse-v3` converteix el perfil ICC a sRGB, retira pics amb obertura morfològica de 21 píxels, suavitza σ=10 píxels i redueix a 3000×1500. Resolució estructural aproximada 1,4°, sense posicions puntuals noves. El percentil 99,5 es normalitza i es representa amb una referència **assumida** V=20 mag/arcsec²; no és fotometria ESO mesurada. El mapa no aporta encara la variació espacial del fons al càlcul SNR ni a totes les covariàncies de soroll. No es declara homologada la correspondència fotogràfica absoluta.
 
@@ -82,7 +86,7 @@ Fites funcionals verificades: [controls, integrals GPU, soroll, fons i continuï
 
 - Comparació del mateix camp de Lladurs: hora i solució astromètrica no verificades; detector/electrònica i JPEG sense calibratge mesurat. El recompte de render elegible no és un detector sobre la imatge ni garanteix contrast perceptible.
 - Afegir la variació espacial del fons difús a l'SNR i al picking; homologar la radiància i els residus compactes del panorama real. La fixture comprova conservació de núvol ampli i retirada de pics, no prova que tot residu del panorama sigui no estel·lar.
-- Quadratura GPU de traces saturades, superposició de diverses PSF al mateix píxel de sensor i respostes de color; la prova del 0,78% actual cobreix PSF puntuals a DPR 1/2.
+- Quadratura GPU de traces saturades, superposició de diverses PSF al mateix píxel de sensor i respostes de color; la prova vigent de l'1,41% cobreix perfils puntuals amb ales a DPR 1/2.
 - Benchmark de regressió de tota l'aplicació contra la base amb el mateix camp. El banc aïllat verifica memòria i cost constant respecte a N; no certifica el rendiment de lectura Gaia, observat lent en gran angular.
 
 No moure el document a `completat/` amb aquests criteris oberts. Es manté 7.1-D com a punt general preservat i 5.1 parcial.

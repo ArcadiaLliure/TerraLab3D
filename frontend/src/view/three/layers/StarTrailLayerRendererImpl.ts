@@ -172,6 +172,13 @@ void main() {
       vPhotoSignal=u_photoSignalZero*pow(10.0,-0.4*(trailMagnitude+extinction));
       float peak=vPhotoSignal/(2.50662827*sigma*max(photoLength,2.50662827*sigma));
       if(photoGlareFraction(peak)>0.0)support=9.0*sigma;
+      if(u_photoV3){
+        support=9.0*sigma;
+        float colorGain=max(vColor.r,max(vColor.g,vColor.b))/max(1e-6,dot(vColor,vec3(0.2126,0.7152,0.0722)));
+        float outerPeak=peak*colorGain*u_photoOuterFraction/(u_photoOuterScale*u_photoOuterScale);
+        float threshold=min(0.0003,max(1e-8,u_photoSaturationCss*0.0001));
+        if(outerPeak>threshold)support=max(support,u_photoOuterScale*sigma*sqrt(2.0*log(outerPeak/threshold)));
+      }
       currentNdc+=tangentPx/max(1e-8,tangentLengthPx)*(currentT-0.5)*2.0*support*u_photoDpr*2.0/viewport;
     }
     vPhotoAlong=(currentT-0.5)*(photoLength+2.0*support);
@@ -232,7 +239,13 @@ void main() {
         float a=vPhotoLength/(2.82842712*sigma);
         float ratio=a<0.0001?q:erfApprox(a)/max(1e-8,erfApprox(a/q));
         float cap=u_photoSaturationCss/q*ratio;
-        light=min(vColor*vPhotoSignal*gaussianTrail(sigma,y,vPhotoAlong,vPhotoLength),vec3(cap));
+        float h=u_photoHaloFraction;
+        float f=u_photoOuterFraction;
+        float optical=(1.0-h-f)*gaussianTrail(sigma,y,vPhotoAlong,vPhotoLength)+
+          h*gaussianTrail(u_photoHaloScale*sigma,y,vPhotoAlong,vPhotoLength)+
+          f*gaussianTrail(u_photoOuterScale*sigma,y,vPhotoAlong,vPhotoLength);
+        vec3 chromaticity=vColor/max(1e-6,dot(vColor,vec3(0.2126,0.7152,0.0722)));
+        light=min(chromaticity*vPhotoSignal*optical,vec3(cap));
       }
       gl_FragColor=vec4(min(light*vPhotoAlpha,vec3(60000.0)),1.0);
     }else{

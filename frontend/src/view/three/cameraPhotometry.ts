@@ -51,6 +51,8 @@ export function cameraUniforms() {
  return {u_photographic:{value:false},u_photoSignalZero:{value:0},u_photoSigmaCss:{value:.45},u_photoMaxPointSize:{value:64},
   u_photoZeroElectrons:{value:0},u_photoSkyElectrons:{value:0},u_photoReadNoise:{value:4},u_photoFrameCount:{value:1},
   u_photoV3:{value:false},u_photoSaturationCss:{value:1},u_photoSensorBlurRatio:{value:1},
+  u_photoHaloFraction:{value:.0075},u_photoHaloScale:{value:3},
+  u_photoOuterFraction:{value:.0025},u_photoOuterScale:{value:24},
   u_photoPixelScale:{value:1},u_photoSigmaSensor:{value:1},u_photoTracking:{value:true},u_photoExposure:{value:0},
   u_photoHalfSize:{value:new THREE.Vector2(1,1)},u_photoRotation:{value:0},u_photoDpr:{value:1},u_photoViewport:{value:new THREE.Vector2(1,1)}};
 }
@@ -64,6 +66,8 @@ export function updateCameraUniforms(uniforms:Record<string,THREE.IUniform>,stat
   u_photoFrameCount:p.frameCount??1,
   u_photoV3:p.modelId==='terralab.reference-camera.v3',u_photoSaturationCss:state.saturationCss??1,
   u_photoSensorBlurRatio:state.sensorBlurRatio??1,
+  u_photoHaloFraction:p.opticalHaloFraction??.0075,u_photoHaloScale:p.opticalHaloScale??3,
+  u_photoOuterFraction:p.opticalHaloOuterFraction??.0025,u_photoOuterScale:p.opticalHaloOuterScale??24,
   u_photoPixelScale:p.pixelScaleArcsec,u_photoSigmaSensor:p.psfSigmaPixels,u_photoTracking:state.tracking,
   u_photoExposure:p.exposureSeconds,u_photoRotation:state.rotation,u_photoDpr:height/state.heightCss})) uniforms[key]!.value=value;
  uniforms.u_photoHalfSize!.value.copy(state.halfSize);uniforms.u_photoViewport!.value.set(width,height);
@@ -77,34 +81,47 @@ export const CAMERA_GLSL = `
  uniform float u_photoFrameCount;
  uniform bool u_photoV3;
  uniform float u_photoSaturationCss,u_photoSensorBlurRatio;
+ uniform float u_photoHaloFraction,u_photoHaloScale;
+ uniform float u_photoOuterFraction,u_photoOuterScale;
  uniform vec2 u_photoHalfSize,u_photoViewport;
- // Halo de presentació individual: redistribueix com a màxim l'1% del flux
- // quan la PSF supera la saturació de pantalla. Cap halo per a fonts febles.
+ // Resposta heretada V2. V3 rep el perfil òptic del model Python.
  float photoGlareFraction(float peak){return 0.01*smoothstep(1.0,8.0,peak);}
- // Integral exacta de min(P exp(-r²/2σ²), C) / integral sense retall.
- // C ja inclou el fons i la projecció sensor→CSS. Independent de N.
- vec3 photoRetainedFlux(vec3 peak,float cap){
-  vec3 ratio=vec3(cap)/max(peak,vec3(1e-30));
-  return min(vec3(1.0),ratio*(vec3(1.0)+log(max(vec3(1.0),peak/max(cap,1e-30)))));
+ vec3 photoOpticalProfile(vec3 peak,vec3 t){
+  float w2=u_photoHaloScale*u_photoHaloScale,h=u_photoHaloFraction;
+  float v2=u_photoOuterScale*u_photoOuterScale,f=u_photoOuterFraction;
+  return peak*((1.0-h-f)*exp(-t)+(h/w2)*exp(-t/w2)+(f/v2)*exp(-t/v2));
  }
- vec3 photoPointLight(vec3 peak,float radiusSquared,float sigma){
+ // Radi de retall del perfil òptic COMPLET, en unitats r²/(2σ²).
+ // Les ales existeixen abans de la saturació, també quan el nucli es crema.
+ vec3 photoClipRadius(vec3 peak,float cap){
+  if(max(peak.r,max(peak.g,peak.b))<=cap)return vec3(0.0);
+  vec3 low=vec3(0.0),high=u_photoOuterScale*u_photoOuterScale*log(max(vec3(1.0),peak/max(cap,1e-30)));
+  for(int i=0;i<22;i++){
+   vec3 mid=(low+high)*0.5;
+   bvec3 over=greaterThan(photoOpticalProfile(peak,mid),vec3(cap));
+   low=mix(low,mid,over);high=mix(mid,high,over);
+  }
+  return (low+high)*0.5;
+ }
+ vec3 photoPointLight(vec3 peak,float radiusSquared,float sigma,vec3 cut){
   float core=exp(-0.5*radiusSquared/(sigma*sigma));
   float halo=photoGlareFraction(max(peak.r,max(peak.g,peak.b)));
   if(!u_photoV3)return peak*((1.0-halo)*core+halo/9.0*exp(-radiusSquared/(18.0*sigma*sigma)));
   float cap=u_photoSaturationCss;
-  halo=photoGlareFraction(max(peak.r,max(peak.g,peak.b))/max(cap,1e-30));
-  vec3 retained=photoRetainedFlux(peak,cap);
-  // Quan el detector queda submostrejat, el filtre de pantalla difon el
-  // flux JA retallat. Retallar una PSF prèviament eixamplada produïa discs
-  // massa plans. Reconstrucció gaussiana pels moments del perfil saturat.
-  vec3 t=log(max(vec3(1.0),peak/max(cap,1e-30)));
-  vec3 varianceFactor=(vec3(1.0)+t+0.5*t*t)/(vec3(1.0)+t);
+  if(cap<=0.0)return vec3(0.0);
+  float h=u_photoHaloFraction,w2=u_photoHaloScale*u_photoHaloScale;
+  float f=u_photoOuterFraction,v2=u_photoOuterScale*u_photoOuterScale;
+  vec3 disk=cap*cut,tailCore=peak*(1.0-h-f)*exp(-cut),tailWing=peak*h*exp(-cut/w2);
+  vec3 tailOuter=peak*f*exp(-cut/v2);
   float q2=u_photoSensorBlurRatio*u_photoSensorBlurRatio;
-  vec3 spread=q2*varianceFactor+vec3(1.0-q2);
-  vec3 resampled=peak*retained/spread*exp(-0.5*radiusSquared/(sigma*sigma*spread));
-  vec3 captured=mix(min(peak*core,vec3(cap)),resampled,1.0-q2);
-  return (1.0-halo)*captured+
-    halo*peak*retained/9.0*exp(-radiusSquared/(18.0*sigma*sigma));
+  // Moments de cada component captada, després del retall del sensor.
+  // El filtre CSS difon el flux ja captat; no limita de nou cada component.
+  vec3 vd=max(vec3(1e-8),q2*0.5*cut+vec3(1.0-q2));
+  vec3 vc=q2*(cut+1.0)+vec3(1.0-q2),vw=q2*(cut+w2)+vec3(1.0-q2);
+  vec3 vo=q2*(cut+v2)+vec3(1.0-q2);
+  float t=0.5*radiusSquared/(sigma*sigma);
+  vec3 resampled=disk/vd*exp(-t/vd)+tailCore/vc*exp(-t/vc)+tailWing/vw*exp(-t/vw)+tailOuter/vo*exp(-t/vo);
+  return mix(min(photoOpticalProfile(peak,vec3(t)),vec3(cap)),resampled,1.0-q2);
  }
  bool outsidePhoto(vec2 ndc){float c=cos(u_photoRotation),s=sin(u_photoRotation);
   return any(greaterThan(abs(mat2(c,-s,s,c)*ndc),u_photoHalfSize));}

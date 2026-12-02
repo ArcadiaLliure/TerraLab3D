@@ -82,6 +82,10 @@ export interface PhotographicPreviewSnapshot {
   readonly autoDevelop?: boolean;
   readonly backgroundNoiseElectrons?: number;
   readonly sensorSaturationElectrons?: number;
+  readonly opticalHaloFraction?:number;
+  readonly opticalHaloScale?:number;
+  readonly opticalHaloOuterFraction?:number;
+  readonly opticalHaloOuterScale?:number;
   readonly diffuseReferenceElectronsPerPixel?: number;
 }
 

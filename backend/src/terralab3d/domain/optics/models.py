@@ -126,6 +126,10 @@ class PhotographicPreview:
     reference_detector: bool = True
     frame_count: int = 1
     integration_seconds: float = 1.0
+    optical_halo_fraction: float = 0.0
+    optical_halo_scale: float = 3.0
+    optical_halo_outer_fraction: float = 0.0
+    optical_halo_outer_scale: float = 24.0
     auto_develop: bool = False
     background_noise_electrons: float = 0.0
     sensor_saturation_electrons: float = 50000.0

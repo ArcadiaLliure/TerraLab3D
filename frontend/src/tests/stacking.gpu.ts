@@ -23,18 +23,24 @@ import {CameraImageRenderer} from '../view/three/CameraImageRenderer';
  const points=new THREE.Points(geometry,material);points.frustumCulled=false;scene.add(points);
  const samples=[];
  for(const dpr of [1,2]){
-  renderer.setPixelRatio(dpr);renderer.setSize(256,256);uniforms.u_devicePixelRatio.value=dpr;
-  const target=new THREE.WebGLRenderTarget(256*dpr,256*dpr,{type:THREE.FloatType,depthBuffer:false});
-  for(const sigma of [1.5,3])for(const q of [.15,.8,1])for(const cap of [.2,.7])for(const peak of [.05,.4,4]){
+  renderer.setPixelRatio(dpr);renderer.setSize(512,512);uniforms.u_devicePixelRatio.value=dpr;
+  const target=new THREE.WebGLRenderTarget(512*dpr,512*dpr,{type:THREE.FloatType,depthBuffer:false});
+  for(const color of [[1,1,1],[.527115,.672443,1],[1,.3,.1]])
+  for(const sigma of [1.5,3])for(const q of [.15,.8,1])for(const cap of [.2,.7])for(const peak of [.05,.4,4,400]){
+   geometry.getAttribute('color').setXYZ(0,...color as [number,number,number]);geometry.getAttribute('color').needsUpdate=true;
    const state={photo:{modelId:'terralab.reference-camera.v3',zeroMagnitudeElectrons:1e12,skyElectronsPerPixel:0,
     readNoiseElectrons:4,pixelScaleArcsec:3,psfSigmaPixels:1,exposureSeconds:20,frameCount:1},
     sigmaCss:sigma,signalZero:peak*2*Math.PI*sigma*sigma*1e4,tracking:true,
-    halfSize:new THREE.Vector2(.95,.95),rotation:0,heightCss:256,saturationCss:cap,sensorBlurRatio:q} as CameraPresentation;
-   updateCameraUniforms(uniforms,state,256*dpr,256*dpr);uniforms.u_photoMaxPointSize.value=256;
+    halfSize:new THREE.Vector2(.99,.99),rotation:0,heightCss:512,saturationCss:cap,sensorBlurRatio:q} as CameraPresentation;
+   updateCameraUniforms(uniforms,state,512*dpr,512*dpr);
+   uniforms.u_photoMaxPointSize.value=renderer.getContext().getParameter(renderer.getContext().ALIASED_POINT_SIZE_RANGE)[1];
    renderer.setRenderTarget(target);renderer.render(scene,camera);
-   const pixels=new Float32Array(256*256*dpr*dpr*4);renderer.readRenderTargetPixels(target,0,0,256*dpr,256*dpr,pixels);
-   let energy=0,max=0;for(let i=0;i<pixels.length;i+=4){energy+=pixels[i]!/dpr**2;max=Math.max(max,pixels[i]!);}
-   samples.push({dpr,sigma,q,cap,peak,energy,max});
+   const pixels=new Float32Array(512*512*dpr*dpr*4);renderer.readRenderTargetPixels(target,0,0,512*dpr,512*dpr,pixels);
+   let energy=0,max=0;for(let i=0;i<pixels.length;i+=4){
+    const luminance=.2126*pixels[i]!+.7152*pixels[i+1]!+.0722*pixels[i+2]!;
+    energy+=luminance/dpr**2;max=Math.max(max,luminance);
+   }
+   samples.push({dpr,sigma,q,cap,peak,color,energy,max});
   }
   target.dispose();
  }

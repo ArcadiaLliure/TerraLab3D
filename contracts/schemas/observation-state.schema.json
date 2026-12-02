@@ -134,6 +134,10 @@
         "autoDevelop": { "type": "boolean" },
         "backgroundNoiseElectrons": { "type": "number", "minimum": 0 },
         "sensorSaturationElectrons": { "$ref": "#/$defs/positive" },
+        "opticalHaloFraction": { "type": "number", "minimum": 0, "maximum": 1 },
+        "opticalHaloScale": { "$ref": "#/$defs/positive" },
+        "opticalHaloOuterFraction": { "type": "number", "minimum": 0, "maximum": 1 },
+        "opticalHaloOuterScale": { "$ref": "#/$defs/positive" },
         "diffuseReferenceElectronsPerPixel": { "type": "number", "minimum": 0 }
       },
       "allOf": [{

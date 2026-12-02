@@ -34,6 +34,7 @@ export const STAR_VERTEX_SHADER = /* glsl */ `
   varying float vDisplayIntensity;
   varying float vPhotoPeak;
   varying float vPhotoDiameter;
+  varying vec3 vPhotoCut;
   ${CAMERA_GLSL}
   ${HORIZON_GLSL_FUNCTIONS}
 
@@ -69,6 +70,10 @@ export const STAR_VERTEX_SHADER = /* glsl */ `
       (vMagnitude + extinction - u_displayReferenceMagnitude), -30.0, 30.0));
     vDisplayIntensity = relativeFlux / (1.0 + relativeFlux);
     vPhotoPeak=u_photoSignalZero*pow(10.0,-0.4*(vMagnitude+extinction))/(6.2831853*u_photoSigmaCss*u_photoSigmaCss);
+    // El color codifica cromaticitat. A igual V, igual luminància lineal
+    // abans del sensor; normalitzar només el canal màxim enfosquia les blaves.
+    if(u_photoV3)vColor/=max(1e-6,dot(vColor,vec3(0.2126,0.7152,0.0722)));
+    vPhotoCut=u_photoV3?photoClipRadius(vColor*vPhotoPeak,u_photoSaturationCss):vec3(0.0);
     if(u_photographic) vAlpha=contrastMagnitude>effectiveLimit?0.0:
       smoothstep(3.0,5.0,photoSnr(vMagnitude,position.z,extinction));
 
@@ -91,11 +96,16 @@ export const STAR_VERTEX_SHADER = /* glsl */ `
     // Un punt subpíxel pot perdre tots els fragments del disc circular.
     gl_PointSize = clamp(baseSize * u_pointScale * u_devicePixelRatio, ${STAR_VISUAL_PARAMS.minPointSize.toFixed(1)} * u_devicePixelRatio, 64.0);
     if(u_photographic){
-      float radius=u_photoSigmaCss*sqrt(max(9.0,2.0*log(max(vPhotoPeak,1.0)/0.0003)));
-      float cap=u_photoV3?u_photoSaturationCss:60000.0;
-      float haloPeak=vPhotoPeak*photoRetainedFlux(vec3(vPhotoPeak),cap).x*
-        photoGlareFraction(u_photoV3?vPhotoPeak/max(cap,1e-30):vPhotoPeak)/9.0;
-      if(haloPeak>0.0003)radius=max(radius,3.0*u_photoSigmaCss*sqrt(2.0*log(haloPeak/0.0003)));
+      float rasterPeak=vPhotoPeak*max(vColor.r,max(vColor.g,vColor.b));
+      float radius=u_photoSigmaCss*sqrt(max(9.0,2.0*log(max(rasterPeak,1.0)/0.0003)));
+      float wingScale=u_photoV3?u_photoHaloScale:3.0;
+      float haloPeak=rasterPeak*(u_photoV3?u_photoHaloFraction:photoGlareFraction(vPhotoPeak))/(wingScale*wingScale);
+      if(haloPeak>0.0003)radius=max(radius,wingScale*u_photoSigmaCss*sqrt(2.0*log(haloPeak/0.0003)));
+      if(u_photoV3){
+        float outerPeak=rasterPeak*u_photoOuterFraction/(u_photoOuterScale*u_photoOuterScale);
+        float threshold=min(0.0003,max(1e-8,u_photoSaturationCss*0.0001));
+        if(outerPeak>threshold)radius=max(radius,u_photoOuterScale*u_photoSigmaCss*sqrt(2.0*log(outerPeak/threshold)));
+      }
       gl_PointSize=clamp(2.0*radius*u_devicePixelRatio,2.0*u_devicePixelRatio,u_photoMaxPointSize);
     }
     vPhotoDiameter=gl_PointSize/u_devicePixelRatio;
@@ -110,13 +120,14 @@ export const STAR_FRAGMENT_SHADER = /* glsl */ `
   varying float vDisplayIntensity;
   varying float vPhotoPeak;
   varying float vPhotoDiameter;
+  varying vec3 vPhotoCut;
   ${CAMERA_GLSL}
 
   void main() {
     if(u_photographic){
       if(outsidePhoto(gl_FragCoord.xy/u_photoViewport*2.0-1.0)) discard;
       vec2 delta=(gl_PointCoord-vec2(0.5))*vPhotoDiameter;
-      gl_FragColor=vec4(min(photoPointLight(vColor*vPhotoPeak,dot(delta,delta),u_photoSigmaCss)*vAlpha,vec3(60000.0)),1.0);
+      gl_FragColor=vec4(min(photoPointLight(vColor*vPhotoPeak,dot(delta,delta),u_photoSigmaCss,vPhotoCut)*vAlpha,vec3(60000.0)),1.0);
     }else{
     vec2 coord = gl_PointCoord - vec2(0.5);
     float distSq = dot(coord, coord);

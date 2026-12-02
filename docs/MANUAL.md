@@ -289,6 +289,8 @@ Representa l'estructura a gran escala de la nostra galàxia i de l'univers profu
 3. Activeu la casella **Cel profund (NGC/IC)** per visualitzar nebuloses i galàxies amb etiquetes i imatges integrades.
 4. Utilitzeu el cercador per trobar objectes emblemàtics (ex: *M31*, *M42*, *NGC 7000*, *NGC 7293*).
 
+Els cercles i el·lipses NGC són **anotacions**, no llum de l'objecte: mantenen un traç fi en pantalla i es dibuixen després del detector. El revelat fotogràfic no n'amplifica ni el traç ni el halo. [Comparació amb les Plèiades](evidencies/pas19.1/pleiades/README.md).
+
 ### 7.3. Com funciona per dins: Coordenades Galàctiques $(l, b)$
 
 Les textures galàctiques s'orienten transformant de l'equador ICRS a les coordenades del pla galàctic mitjançant la matriu de rotació de la IAU (amb el pol nord galàctic a $\alpha = 192.85948^\circ, \delta = 27.12825^\circ$):
@@ -417,6 +419,8 @@ La previsualització permet **una presa o un apilat immediat**: indica **Nombre 
 A igual focal, obrir el diafragma i augmentar els segons per presa capten més fotons; ISO canvia el guany. **Seguiment** ancora el centre actual en coordenades celestes sense exigir una selecció; mou l'objectiu i compensa la rotació mentre avança el temps. En fotografia, un clic només selecciona: el doble clic centra. El pan reancora el camp i el zoom conserva la coordenada. Desactivar el seguiment fixa l'orientació actual i distribueix el flux al llarg de la traça de cada subpresa. El recurs vigent es conserva durant les consultes; canviar de catàleg sí que retira les dades de l'anterior.
 
 ![Controls d'apilat i integració total](evidencies/pas19.1/chrome-camera-apilada.png)
+
+El perfil estel·lar de referència conserva el nucli compacte i reparteix l'1% del mateix flux en ales properes i àmplies **abans** de saturar el sensor. Així una estrella intensa pot tenir resplendor individual encara que el nucli estigui saturat; les febles no reben un augment global de brillantor. Els pesos i amplades són hipòtesis del model, sense calibratge d'un objectiu concret. [Captures i proves del perfil](evidencies/pas19.1/pleiades/README.md).
 
 La llum de fons i les fonts es componen en HDR lineal abans de la corba de pantalla i de la codificació sRGB. Sense revelat, es presenta la resposta lineal del detector; no s'emula la corba JPEG interna de Canon. El reescalat i la quantització poden ocultar fonts amb SNR suficient al sensor. Les febles tenen un perfil puntual; les intenses poden mostrar un halo individual i saturar. La mida continua depenent de la PSF angular i de l'ampliació: no totes les estrelles són d'un sol píxel a qualsevol zoom. El panell mostra l'obertura equivalent i la cobertura local per banda. **10.000 mm a f/1,8 equivalen a 5.555,6 mm d'obertura**; a 500 s i ISO 800 moltes fonts brillants locals poden saturar. El límit calculat V no afegeix fonts més febles que les disponibles a SIMBAD V/Gaia G.
 

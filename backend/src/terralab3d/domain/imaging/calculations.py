@@ -155,6 +155,8 @@ class StackedCameraModel(ReferenceCameraModel):
 
         trail = 0.0 if values.tracking_enabled else 15.041067 * values.exposure_seconds / single.pixel_scale_arcsec
         return replace(single, model_id=self.MODEL_ID,
+            optical_halo_fraction=.0075, optical_halo_scale=3.0,
+            optical_halo_outer_fraction=.0025, optical_halo_outer_scale=24.0,
             estimated_limit_magnitude=limit(trail), query_limit_magnitude=limit(0.0),
             frame_count=count, integration_seconds=total, auto_develop=values.auto_develop,
             background_noise_electrons=math.sqrt((single.sky_electrons_per_pixel + single.read_noise_electrons**2) / count),

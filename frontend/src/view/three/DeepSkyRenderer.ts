@@ -8,7 +8,6 @@ import { DEFAULT_SKY_VISIBILITY } from "../../contracts/sky_visibility_defaults"
 import { DeepSkyLabels } from "./DeepSkyLabels";
 import type { HorizonOcclusionState } from "./HorizonOcclusionState";
 import { CELESTIAL_SCENE_RADIUS } from "./celestialScenePolicy";
-import { OVERLAY_LINE_HALO_GLSL } from "./materials/OverlayLineStyle";
 import {
   HORIZON_GLSL_FUNCTIONS,
   HORIZON_GLSL_UNIFORMS,
@@ -114,7 +113,7 @@ export const DEEP_SKY_FRAGMENT_SHADER = `
   uniform float u_extinctionCoefficient;
   uniform float u_twilightSuppression;
   uniform float u_fadeWidthMag;
-  ${OVERLAY_LINE_HALO_GLSL}
+  uniform float u_devicePixelRatio;
   
   void main() {
     // Distance from center of the quad (-1 to 1)
@@ -149,15 +148,17 @@ export const DEEP_SKY_FRAGMENT_SHADER = `
       color = vec3(0.80, 0.57, 0.85);
     }
     
-    // Contorn amb nucli definit i halo SDF moderat; la paleta per família
-    // continua sent semàntica pròpia d'aquest renderer.
-    float distToLine = abs(d - 0.91);
-    
-    float alpha = overlayLineAlpha(distToLine, 0.032, 0.14, 0.74, 0.18);
+    // Anotació, no emissió celeste. Amplada constant en píxels CSS,
+    // independent de la mida angular de l'objecte i del revelat fotogràfic.
+    float distCss = abs(d - 0.91) / max(length(vec2(dFdx(d),dFdy(d))),0.000001) / u_devicePixelRatio;
+    float aa=0.5/u_devicePixelRatio;
+    float alpha=0.7*(1.0-smoothstep(0.6-aa,0.6+aa,distCss));
     
     gl_FragColor = vec4(color, alpha * fade);
   }
 `;
+
+export const DEEP_SKY_OVERLAY_LAYER=1;
 
 export class DeepSkyRenderer {
   private readonly rootGroup = new THREE.Group();
@@ -208,6 +209,17 @@ export class DeepSkyRenderer {
 
   public get visible(): boolean {
     return this.isVisible;
+  }
+
+  /** Mateixa escena retinguda, passada d'anotació posterior al detector. */
+  public renderOverlay(renderer:THREE.WebGLRenderer,scene:THREE.Scene,camera:THREE.Camera):void {
+    if(!this.isVisible || !this.mesh)return;
+    const mask=camera.layers.mask,background=scene.background,autoClear=renderer.autoClear;
+    if(this.material)this.material.uniforms.u_devicePixelRatio!.value=renderer.getPixelRatio();
+    try{
+      camera.layers.set(DEEP_SKY_OVERLAY_LAYER);scene.background=null;renderer.autoClear=false;
+      renderer.render(scene,camera);
+    }finally{camera.layers.mask=mask;scene.background=background;renderer.autoClear=autoClear;}
   }
 
   public updateVisibilityUniforms(state: SkyVisibilityState): void {
@@ -319,6 +331,7 @@ export class DeepSkyRenderer {
       uniforms: {
         u_equatorialToENUMatrix: { value: mat3 },
         u_radius: { value: CELESTIAL_SCENE_RADIUS.distantSky },
+        u_devicePixelRatio:{value:1},
         u_horizonTexture: { value: this.horizonState?.gpuUniformValues().texture ?? null },
         u_horizonSampleCount: { value: this.horizonState?.gpuUniformValues().sampleCount ?? 0 },
         u_horizonTextureWidth: { value: this.horizonState?.gpuUniformValues().textureWidth ?? 1 },
@@ -331,15 +344,17 @@ export class DeepSkyRenderer {
         u_fadeWidthMag: { value: this.currentVisibilityState?.fadeWidthMag ?? DEFAULT_SKY_VISIBILITY.fadeWidthMag },
       },
       transparent: true,
+      toneMapped:false,
       depthWrite: false,
       depthTest: true,
-      blending: THREE.AdditiveBlending,
+      blending: THREE.NormalBlending,
       side: THREE.DoubleSide,
     });
     this.material.userData.overlayLineStyle = "ngc-family-contour";
 
     this.mesh = new THREE.Mesh(this.geometry, this.material);
     this.mesh.name = "deepSkyInstancedMesh";
+    this.mesh.layers.set(DEEP_SKY_OVERLAY_LAYER);
     this.mesh.frustumCulled = false;
 
     this.rootGroup.add(this.mesh);
