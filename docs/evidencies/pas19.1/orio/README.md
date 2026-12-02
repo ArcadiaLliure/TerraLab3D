@@ -69,6 +69,7 @@ python -X utf8 tools/check_doc_links.py
 ```
 
 - Tres recorreguts reals superats, sense errors JS/consola; dades lineals i fonts invariants.
+- En recollir el log del servidor privat s'ha observat un `ConnectionResetError: WinError 10054` d'`asyncio._ProactorBasePipeTransport._call_connection_lost` a les 21:52:40, després de tancar un navegador de prova. No ha interromput les consultes posteriors ni les proves, però no es declara resolt en aquesta fita del compositor.
 - [GPU Chromium](revelat-gpu-chrome.json) i [GPU Firefox](revelat-gpu-firefox.json): **80 casos per motor**, càmera/telescopi, DPR 1/2, N=1/29, fons normal/saturat, blanc/blau/vermell i retall. Oracle CPU en doble precisió sobre la lectura lineal real de cada píxel: error màxim **2,945·10⁻⁷**, error de cromaticitat màxim **6,143·10⁻⁷**. Els píxels fora del sensor queden invariants. La mitjana verda del fons revelat del banc baixa de 0,0072295 a 0,0013460 en apilar 29; no s'ha eliminat el soroll residual.
 - [NGC Chromium](ngc-chrome.json) i [NGC Firefox](ngc-firefox.json): 8 casos per motor, zero píxels alterats pel revelat, traç 1,5–2 CSS incloent antialiàsing, restauració de capes i fons correcta.
 - Build superat. Typecheck conserva els mateixos **11 errors previs** d'`atmosphere_renderer.test.ts` i `GroundLightsLayerRenderer.ts`; cap error nou als fitxers d'aquesta fita.
