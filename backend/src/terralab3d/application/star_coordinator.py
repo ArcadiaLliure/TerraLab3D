@@ -23,6 +23,7 @@ import uuid
 from terralab3d.domain.stars.reconciliation import ARCSEC, directions, reconcile, ResidentCatalog
 from scipy.spatial import cKDTree
 from terralab3d.domain.stars.photometry import visual_values
+from terralab3d.domain.stars.stellar_color import COLOR_MODEL_ID
 from terralab3d.domain.stars.catalog_selection import CATALOG_MODES, select_catalog_mode
 import hashlib
 import logging
@@ -611,6 +612,7 @@ class StarCoordinator:
                 "starCount": n,
                 "byteLength": total_bytes,
                 "contentHash": content_hash,
+                "colorModelId": COLOR_MODEL_ID,
                 "bufferLayout": {
                     "positions": {"offset": 0, "length": len(pos_bytes), "dtype": "float32", "components": 3},
                     "magnitudes": {"offset": len(pos_bytes), "length": len(mag_bytes), "dtype": "float32", "components": 1},

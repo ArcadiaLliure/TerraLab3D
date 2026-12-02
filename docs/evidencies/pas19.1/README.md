@@ -6,6 +6,8 @@ Base `3eb3d93`, branca `apilat-fotografic`, directori habitual. [Especificació 
 
 **Revelat vigent:** l'[ajust d'Orió](orio/README.md) retira el pedestal positiu de tres sigma i aplica l'asinh per luminància amb RGB blend. Les captures anteriors continuen documentant les seves etapes; la referència actual del fons revelat és la comparació d'Orió, amb resposta lineal idèntica. Nebulositat detallada exclosa per confirmació del propietari.
 
+**Color vigent:** la [revisió espectral](color/README.md) substitueix la paleta BP−RP i el mostreig B−V anteriors, preservant índexs i magnituds. Les captures d'Orió prèvies conserven valor de regressió del fons i revelat; el color actual es documenta a la nova comparació.
+
 ## Fita 1 — sèrie executable i interacció
 
 V3 reutilitza el detector explícit V2 i calcula la mitjana de N preses equivalents: electrons mitjans i saturació per subpresa invariants respecte a N; desviació del fons dividida per √N; límit SNR calculat per la sèrie. ISO modifica guany i nivell de saturació del conversor de referència. No es declara una electrònica Canon calibrada. El temps total és només una magnitud derivada; no substitueix els segons de cada presa. Telescopi fotogràfic deriva f=focal/diàmetre i utilitza el mateix model, amb configuració independent de la càmera.

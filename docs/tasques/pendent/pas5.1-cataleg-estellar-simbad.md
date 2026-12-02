@@ -203,6 +203,8 @@ Registrar recomptes de coincidències explícites, astromètriques, suplements, 
 
 ### 6. Fotometria i color
 
+Model vigent de representació: [continu espectral i validació independent de color](../../evidencies/pas19.1/color/README.md), desenvolupat a `apilat-fotografic`. Substitueix la paleta manual Gaia i l'aproximació de tres longituds d'ona de B−V, sense modificar magnituds, índexs ni procedència. És una aproximació de cromaticitat, no la resposta calibrada d'una càmera; l'homologació completa d'aquest apartat continua oberta.
+
 - Auditar cada ús de `mag`: adquisició, ordenació, filtres durs, visibilitat, mida visual, profunditat instrumental, cerca, picking i HUD. No reutilitzar un camp sense banda per semàntiques incompatibles.
 - Mantenir G i V separades. Per a ull nu, prioritzar V mesurada i de qualitat suficient. Si no existeix, permetre la conversió G→V existent només dins del seu domini publicat i marcar el valor estimat; revisar `visual_contrast_magnitudes()` i les seves hipòtesis.
 - La relació de Pogson, `F/F0 = 10^(-0.4*m)`, fonamenta la validació del flux dins una mateixa banda. No imposar una resposta de píxel lineal al flux: el model perceptiu pot comprimir el rang dinàmic i ha de ser documentat i homologat.

@@ -1,5 +1,7 @@
 # Inventari funcional verificat
 
+El color estel·lar usa el model `terralab.planck-srgb.v1`: BP−RP i Johnson B−V separats, integral XYZ i sRGB/D65, absència de color representada amb blanc neutre. [Oracle independent, distribució real i límits](evidencies/pas19.1/color/README.md). El descriptor binari identifica el model; la magnitud i els índexs publicats no es modifiquen.
+
 L'[ajust del revelat d'Orió](evidencies/pas19.1/orio/README.md) retira el pedestal gris i estira la luminància amb cromaticitat preservada i tractament dels blancs fora de gamut. Verificat en càmera i telescopi fotogràfic, DPR 1/2, Firefox/Chromium; resposta lineal i contorns NGC preservats. És un calibratge relatiu de presentació, sense nebulositat detallada ni homologació absoluta del detector.
 
 La [correcció de les Plèiades i NGC](evidencies/pas19.1/pleiades/README.md) verifica deu membres brillants fins al buffer, ales òptiques abans de la saturació i contorns NGC en passada posterior al detector, amb amplada constant en pantalla i sense amplificació pel revelat. Els paràmetres òptics de referència provenen del model Python; el calibratge fotogràfic complet continua obert.

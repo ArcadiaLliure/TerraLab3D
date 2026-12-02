@@ -1,0 +1,199 @@
+{
+  "passbandsSha256": "d22a1d765a2e3e6815a9cb7e9bf0cf999c4bd1473148c0b031e57e6aac0e3b8f",
+  "cieSourceSha256": "49d40379a86b80bcfb4e0b922e9909226a059ac0364a561ea3898e53e994acf9",
+  "fittedDomain": [
+    -0.46105286572692594,
+    3.4674909465064463
+  ],
+  "fittedCoefficients": [
+    8.610309242526696,
+    -1.2676122308904247,
+    0.36402623958641933,
+    -0.1610228448319515,
+    0.08528326504415777,
+    -0.046549787820823654,
+    0.02590103856857784,
+    -0.01472122163885664,
+    0.008552694175703989,
+    -0.004989269302807625,
+    0.002979613006572496,
+    -0.0017480410382305672,
+    0.0010791385046033117,
+    -0.0006132832964578281,
+    0.0004095718223470598,
+    -0.00019736340514548702,
+    0.00018963197225478628
+  ],
+  "maxTemperatureRelativeError": 0.0004501543141727238,
+  "samples": [
+    {
+      "temperature": 2000,
+      "referenceSrgb": [
+        255,
+        139,
+        22
+      ],
+      "actualSrgb": [
+        255,
+        141,
+        21
+      ],
+      "maxChannelError": 2
+    },
+    {
+      "temperature": 2700,
+      "referenceSrgb": [
+        255,
+        173,
+        89
+      ],
+      "actualSrgb": [
+        255,
+        174,
+        89
+      ],
+      "maxChannelError": 1
+    },
+    {
+      "temperature": 3300,
+      "referenceSrgb": [
+        255,
+        193,
+        128
+      ],
+      "actualSrgb": [
+        255,
+        194,
+        128
+      ],
+      "maxChannelError": 1
+    },
+    {
+      "temperature": 4100,
+      "referenceSrgb": [
+        255,
+        214,
+        170
+      ],
+      "actualSrgb": [
+        255,
+        214,
+        170
+      ],
+      "maxChannelError": 0
+    },
+    {
+      "temperature": 5300,
+      "referenceSrgb": [
+        255,
+        234,
+        218
+      ],
+      "actualSrgb": [
+        255,
+        235,
+        219
+      ],
+      "maxChannelError": 1
+    },
+    {
+      "temperature": 5778,
+      "referenceSrgb": [
+        255,
+        241,
+        234
+      ],
+      "actualSrgb": [
+        255,
+        241,
+        234
+      ],
+      "maxChannelError": 0
+    },
+    {
+      "temperature": 6500,
+      "referenceSrgb": [
+        255,
+        248,
+        254
+      ],
+      "actualSrgb": [
+        255,
+        249,
+        254
+      ],
+      "maxChannelError": 1
+    },
+    {
+      "temperature": 7500,
+      "referenceSrgb": [
+        235,
+        236,
+        255
+      ],
+      "actualSrgb": [
+        234,
+        236,
+        255
+      ],
+      "maxChannelError": 1
+    },
+    {
+      "temperature": 10000,
+      "referenceSrgb": [
+        205,
+        217,
+        255
+      ],
+      "actualSrgb": [
+        205,
+        217,
+        255
+      ],
+      "maxChannelError": 0
+    },
+    {
+      "temperature": 15000,
+      "referenceSrgb": [
+        181,
+        201,
+        255
+      ],
+      "actualSrgb": [
+        181,
+        201,
+        255
+      ],
+      "maxChannelError": 0
+    },
+    {
+      "temperature": 25000,
+      "referenceSrgb": [
+        165,
+        190,
+        255
+      ],
+      "actualSrgb": [
+        165,
+        190,
+        255
+      ],
+      "maxChannelError": 0
+    },
+    {
+      "temperature": 40000,
+      "referenceSrgb": [
+        158,
+        184,
+        255
+      ],
+      "actualSrgb": [
+        158,
+        184,
+        255
+      ],
+      "maxChannelError": 0
+    }
+  ],
+  "maxSrgbError": 2
+}

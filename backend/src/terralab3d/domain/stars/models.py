@@ -112,7 +112,7 @@ class CelestialFrameTransform:
 
 @dataclass(frozen=True)
 class StarBatch:
-    """Chunk immutable de catàleg; el color es deriva del BP-RP."""
+    """Chunk immutable; color derivat de BP−RP o B−V sense alterar-ne les mesures."""
 
     ra: np.ndarray       # float64
     dec: np.ndarray      # float64

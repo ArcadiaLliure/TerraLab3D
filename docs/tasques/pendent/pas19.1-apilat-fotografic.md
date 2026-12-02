@@ -56,6 +56,7 @@ N enter ≥1, segons positius i integració finita; rebutjar mutacions invàlide
 - [x] Validar i lliurar la primera versió executable. Vertical real de controls, fotografia pel tub i selecció/centrat superada a Firefox i Chromium; 35 proves backend. [Registre i captures](../../evidencies/pas19.1/README.md).
 - [x] Integrar soroll estable, saturació, revelat, PSF i zoom continu. Banc GPU de PSF puntual i recorreguts reals verificats; homologació ampliada de traces i fons espacial encara pendent, detallada al final.
 - [x] Corregir el vel gris i el rentat cromàtic del revelat al camp d'Orió: 80 casos de composició per motor, càmera/telescopi, DPR 1/2, comparació real amb el mateix camp i resposta lineal preservada. Nebulositat detallada exclosa per confirmació del propietari.
+- [x] Revisar la cromaticitat d'entrada: [model espectral i oracle independent](../../evidencies/pas19.1/color/README.md), bandes separades i estimació explícita. El color de sensor comercial i la fiabilitat de cada mesura continuen pendents; no es blanquegen fonts amb índex observat càlid.
 - [ ] Preparar i validar el fons difús ESO amb gestor i atribucions.
 - [ ] Homologar navegador, rendiment i memòria; consolidar documents i commits.
 

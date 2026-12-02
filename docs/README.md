@@ -8,6 +8,8 @@ Consulta també les [normes d'arquitectura i execució](normes-arquitectura.md) 
 
 L'[ajust d'Orió del Pas 19.1](evidencies/pas19.1/orio/README.md) corregeix el vel gris del revelat i la compressió independent dels canals RGB. Comparació real a Firefox/Chromium, resposta lineal preservada i contorns NGC independents. Abast confirmat: estrelles i fons, sense nebulositat detallada; el pas continua parcial.
 
+La [revisió del color estel·lar](evidencies/pas19.1/color/README.md) substitueix la paleta manual BP−RP i el mostreig de tres longituds d'ona B−V per un continu espectral XYZ/sRGB coherent. El camp d'Orió té majoritàriament índexs observats càlids; no es neutralitzen artificialment. El calibratge d'un sensor real i la qualitat fotomètrica completa continuen pendents.
+
 ## Punt de represa
 
 > **Base integrada pel propietari:** `main` incorpora la integració anterior a `3eb3d93`. La feina vigent continua a `apilat-fotografic`, al directori habitual `F:/Python/TerraLab3D`, sense cap nova fusió a main. [Orígens i verificació de la integració anterior](evidencies/integracio-navegacio-simbad/README.md). El punt de represa general anterior es conserva a continuació.
