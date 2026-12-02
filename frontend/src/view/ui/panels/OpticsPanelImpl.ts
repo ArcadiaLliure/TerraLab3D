@@ -33,6 +33,7 @@ export class OpticsPanelImpl {
   private selectedTargetName: string | null = null;
   private debounceTimer: number | null = null;
   private snapshot: ObservationSnapshotMessage | null = null;
+  private cameraDraft: CameraCaptureSnapshot | null = null;
   private fastMovement = false;
   private holdTimer: number | null = null;
 
@@ -83,6 +84,7 @@ export class OpticsPanelImpl {
   }
 
   presentError(error: ObservationErrorMessage): void {
+    this.cameraDraft = null;
     this.status.textContent = error.message;
     this.status.dataset["state"] = "error";
     for (const input of this.element.querySelectorAll<HTMLInputElement>("[data-field]")) {
@@ -250,18 +252,21 @@ export class OpticsPanelImpl {
   }
 
   private presentCamera(snapshot: ObservationSnapshotMessage): void {
+    if (this.cameraDraft && this.debounceTimer === null && Object.entries(this.cameraDraft)
+      .every(([key,value]) => value === snapshot.camera[key as keyof CameraCaptureSnapshot])) this.cameraDraft = null;
+    const camera = this.cameraDraft ?? snapshot.camera;
     const active = this.profileSelect.value;
     this.profileSelect.replaceChildren(...snapshot.cameraProfiles.map(profile => {
       const option = document.createElement("option"); option.value = profile.profileId; option.textContent = profile.name; return option;
     }));
-    this.profileSelect.value = snapshot.camera.selectedProfileId || active;
+    this.profileSelect.value = camera.selectedProfileId || active;
     this.presentProfileDraft();
-    this.setInputValues(this.cameraInputs, snapshot.camera as unknown as Record<string, unknown>);
-    this.trackingInput.checked = snapshot.camera.trackingEnabled;
+    this.setInputValues(this.cameraInputs, camera as unknown as Record<string, unknown>);
+    this.trackingInput.checked = camera.trackingEnabled;
     const field = snapshot.field;
     const preview = snapshot.photographicPreview;
     this.metrics.textContent = field && preview
-      ? `Camp ${field.widthDeg.toFixed(2)}° × ${field.heightDeg.toFixed(2)}° · Ω ${field.solidAngleSr?.toExponential(3)} sr · Magnitud límit estimada ${preview.estimatedLimitMagnitude.toFixed(2)}`
+      ? `Camp ${field.widthDeg.toFixed(2)}° × ${field.heightDeg.toFixed(2)}° · Ω ${field.solidAngleSr?.toExponential(3)} sr · Magnitud límit estimada ${preview.estimatedLimitMagnitude.toFixed(2)}${preview.referenceDetector ? ' · Detector de referència, exposició única sense processar; fons panoràmic exclòs' : ''}`
       : "";
   }
 
@@ -272,9 +277,8 @@ export class OpticsPanelImpl {
   }
 
   private scheduleCamera(): void {
-    this.schedule(() => {
-      if (!this.snapshot) return;
-      this.callbacks.onCameraChanged({
+    // Capturar l'edició abans que un snapshot intermedi pugui substituir el DOM.
+    const draft: CameraCaptureSnapshot = {
         selectedProfileId: this.profileSelect.value,
         focalLengthMm: this.value(this.cameraInputs, "focalLengthMm"),
         fNumber: this.value(this.cameraInputs, "fNumber"),
@@ -283,8 +287,9 @@ export class OpticsPanelImpl {
         trackingEnabled: this.trackingInput.checked,
         frameRotationDeg: this.value(this.cameraInputs, "frameRotationDeg"),
         opticalTransmission: this.optionalValue(this.cameraInputs, "opticalTransmission"),
-      });
-    });
+      };
+    this.cameraDraft = draft;
+    this.schedule(() => this.callbacks.onCameraChanged(draft));
   }
 
   private scheduleTelescope(): void {

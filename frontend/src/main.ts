@@ -615,6 +615,8 @@ function main(): void {
     getSkyVisibilityState: () => sceneHost.getStarFieldRenderer().getVisibilityState() ?? currentSkyVisibilityState,
     getPointScale: () => sceneHost.getStarFieldRenderer().getPointScale(),
     usesNakedEyeResponse: () => sceneHost.getStarFieldRenderer().usesNakedEyeResponse(),
+    usesVisualMagnitude: () => sceneHost.getStarFieldRenderer().usesVisualMagnitude(),
+    getCameraPresentation: () => sceneHost.getStarFieldRenderer().getCameraPresentation(),
     isStarLayerVisible: () => sceneHost.getStarFieldRenderer().visible,
     isResourcePickable: resourceId => sceneHost.getStarFieldRenderer().isResourcePickable(resourceId),
     horizonOcclusionState: sceneHost.getHorizonOcclusionState(),
@@ -1237,6 +1239,8 @@ function main(): void {
     },
     onObservationSnapshot(snapshot) {
       observationController?.present(snapshot);
+      atmosphereRenderer.setObservation(snapshot);
+      skyPage.presentObservationMode(snapshot.mode);
     },
     onObservationError(error) {
       observationController?.presentError(error);

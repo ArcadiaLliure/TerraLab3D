@@ -45,6 +45,7 @@ export class ObservationModeController {
   private pendingCamera: CameraCaptureSnapshot | null = null;
   private cameraMutationTimer: number | null = null;
   private readonly direction = new THREE.Vector3();
+  private readonly lastDeepEquatorial = new THREE.Vector3();
   private catalogLimit = 0;
 
   constructor(
@@ -105,15 +106,15 @@ export class ObservationModeController {
     this.trailRenderer.setCameraPreview(
       cameraPreview,
       snapshot.camera.exposureSeconds,
-      snapshot.photographicPreview?.estimatedLimitMagnitude ?? this.catalogLimit,
+      snapshot.queryMagnitudeLimit ?? this.catalogLimit,
     );
     this.sceneHost.getStarFieldRenderer().setMagnitudeLimit(
       snapshot.mode === "camera"
-        ? snapshot.photographicPreview?.estimatedLimitMagnitude ?? this.catalogLimit
+        ? snapshot.queryMagnitudeLimit ?? this.catalogLimit
         : this.catalogLimit,
     );
     this.sceneHost.getStarFieldRenderer().setObservationMagnitudeLimit(
-      snapshot.mode === "camera" ? snapshot.photographicPreview?.estimatedLimitMagnitude ?? null : null);
+      snapshot.mode === "camera" ? snapshot.queryMagnitudeLimit ?? null : null);
     this.sceneHost.getStarFieldRenderer().setNakedEyeResponse(snapshot.mode === "eye");
     this.scheduleDeepQuery(this.cameraRig.pose());
   }
@@ -219,14 +220,22 @@ export class ObservationModeController {
     const radius = field ? (field.diagonalDeg ?? field.widthDeg)*0.55 : Math.min(180,
       THREE.MathUtils.radToDeg(Math.atan(Math.hypot(Math.tan(THREE.MathUtils.degToRad(pose.horizontalFovDeg/2)),
         Math.tan(THREE.MathUtils.degToRad(this.sceneHost.camera.fov/2)))))*1.05);
+    const equatorial = setThreeFromAzimuthAltitude(this.direction,pose.azimuthDeg,pose.altitudeDeg)
+      .applyMatrix3(this.transform.scientificThreeToEquatorial ?? this.transform.threeToEquatorial).normalize();
+    // Marge cobert pel con: evita reconsultar a cada tick, però invalida salts
+    // temporals o d'ubicació encara que la càmera visual no s'hagi mogut.
+    const margin=Math.max(.02,radius*.025);
     const key = snapshot.observationRevision + ":" + snapshot.mode + ":" + cameraDeepQueryKey(
       pose.azimuthDeg,
       pose.altitudeDeg,
       radius,
       limit,
     );
-    if (key === this.lastDeepKey) return;
+    if (key === this.lastDeepKey && THREE.MathUtils.radToDeg(equatorial.angleTo(this.lastDeepEquatorial))<margin) return;
     this.lastDeepKey = key;
+    this.lastDeepEquatorial.copy(equatorial);
+    const raDeg = (THREE.MathUtils.radToDeg(Math.atan2(equatorial.y,equatorial.x))+360)%360;
+    const decDeg = THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(equatorial.z,-1,1)));
     if (this.pendingDeepTimer !== null) window.clearTimeout(this.pendingDeepTimer);
     if (this.deepActive) {
       this.deepActive = false;
@@ -240,17 +249,13 @@ export class ObservationModeController {
       // Un canvi d'estat de descàrrega no invalida el mateix camp científic.
       if (this.snapshot?.observationRevision !== snapshot.observationRevision ||
         this.snapshot?.mode !== snapshot.mode || this.lastDeepKey !== key) return;
-      const equatorial = setThreeFromAzimuthAltitude(this.direction, pose.azimuthDeg, pose.altitudeDeg)
-        .applyMatrix3(this.transform.threeToEquatorial).normalize();
-      const raDeg = (THREE.MathUtils.radToDeg(Math.atan2(equatorial.y, equatorial.x)) + 360) % 360;
-      const decDeg = THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(equatorial.z, -1, 1)));
       const revision = ++this.deepQueryRevision;
       this.deepActive = true;
       this.bridge.requestCameraDepth({
         observationRevision: snapshot.observationRevision,
         deepQueryRevision: revision,
         raDeg, decDeg,
-        radiusDeg: radius,
+        radiusDeg: Math.min(180,radius+2*margin),
         photometricLimit: limit,
       });
     }, 300);
@@ -280,7 +285,7 @@ export class ObservationModeController {
     this.catalogLimit = limit;
     if (this.snapshot) {
       this.sceneHost.getStarFieldRenderer().setMagnitudeLimit(this.snapshot.mode === "camera"
-        ? this.snapshot.photographicPreview?.estimatedLimitMagnitude ?? limit : limit);
+        ? this.snapshot.queryMagnitudeLimit ?? limit : limit);
       this.scheduleDeepQuery(this.cameraRig.pose());
     }
   }

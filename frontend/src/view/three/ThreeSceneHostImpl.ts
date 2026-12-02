@@ -266,6 +266,8 @@ export class ThreeSceneHostImpl {
 
   presentObservation(snapshot: ObservationSnapshotMessage): void {
     this.observationSnapshot = snapshot;
+    this.starFieldRenderer.setObservation(snapshot);
+    this.galacticSkyRenderer.setPhotographicMode(snapshot.mode === "camera");
     this.updateObservationOverlays();
   }
 
@@ -374,7 +376,7 @@ export class ThreeSceneHostImpl {
       computeRenderPixelRatio(window.devicePixelRatio, rect.width, rect.height),
     );
     this.renderer.setSize(rect.width, rect.height);
-    this.starFieldRenderer.updateViewport(this.renderer.getPixelRatio());
+    this.starFieldRenderer.updateViewport(this.renderer.getPixelRatio(),rect.width,rect.height);
     container.appendChild(this.renderer.domElement);
 
     // Phase 4: Mount celestial labels
@@ -392,7 +394,7 @@ export class ThreeSceneHostImpl {
     );
     this.renderer.setPixelRatio(renderPixelRatio);
     this.renderer.setSize(widthPx, heightPx);
-    this.starFieldRenderer.updateViewport(renderPixelRatio);
+    this.starFieldRenderer.updateViewport(renderPixelRatio,widthPx,heightPx);
     this.labelViewportRevision++;
     this.updateObservationOverlays();
   }

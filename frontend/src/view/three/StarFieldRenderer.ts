@@ -24,6 +24,8 @@ import type { CelestialTransformState } from "./CelestialTransformState";
 import type { HorizonOcclusionState } from "./HorizonOcclusionState";
 import { CELESTIAL_SCENE_RADIUS } from "./celestialScenePolicy";
 import { computeStarFovScale } from "./shaders/starVisualParams";
+import type { ObservationSnapshotMessage } from "../../contracts/observation_contracts";
+import {cameraPresentation,cameraUniforms,updateCameraUniforms,type CameraPresentation} from "./cameraPhotometry";
 
 export interface StarResourceEntry {
   readonly resourceId: string;
@@ -54,6 +56,14 @@ export class StarFieldRenderer {
   private isVisible = true;
   private trailSuppressed = false;
   private devicePixelRatio = 1;
+  private viewportWidth = 1280;
+  private viewportHeight = 850;
+  private observation:ObservationSnapshotMessage|null = null;
+  private cameraPresentation:CameraPresentation|null = null;
+
+  public setObservation(snapshot:ObservationSnapshotMessage):void {this.observation=snapshot;}
+  public getCameraPresentation():CameraPresentation|null {return this.cameraPresentation;}
+  public usesVisualMagnitude():boolean {return this.nakedEyeResponse || this.observation?.mode==="camera";}
 
   /** Shared celestial transform and visibility state. */
   private transformState: CelestialTransformState | null = null;
@@ -117,7 +127,7 @@ export class StarFieldRenderer {
     this.nakedEyeResponse = enabled;
     for (const entry of this.resources.values()) {
       uniform<boolean>(entry.material, "u_nakedEyeResponse").value = enabled;
-      uniform<boolean>(entry.material, "u_useVisualMagnitude").value = enabled;
+      uniform<boolean>(entry.material, "u_useVisualMagnitude").value = this.usesVisualMagnitude();
       uniform<number>(entry.material, "u_pointScale").value = this.getPointScale();
       entry.material.uniformsNeedUpdate = true;
     }
@@ -205,6 +215,7 @@ export class StarFieldRenderer {
    */
   public prepareView(camera: THREE.PerspectiveCamera): boolean {
     this.updateCameraFov(horizontalFovDeg(camera));
+    this.cameraPresentation=cameraPresentation(this.observation,camera,this.viewportHeight);
     if (!this.transformState?.isValid) return false;
 
     camera.updateMatrixWorld(true);
@@ -222,6 +233,8 @@ export class StarFieldRenderer {
     for (const entry of this.resources.values()) {
       uniform<THREE.Matrix3>(entry.material, "u_equatorialToViewMatrix")
         .value.copy(this.equatorialToView);
+      updateCameraUniforms(entry.material.uniforms,this.cameraPresentation,this.viewportWidth*this.devicePixelRatio,this.viewportHeight*this.devicePixelRatio);
+      uniform<boolean>(entry.material,"u_useVisualMagnitude").value=this.usesVisualMagnitude();
       uniform<THREE.Vector3>(entry.material, "u_equatorialViewAnchor")
         .value.copy(this.viewAnchorEquatorial);
       entry.material.uniformsNeedUpdate = true;
@@ -321,11 +334,12 @@ export class StarFieldRenderer {
       vertexShader: STAR_VERTEX_SHADER,
       fragmentShader: STAR_FRAGMENT_SHADER,
       uniforms: {
+        ...cameraUniforms(),
         u_equatorialToENUMatrix: { value: mat3 },
         u_equatorialToViewMatrix: { value: new THREE.Matrix3() },
         u_equatorialViewAnchor: { value: new THREE.Vector3(0, 0, -1) },
         u_magnitudeLimit: { value: this.magnitudeLimit },
-        u_useVisualMagnitude: { value: this.nakedEyeResponse },
+        u_useVisualMagnitude: { value: this.usesVisualMagnitude() },
         u_nakedEyeResponse: { value: this.nakedEyeResponse },
         u_pointScale: { value: this.getPointScale() },
         u_devicePixelRatio: { value: this.devicePixelRatio },
@@ -376,8 +390,9 @@ export class StarFieldRenderer {
     );
   }
 
-  public updateViewport(dpr: number): void {
+  public updateViewport(dpr: number,width=this.viewportWidth,height=this.viewportHeight): void {
     this.devicePixelRatio = dpr;
+    this.viewportWidth=width;this.viewportHeight=height;
     for (const entry of this.resources.values()) {
       uniform<number>(entry.material, "u_devicePixelRatio").value = dpr;
       entry.material.uniformsNeedUpdate = true;

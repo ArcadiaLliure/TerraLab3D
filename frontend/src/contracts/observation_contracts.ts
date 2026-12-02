@@ -55,7 +55,7 @@ export interface OpticalMetricsSnapshot {
 }
 
 export interface PhotographicPreviewSnapshot {
-  readonly modelId: "terralab.photographic-limiting-magnitude.v1";
+  readonly modelId: "terralab.photographic-limiting-magnitude.v1" | "terralab.reference-camera.v2";
   readonly estimatedLimitMagnitude: number;
   readonly capturedPhotonIndex: number;
   readonly isoDetectionGainMagnitude: number;
@@ -63,6 +63,16 @@ export interface PhotographicPreviewSnapshot {
   readonly totalTransmission: number;
   readonly shortExposurePenaltyMagnitude: number;
   readonly skyPenaltyMagnitude: number;
+  readonly queryLimitMagnitude?: number | null;
+  readonly zeroMagnitudeElectrons?: number;
+  readonly skyElectronsPerPixel?: number;
+  readonly readNoiseElectrons?: number;
+  readonly fullWellElectrons?: number;
+  readonly digitalGain?: number;
+  readonly pixelScaleArcsec?: number;
+  readonly psfSigmaPixels?: number;
+  readonly exposureSeconds?: number;
+  readonly referenceDetector?: boolean;
 }
 
 export interface DeepCatalogStatusSnapshot {

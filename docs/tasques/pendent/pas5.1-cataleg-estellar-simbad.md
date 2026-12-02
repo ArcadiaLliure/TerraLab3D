@@ -373,6 +373,8 @@ El 30 de novembre s'ha corregit una incidència de biblioteca local: SIMBAD no e
 ## Treball pendent
 
 - [x] Corregir la pèrdua estel·lar a ull nu i homologar la matriu Bortle 1–9 i els controls, per ordre del propietari. PSF admissible de V=7,4 amb senyal en les quatre fases de píxel; V=8 exclosa amb límit 7,6; picking real a Bortle 1 i exclusió a Bortle 9; FOV/DPR i regressió instrumental verificats. [Diagnòstic, oracle, mapa, toleràncies i resultats](../../evidencies/pas5.1/fotometria-bortle/README.md).
+- [x] Corregir la previsualització de càmera, el fons panoràmic duplicat, la màscara daurada i el refresc després de salts temporals. Exposició única V2 de referència, PSF i traces fotomètriques, ISO com a guany, clipping/picking compartits, edicions preservades davant snapshots intermedis. Comparació GPU i vertical Firefox/Chromium sense moure el cursor. [Causes, decisions, proves i limitacions](../../evidencies/pas5.1/camera-fotografia/README.md).
+- [ ] Calibrar una resposta espectral i un detector reals, cel estès i processament fotogràfic, si s'aprova aquest abast. V2 és una referència explícita de presa única nocturna; la fotografia apilada aportada pel propietari no és un oracle radiomètric de 50 s a ISO 200. No tanca per si sola la paritat instrumental general de la casella anterior.
 
 - Integració amb navegació i terreny: [versió conjunta i comprovacions](../../evidencies/integracio-navegacio-simbad/README.md), a `integration/navegacio-simbad`, sense fusió a `main`. Es conserven els dos orígens i els criteris científics pendents d'aquest pas.
 

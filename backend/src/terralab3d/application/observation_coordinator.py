@@ -10,7 +10,7 @@ from enum import Enum
 from typing import Any, Awaitable, Callable
 
 from terralab3d.application.ports.persistence import PreferencesPort
-from terralab3d.domain.imaging.calculations import PhotographicLimitingMagnitudeModelV1
+from terralab3d.domain.imaging.calculations import ReferenceCameraModel
 from terralab3d.domain.imaging.models import PhotographicLimitingMagnitudeInputs
 from terralab3d.domain.optics.calculations import (
     OpticalValidationError,
@@ -54,9 +54,10 @@ class ObservationCoordinator:
         }
         self._warning: str | None = None
         self._deep_status = DeepCatalogStatus()
-        self._photometry = PhotographicLimitingMagnitudeModelV1()
+        self._photometry = ReferenceCameraModel()
         self._atmospheric_loss_mag = 0.20
         self._eye_limit_mag = 6.1
+        self._sky_background_enabled = True
         self._load_preferences()
 
     @property
@@ -76,6 +77,11 @@ class ObservationCoordinator:
                 atmospheric_loss_magnitude=self._atmospheric_loss_mag,
                 eye_limit_magnitude=self._eye_limit_mag,
                 optical_transmission=self._camera.optical_transmission,
+                pixel_pitch_um=profile.sensor.pixel_pitch_um or (
+                    profile.sensor.width_mm*1000/profile.sensor.resolution_width_px
+                    if profile.sensor.resolution_width_px else 4.0),
+                tracking_enabled=self._camera.tracking_enabled,
+                sky_background_enabled=self._sky_background_enabled,
             ))
         elif self._mode is ObservationMode.TELESCOPE:
             field = telescope_field(self._telescope)
@@ -93,7 +99,7 @@ class ObservationCoordinator:
             deep_catalog=self._deep_status,
             warning=self._warning,
             query_magnitude_limit=self._eye_limit_mag if self._mode is ObservationMode.EYE else (
-                preview.estimated_limit_magnitude if preview is not None else None),
+                (preview.query_limit_magnitude or preview.estimated_limit_magnitude) if preview is not None else None),
         )
 
     @property
@@ -194,13 +200,14 @@ class ObservationCoordinator:
         self._deep_status = status
         await self.publish_current()
 
-    async def update_environment(self, atmospheric_loss_mag: float, eye_limit_mag: float) -> bool:
+    async def update_environment(self, atmospheric_loss_mag: float, eye_limit_mag: float, sky_background_enabled: bool = True) -> bool:
         atmosphere = max(0.0, float(atmospheric_loss_mag))
         eye_limit = float(eye_limit_mag)
-        if abs(atmosphere - self._atmospheric_loss_mag) < 1e-9 and abs(eye_limit - self._eye_limit_mag) < 1e-9:
+        if abs(atmosphere - self._atmospheric_loss_mag) < 1e-9 and abs(eye_limit - self._eye_limit_mag) < 1e-9 and sky_background_enabled == self._sky_background_enabled:
             return False
         self._atmospheric_loss_mag = atmosphere
         self._eye_limit_mag = eye_limit
+        self._sky_background_enabled = sky_background_enabled
         self._revision += 1
         await self.publish_current()
         return True

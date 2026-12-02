@@ -223,7 +223,7 @@ Activeu la capa d'estrelles i cerqueu «Alnilam», una designació com «HIP 746
 
 ### 5.3. Bandes fotomètriques i modes d’observació
 
-A ull nu, la brillantor i el picking comparteixen la magnitud visual del catàleg actiu. SIMBAD aporta Johnson V publicada; Gaia conserva G i BP−RP, amb V estimada dins del domini de conversió i origen indicat. Combinat prioritza V publicada per a les fonts reconciliades. La magnitud és de catàleg i una estrella variable pot tenir una brillantor diferent en l'instant observat. Els modes instrumentals mantenen la seva banda i model de límit actuals; no s'han homologat com a fotometria visual telescòpica en aquesta correcció.
+A ull nu i en la previsualització de càmera, la brillantor i el picking comparteixen la magnitud visual del catàleg actiu. SIMBAD aporta Johnson V publicada; Gaia conserva G i BP−RP, amb V estimada dins del domini de conversió i origen indicat. Combinat prioritza V publicada per a les fonts reconciliades. La magnitud és de catàleg i una estrella variable pot tenir una brillantor diferent en l'instant observat. El telescopi manté el model anterior; aquesta correcció no n'homologa la fotometria visual.
 
 El color diferencia Johnson B−V de Gaia BP−RP i usa la conversió disponible dins del seu domini. Les entrades sense color utilitzable queden blanques. La foscor del cel, l'extinció i el relleu condicionen la visibilitat. Cada recurs viatja en un buffer binari en carregar-se o en resincronitzar la vista. La rotació del cel actualitza la transformació del recurs resident. La [visió adaptativa amb zoom](tasques/idees-per-madurar/visio-adaptativa-estrelles.md) és una proposta, encara no disponible.
 
@@ -280,7 +280,7 @@ $$\sin B = \hat{n}_{\text{Saturn}} \cdot \frac{\vec{r}_{\text{Saturn-obs}}}{\|\v
 
 ### 7.1. Què fa i per a què serveix
 
-Representa l'estructura a gran escala de la nostra galàxia i de l'univers profund: la panoràmica fotogràfica contínua de la Via Làctia a 360°, el mapa d'emissió tèrmica de pols interestel·lar capturat pel telescopi espacial Planck (ESA) i el catàleg complet OpenNGC/IC amb més de 13.000 nebuloses, galàxies i cúmuls estel·lars.
+Representa l'estructura a gran escala de la nostra galàxia i de l'univers profund: el mapa panoràmic de catàlegs estel·lars NASA/SVS a 360°, el mapa d'opacitat de pols interestel·lar de Planck (ESA) i el catàleg OpenNGC/IC amb més de 13.000 nebuloses, galàxies i cúmuls estel·lars. El panorama omet fonts brillants, però encara conté les febles: no és una fotografia de nebuloses ni un mapa sense estrelles. En mode càmera queda exclòs per evitar duplicitats amb les fonts puntuals i taques en ampliar-lo; en sortir-ne es recupera la visibilitat seleccionada sense baixar-lo de nou.
 
 ### 7.2. Com s'utilitza
 
@@ -402,8 +402,8 @@ Permet simular la visió a través d'instruments òptics reals: ull humà natura
 
 ### 11.2. Com s'utilitza
 
-1. A la pestanya **📐 Eines**, trieu el mode d'observació desitjat:
-   - **Mode Càmera:** Seleccioneu la mida del sensor (*Full Frame 35mm*, *APS-C*, *Micro 4/3*, *1"*) i la distància focal de l'objectiu ($14\text{ mm} - 600\text{ mm}$). La cúpula mostrarà el marc de composició amb el camp de visió exacte.
+1. A **Ubicació → Navegació**, trieu el mode d'observació al costat de caminar/volar:
+   - **Mode Càmera:** Seleccioneu *APS-C*, *Full Frame* o un perfil personal, i la focal de l'objectiu. El marc mostra el camp de visió derivat del sensor.
    - **Mode Telescopi:** Definiu la distància focal del tub òptic i de l'ocular per calcular el cercle de camp i l'augment.
 
 ### 11.3. Com funciona per dins: Òptica Geomètrica
@@ -411,6 +411,12 @@ Permet simular la visió a través d'instruments òptics reals: ull humà natura
 El camp de visió horitzontal ($\text{FOV}_{\text{h}}$) i vertical ($\text{FOV}_{\text{v}}$) d'un sensor de dimensions $w_{\text{sensor}} \times h_{\text{sensor}}$ i distància focal $f$ es calcula com:
 $$\text{FOV}_{\text{h}} = 2 \arctan\left( \frac{w_{\text{sensor}}}{2 f} \right), \quad \text{FOV}_{\text{v}} = 2 \arctan\left( \frac{h_{\text{sensor}}}{2 f} \right)$$
 La magnificació telescòpica s'obté com $M = \frac{f_{\text{telescopi}}}{f_{\text{ocular}}}$.
+
+La previsualització nocturna és una **exposició única sense apilat ni processament d'histograma**, amb detector de referència. A igual focal, obrir el diafragma i augmentar el temps capten més fotons. ISO canvia el guany digital i la saturació de pantalla, sense crear fotons ni aprofundir per si sol la detecció. Amb **Seguiment** desactivat, el flux es distribueix al llarg de la traça sideral; amb seguiment, sobre una PSF puntual. El retall del sensor també governa la selecció. Els canvis s'envien després d'un breu retard d'edició i no requereixen moure el cursor. Canviar l'hora o la ubicació invalida el camp equatorial antic encara que la càmera es mantingui fixa.
+
+Prova reproduïble: nit, Bortle 1, APS-C, 250 mm, f/4, 50 s i ISO 200; compara després ISO 1600 i activa/desactiva **Seguiment**. No s'ha de comparar aquesta presa amb una fotografia apilada i processada. El panell etiqueta el detector de referència; no és una predicció calibrada d'una càmera comercial. El fons nocturn mitjà és aproximat; nebuloses i pols fotogràfiques no se simulen amb el panorama. [Hipòtesis, proves i limitacions](evidencies/pas5.1/camera-fotografia/README.md).
+
+![Exposició única de referència, 50 s a ISO 200](evidencies/pas5.1/camera-fotografia/final-chrome-50s-iso200-seguiment.png)
 
 **Passos d'origen:** [Pas 19 — Modes d'observació instrumental](tasques/completat/pas19-modes-optics.md).
 

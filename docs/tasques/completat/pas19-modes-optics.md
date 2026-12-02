@@ -11,7 +11,7 @@
 - [x] UI de telescopi amb paràmetres, HUD, moviment fi/ràpid, GoTo de selecció i RA/Dec manual.
 - [x] Snapshot científic autoritatiu després de l'arrencada i de cada mutació vàlida; els borradors locals no alteren geometria ni resultats abans de l'acceptació.
 - [x] Perfils personals i selecció persistents en JSON atòmic; l'arrencada sempre torna a `eye`.
-- [x] `PhotographicLimitingMagnitudeModelV1` reproduïble i separat de qualsevol futura magnitud visual telescòpica.
+- [x] Càmera amb `ReferenceCameraModel` V2 d'exposició única, explícit i separat de qualsevol futura magnitud visual telescòpica; V1 es conserva com a oracle històric.
 - [x] Profunditat local out-of-core, deduplicació, top-N global incremental, cancel·lació i recurs estable. La [correcció del Pas 5.1](../pendent/pas5.1-cataleg-estellar-simbad.md) substitueix l'interval fix inicial `(8, photometricLimit]` per identitats residents i cobertura del catàleg, estén les consultes als tres modes i sincronitza revisions en recarregar. [Verificació i límits fotomètrics oberts](../../evidencies/pas5.1/biblioteca-profunditat/README.md).
 - [x] Ownership de traces `explicitSession > cameraPreview > none`, amb recuperació automàtica de la preview.
 
@@ -97,7 +97,13 @@ Sense resolució, un pitch conegut usa `206,265·pitch/focal` arcsec/px. La
 coherència amb píxels quadrats es valida al 2 % inclusiu; els píxels no
 quadrats exigeixen pitch X/Y o derivación completa de dimensions i resolució.
 
-### PhotographicLimitingMagnitudeModelV1
+### Càmera V2 de referència — correcció del Pas 5.1
+
+La [fita del 2 de desembre de 2026](../../evidencies/pas5.1/camera-fotografia/README.md) substitueix V1 en el coordinador. El senyal segueix Pogson i àrea·temps·transmissió; la profunditat es deriva de SNR=5, amb detector explícit. ISO és guany digital. Punts i traces comparteixen flux V, extinció diferencial, PSF, SNR, projecció perspectiva, oclusió i retall rectangular. El con cobreix el límit amb seguiment; sense seguiment, la detecció GPU/CPU usa la longitud real dependent de la declinació i el límit mostrat és el conservador de l'equador. El panorama NASA que encara conté fonts febles s'exclou de càmera, i el fons nocturn mitjà deriva del senyal de cel del detector de referència. No simula nebuloses, apilat ni una càmera comercial calibrada.
+
+`observation-state.schema.json` admet V1/V2 i exigeix els termes de detector de V2. La consulta profunda usa la transformació celeste autoritativa, separada de l'SLERP visual; un marge cobert pel con evita consultes per tick sense conservar camps anteriors als salts temporals. El formulari captura l'edició abans del debounce i la preserva davant snapshots intermedis. La màscara exterior és negra i el daurat només marca el contorn.
+
+### PhotographicLimitingMagnitudeModelV1 — oracle històric substituït
 
 Domini: estimació empírica de detecció puntual, no radiometria absoluta ni
 simulació RAW. Unitats: focal i diàmetre en mm, exposició en segons, ISO
@@ -156,6 +162,8 @@ només entra a `T_total`; ISO no modifica `capturedPhotonIndex`.
 - [x] Proves, captures, fórmules i mètriques són reproduïbles.
 
 ## Proves i evidències obligatòries
+
+La verificació vigent de V2 és a [càmera, PSF i Firefox/Chromium](../../evidencies/pas5.1/camera-fotografia/README.md). La llista següent conserva l'homologació original del Pas 19; no implica que el `typecheck` global actual passi, perquè hi ha 11 errors previs documentats.
 
 - [x] ### Automatització
 - [x] `pytest`: 140 proves de backend, incloses 12 del Pas 19.

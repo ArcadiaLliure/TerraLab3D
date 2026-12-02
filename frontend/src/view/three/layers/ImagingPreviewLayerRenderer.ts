@@ -51,7 +51,11 @@ export class ImagingPreviewLayerRendererImpl implements ImagingPreviewLayerRende
         vec2 corner=mat2(c,s,-s,c)*uHalfSize;
         float handleDistance=length((screenP-corner)*uViewportPx*0.5);
         float handle=1.0-smoothstep(7.0,10.0,handleDistance);
-        gl_FragColor=vec4(vec3(0.78,0.68,0.30),max(line*0.9,handle))+vec4(0.0,0.0,0.0,outside*0.38);
+        float frameAlpha=max(line*0.9,handle);
+        float maskAlpha=outside*0.38;
+        float alpha=frameAlpha+maskAlpha*(1.0-frameAlpha);
+        vec3 color=vec3(0.78,0.68,0.30)*frameAlpha/max(alpha,1e-6);
+        gl_FragColor=vec4(color,alpha);
       }`,
   });
   private readonly mesh = new THREE.Mesh(this.geometry, this.material);

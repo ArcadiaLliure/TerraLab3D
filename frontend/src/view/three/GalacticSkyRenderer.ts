@@ -71,6 +71,7 @@ export class GalacticSkyRenderer {
   private milkyWayRevision = 0;
   private planckRevision = 0;
   private disposed = false;
+  private photographicMode = false;
   private _milkyWayTextureLoadCount = 0;
   private _planckTextureLoadCount = 0;
   private _staleTextureCount = 0;
@@ -130,6 +131,12 @@ export class GalacticSkyRenderer {
 
   updateEnvironment(snapshot: SkyEnvironmentSnapshot): void {
     uniform<number>(this.material, "u_skyVisibility").value = galacticVisibilityFactor(snapshot);
+  }
+
+  /** El panorama NASA inclou estrelles febles: no és un fons radiomètric. */
+  setPhotographicMode(active: boolean): void {
+    this.photographicMode = active;
+    this.syncLayerVisibility();
   }
 
   setMilkyWayVisible(visible: boolean): void {
@@ -240,9 +247,9 @@ export class GalacticSkyRenderer {
   private syncLayerVisibility(): void {
     const localFrameReady = this.transformState?.isValid ?? false;
     uniform<boolean>(this.material, "u_milkyWayEnabled").value =
-      localFrameReady && this.milkyWayRequestedVisible && this.milkyWay !== null;
+      !this.photographicMode && localFrameReady && this.milkyWayRequestedVisible && this.milkyWay !== null;
     uniform<boolean>(this.material, "u_planckDustEnabled").value =
-      localFrameReady && this.planckDustRequestedVisible && this.planckDust !== null;
+      !this.photographicMode && localFrameReady && this.planckDustRequestedVisible && this.planckDust !== null;
   }
 }
 

@@ -20,6 +20,7 @@ export class CelestialTransformState {
   private _visualRevision = 0;
   private readonly _equatorialToThree = new THREE.Matrix3();
   private readonly _threeToEquatorial = new THREE.Matrix3();
+  private readonly _scientificThreeToEquatorial = new THREE.Matrix3();
   private _valid = false;
 
   private _fromQuat = new THREE.Quaternion();
@@ -46,6 +47,11 @@ export class CelestialTransformState {
     return this._threeToEquatorial;
   }
 
+  /** Objectiu autoritatiu per consultar dades, independent de l'SLERP visual. */
+  get scientificThreeToEquatorial(): THREE.Matrix3 {
+    return this._scientificThreeToEquatorial;
+  }
+
   get quaternion(): THREE.Quaternion {
     return this._visualQuat;
   }
@@ -70,6 +76,7 @@ export class CelestialTransformState {
 
     // Converteix la matriu 3x3 rebuda (row-major) a Quaternion
     const m = matrix3x3 as [number, number, number, number, number, number, number, number, number];
+    this._scientificThreeToEquatorial.set(...m).invert();
     const mat4 = this._matrixScratch.set(
       m[0], m[1], m[2], 0,
       m[3], m[4], m[5], 0,

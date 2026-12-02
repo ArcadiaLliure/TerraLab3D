@@ -93,7 +93,7 @@ assert(projectStereographicViewDirectionToNdc([0.0, 0.0, 1.0], 100.0, 2.0) === n
 near(quantizeTrailLinearChannel(1.0), 1.0, 1e-12, "white remains white after reference color bucketing");
 assert(quantizeTrailLinearChannel(0.0) > 0.0, "reference color bucket reproduces TerraLab's lowest midpoint");
 assert(
-  estimateTrailGpuBytes(6_793, 96) === 166_512,
+  estimateTrailGpuBytes(6_793, 96) === 193_684,
   "reference catalog resident-byte estimate is exact",
 );
 assert(
@@ -286,7 +286,7 @@ preview.setCameraPreview(true,30,15);
 assert(preview.getMetrics().starCount===21_001,"camera preview includes deep sources even when the all-sky base exceeds the old trail budget");
 const previewGeometry=(previewRoot.getObjectByName("starTrailLines") as THREE.Mesh).geometry;
 const trailColors=previewGeometry.getAttribute("trailColor").array;
-near(trailColors[trailColors.length-3]!,quantizeTrailLinearChannel(128/255),1e-6,"normalized uint8 colour is preserved in the deep trail");
+near(trailColors[trailColors.length-3]!,128/255,1e-6,"el color lineal uint8 de la previsualització no es torna a quantitzar");
 const previewBuilds=preview.getMetrics().geometryBuildCount;
 previewResources.set(previewDeep.resourceId,{...previewDeep,version:"deep-2"});
 preview.update(8_000);

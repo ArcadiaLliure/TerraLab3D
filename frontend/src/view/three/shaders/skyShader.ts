@@ -26,6 +26,7 @@ uniform vec3 u_zenithColorLinear;
 uniform vec3 u_horizonColorLinear;
 uniform vec3 u_groundColorLinear;
 uniform float u_geometricHorizonDeg;
+uniform float u_photoSkyLevel;
 
 uniform sampler2D u_skyglowTexture;
 uniform int u_skyglowAzimuths;
@@ -67,6 +68,14 @@ void main() {
         // Referència angular del backend. Les malles DEM es dibuixen al davant.
         vec3 unmappedGround = max(vec3(0.004, 0.006, 0.009), mix(u_groundColorLinear, horizonColor, 0.18));
         gl_FragColor = vec4(unmappedGround, 1.0);
+        #include <colorspace_fragment>
+        return;
+    }
+
+    // Exposició única: fons mitjà del detector de referència, sense l'estirament
+    // visual del cel a ull nu ni el panorama que ja conté estrelles febles.
+    if(u_photoSkyLevel >= 0.0 && u_sunAltitudeDeg < -18.0 && u_diagnosticMode == 0){
+        gl_FragColor=vec4(vec3(u_photoSkyLevel),1.0);
         #include <colorspace_fragment>
         return;
     }

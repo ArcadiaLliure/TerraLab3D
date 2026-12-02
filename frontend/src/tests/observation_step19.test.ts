@@ -4,6 +4,7 @@ import { telescopeOverlayRadiusY } from "../view/three/layers/ScopeLayerRenderer
 import { StarTrailLayerRendererImpl } from "../view/three/layers/StarTrailLayerRendererImpl";
 import { cameraDeepQueryKey, ObservationModeController } from "../application/ObservationModeController";
 import { trackedFieldRotationDeg } from "../domain/observation/fieldRotation";
+import {CelestialTransformState} from '../view/three/CelestialTransformState';
 
 let failures = 0;
 function assert(condition: boolean, message: string): void {
@@ -69,9 +70,9 @@ Object.assign(globalThis, {window: {
 const requests: {observationRevision:number}[] = [];
 const controller = Object.assign(Object.create(ObservationModeController.prototype), {
   catalogLimit:15, lastDeepKey:"", deepActive:false, deepQueryRevision:0, pendingDeepTimer:null,
-  direction:new THREE.Vector3(), transform:{isValid:true,threeToEquatorial:new THREE.Matrix3()},
+  direction:new THREE.Vector3(), lastDeepEquatorial:new THREE.Vector3(),transform:{isValid:true,threeToEquatorial:new THREE.Matrix3()},
   sceneHost:{camera:{fov:10},getStarFieldRenderer:()=>({disposeResource:()=>undefined})},
-  bridge:{requestCameraDepth:(request:{observationRevision:number})=>requests.push(request)},
+  bridge:{requestCameraDepth:(request:{observationRevision:number})=>requests.push(request),cancelCameraDepth:()=>undefined},
   snapshot:{mode:"eye",observationRevision:1,queryMagnitudeLimit:10},
 });
 const pose={azimuthDeg:142,altitudeDeg:32,horizontalFovDeg:12,rollDeg:0};
@@ -80,7 +81,22 @@ controller.snapshot={...controller.snapshot,observationRevision:2};
 controller.scheduleDeepQuery(pose);
 for (const callback of pending.values()) callback();
 assert(requests.length===1 && requests[0]?.observationRevision===2,"latest observation revision resumes an identical cone");
+pending.clear();
+const target=new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationY(.5));
+controller.transform.scientificThreeToEquatorial=target;
+controller.scheduleDeepQuery(pose);
+assert(pending.size===1,'un salt del marc autoritatiu reconsulta sense moure la càmera');
+for(const callback of pending.values())callback();
+assert(requests.length===2,'la consulta no reutilitza el con anterior al salt temporal');
 Object.assign(globalThis,{window:previousWindow});
+
+const frame=new CelestialTransformState();
+frame.update(1,[1,0,0,0,1,0,0,0,1],0);
+frame.update(2,[0,-1,0,1,0,0,0,0,1],1000);
+const visual=new THREE.Vector3(1,0,0).applyMatrix3(frame.threeToEquatorial);
+const scientific=new THREE.Vector3(1,0,0).applyMatrix3(frame.scientificThreeToEquatorial);
+assert(visual.distanceTo(new THREE.Vector3(1,0,0))<1e-10,'el marc visual encara interpola');
+assert(scientific.distanceTo(new THREE.Vector3(0,-1,0))<1e-10,'la consulta usa el marc autoritatiu final');
 
 const noop=()=>undefined;
 const resumed=Object.assign(Object.create(ObservationModeController.prototype),{

@@ -16,6 +16,8 @@ El [selector verificat al navegador](evidencies/pas5.1/selector-catalegs.md) ofe
 
 La [correcció de fotometria a ull nu](evidencies/pas5.1/fotometria-bortle/README.md) verifica la PSF en gran angular, el flux lineal, el picking i la diferenciació Bortle 1–9. Retira una atenuació de pantalla que actuava com un filtre addicional. El Pas 5.1 continua parcial pels seus altres criteris; el punt de represa general anterior es conserva.
 
+La [correcció de càmera i refresc del 2 de desembre](evidencies/pas5.1/camera-fotografia/README.md) substitueix la previsualització d'opacitat uniforme per una exposició única de referència amb PSF, SNR i guany explícits; exclou el panorama que duplicava fonts febles. Les consultes profundes usen el marc celeste autoritatiu i reaccionen als salts temporals sense moviment del cursor. La comparació Firefox/Chromium i les limitacions pendents consten a l'evidència; no es certifica el Pas 5.1 complet.
+
 > **Punt de represa general anterior: [Subfita 7.1-D — SQM zenital i Bortle de referència](tasques/pendent/7.1-d-zenit-sqm.md).** La [subfita 7.1-C](tasques/completat/7.1-c-dispersio.md) ha verificat la dispersió artificial de punt fix (estat `parcial`, pendent calibratge, amb [evidències](evidencies/pas7.1-c/certificacio-skyglow-2026-09-21.txt)). La pròxima tasca executable és la Subfita 7.1-D per calibrar la dispersió contra mesures SQM zenitals i establir el Bortle de referència. El [Pas 24](tasques/pendent/pas24-cataleg-recursos-descarregues.md) continua parcial a la seqüència general.
 
 La instrucció **«continua amb el pla de millores»** és suficient: Codex ha de començar en aquest README, seguir el punter anterior i executar només el primer pas que encara no compleixi el seu criteri de sortida.

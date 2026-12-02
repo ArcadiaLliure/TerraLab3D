@@ -32,6 +32,8 @@ Modelar sensor, ISO, exposició, saturació, senyal, soroll, traces i previsuali
 | `ImagingSession` | Agregat | Configuració de captura | Esquelet |
 | `ImagingSignalCalculator` | Protocol científic | Senyal, soroll i saturació | Esquelet |
 | `ExposurePreviewModel` | Servei | Paràmetres de previsualització | Esquelet |
+| `ReferenceCameraModel` | Càlcul pur | Exposició única V, SNR, límit, guany i PSF de referència | Connectat amb `ObservationCoordinator` i verificat; [evidència](../../../../../docs/evidencies/pas5.1/camera-fotografia/README.md) |
+| `PhotographicLimitingMagnitudeModelV1` | Càlcul pur històric | Oracle empíric anterior, preservat per a regressió | Verificat amb vectors dorats; ja no governa la càmera |
 
 El paquet separa `models.py` (tipus i invariants), `calculations.py` (algoritmes científics purs) i `services.py` (composició de regles de domini).
 

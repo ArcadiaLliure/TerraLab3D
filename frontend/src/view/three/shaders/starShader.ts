@@ -4,6 +4,7 @@ import {
 } from "./horizonOcclusionShader";
 import { MAGNITUDE_FLUX_EXPONENT, MINIMUM_STAR_ALPHA } from "./starVisibilityConstants";
 import { STAR_VISUAL_PARAMS } from "./starVisualParams";
+import { CAMERA_GLSL } from "../cameraPhotometry";
 
 /** Photometric star shader with the shared terrain-horizon lookup. */
 export const STAR_VERTEX_SHADER = /* glsl */ `
@@ -31,6 +32,9 @@ export const STAR_VERTEX_SHADER = /* glsl */ `
   varying float vMagnitude;
   varying float vAlpha;
   varying float vDisplayIntensity;
+  varying float vPhotoPeak;
+  varying float vPhotoDiameter;
+  ${CAMERA_GLSL}
   ${HORIZON_GLSL_FUNCTIONS}
 
   void main() {
@@ -64,6 +68,9 @@ export const STAR_VERTEX_SHADER = /* glsl */ `
     float relativeFlux = pow(10.0, clamp(-${MAGNITUDE_FLUX_EXPONENT} *
       (vMagnitude + extinction - u_displayReferenceMagnitude), -30.0, 30.0));
     vDisplayIntensity = relativeFlux / (1.0 + relativeFlux);
+    vPhotoPeak=u_photoSignalZero*pow(10.0,-0.4*(vMagnitude+extinction))/(6.2831853*u_photoSigmaCss*u_photoSigmaCss);
+    if(u_photographic) vAlpha=contrastMagnitude>effectiveLimit?0.0:
+      smoothstep(3.0,5.0,photoSnr(vMagnitude,position.z,extinction));
 
     if (vMagnitude > u_magnitudeLimit || vAlpha < ${MINIMUM_STAR_ALPHA}) {
       gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -83,6 +90,11 @@ export const STAR_VERTEX_SHADER = /* glsl */ `
     if (vMagnitude < 1.0) baseSize += (1.0 - vMagnitude) * 4.0;
     // Un punt subpíxel pot perdre tots els fragments del disc circular.
     gl_PointSize = clamp(baseSize * u_pointScale * u_devicePixelRatio, ${STAR_VISUAL_PARAMS.minPointSize.toFixed(1)} * u_devicePixelRatio, 64.0);
+    if(u_photographic){
+      float radius=u_photoSigmaCss*sqrt(max(9.0,2.0*log(max(vPhotoPeak,1.0)/0.0003)));
+      gl_PointSize=clamp(2.0*radius*u_devicePixelRatio,2.0*u_devicePixelRatio,64.0);
+    }
+    vPhotoDiameter=gl_PointSize/u_devicePixelRatio;
   }
 `;
 
@@ -92,8 +104,17 @@ export const STAR_FRAGMENT_SHADER = /* glsl */ `
   varying float vMagnitude;
   varying float vAlpha;
   varying float vDisplayIntensity;
+  varying float vPhotoPeak;
+  varying float vPhotoDiameter;
+  ${CAMERA_GLSL}
 
   void main() {
+    if(u_photographic){
+      if(outsidePhoto(gl_FragCoord.xy/u_photoViewport*2.0-1.0)) discard;
+      vec2 delta=(gl_PointCoord-vec2(0.5))*vPhotoDiameter;
+      float profile=exp(-0.5*dot(delta,delta)/(u_photoSigmaCss*u_photoSigmaCss));
+      gl_FragColor=vec4(clamp(vColor*vPhotoPeak*profile*vAlpha,0.0,1.0),1.0);
+    }else{
     vec2 coord = gl_PointCoord - vec2(0.5);
     float distSq = dot(coord, coord);
     if (distSq > 0.25) discard;
@@ -119,6 +140,7 @@ export const STAR_FRAGMENT_SHADER = /* glsl */ `
     gl_FragColor = u_nakedEyeResponse
       ? vec4(finalColor * finalAlpha * vAlpha * vDisplayIntensity, 1.0)
       : vec4(finalColor, finalAlpha * vAlpha);
+    }
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }

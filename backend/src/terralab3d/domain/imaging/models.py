@@ -29,3 +29,6 @@ class PhotographicLimitingMagnitudeInputs:
     atmospheric_loss_magnitude: float
     eye_limit_magnitude: float
     optical_transmission: float | None = None
+    pixel_pitch_um: float = 4.0
+    tracking_enabled: bool = True
+    sky_background_enabled: bool = True

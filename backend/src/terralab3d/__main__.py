@@ -1785,6 +1785,7 @@ async def run() -> int:
             environment_changed = await observation_coordinator.update_environment(
                 sky.visibility.extinction_coefficient,
                 sky.visibility.zenith_magnitude_limit,
+                sky_background_enabled=sky.atmosphere_enabled,
             )
             if environment_changed:
                 star_coordinator.cancel_deep_catalog(0)

@@ -66,6 +66,7 @@ export class SkyPage {
   private starCountLabel!: HTMLSpanElement;
   private starsToggleBtn!: HTMLButtonElement;
   private starsVisible = true;
+  private readonly photographicHint = document.createElement('p');
   
   private atmoToggleBtn!: HTMLButtonElement;
   private pureColorsToggleBtn!: HTMLButtonElement;
@@ -514,6 +515,10 @@ export class SkyPage {
       onVisibilityChanged: (visible) => this.options.onPlanckDustToggled?.(visible),
     });
     group.appendChild(this.planckDustRow.getElement());
+    this.photographicHint.className='photographic-background-hint';
+    this.photographicHint.textContent='En càmera, el fons panoràmic de Via Làctia i Planck queda exclòs per evitar duplicar fonts febles. Les opcions es recuperen en sortir-ne.';
+    this.photographicHint.hidden=true;
+    group.appendChild(this.photographicHint);
 
     this.ngcRow = new ResourceBackedLayerRow(this.resourceManager, {
       label: "Catàleg NGC/IC",
@@ -567,6 +572,10 @@ export class SkyPage {
     }
     
     this.lpSourceLabel.textContent = lightPollutionStatus(snapshot, true);
+  }
+
+  public presentObservationMode(mode:string):void {
+    this.photographicHint.hidden=mode!=='camera';
   }
 
   public updateSolarSystem(snapshot: SolarSystemSnapshot): void {
