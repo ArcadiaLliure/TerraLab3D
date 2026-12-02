@@ -1,0 +1,422 @@
+{
+  "state": {
+    "metrics": {
+      "geometryBuildCount": 1,
+      "materialBuildCount": 1,
+      "milkyWayTextureLoadCount": 1,
+      "planckTextureLoadCount": 0,
+      "staleTextureCount": 0,
+      "textureUploadBytes": 292435456,
+      "activeTextureCount": 2,
+      "diffuseTextureLoadCount": 1
+    },
+    "visibility": {
+      "localFrameReady": true,
+      "milkyWayVisible": false,
+      "planckDustVisible": false,
+      "diffuseVisible": true
+    },
+    "observation": {
+      "schemaVersion": 2,
+      "observationRevision": 28,
+      "mode": "camera",
+      "cameraProfiles": [
+        {
+          "profileId": "camera:aps-c",
+          "name": "APS-C",
+          "sensor": {
+            "key": "aps_c",
+            "widthMm": 23.6,
+            "heightMm": 15.7,
+            "resolutionWidthPx": null,
+            "resolutionHeightPx": null,
+            "squarePixels": true,
+            "pixelPitchUm": null,
+            "pixelPitchXUm": null,
+            "pixelPitchYUm": null
+          },
+          "builtIn": true
+        },
+        {
+          "profileId": "camera:full-frame",
+          "name": "Full Frame",
+          "sensor": {
+            "key": "full_frame",
+            "widthMm": 36,
+            "heightMm": 24,
+            "resolutionWidthPx": null,
+            "resolutionHeightPx": null,
+            "squarePixels": true,
+            "pixelPitchUm": null,
+            "pixelPitchXUm": null,
+            "pixelPitchYUm": null
+          },
+          "builtIn": true
+        },
+        {
+          "profileId": "camera:canon-90d",
+          "name": "Canon EOS 90D · detector de referència",
+          "sensor": {
+            "key": "canon_90d",
+            "widthMm": 22.3,
+            "heightMm": 14.8,
+            "resolutionWidthPx": 6960,
+            "resolutionHeightPx": 4640,
+            "squarePixels": true,
+            "pixelPitchUm": 3.2,
+            "pixelPitchXUm": null,
+            "pixelPitchYUm": null
+          },
+          "builtIn": true
+        }
+      ],
+      "camera": {
+        "selectedProfileId": "camera:canon-90d",
+        "focalLengthMm": 14,
+        "fNumber": 2.8,
+        "iso": 3200,
+        "exposureSeconds": 20,
+        "trackingEnabled": false,
+        "frameRotationDeg": 0,
+        "opticalTransmission": null,
+        "frameCount": 1,
+        "autoDevelop": false
+      },
+      "telescope": {
+        "focalLengthMm": 800,
+        "apertureDiameterMm": 100,
+        "eyepieceFocalLengthMm": 20,
+        "eyepieceAfovDeg": 50,
+        "observationKind": "visual",
+        "photography": {
+          "selectedProfileId": "camera:aps-c",
+          "focalLengthMm": 800,
+          "fNumber": 8,
+          "iso": 800,
+          "exposureSeconds": 10,
+          "trackingEnabled": true,
+          "frameRotationDeg": 0,
+          "opticalTransmission": null,
+          "frameCount": 9,
+          "autoDevelop": true
+        }
+      },
+      "field": {
+        "widthDeg": 77.06963531872047,
+        "heightDeg": 55.71930139048454,
+        "shape": "rectangle",
+        "diagonalDeg": 87.4148879363711,
+        "aspectRatio": 1.5067567567567568,
+        "solidAngleSr": 1.181622115542273
+      },
+      "metrics": {
+        "pixelScaleXArcsec": 39.86360447520025,
+        "pixelScaleYArcsec": 43.230492458134556,
+        "magnification": null,
+        "exitPupilMm": null,
+        "trueFovDeg": null
+      },
+      "photographicPreview": {
+        "modelId": "terralab.reference-camera.v3",
+        "estimatedLimitMagnitude": 9.914834486877838,
+        "capturedPhotonIndex": 1066158.5132409367,
+        "isoDetectionGainMagnitude": 0,
+        "atmosphericTransmission": 0.7943282347242815,
+        "totalTransmission": 0.6354625877794252,
+        "shortExposurePenaltyMagnitude": 0,
+        "skyPenaltyMagnitude": 0,
+        "queryLimitMagnitude": 10.278334906520264,
+        "zeroMagnitudeElectrons": 1066158.5132409367,
+        "skyElectronsPerPixel": 4.915604838156292,
+        "readNoiseElectrons": 4,
+        "fullWellElectrons": 50000,
+        "digitalGain": 32,
+        "pixelScaleArcsec": 47.14624137142857,
+        "psfSigmaPixels": 0.849751571382553,
+        "exposureSeconds": 20,
+        "referenceDetector": true,
+        "frameCount": 1,
+        "integrationSeconds": 20,
+        "autoDevelop": false,
+        "backgroundNoiseElectrons": 4.5733581576513656,
+        "sensorSaturationElectrons": 1562.5,
+        "diffuseReferenceElectronsPerPixel": 23.698231066043924
+      },
+      "deepCatalog": {
+        "state": "ready",
+        "deepQueryRevision": 3,
+        "residentMagnitudeLimit": 0,
+        "selectedStarCount": 133001,
+        "truncated": false,
+        "message": null
+      },
+      "warning": null,
+      "queryMagnitudeLimit": 10.278334906520264,
+      "type": "observation_snapshot",
+      "viewId": "a0348cc45a214cc5"
+    },
+    "counts": {
+      "resident": 195944,
+      "inSensor": 74452,
+      "aboveHorizon": 71754,
+      "snr3": 36274,
+      "snr5": 19264,
+      "renderEligible": 27899,
+      "resources": [
+        {
+          "id": "stars:general",
+          "count": 62943,
+          "version": "8e4ce80e864e-24"
+        },
+        {
+          "id": "stars:deep:camera:a0348cc45a214cc5",
+          "count": 133001,
+          "version": "8e4ce80e864e-30"
+        }
+      ]
+    },
+    "credit": "CÀMERA 77.07° × 55.72° · mlim 9.91 · 1 × 20 s · ESO/S. Brunier · derivat difús relatiu",
+    "diffuseResource": {
+      "descriptor": {
+        "id": "sky.milky_way.diffuse",
+        "name": "Via Làctia difusa fotogràfica",
+        "description": "Fons derivat del panorama públic ESO; pics estel·lars retirats i normalització relativa. No és radiància absoluta calibrada.",
+        "domain": "sky",
+        "category": "deep_sky",
+        "provider": "ESO/S. Brunier",
+        "acquisitionKind": "STATIC_FILE",
+        "citation": "ESO/S. Brunier (2009), The Milky Way panorama, eso0932a, versió pública 6000 × 3000.",
+        "license": "CC BY 4.0 · derivat amb separació de pics i reducció de resolució",
+        "originalSourceUrl": "https://www.eso.org/public/images/eso0932a/",
+        "directUrl": null,
+        "variants": [
+          {
+            "id": "eso-diffuse-3k",
+            "title": "Fons difús · 3K",
+            "sourceUrl": "https://cdn.eso.org/images/original/eso0932a.tif",
+            "sourceUrls": [],
+            "format": "tif",
+            "mimeType": "image/tiff",
+            "width": 3000,
+            "height": 1500,
+            "publishedSizeLabel": "27,7 MB de font",
+            "expectedBytes": 29082084,
+            "checksum": {
+              "algorithm": "sha256",
+              "value": "10f209ab83e1fd89e7fa1ed70277ffc6ed19c43549f04ec637c6806d98aff035"
+            },
+            "priority": 0,
+            "metadata": {}
+          }
+        ],
+        "credits": [
+          "ESO/S. Brunier",
+          "Derivat difús: separació determinista de pics; normalització relativa; sense IA"
+        ],
+        "dependencies": [],
+        "metadata": {
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+          "absolutePhotometry": false
+        }
+      },
+      "installation": {
+        "status": "READY",
+        "variantId": "eso-diffuse-3k",
+        "downloadedBytes": 29082084,
+        "verifiedAt": "1796236799.8927495",
+        "error": null,
+        "manifestData": {
+          "renderFormat": "png",
+          "renderWidth": 3000,
+          "renderHeight": 1500,
+          "coordinateFrame": "GALACTIC",
+          "projection": "plate-carree/equirectangular",
+          "sourceSha256": "10f209ab83e1fd89e7fa1ed70277ffc6ed19c43549f04ec637c6806d98aff035",
+          "renderSha256": "89927e9ddf6c0982098d6858813ca20884621fa382fca4910d23e423cf17ec52",
+          "processorVersion": "eso0932a-diffuse-v3",
+          "normalization": 0.0467379204928875,
+          "minimumStructureDeg": 1.4,
+          "peakOpeningPixels": 21,
+          "smoothingSigmaPixels": 10,
+          "sourceColorProfile": "embedded ICC to sRGB",
+          "absolutePhotometry": false,
+          "credit": "ESO/S. Brunier",
+          "license": "CC BY 4.0"
+        }
+      }
+    }
+  },
+  "stacked": {
+    "counts": {
+      "resident": 312943,
+      "inSensor": 135534,
+      "aboveHorizon": 130781,
+      "snr3": 106271,
+      "snr5": 88348,
+      "renderEligible": 101553,
+      "resources": [
+        {
+          "id": "stars:general",
+          "count": 62943,
+          "version": "8e4ce80e864e-24"
+        },
+        {
+          "id": "stars:deep:camera:a0348cc45a214cc5",
+          "count": 250000,
+          "version": "8e4ce80e864e-31"
+        }
+      ]
+    },
+    "observation": {
+      "schemaVersion": 2,
+      "observationRevision": 29,
+      "mode": "camera",
+      "cameraProfiles": [
+        {
+          "profileId": "camera:aps-c",
+          "name": "APS-C",
+          "sensor": {
+            "key": "aps_c",
+            "widthMm": 23.6,
+            "heightMm": 15.7,
+            "resolutionWidthPx": null,
+            "resolutionHeightPx": null,
+            "squarePixels": true,
+            "pixelPitchUm": null,
+            "pixelPitchXUm": null,
+            "pixelPitchYUm": null
+          },
+          "builtIn": true
+        },
+        {
+          "profileId": "camera:full-frame",
+          "name": "Full Frame",
+          "sensor": {
+            "key": "full_frame",
+            "widthMm": 36,
+            "heightMm": 24,
+            "resolutionWidthPx": null,
+            "resolutionHeightPx": null,
+            "squarePixels": true,
+            "pixelPitchUm": null,
+            "pixelPitchXUm": null,
+            "pixelPitchYUm": null
+          },
+          "builtIn": true
+        },
+        {
+          "profileId": "camera:canon-90d",
+          "name": "Canon EOS 90D · detector de referència",
+          "sensor": {
+            "key": "canon_90d",
+            "widthMm": 22.3,
+            "heightMm": 14.8,
+            "resolutionWidthPx": 6960,
+            "resolutionHeightPx": 4640,
+            "squarePixels": true,
+            "pixelPitchUm": 3.2,
+            "pixelPitchXUm": null,
+            "pixelPitchYUm": null
+          },
+          "builtIn": true
+        }
+      ],
+      "camera": {
+        "selectedProfileId": "camera:canon-90d",
+        "focalLengthMm": 14,
+        "fNumber": 2.8,
+        "iso": 3200,
+        "exposureSeconds": 20,
+        "trackingEnabled": false,
+        "frameRotationDeg": 0,
+        "opticalTransmission": null,
+        "frameCount": 16,
+        "autoDevelop": true
+      },
+      "telescope": {
+        "focalLengthMm": 800,
+        "apertureDiameterMm": 100,
+        "eyepieceFocalLengthMm": 20,
+        "eyepieceAfovDeg": 50,
+        "observationKind": "visual",
+        "photography": {
+          "selectedProfileId": "camera:aps-c",
+          "focalLengthMm": 800,
+          "fNumber": 8,
+          "iso": 800,
+          "exposureSeconds": 10,
+          "trackingEnabled": true,
+          "frameRotationDeg": 0,
+          "opticalTransmission": null,
+          "frameCount": 9,
+          "autoDevelop": true
+        }
+      },
+      "field": {
+        "widthDeg": 77.06963531872047,
+        "heightDeg": 55.71930139048454,
+        "shape": "rectangle",
+        "diagonalDeg": 87.4148879363711,
+        "aspectRatio": 1.5067567567567568,
+        "solidAngleSr": 1.181622115542273
+      },
+      "metrics": {
+        "pixelScaleXArcsec": 39.86360447520025,
+        "pixelScaleYArcsec": 43.230492458134556,
+        "magnification": null,
+        "exitPupilMm": null,
+        "trueFovDeg": null
+      },
+      "photographicPreview": {
+        "modelId": "terralab.reference-camera.v3",
+        "estimatedLimitMagnitude": 11.519399564501565,
+        "capturedPhotonIndex": 1066158.5132409367,
+        "isoDetectionGainMagnitude": 0,
+        "atmosphericTransmission": 0.7943282347242815,
+        "totalTransmission": 0.6354625877794252,
+        "shortExposurePenaltyMagnitude": 0,
+        "skyPenaltyMagnitude": 0,
+        "queryLimitMagnitude": 11.930208507995241,
+        "zeroMagnitudeElectrons": 1066158.5132409367,
+        "skyElectronsPerPixel": 4.915604838156292,
+        "readNoiseElectrons": 4,
+        "fullWellElectrons": 50000,
+        "digitalGain": 32,
+        "pixelScaleArcsec": 47.14624137142857,
+        "psfSigmaPixels": 0.849751571382553,
+        "exposureSeconds": 20,
+        "referenceDetector": true,
+        "frameCount": 16,
+        "integrationSeconds": 320,
+        "autoDevelop": true,
+        "backgroundNoiseElectrons": 1.1433395394128414,
+        "sensorSaturationElectrons": 1562.5,
+        "diffuseReferenceElectronsPerPixel": 23.698231066043924
+      },
+      "deepCatalog": {
+        "state": "ready",
+        "deepQueryRevision": 5,
+        "residentMagnitudeLimit": 0,
+        "selectedStarCount": 250000,
+        "truncated": true,
+        "message": "Pressupost del camp: 250,000 de 748,938 candidates. Reduïu el camp per consultar-ne més."
+      },
+      "warning": null,
+      "queryMagnitudeLimit": 11.930208507995241,
+      "type": "observation_snapshot",
+      "viewId": "a0348cc45a214cc5"
+    }
+  },
+  "automatic": {
+    "geometryBuildCount": 1,
+    "materialBuildCount": 1,
+    "milkyWayTextureLoadCount": 1,
+    "planckTextureLoadCount": 0,
+    "staleTextureCount": 0,
+    "textureUploadBytes": 292435456,
+    "activeTextureCount": 2,
+    "diffuseTextureLoadCount": 1
+  },
+  "errors": [],
+  "failed": []
+}

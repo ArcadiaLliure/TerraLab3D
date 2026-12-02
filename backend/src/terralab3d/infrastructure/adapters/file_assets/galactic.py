@@ -10,7 +10,7 @@ from terralab3d.infrastructure.resources.installation_repository import (
 )
 
 
-GALACTIC_RESOURCE_IDS = frozenset(("sky.milky_way", "sky.planck_dust"))
+GALACTIC_RESOURCE_IDS = frozenset(("sky.milky_way", "sky.planck_dust", "sky.milky_way.diffuse"))
 
 
 class ManagedGalacticAssets:

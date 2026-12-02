@@ -227,6 +227,29 @@ class ResourceInstallationRepository:
                 
         # Discovery de Milky Way i Planck
         milky_dir = data_root / "data" / "sky" / "milky-way"
+        from terralab3d.infrastructure.adapters.file_assets.diffuse_sky import DIFFUSE_PROCESSOR_VERSION,DIFFUSE_SOURCE_SHA256
+        from terralab3d.infrastructure.app_paths import resolve_derived_resource_dir
+        import hashlib
+        diffuse=resolve_derived_resource_dir('sky.milky_way.diffuse') / f'{DIFFUSE_PROCESSOR_VERSION}.png'
+        manifest=diffuse.with_suffix('.manifest.json')
+        source=milky_dir/'eso0932a.tif'
+        if source.is_file() and diffuse.is_file() and manifest.is_file():
+            try:
+                metadata=json.loads(manifest.read_text(encoding='utf-8'))
+                current=resources.get('sky.milky_way.diffuse::eso-diffuse-3k',{})
+                if metadata['sourceSha256']!=DIFFUSE_SOURCE_SHA256 or hashlib.sha256(source.read_bytes()).hexdigest()!=DIFFUSE_SOURCE_SHA256:
+                    raise ValueError('checksum de la font ESO diferent')
+                if metadata['processorVersion']!=DIFFUSE_PROCESSOR_VERSION or hashlib.sha256(diffuse.read_bytes()).hexdigest()!=metadata['renderSha256']:
+                    raise ValueError('checksum o versió del derivat ESO diferent')
+                if current.get('manifestData',{}).get('renderSha256')!=metadata['renderSha256'] or current.get('status')!='READY':
+                    self.set_resource_state(ResourceId('sky.milky_way.diffuse'),ResourceInstallState.READY,VariantId('eso-diffuse-3k'),
+                        resolved_path=str(source),downloaded_bytes=source.stat().st_size,verified_at=str(diffuse.stat().st_mtime),
+                        manifest_data={**metadata,'renderPath':str(diffuse),'sourcePath':str(source)})
+                    changed=True
+            except (OSError,ValueError,KeyError,TypeError) as exc:
+                log.warning('Derivat difús ESO no verificat: %s',exc)
+                self.set_resource_state(ResourceId('sky.milky_way.diffuse'),ResourceInstallState.ERROR,VariantId('eso-diffuse-3k'),
+                    error_message=str(exc))
         if milky_dir.exists():
             for file in milky_dir.glob("*.exr"):
                 name = file.name.lower()

@@ -1,6 +1,6 @@
 {
   "engine": "chrome",
-  "version": "TerraLab3D · 3eb3d93",
+  "version": "TerraLab3D · f4ecb1e",
   "before": {
     "modelId": "terralab.reference-camera.v3",
     "estimatedLimitMagnitude": 15.690009431063842,
@@ -24,7 +24,8 @@
     "integrationSeconds": 20,
     "autoDevelop": false,
     "backgroundNoiseElectrons": 4.314237634935815,
-    "sensorSaturationElectrons": 50000
+    "sensorSaturationElectrons": 50000,
+    "diffuseReferenceElectronsPerPixel": 11.612133222361521
   },
   "stack": {
     "modelId": "terralab.reference-camera.v3",
@@ -49,7 +50,8 @@
     "integrationSeconds": 320,
     "autoDevelop": false,
     "backgroundNoiseElectrons": 1.0785594087339538,
-    "sensorSaturationElectrons": 50000
+    "sensorSaturationElectrons": 50000,
+    "diffuseReferenceElectronsPerPixel": 11.612133222361521
   },
   "single": {
     "azimuthDeg": 44.757065077708546,
@@ -65,7 +67,7 @@
   },
   "telescope": {
     "schemaVersion": 2,
-    "observationRevision": 13,
+    "observationRevision": 7,
     "mode": "telescope",
     "cameraProfiles": [
       {
@@ -186,11 +188,12 @@
       "integrationSeconds": 90,
       "autoDevelop": true,
       "backgroundNoiseElectrons": 1.359418073796312,
-      "sensorSaturationElectrons": 6250
+      "sensorSaturationElectrons": 6250,
+      "diffuseReferenceElectronsPerPixel": 2.267994769992484
     },
     "deepCatalog": {
       "state": "idle",
-      "deepQueryRevision": 8,
+      "deepQueryRevision": 6,
       "residentMagnitudeLimit": 0,
       "selectedStarCount": 0,
       "truncated": false,
@@ -199,7 +202,7 @@
     "warning": null,
     "queryMagnitudeLimit": 16.885999114430984,
     "type": "observation_snapshot",
-    "viewId": "1a360612e4b64839"
+    "viewId": "1d24e89b03054290"
   },
   "picking": true,
   "errors": []

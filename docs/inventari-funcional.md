@@ -1,6 +1,6 @@
 # Inventari funcional verificat
 
-El [Pas 19.1](tasques/pendent/pas19.1-apilat-fotografic.md), a `apilat-fotografic`, incorpora una vertical parcial de sèrie fotogràfica V3: N captures, segons per presa, integració, revelat opcional, preset geomètric 90D i telescopi Visual/Fotogràfic. Clic simple sense moviment i doble clic amb centrat comprovats a Firefox/Chromium. [Evidències i homologació gràfica encara oberta](evidencies/pas19.1/README.md).
+El [Pas 19.1](tasques/pendent/pas19.1-apilat-fotografic.md), a `apilat-fotografic`, incorpora sèrie fotogràfica V3: N captures, segons per presa, integració, revelat opcional, preset geomètric 90D i telescopi Visual/Fotogràfic. Clic simple sense moviment i doble clic amb centrat comprovats a Firefox/Chromium. El soroll estable es redueix √N; el banc GPU verifica el flux de PSF puntual saturada a DPR 1/2 i cost independent de N. El recurs gestionat ESO aporta fons difús relatiu i atribució visible. Continuen oberts el calibratge fotogràfic absolut, la variació espacial del fons en l'SNR i la resta d'homologació indicada a les [evidències](evidencies/pas19.1/README.md).
 
 La branca `integration/navegacio-simbad` reuneix els catàlegs i la navegació/terreny. [Comprovació conjunta de catàlegs, vol, horitzó i picking](evidencies/integracio-navegacio-simbad/README.md). Els estats dels passos següents conserven els seus criteris pendents.
 

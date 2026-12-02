@@ -503,6 +503,7 @@ export class SkyPage {
     this.milkyWayRow = new ResourceBackedLayerRow(this.resourceManager, {
       label: "Via Làctia",
       resourceId: "sky.milky_way",
+      alternativeResourceIds: ['sky.milky_way.diffuse'],
       initialVisible: true,
       onVisibilityChanged: (visible) => this.options.onMilkyWayToggled?.(visible),
     });
@@ -516,7 +517,7 @@ export class SkyPage {
     });
     group.appendChild(this.planckDustRow.getElement());
     this.photographicHint.className='photographic-background-hint';
-    this.photographicHint.textContent='En càmera, el fons panoràmic de Via Làctia i Planck queda exclòs per evitar duplicar fonts febles. Les opcions es recuperen en sortir-ne.';
+    this.photographicHint.textContent='En fotografia només s’utilitza el derivat difús ESO, si està instal·lat. Escala relativa, estructura mínima d’1,4°; el panorama NASA i Planck es reserven a la vista visual.';
     this.photographicHint.hidden=true;
     group.appendChild(this.photographicHint);
 

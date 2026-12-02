@@ -129,6 +129,7 @@ class PhotographicPreview:
     auto_develop: bool = False
     background_noise_electrons: float = 0.0
     sensor_saturation_electrons: float = 50000.0
+    diffuse_reference_electrons_per_pixel: float = 0.0
 
 
 @dataclass(frozen=True, slots=True)

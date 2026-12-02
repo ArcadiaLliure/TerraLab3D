@@ -12,10 +12,11 @@ export class CameraImageRenderer {
   private readonly material=new THREE.ShaderMaterial({
     depthTest:false,depthWrite:false,toneMapped:false,
     uniforms:{u_image:{value:null},u_v3:{value:false},u_develop:{value:false},u_noise:{value:0},
-      u_background:{value:0},u_halfSize:{value:new THREE.Vector2(1,1)},u_rotation:{value:0}},
+      u_background:{value:0},u_singleNoise:{value:0},u_shotNoise:{value:0},u_dpr:{value:1},u_ceiling:{value:1},
+      u_halfSize:{value:new THREE.Vector2(1,1)},u_rotation:{value:0}},
     vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}',
     fragmentShader:`uniform sampler2D u_image;varying vec2 vUv;
-      uniform bool u_v3,u_develop;uniform float u_noise,u_background,u_rotation;uniform vec2 u_halfSize;
+      uniform bool u_v3,u_develop;uniform float u_noise,u_singleNoise,u_shotNoise,u_dpr,u_ceiling,u_background,u_rotation;uniform vec2 u_halfSize;
       float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
       void main(){
         // Evitar inf/inf a l'espatlla si una font extrema desborda FP16.
@@ -27,11 +28,15 @@ export class CameraImageRenderer {
           vec2 ndc=vUv*2.0-1.0;float c=cos(u_rotation),s=sin(u_rotation);
           bool outside=any(greaterThan(abs(mat2(c,-s,s,c)*ndc),u_halfSize));
           // La llavor és estable: no es genera una captura nova a cada frame.
-          float noise=(hash(gl_FragCoord.xy)+hash(gl_FragCoord.yx+73.1)-1.0)*2.44948974*u_noise;
-          color=clamp(light+vec3(outside?0.0:noise),vec3(0.0),vec3(1.0));
+          vec2 pixel=floor(gl_FragCoord.xy/u_dpr);
+          vec3 noise=vec3(hash(pixel)+hash(pixel.yx+73.1)-1.0,
+            hash(pixel+19.7)+hash(pixel.yx+91.3)-1.0,hash(pixel+37.9)+hash(pixel.yx+52.1)-1.0)*2.44948974;
+          vec3 variance=vec3(u_noise*u_noise)+max(light-u_background,vec3(0.0))*u_shotNoise;
+          color=clamp(light+noise*sqrt(variance),vec3(0.0),vec3(u_ceiling));
           if(u_develop && !outside){
             float black=max(0.0,u_background-3.0*u_noise);
-            float stretch=clamp(0.12/max(u_noise,0.00001),1.0,10000.0);
+            // Mateix revelat a igual subpresa: no anul·la la reducció √N.
+            float stretch=clamp(0.12/max(u_singleNoise,0.00001),1.0,10000.0);
             vec3 normalized=max(vec3(0.0),(color-black)/max(0.00001,1.0-black));
             vec3 x=stretch*normalized;
             color=log(x+sqrt(x*x+1.0))/log(stretch+sqrt(stretch*stretch+1.0));
@@ -62,6 +67,11 @@ export class CameraImageRenderer {
     if(p && presentation){
       const pixelsPerCss=1/(camera.projectionMatrix.elements[5]!*cssHeight/2*Math.PI/(180*3600)*p.pixelScaleArcsec!);
       this.material.uniforms.u_noise!.value=(p.backgroundNoiseElectrons??0)*p.digitalGain!/p.fullWellElectrons!/Math.max(1,pixelsPerCss);
+      this.material.uniforms.u_singleNoise!.value=this.material.uniforms.u_noise!.value*Math.sqrt(p.frameCount??1);
+      this.material.uniforms.u_shotNoise!.value=p.digitalGain!/p.fullWellElectrons!/
+        ((p.frameCount??1)*Math.max(1,pixelsPerCss*pixelsPerCss));
+      this.material.uniforms.u_dpr!.value=this.size.y/cssHeight;
+      this.material.uniforms.u_ceiling!.value=Math.min(1,p.digitalGain!);
       this.material.uniforms.u_background!.value=p.skyElectronsPerPixel!*p.digitalGain!/p.fullWellElectrons!;
       this.material.uniforms.u_develop!.value=p.autoDevelop??false;
       this.material.uniforms.u_halfSize!.value.copy(presentation.halfSize);

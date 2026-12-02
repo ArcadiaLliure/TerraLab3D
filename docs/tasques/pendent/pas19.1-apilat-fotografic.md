@@ -32,6 +32,10 @@ Millorar la resposta instrumental i l'aspecte fotogràfic preservant identitat, 
 
 V3 calcula electrons per presa, variància de la mitjana, SNR i saturació abans del revelat. ISO modifica el guany, no els fotons. N=1 equival a presa única; la mitjana no multiplica el fons per N. Cada subpresa sense seguiment conserva la seva traça. Schema d'observació 2, bridge 4, migració a N=1/revelat off. El fons ESO requereix separació determinista de fonts puntuals, verificació de residus i calibratge relatiu declarat abans d'activar-se.
 
+Implementació vigent: pou de 50.000 e⁻, guany ISO/100 i límit efectiu `min(pou,pou/guany)` per subpresa. La PSF puntual reté la integral del perfil gaussià retallat abans del reescalat; quan queda submostrejada, la reconstrucció pels moments evita estendre el retall en discs plans de pantalla. Les traces convolucionen la PSF amb el moviment de cada subpresa i tenen retall propi; la paritat quantitativa de traces saturades continua oberta. El soroll de presentació és una aproximació estable de lectura i Poisson, amb variància de la mitjana i sense animació aleatòria a cada frame. L'asinh opcional conserva el mateix estirament a igual subpresa.
+
+El derivat local ESO `eso0932a-diffuse-v3` converteix el perfil ICC a sRGB, retira pics amb obertura morfològica de 21 píxels, suavitza σ=10 píxels i redueix a 3000×1500. Resolució estructural aproximada 1,4°, sense posicions puntuals noves. El percentil 99,5 es normalitza i es representa amb una referència **assumida** V=20 mag/arcsec²; no és fotometria ESO mesurada. El mapa no aporta encara la variació espacial del fons al càlcul SNR ni a totes les covariàncies de soroll. No es declara homologada la correspondència fotogràfica absoluta.
+
 ## Errors, cancel·lació i recursos
 
 N enter ≥1, segons positius i integració finita; rebutjar mutacions invàlides sense perdre l'estat vigent. Conservar propietat per connexió, revisions i camp resident durant consultes. Cost independent de N, targets reutilitzats i dispose verificable. Cap nova adquisició SIMBAD/Gaia. Recurs difús absent o no validat: estat explícit, sense certificar-lo ni substituir-lo amb imatges inventades.
@@ -43,15 +47,15 @@ N enter ≥1, segons positius i integració finita; rebutjar mutacions invàlide
 - [x] Connectar controls de sèrie/revelat i telescopi Visual/Fotogràfic. Formulari i snapshot reals comprovats a Chromium i Firefox.
 - [x] Separar selecció simple de centrat doble i preservar seguiment. Prova real de selecció i centrat sobre una estrella de catàleg.
 - [x] Validar i lliurar la primera versió executable. Vertical real de controls, fotografia pel tub i selecció/centrat superada a Firefox i Chromium; 35 proves backend. [Registre i captures](../../evidencies/pas19.1/README.md).
-- [ ] Integrar soroll estable, saturació, revelat, PSF i zoom continu.
+- [x] Integrar soroll estable, saturació, revelat, PSF i zoom continu. Banc GPU de PSF puntual i recorreguts reals verificats; homologació ampliada de traces i fons espacial encara pendent, detallada al final.
 - [ ] Preparar i validar el fons difús ESO amb gestor i atribucions.
 - [ ] Homologar navegador, rendiment i memòria; consolidar documents i commits.
 
 ## Criteri de sortida
 
 - [x] Càmera i telescopi fotogràfic mostren N, t, N·t i revelat opcional, sense eines d'edició.
-- [ ] Més captures redueixen soroll i revelen senyal feble sense multiplicar el fons ni recuperar saturació perduda.
-- [ ] Clic simple no mou l'objectiu; doble clic centra. Zoom, renovacions i dues vistes sense desaparicions.
+- [x] Més captures redueixen soroll i revelen senyal feble sense multiplicar el fons ni recuperar saturació perduda. Verificat al model i al framebuffer del banc; calibratge fotogràfic absolut obert.
+- [x] Clic simple no mou l'objectiu; doble clic centra. Zoom, renovacions i dues vistes sense desaparicions. Recorreguts Chromium/Firefox i propietat/reconnexió superats.
 - [ ] Via Làctia amb estructura difusa, procedència i límits de resolució explícits, sense fonts duplicades.
 - [ ] Evidències, manual i atribucions vigents; cap fusió a main.
 
@@ -74,4 +78,11 @@ Executar les fites en ordre, primer versió executable, després fons difús i h
 
 ## Treball pendent
 
-Implementació i homologació de les caselles anteriors. Evidències a `docs/evidencies/pas19.1/`.
+Fites funcionals verificades: [controls, integrals GPU, soroll, fons i continuïtat](../../evidencies/pas19.1/README.md). Codi i recurs gestionat disponibles; les caselles generals de realisme es conserven obertes pels criteris següents:
+
+- Comparació del mateix camp de Lladurs: hora i solució astromètrica no verificades; detector/electrònica i JPEG sense calibratge mesurat. El recompte de render elegible no és un detector sobre la imatge ni garanteix contrast perceptible.
+- Afegir la variació espacial del fons difús a l'SNR i al picking; homologar la radiància i els residus compactes del panorama real. La fixture comprova conservació de núvol ampli i retirada de pics, no prova que tot residu del panorama sigui no estel·lar.
+- Quadratura GPU de traces saturades, superposició de diverses PSF al mateix píxel de sensor i respostes de color; la prova del 0,78% actual cobreix PSF puntuals a DPR 1/2.
+- Benchmark de regressió de tota l'aplicació contra la base amb el mateix camp. El banc aïllat verifica memòria i cost constant respecte a N; no certifica el rendiment de lectura Gaia, observat lent en gran angular.
+
+No moure el document a `completat/` amb aquests criteris oberts. Es manté 7.1-D com a punt general preservat i 5.1 parcial.

@@ -134,7 +134,10 @@ class StackedCameraModel(ReferenceCameraModel):
         count = values.frame_count
         if isinstance(count, bool) or not isinstance(count, int) or count < 1:
             raise OpticalValidationError("frameCount", "el nombre de captures ha de ser un enter positiu")
-        total = count * values.exposure_seconds
+        try:
+            total = count * values.exposure_seconds
+        except OverflowError as error:
+            raise OpticalValidationError("frameCount", "el temps total d'integració ha de ser finit") from error
         if not math.isfinite(total):
             raise OpticalValidationError("frameCount", "el temps total d'integració ha de ser finit")
         single = super().compute(values)
@@ -155,4 +158,7 @@ class StackedCameraModel(ReferenceCameraModel):
             estimated_limit_magnitude=limit(trail), query_limit_magnitude=limit(0.0),
             frame_count=count, integration_seconds=total, auto_develop=values.auto_develop,
             background_noise_electrons=math.sqrt((single.sky_electrons_per_pixel + single.read_noise_electrons**2) / count),
-            sensor_saturation_electrons=min(single.full_well_electrons, single.full_well_electrons / single.digital_gain))
+            sensor_saturation_electrons=min(single.full_well_electrons, single.full_well_electrons / single.digital_gain),
+            # Normalització relativa declarada del fons: nivell de referència
+            # V=20 mag/arcsec² al percentil 99,5, no radiància ESO mesurada.
+            diffuse_reference_electrons_per_pixel=single.zero_magnitude_electrons*1e-8*single.pixel_scale_arcsec**2)

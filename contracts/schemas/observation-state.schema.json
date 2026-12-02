@@ -133,7 +133,8 @@
         "integrationSeconds": { "$ref": "#/$defs/positive" },
         "autoDevelop": { "type": "boolean" },
         "backgroundNoiseElectrons": { "type": "number", "minimum": 0 },
-        "sensorSaturationElectrons": { "$ref": "#/$defs/positive" }
+        "sensorSaturationElectrons": { "$ref": "#/$defs/positive" },
+        "diffuseReferenceElectronsPerPixel": { "type": "number", "minimum": 0 }
       },
       "allOf": [{
         "if": { "properties": { "modelId": { "enum": ["terralab.reference-camera.v2", "terralab.reference-camera.v3"] } } },

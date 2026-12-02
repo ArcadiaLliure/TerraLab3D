@@ -93,6 +93,7 @@ async def run() -> int:
     from terralab3d.infrastructure.adapters.file_assets.lunar_limb import LroLolaLimbProfileProvider
     from terralab3d.infrastructure.adapters.file_assets.galactic import ManagedGalacticAssets
     from terralab3d.infrastructure.adapters.planck.adapter import PlanckDustAdapter
+    from terralab3d.infrastructure.adapters.file_assets.diffuse_sky import DiffuseSkyPostProcessor
     from terralab3d.infrastructure.adapters.ngc_catalog.adapter import NgcCatalogPostProcessor, NgcCatalogAdapter
     from terralab3d.infrastructure.adapters.iau_star_names import (
         IAU_STAR_NAMES, IAU_STAR_NAMES_2022, IauStarNamesPostProcessor,
@@ -160,6 +161,7 @@ async def run() -> int:
         bridge,
         post_processors={
             ResourceId("sky.planck_dust"): PlanckDustAdapter(),
+            ResourceId("sky.milky_way.diffuse"): DiffuseSkyPostProcessor(),
             ResourceId("sky.ngc"): NgcCatalogPostProcessor(),
             IAU_STAR_NAMES: IauStarNamesPostProcessor(),
             ResourceId("earth.light_pollution.dvnl"): ViirsDerivativesPostProcessor(),

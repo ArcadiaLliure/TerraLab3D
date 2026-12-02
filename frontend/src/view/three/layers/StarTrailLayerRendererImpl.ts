@@ -224,7 +224,17 @@ void main() {
       float halo=photoGlareFraction(peak);
       float profile=(1.0-halo)*gaussianTrail(sigma,y,vPhotoAlong,vPhotoLength);
       if(halo>0.0)profile+=halo*gaussianTrail(3.0*sigma,y,vPhotoAlong,vPhotoLength);
-      gl_FragColor=vec4(min(vColor*vPhotoSignal*profile*vPhotoAlpha,vec3(60000.0)),1.0);
+      vec3 light=vColor*vPhotoSignal*profile;
+      if(u_photoV3){
+        // El temps és el de la subpresa. El retall no es relaxa amb N.
+        // Projecció de la PSF lineal convolucionada amb el moviment sideral.
+        float q=max(1e-8,u_photoSensorBlurRatio);
+        float a=vPhotoLength/(2.82842712*sigma);
+        float ratio=a<0.0001?q:erfApprox(a)/max(1e-8,erfApprox(a/q));
+        float cap=u_photoSaturationCss/q*ratio;
+        light=min(vColor*vPhotoSignal*gaussianTrail(sigma,y,vPhotoAlong,vPhotoLength),vec3(cap));
+      }
+      gl_FragColor=vec4(min(light*vPhotoAlpha,vec3(60000.0)),1.0);
     }else{
     float halfLineWidthPx = u_lineWidthPx * 0.5;
     float coverage = clamp(

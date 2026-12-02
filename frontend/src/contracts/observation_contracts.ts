@@ -82,6 +82,7 @@ export interface PhotographicPreviewSnapshot {
   readonly autoDevelop?: boolean;
   readonly backgroundNoiseElectrons?: number;
   readonly sensorSaturationElectrons?: number;
+  readonly diffuseReferenceElectronsPerPixel?: number;
 }
 
 export interface DeepCatalogStatusSnapshot {

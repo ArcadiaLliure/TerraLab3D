@@ -3,6 +3,7 @@ export interface ResourceBackedLayerOptions {
     label: string;
     resourceId: string;
     variantId?: string; // Tries to select this variant, defaults to first if undefined
+    alternativeResourceIds?: readonly string[];
     initialVisible?: boolean;
     onVisibilityChanged?: (visible: boolean) => void | Promise<void>;
 }
@@ -23,9 +24,11 @@ export class ResourceBackedLayerRow {
     private _isDestroyed = false;
     private _onVisibilityChanged: ((visible: boolean) => void | Promise<void>) | undefined;
     private requestedVisible: boolean;
+    private readonly alternatives: readonly string[];
 
     constructor(manager: ResourceManager, options: ResourceBackedLayerOptions) {
         this.manager = manager;
+        this.alternatives = options.alternativeResourceIds ?? [];
         this.resourceId = options.resourceId;
         this.variantId = options.variantId;
         this._onVisibilityChanged = options.onVisibilityChanged;
@@ -130,7 +133,7 @@ export class ResourceBackedLayerRow {
             return;
         }
 
-        const state = this.manager.getEffectiveInstallState(this.resourceId, this.variantId);
+        const state = this.effectiveState();
         
         // Auto-select variant if none provided
         let targetVariantId = this.variantId || state.variantId;
@@ -220,6 +223,13 @@ export class ResourceBackedLayerRow {
         }
     }
 
+    private effectiveState() {
+        const primary = this.manager.getEffectiveInstallState(this.resourceId, this.variantId);
+        if (primary.status === 'READY') return primary;
+        return this.alternatives.map(id => this.manager.getEffectiveInstallState(id))
+            .find(state => state.status === 'READY') ?? primary;
+    }
+
     private async applyVisibility(visible: boolean): Promise<void> {
         if (!this._onVisibilityChanged) return;
         this.checkbox.disabled = true;
@@ -231,7 +241,7 @@ export class ResourceBackedLayerRow {
             this.statusText.textContent = error instanceof Error ? error.message : "Error de capa";
             this.statusText.style.color = "var(--color-error, #ff5555)";
         } finally {
-            const state = this.manager.getEffectiveInstallState(this.resourceId, this.variantId);
+            const state = this.effectiveState();
             this.checkbox.disabled = state.status !== "READY";
         }
     }

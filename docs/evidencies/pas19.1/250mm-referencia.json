@@ -1,0 +1,337 @@
+{
+  "long": {
+    "observation": {
+      "schemaVersion": 2,
+      "observationRevision": 31,
+      "mode": "camera",
+      "cameraProfiles": [
+        {
+          "profileId": "camera:aps-c",
+          "name": "APS-C",
+          "sensor": {
+            "key": "aps_c",
+            "widthMm": 23.6,
+            "heightMm": 15.7,
+            "resolutionWidthPx": null,
+            "resolutionHeightPx": null,
+            "squarePixels": true,
+            "pixelPitchUm": null,
+            "pixelPitchXUm": null,
+            "pixelPitchYUm": null
+          },
+          "builtIn": true
+        },
+        {
+          "profileId": "camera:full-frame",
+          "name": "Full Frame",
+          "sensor": {
+            "key": "full_frame",
+            "widthMm": 36,
+            "heightMm": 24,
+            "resolutionWidthPx": null,
+            "resolutionHeightPx": null,
+            "squarePixels": true,
+            "pixelPitchUm": null,
+            "pixelPitchXUm": null,
+            "pixelPitchYUm": null
+          },
+          "builtIn": true
+        },
+        {
+          "profileId": "camera:canon-90d",
+          "name": "Canon EOS 90D · detector de referència",
+          "sensor": {
+            "key": "canon_90d",
+            "widthMm": 22.3,
+            "heightMm": 14.8,
+            "resolutionWidthPx": 6960,
+            "resolutionHeightPx": 4640,
+            "squarePixels": true,
+            "pixelPitchUm": 3.2,
+            "pixelPitchXUm": null,
+            "pixelPitchYUm": null
+          },
+          "builtIn": true
+        }
+      ],
+      "camera": {
+        "selectedProfileId": "camera:canon-90d",
+        "focalLengthMm": 250,
+        "fNumber": 4,
+        "iso": 100,
+        "exposureSeconds": 120,
+        "trackingEnabled": true,
+        "frameRotationDeg": 0,
+        "opticalTransmission": null,
+        "frameCount": 1,
+        "autoDevelop": false
+      },
+      "telescope": {
+        "focalLengthMm": 800,
+        "apertureDiameterMm": 100,
+        "eyepieceFocalLengthMm": 20,
+        "eyepieceAfovDeg": 50,
+        "observationKind": "visual",
+        "photography": {
+          "selectedProfileId": "camera:aps-c",
+          "focalLengthMm": 800,
+          "fNumber": 8,
+          "iso": 800,
+          "exposureSeconds": 10,
+          "trackingEnabled": true,
+          "frameRotationDeg": 0,
+          "opticalTransmission": null,
+          "frameCount": 9,
+          "autoDevelop": true
+        }
+      },
+      "field": {
+        "widthDeg": 5.10739884919839,
+        "heightDeg": 3.3909200489482068,
+        "shape": "rectangle",
+        "diagonalDeg": 6.128086829537989,
+        "aspectRatio": 1.5067567567567568,
+        "solidAngleSr": 0.005273087802863212
+      },
+      "metrics": {
+        "pixelScaleXArcsec": 2.641758025447443,
+        "pixelScaleYArcsec": 2.630886244873609,
+        "magnification": null,
+        "exitPupilMm": null,
+        "trueFovDeg": null
+      },
+      "photographicPreview": {
+        "modelId": "terralab.reference-camera.v3",
+        "estimatedLimitMagnitude": 17.38869503920373,
+        "capturedPhotonIndex": 999523606.1633782,
+        "isoDetectionGainMagnitude": 0,
+        "atmosphericTransmission": 0.7943282347242815,
+        "totalTransmission": 0.6354625877794252,
+        "shortExposurePenaltyMagnitude": 0,
+        "skyPenaltyMagnitude": 0,
+        "queryLimitMagnitude": 17.38869503920373,
+        "zeroMagnitudeElectrons": 999523606.1633782,
+        "skyElectronsPerPixel": 15.675878224179495,
+        "readNoiseElectrons": 4,
+        "fullWellElectrons": 50000,
+        "digitalGain": 1,
+        "pixelScaleArcsec": 2.6401895168,
+        "psfSigmaPixels": 0.9768250424274194,
+        "exposureSeconds": 120,
+        "referenceDetector": true,
+        "frameCount": 1,
+        "integrationSeconds": 120,
+        "autoDevelop": false,
+        "backgroundNoiseElectrons": 5.628132747561974,
+        "sensorSaturationElectrons": 50000,
+        "diffuseReferenceElectronsPerPixel": 69.67279933416913
+      },
+      "deepCatalog": {
+        "state": "ready",
+        "deepQueryRevision": 3,
+        "residentMagnitudeLimit": 0,
+        "selectedStarCount": 153141,
+        "truncated": false,
+        "message": null
+      },
+      "warning": null,
+      "queryMagnitudeLimit": 17.38869503920373,
+      "type": "observation_snapshot",
+      "viewId": "f78d3599fe17421c"
+    },
+    "counts": {
+      "resident": 216084,
+      "inSensor": 62499,
+      "aboveHorizon": 62499,
+      "snr3": 62499,
+      "snr5": 62499,
+      "renderEligible": 62499,
+      "resources": [
+        {
+          "id": "stars:general",
+          "count": 62943,
+          "version": "8e4ce80e864e-24"
+        },
+        {
+          "id": "stars:deep:camera:f78d3599fe17421c",
+          "count": 153141,
+          "version": "8e4ce80e864e-32"
+        }
+      ]
+    },
+    "image": {
+      "hdr": true,
+      "targetBuildCount": 1,
+      "resizeCount": 0,
+      "bytes": 12700080
+    }
+  },
+  "stack": {
+    "observation": {
+      "schemaVersion": 2,
+      "observationRevision": 32,
+      "mode": "camera",
+      "cameraProfiles": [
+        {
+          "profileId": "camera:aps-c",
+          "name": "APS-C",
+          "sensor": {
+            "key": "aps_c",
+            "widthMm": 23.6,
+            "heightMm": 15.7,
+            "resolutionWidthPx": null,
+            "resolutionHeightPx": null,
+            "squarePixels": true,
+            "pixelPitchUm": null,
+            "pixelPitchXUm": null,
+            "pixelPitchYUm": null
+          },
+          "builtIn": true
+        },
+        {
+          "profileId": "camera:full-frame",
+          "name": "Full Frame",
+          "sensor": {
+            "key": "full_frame",
+            "widthMm": 36,
+            "heightMm": 24,
+            "resolutionWidthPx": null,
+            "resolutionHeightPx": null,
+            "squarePixels": true,
+            "pixelPitchUm": null,
+            "pixelPitchXUm": null,
+            "pixelPitchYUm": null
+          },
+          "builtIn": true
+        },
+        {
+          "profileId": "camera:canon-90d",
+          "name": "Canon EOS 90D · detector de referència",
+          "sensor": {
+            "key": "canon_90d",
+            "widthMm": 22.3,
+            "heightMm": 14.8,
+            "resolutionWidthPx": 6960,
+            "resolutionHeightPx": 4640,
+            "squarePixels": true,
+            "pixelPitchUm": 3.2,
+            "pixelPitchXUm": null,
+            "pixelPitchYUm": null
+          },
+          "builtIn": true
+        }
+      ],
+      "camera": {
+        "selectedProfileId": "camera:canon-90d",
+        "focalLengthMm": 250,
+        "fNumber": 4,
+        "iso": 100,
+        "exposureSeconds": 20,
+        "trackingEnabled": true,
+        "frameRotationDeg": 0,
+        "opticalTransmission": null,
+        "frameCount": 6,
+        "autoDevelop": false
+      },
+      "telescope": {
+        "focalLengthMm": 800,
+        "apertureDiameterMm": 100,
+        "eyepieceFocalLengthMm": 20,
+        "eyepieceAfovDeg": 50,
+        "observationKind": "visual",
+        "photography": {
+          "selectedProfileId": "camera:aps-c",
+          "focalLengthMm": 800,
+          "fNumber": 8,
+          "iso": 800,
+          "exposureSeconds": 10,
+          "trackingEnabled": true,
+          "frameRotationDeg": 0,
+          "opticalTransmission": null,
+          "frameCount": 9,
+          "autoDevelop": true
+        }
+      },
+      "field": {
+        "widthDeg": 5.10739884919839,
+        "heightDeg": 3.3909200489482068,
+        "shape": "rectangle",
+        "diagonalDeg": 6.128086829537989,
+        "aspectRatio": 1.5067567567567568,
+        "solidAngleSr": 0.005273087802863212
+      },
+      "metrics": {
+        "pixelScaleXArcsec": 2.641758025447443,
+        "pixelScaleYArcsec": 2.630886244873609,
+        "magnification": null,
+        "exitPupilMm": null,
+        "trueFovDeg": null
+      },
+      "photographicPreview": {
+        "modelId": "terralab.reference-camera.v3",
+        "estimatedLimitMagnitude": 16.769435778994314,
+        "capturedPhotonIndex": 166587267.69389638,
+        "isoDetectionGainMagnitude": 0,
+        "atmosphericTransmission": 0.7943282347242815,
+        "totalTransmission": 0.6354625877794252,
+        "shortExposurePenaltyMagnitude": 0,
+        "skyPenaltyMagnitude": 0,
+        "queryLimitMagnitude": 16.769435778994314,
+        "zeroMagnitudeElectrons": 166587267.69389638,
+        "skyElectronsPerPixel": 2.6126463706965826,
+        "readNoiseElectrons": 4,
+        "fullWellElectrons": 50000,
+        "digitalGain": 1,
+        "pixelScaleArcsec": 2.6401895168,
+        "psfSigmaPixels": 0.9768250424274194,
+        "exposureSeconds": 20,
+        "referenceDetector": true,
+        "frameCount": 6,
+        "integrationSeconds": 120,
+        "autoDevelop": false,
+        "backgroundNoiseElectrons": 1.7612801391174064,
+        "sensorSaturationElectrons": 50000,
+        "diffuseReferenceElectronsPerPixel": 11.612133222361521
+      },
+      "deepCatalog": {
+        "state": "ready",
+        "deepQueryRevision": 5,
+        "residentMagnitudeLimit": 0,
+        "selectedStarCount": 153141,
+        "truncated": false,
+        "message": null
+      },
+      "warning": null,
+      "queryMagnitudeLimit": 16.769435778994314,
+      "type": "observation_snapshot",
+      "viewId": "f78d3599fe17421c"
+    },
+    "counts": {
+      "resident": 216084,
+      "inSensor": 62499,
+      "aboveHorizon": 62499,
+      "snr3": 62499,
+      "snr5": 62497,
+      "renderEligible": 62497,
+      "resources": [
+        {
+          "id": "stars:general",
+          "count": 62943,
+          "version": "8e4ce80e864e-24"
+        },
+        {
+          "id": "stars:deep:camera:f78d3599fe17421c",
+          "count": 153141,
+          "version": "8e4ce80e864e-33"
+        }
+      ]
+    },
+    "image": {
+      "hdr": true,
+      "targetBuildCount": 1,
+      "resizeCount": 0,
+      "bytes": 12700080
+    }
+  },
+  "errors": []
+}

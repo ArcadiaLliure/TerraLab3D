@@ -273,6 +273,7 @@ export class ThreeSceneHostImpl {
     this.observationSnapshot = snapshot;
     this.starFieldRenderer.setObservation(snapshot);
     this.galacticSkyRenderer.setPhotographicMode(activeCapture(snapshot)!==null);
+    this.galacticSkyRenderer.setObservation(snapshot);
     this.cameraImageRenderer.setObservation(snapshot);
     this.updateObservationOverlays();
   }
