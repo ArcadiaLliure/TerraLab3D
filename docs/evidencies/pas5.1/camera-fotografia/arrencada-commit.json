@@ -1,0 +1,21 @@
+{
+  "version": "TerraLab3D · d31da60",
+  "camera": {
+    "model": "terralab.reference-camera.v2",
+    "hint": "En càmera, el fons panoràmic de Via Làctia i Planck queda exclòs per evitar duplicar fonts febles. Les opcions es recuperen en sortir-ne.",
+    "diffuse": {
+      "localFrameReady": true,
+      "milkyWayVisible": false,
+      "planckDustVisible": false
+    }
+  },
+  "eye": {
+    "diffuse": {
+      "localFrameReady": true,
+      "milkyWayVisible": true,
+      "planckDustVisible": false
+    },
+    "generalCount": 62943
+  },
+  "errors": []
+}

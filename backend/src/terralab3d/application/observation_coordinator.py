@@ -86,6 +86,9 @@ class ObservationCoordinator:
         elif self._mode is ObservationMode.TELESCOPE:
             field = telescope_field(self._telescope)
             metrics = telescope_metrics(self._telescope)
+        query_limit = self._eye_limit_mag if self._mode is ObservationMode.EYE else None
+        if preview is not None:
+            query_limit = preview.query_limit_magnitude if preview.query_limit_magnitude is not None else preview.estimated_limit_magnitude
         return ObservationSnapshot(
             schema_version=1,
             observation_revision=self._revision,
@@ -98,8 +101,7 @@ class ObservationCoordinator:
             photographic_preview=preview,
             deep_catalog=self._deep_status,
             warning=self._warning,
-            query_magnitude_limit=self._eye_limit_mag if self._mode is ObservationMode.EYE else (
-                (preview.query_limit_magnitude or preview.estimated_limit_magnitude) if preview is not None else None),
+            query_magnitude_limit=query_limit,
         )
 
     @property
