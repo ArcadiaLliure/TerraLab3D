@@ -1078,10 +1078,10 @@ function main(): void {
     onStarCatalogStatus(status) {
       observationController?.presentStarCatalog(status);
       if (lastStarCatalogVersion !== undefined && lastStarCatalogVersion !== status.catalogVersion) {
-        starPickProvider.disposeIndex("stars:deep:camera");
         const selected = selectionController.getState().selectedTarget;
-        if (selected?.kind === "star" && selected.resourceId === "stars:deep:camera") selectionController.clearSelection();
+        if (selected?.kind === "star" && selected.resourceId.startsWith("stars:deep:camera")) selectionController.clearSelection();
         observationController?.onStarCatalogChanged();
+        starPickProvider.pruneIndices();
       }
       if (status.catalogVersion === null) {
         sceneHost.getStarFieldRenderer().disposeResource("stars:general");
@@ -1092,10 +1092,11 @@ function main(): void {
       skyPage.updateStarCatalogStatus(status);
       for (const [id, empty] of [["stars:general", status.effectiveSource === "none"],
         ["stars:deep:camera", status.deepResidentCount === 0]] as const) {
-        if (empty && sceneHost.getStarFieldRenderer().getResource(id)) {
+        const resourceId=sceneHost.getStarFieldRenderer().getResource(id)?.resourceId;
+        if (empty && resourceId) {
           sceneHost.getStarFieldRenderer().disposeResource(id);
-          starPickProvider.disposeIndex(id);
-          selectionController.handleResourceEviction(id);
+          starPickProvider.disposeIndex(resourceId);
+          selectionController.handleResourceEviction(resourceId);
         }
       }
     },
@@ -1206,9 +1207,11 @@ function main(): void {
       sceneHost.getStarFieldRenderer().registerBinaryResource(metadata, bufferPayload);
       const resourceId = metadata.resourceId as string;
       const entry = sceneHost.getStarFieldRenderer().getResource(resourceId);
+      starPickProvider.pruneIndices();
       if (entry) starPickProvider.buildIndex(resourceId, entry);
       const target = selectionController.getState().selectedTarget;
-      if (entry && target?.kind === "star" && target.resourceId === resourceId && target.resourceVersion !== entry.version) {
+      if (entry && target?.kind === "star" && (target.resourceId === resourceId && target.resourceVersion !== entry.version ||
+        metadata.role==='deep_tile' && target.resourceId.startsWith('stars:deep:camera') && target.resourceId!==resourceId)) {
         selectionController.clearSelection();
       }
     },

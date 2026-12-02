@@ -113,6 +113,7 @@ class StarCoordinator:
         self._last_lat_deg: float | None = None
         self._last_lst_deg: float | None = None
         self._active_deep_query_revision = 0
+        self._view_deep_revisions: dict[str,int] = {}
 
         self._identity_index: dict[str, int] = {}
         self._resident: ResidentCatalog | None = None
@@ -189,7 +190,8 @@ class StarCoordinator:
             adapter.close()
             return
         self.cancel_deep_catalog(0)
-        self._forget("stars:deep:camera")
+        for key in list(self._resources):
+            if key.startswith('stars:deep:camera'):self._forget(key)
         self._deep_resident_count = 0
         self._adapter.close()
         self._adapter = adapter
@@ -375,12 +377,26 @@ class StarCoordinator:
             self._pick_resolver.shutdown()
         log.debug("MGP: [StarCoordinator] [shutdown] [Coordinador tancat]")
 
-    def cancel_deep_catalog(self, deep_query_revision: int) -> None:
+    def cancel_deep_catalog(self, deep_query_revision: int, view_id: str | None = None) -> None:
         """Invalida la consulta profunda vigent sense considerar-ho un error."""
-        self._active_deep_query_revision = max(
-            self._active_deep_query_revision + 1,
-            int(deep_query_revision),
-        )
+        if view_id:
+            self._view_deep_revisions[view_id]=max(self._view_deep_revisions.get(view_id,0)+1,int(deep_query_revision))
+        else:
+            self._active_deep_query_revision=max(self._active_deep_query_revision+1,int(deep_query_revision))
+            if view_id is None:
+                for owner in list(self._view_deep_revisions):
+                    self._view_deep_revisions[owner]+=1
+
+    def release_view(self,view_id:str) -> None:
+        self._view_deep_revisions.pop(view_id,None)
+        self._forget(f'stars:deep:camera:{view_id}')
+        self._deep_resident_count=sum(len(batch) for key,batch in self._batches.items() if key.startswith('stars:deep:camera'))
+
+    @property
+    def view_deep_counts(self) -> dict[str,int]:
+        """Recompte local per al destinatari de cada estat de catàleg."""
+        prefix='stars:deep:camera:'
+        return {key[len(prefix):]:len(batch) for key,batch in self._batches.items() if key.startswith(prefix)}
 
     async def request_deep_catalog(
         self,
@@ -392,10 +408,15 @@ class StarCoordinator:
         photometric_limit: float,
         resident_magnitude_limit: float | None = None,
         maximum_stars: int = 250_000,
+        view_id: str = '',
     ) -> dict[str, Any]:
         """Publica el top-N global d'un con local, amb cancel·lació entre lots."""
         revision = int(deep_query_revision)
-        self._active_deep_query_revision = revision
+        if view_id:self._view_deep_revisions[view_id]=revision
+        else:self._active_deep_query_revision=revision
+        resource_id=f'stars:deep:camera:{view_id}' if view_id else 'stars:deep:camera'
+        def current():
+            return not self._disposed and revision==(self._view_deep_revisions.get(view_id) if view_id else self._active_deep_query_revision)
         if not isinstance(self._adapter, GaiaStarCatalogAdapter) and not self._simbad_has_deep:
             return {
                 "state": "unavailable", "deepQueryRevision": revision,
@@ -405,8 +426,8 @@ class StarCoordinator:
         if not all(np.isfinite(value) for value in (ra_deg, dec_deg, radius_deg, photometric_limit)):
             raise ValueError("La consulta estel·lar requereix coordenades i límits finits")
         if not 0 < radius_deg <= 180:
-            self._deep_resident_count = 0
-            self._forget("stars:deep:camera")
+            self._forget(resource_id)
+            self._deep_resident_count=sum(len(batch) for key,batch in self._batches.items() if key.startswith('stars:deep:camera'))
             await self._publish_status()
             return {
                 "state": "idle", "deepQueryRevision": revision,
@@ -425,7 +446,7 @@ class StarCoordinator:
             batch = await asyncio.to_thread(next, iterator, sentinel)
             if batch is sentinel:
                 break
-            if revision != self._active_deep_query_revision or self._disposed:
+            if not current():
                 return {
                     "state": "cancelled", "deepQueryRevision": revision,
                     "selectedStarCount": 0, "truncated": False, "message": None,
@@ -452,7 +473,7 @@ class StarCoordinator:
             def supplement():
                 records = []
                 for row in cone_records(ra_deg,dec_deg,radius_deg,photometric_limit):
-                    if revision != self._active_deep_query_revision or self._disposed:
+                    if not current():
                         break
                     if row["key"] not in resident_keys:
                         records.append(row)
@@ -469,26 +490,26 @@ class StarCoordinator:
                         selected = _slice_batch(selected,np.flatnonzero(~self._resident.deep_overlap(selected)))
                     was_truncated |= len(selected) > maximum_stars
                     selected = _merge_brightest(None,selected,maximum_stars)
-        if revision != self._active_deep_query_revision or self._disposed:
+        if not current():
             return {
                 "state": "cancelled", "deepQueryRevision": revision,
                 "selectedStarCount": 0, "truncated": False, "message": None,
             }
         if selected is None or len(selected) == 0:
-            self._deep_resident_count = 0
-            self._forget("stars:deep:camera")
+            self._forget(resource_id)
+            self._deep_resident_count=sum(len(batch) for key,batch in self._batches.items() if key.startswith('stars:deep:camera'))
             await self._publish_status()
             return {
                 "state": "ready", "deepQueryRevision": revision,
                 "selectedStarCount": 0, "truncated": False, "message": None,
             }
         await self._build_and_publish_resource(
-            resource_id="stars:deep:camera",
+            resource_id=resource_id,
             role=StarResourceRole.DEEP_TILE,
             batch=selected,
-            extra_metadata={"deepQueryRevision": revision},
+            extra_metadata={"deepQueryRevision": revision,**({'viewId':view_id} if view_id else {})},
         )
-        self._deep_resident_count = len(selected)
+        self._deep_resident_count=sum(len(batch) for key,batch in self._batches.items() if key.startswith('stars:deep:camera'))
         await self._publish_status()
         elapsed_ms = (time.perf_counter() - started) * 1000.0
         log.info(

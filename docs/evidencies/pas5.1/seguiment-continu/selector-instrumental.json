@@ -2,14 +2,14 @@
   "before": {
     "deep": {
       "state": "ready",
-      "deepQueryRevision": 554,
+      "deepQueryRevision": 1,
       "residentMagnitudeLimit": 0,
       "selectedStarCount": 24844,
       "truncated": false,
       "message": null
     },
     "count": 24844,
-    "limit": 16.317977929004822
+    "limit": 14.436069011305063
   },
   "after": {
     "catalog": {
@@ -49,12 +49,12 @@
         "gaia": true
       },
       "automaticSelection": false,
-      "catalogVersion": "04513f7eef0d-32",
+      "catalogVersion": "bcd2d13d401a-13",
       "selectionError": null
     },
     "deep": {
       "state": "unavailable",
-      "deepQueryRevision": 558,
+      "deepQueryRevision": 4,
       "residentMagnitudeLimit": 0,
       "selectedStarCount": 0,
       "truncated": false,
@@ -65,13 +65,13 @@
   "restored": {
     "deep": {
       "state": "ready",
-      "deepQueryRevision": 563,
+      "deepQueryRevision": 7,
       "residentMagnitudeLimit": 0,
-      "selectedStarCount": 26,
+      "selectedStarCount": 24844,
       "truncated": false,
       "message": null
     },
-    "count": 26
+    "count": 24844
   },
   "escapePreservesCamera": true,
   "errors": []

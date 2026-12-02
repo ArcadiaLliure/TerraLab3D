@@ -13,6 +13,7 @@
 - [x] Perfils personals i selecció persistents en JSON atòmic; l'arrencada sempre torna a `eye`.
 - [x] Càmera amb `ReferenceCameraModel` V2 d'exposició única, explícit i separat de qualsevol futura magnitud visual telescòpica; V1 es conserva com a oracle històric.
 - [x] Profunditat local out-of-core, deduplicació, top-N global incremental, cancel·lació i recurs estable. La [correcció del Pas 5.1](../pendent/pas5.1-cataleg-estellar-simbad.md) substitueix l'interval fix inicial `(8, photometricLimit]` per identitats residents i cobertura del catàleg, estén les consultes als tres modes i sincronitza revisions en recarregar. [Verificació i límits fotomètrics oberts](../../evidencies/pas5.1/biblioteca-profunditat/README.md).
+- [x] Cons profunds, revisions, cancel·lació i picking per connexió, amb protocol 3 i alliberament en desconnectar. L'arrencada del servidor és en ull nu; obrir o reconnectar una vista rep el mode vigent i no el canvia per a les altres. La configuració instrumental continua compartida. [Seguiment i prova Chrome–Firefox simultània](../../evidencies/pas5.1/seguiment-continu/README.md).
 - [x] Ownership de traces `explicitSession > cameraPreview > none`, amb recuperació automàtica de la preview.
 
 ## Fonts a consultar

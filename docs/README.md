@@ -18,6 +18,8 @@ La [correcció de fotometria a ull nu](evidencies/pas5.1/fotometria-bortle/READM
 
 La [correcció vigent de càmera i continuïtat](evidencies/pas5.1/seguiment-continu/README.md) incorpora seguiment sideral del camp sense selecció, compensació de rotació, renovació sense buidar el recurs, PSF amb composició HDR lineal i halo individual per a fonts intenses. Amplia la [primera correcció fotogràfica](evidencies/pas5.1/camera-fotografia/README.md), amb prova de 10.000 mm, f/1,8, ISO 800 i 500 s, temps accelerat, zoom i muntura fixa a Firefox/Chromium. El Pas 5.1 continua parcial i el punt de represa general anterior es conserva.
 
+La mateixa fita verifica dues vistes Chrome–Firefox amb cons independents, cancel·lació i picking per connexió, cleanup i reconnexió. El protocol 3 separa l'estat de consulta local dels paràmetres compartits. Obrir una pestanya no canvia el mode de les altres; cal recarregar els bundles anteriors.
+
 > **Punt de represa general anterior: [Subfita 7.1-D — SQM zenital i Bortle de referència](tasques/pendent/7.1-d-zenit-sqm.md).** La [subfita 7.1-C](tasques/completat/7.1-c-dispersio.md) ha verificat la dispersió artificial de punt fix (estat `parcial`, pendent calibratge, amb [evidències](evidencies/pas7.1-c/certificacio-skyglow-2026-09-21.txt)). La pròxima tasca executable és la Subfita 7.1-D per calibrar la dispersió contra mesures SQM zenitals i establir el Bortle de referència. El [Pas 24](tasques/pendent/pas24-cataleg-recursos-descarregues.md) continua parcial a la seqüència general.
 
 La instrucció **«continua amb el pla de millores»** és suficient: Codex ha de començar en aquest README, seguir el punter anterior i executar només el primer pas que encara no compleixi el seu criteri de sortida.

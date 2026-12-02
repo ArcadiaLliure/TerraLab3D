@@ -108,6 +108,13 @@ const resumed=Object.assign(Object.create(ObservationModeController.prototype),{
 });
 resumed.present({observationRevision:3,deepCatalog:{deepQueryRevision:12},mode:"eye",camera:{exposureSeconds:2}});
 assert(resumed.deepQueryRevision===12,"reload adopts the server depth revision before issuing another query");
+resumed.bridge={sessionId:'a'};
+resumed.present({observationRevision:4,deepCatalog:{deepQueryRevision:0},mode:'eye',camera:{exposureSeconds:2}});
+assert(resumed.snapshot.observationRevision===4 && resumed.deepQueryRevision===12,'un control global no reemplaça la profunditat de la vista');
+resumed.present({viewId:'b',observationRevision:5,deepCatalog:{deepQueryRevision:99},mode:'eye',camera:{exposureSeconds:2}});
+assert(resumed.snapshot.observationRevision===4,'una altra vista no pot modificar aquest snapshot');
+assert(!resumed.acceptsDeepResource({role:'deep_tile',viewId:'b',deepQueryRevision:12}),'el recurs aliè es rebutja');
+assert(resumed.acceptsDeepResource({role:'deep_tile',viewId:'a',deepQueryRevision:12}),'el recurs propi correlacionat s’accepta');
 
 if (failures > 0) throw new Error(`${failures} observation tests failed`);
 console.log("Paso 19 observation tests passed");

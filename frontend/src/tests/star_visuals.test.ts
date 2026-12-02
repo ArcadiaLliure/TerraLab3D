@@ -89,5 +89,24 @@ assert(!StarVisibilityEvaluator.evaluate(9,60,field.getVisibilityState()!).visib
 assert(visibility.zenithMagnitudeLimit === DEFAULT_SKY_VISIBILITY.zenithMagnitudeLimit, "instrumental presentation never mutates the environmental snapshot");
 field.dispose();
 
+const ownedField=new StarFieldRenderer();
+const ownedResource=(owner:string)=>{
+  const buffer=new ArrayBuffer(24);new Float32Array(buffer,0,3).set([1,0,0]);new Float32Array(buffer,12,1)[0]=9;
+  new Uint8Array(buffer,16,3).fill(255);
+  ownedField.registerBinaryResource({resourceId:`stars:deep:camera:${owner}`,viewId:owner,version:owner,
+    role:'deep_tile',starCount:1,byteLength:24,bufferLayout:{
+      positions:{offset:0,length:12,dtype:'float32',components:3},magnitudes:{offset:12,length:4,dtype:'float32',components:1},
+      colors:{offset:16,length:3,dtype:'uint8',components:3},catalogIndices:{offset:20,length:4,dtype:'uint32',components:1}}},buffer);
+};
+ownedResource('a');let released=0;
+ownedField.getResource('stars:deep:camera')!.geometry.addEventListener('dispose',()=>released++);
+ownedResource('b');
+assert(ownedField.getResources().size===1 && ownedField.getResource('stars:deep:camera')!.resourceId==='stars:deep:camera:b',
+  'reconnectar canvia el recurs profund en un únic slot, sense duplicats');
+assert(released===1,'el recurs anterior es disposa després del canvi');
+ownedField.disposeResource('stars:deep:camera');
+assert(ownedField.getResources().size===0,'la invalidació canònica també retira el recurs propietari');
+ownedField.dispose();
+
 console.log(`Star visual tests: ${passed} passed, ${failed} failed`);
 if (failed > 0) throw new Error(`${failed} star visual test(s) failed`);

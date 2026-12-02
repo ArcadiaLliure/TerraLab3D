@@ -71,6 +71,7 @@ export interface StarBufferLayoutEntry {
 }
 
 export interface StarResourceMetadata {
+  readonly viewId?: string;
   readonly type: "star_resource";
   readonly resourceId: string;
   readonly version: string;

@@ -89,6 +89,9 @@ export class ObservationModeController {
   }
 
   present(snapshot: ObservationSnapshotMessage): void {
+    // Els controls instrumentals són compartits; la profunditat és de cada vista.
+    if(snapshot.viewId && snapshot.viewId!==this.bridge.sessionId)return;
+    if(!snapshot.viewId && this.snapshot)snapshot={...snapshot,deepCatalog:this.snapshot.deepCatalog};
     if (this.snapshot && snapshot.observationRevision < this.snapshot.observationRevision) return;
     if (snapshot.deepCatalog.deepQueryRevision < (this.snapshot?.deepCatalog.deepQueryRevision ?? 0)) return;
     // El servidor conserva la revisió entre recàrregues del navegador.
@@ -194,8 +197,9 @@ export class ObservationModeController {
     );
   }
 
-  acceptsDeepResource(metadata: { role?: string; deepQueryRevision?: number }): boolean {
-    return metadata.role !== "deep_tile" || metadata.deepQueryRevision === this.deepQueryRevision;
+  acceptsDeepResource(metadata: { role?: string; deepQueryRevision?: number;viewId?:string }): boolean {
+    return metadata.role !== "deep_tile" ||
+      ((!metadata.viewId || metadata.viewId===this.bridge.sessionId) && metadata.deepQueryRevision === this.deepQueryRevision);
   }
 
   dispose(): void {

@@ -85,6 +85,7 @@ export interface DeepCatalogStatusSnapshot {
 }
 
 export interface ObservationSnapshotMessage {
+  readonly viewId?: string;
   readonly type: "observation_snapshot";
   readonly schemaVersion: 1;
   readonly observationRevision: number;

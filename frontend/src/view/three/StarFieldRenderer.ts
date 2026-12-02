@@ -384,9 +384,10 @@ export class StarFieldRenderer {
       visualMagnitudesArray: visualMagnitudes,
       equatorialPositions: positions,
     };
-    const previous=this.resources.get(resourceId);
+    const previous=role==='deep_tile'?this.getResource('stars:deep:camera'):this.resources.get(resourceId);
     this.resources.set(resourceId, entry);
     if(previous){
+      if(previous.resourceId!==resourceId)this.resources.delete(previous.resourceId);
       previous.points.removeFromParent();
       previous.geometry.dispose();
       previous.material.dispose();
@@ -427,17 +428,18 @@ export class StarFieldRenderer {
 
   /** Retorna un recurs per ID, o undefined. */
   public getResource(resourceId: string): StarResourceEntry | undefined {
-    return this.resources.get(resourceId);
+    return this.resources.get(resourceId) ?? (resourceId==='stars:deep:camera'
+      ? [...this.resources.values()].find(entry=>entry.role==='deep_tile') : undefined);
   }
 
   public disposeResource(resourceId: string): void {
-    const entry = this.resources.get(resourceId);
+    const entry = this.getResource(resourceId);
     if (!entry) return;
 
     entry.points.removeFromParent();
     entry.geometry.dispose();
     entry.material.dispose();
-    this.resources.delete(resourceId);
+    this.resources.delete(entry.resourceId);
     this.syncCatalogueVisibility();
   }
 

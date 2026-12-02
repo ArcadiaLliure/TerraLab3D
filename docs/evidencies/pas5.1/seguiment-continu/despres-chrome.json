@@ -1,7 +1,7 @@
 {
   "engine": "chrome",
   "label": "despres",
-  "version": "TerraLab3D · 739ffef",
+  "version": "TerraLab3D · 78fcbd1",
   "initial": {
     "pose": {
       "azimuthDeg": 250.39999999999998,
@@ -17,7 +17,7 @@
     ],
     "observation": {
       "schemaVersion": 1,
-      "observationRevision": 37,
+      "observationRevision": 7,
       "mode": "camera",
       "cameraProfiles": [
         {
@@ -106,7 +106,7 @@
       },
       "deepCatalog": {
         "state": "ready",
-        "deepQueryRevision": 538,
+        "deepQueryRevision": 3,
         "residentMagnitudeLimit": 0,
         "selectedStarCount": 28,
         "truncated": false,
@@ -114,12 +114,13 @@
       },
       "warning": null,
       "queryMagnitudeLimit": 24.37618214425641,
-      "type": "observation_snapshot"
+      "type": "observation_snapshot",
+      "viewId": "52699ab988994975"
     },
     "requestCount": 2
   },
   "tracking": {
-    "frames": 702,
+    "frames": 686,
     "absent": 0,
     "gpu": {
       "before": {
@@ -128,18 +129,18 @@
         "y": 368.2303023615096
       },
       "after": {
-        "signal": 22617,
-        "x": 652.5411637264004,
-        "y": 368.23241367113235
+        "signal": 22618,
+        "x": 652.5391281280396,
+        "y": 368.2324255018127
       },
-      "driftPx": 0.002295933238966342
+      "driftPx": 0.0036245634242300204
     },
-    "driftPx": 4.404020402794314e-10,
+    "driftPx": 4.328857479328384e-10,
     "pose": {
-      "azimuthDeg": 251.8341228324107,
-      "altitudeDeg": 50.23339123786365,
+      "azimuthDeg": 251.74951939517467,
+      "altitudeDeg": 50.29759617767236,
       "horizontalFovDeg": 0.152,
-      "rollDeg": 0.5768069321071607
+      "rollDeg": 0.5437677608895228
     },
     "requestCount": 2
   },
@@ -148,25 +149,25 @@
     "requests": 0
   },
   "renewal": {
-    "frames": 43,
+    "frames": 72,
     "absent": 0
   },
   "fixed": {
-    "frames": 1374,
+    "frames": 1188,
     "absent": 0,
     "start": {
-      "azimuthDeg": 252.07451933843322,
-      "altitudeDeg": 50.050072647428706,
+      "azimuthDeg": 251.8393989458757,
+      "altitudeDeg": 50.22938187606169,
       "horizontalFovDeg": 0.152,
-      "rollDeg": 0.6699981810331792
+      "rollDeg": 0.5788631840554217
     },
     "end": {
-      "azimuthDeg": 252.07451933843322,
-      "altitudeDeg": 50.050072647428706,
+      "azimuthDeg": 251.8393989458757,
+      "altitudeDeg": 50.22938187606169,
       "horizontalFovDeg": 0.152,
-      "rollDeg": 0.6699981810331792
+      "rollDeg": 0.5788631840554217
     },
-    "requests": 2
+    "requests": 3
   },
   "image": {
     "hdr": true,

@@ -6,6 +6,7 @@
   "required": ["type", "schemaVersion", "observationRevision", "mode", "cameraProfiles", "camera", "telescope", "field", "metrics", "photographicPreview", "deepCatalog", "warning"],
   "properties": {
     "type": { "const": "observation_snapshot" },
+    "viewId": { "type": "string" },
     "schemaVersion": { "const": 1 },
     "observationRevision": { "type": "integer", "minimum": 0 },
     "mode": { "enum": ["eye", "camera", "telescope"] },

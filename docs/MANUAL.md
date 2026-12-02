@@ -416,6 +416,8 @@ La previsualització nocturna és una **exposició única amb corba fixa de visu
 
 La llum de fons i les fonts es componen en HDR lineal abans de la corba de pantalla i de la codificació sRGB. Les febles tenen un perfil puntual; les intenses poden mostrar un halo individual i saturar. La mida continua depenent de la PSF angular i de l'ampliació: no totes les estrelles són d'un sol píxel a qualsevol zoom. El panell mostra l'obertura equivalent i la cobertura local per banda. **10.000 mm a f/1,8 equivalen a 5.555,6 mm d'obertura**; a 500 s i ISO 800 moltes fonts brillants locals poden saturar. El límit calculat V no afegeix fonts més febles que les disponibles a SIMBAD V/Gaia G.
 
+Pots obrir dues vistes amb enquadraments diferents: cadascuna conserva el seu camp profund i la seva selecció. El temps, el catàleg i els paràmetres instrumentals continuen compartits. Obrir una pestanya no canvia el mode de les altres. Després d'actualitzar al protocol 3, recarrega les pestanyes antigues amb **Ctrl+F5**.
+
 Prova reproduïble: nit, Bortle 1, APS-C, 250 mm, f/4, 50 s i ISO 200; compara després ISO 1600 i activa/desactiva **Seguiment**. La fotografia apilada aportada és una referència de forma estel·lar, no una calibració de la presa. El panell etiqueta el detector de referència; no és una predicció calibrada d'una càmera comercial. El fons nocturn mitjà és aproximat; nebuloses i pols fotogràfiques no se simulen amb el panorama. [Hipòtesis, proves i limitacions](evidencies/pas5.1/seguiment-continu/README.md).
 
 ![Càmera amb composició lineal, 50 s a ISO 200](evidencies/pas5.1/seguiment-continu/instrumental-chrome-50s-iso200-seguiment.png)

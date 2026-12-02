@@ -132,6 +132,11 @@ export class StarPickProvider {
     }
   }
 
+  pruneIndices():void {
+    const resources=this.deps.getStarResources();
+    for(const id of this.spatialIndices.keys())if(!resources.has(id))this.disposeIndex(id);
+  }
+
   /**
    * Realitza un picking local contra totes les estrelles residents visibles.
    *

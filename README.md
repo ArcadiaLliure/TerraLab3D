@@ -228,6 +228,8 @@ Aquest mode permet simular l’enquadrament aproximat d’un objecte abans d’u
 
 La previsualització nocturna de càmera representa una exposició única amb detector de referència explícit i una corba fixa de visualització. Exposició i obertura determinen el senyal; ISO modifica el guany digital. **Seguiment** fixa la coordenada celeste del camp encara que no hi hagi cap objecte seleccionat: mou l'objectiu i compensa la rotació. El zoom conserva l'ancoratge i les renovacions substitueixen el recurs quan el nou està complet. La composició HDR lineal evita retallar les estrelles abans de sumar-les al fons; les fonts intenses tenen un halo individual. Punts i traces comparteixen flux, PSF, extinció i retall del sensor. El panorama NASA queda exclòs de càmera per evitar duplicitats amb fonts febles. [Seguiment, perfil estel·lar i proves Firefox/Chromium](docs/evidencies/pas5.1/seguiment-continu/README.md).
 
+Cada connexió conserva el seu con profund, revisió, cancel·lació i picking. Dues vistes amb direccions diferents no se substitueixen el camp. Temps, catàleg i configuració instrumental continuen compartits; obrir una pestanya rep el mode vigent. Després d'aquesta actualització del bridge al **protocol 3**, recarrega les pestanyes amb **Ctrl+F5**.
+
 ### Navegació per coordenades astronòmiques
 
 L’usuari pot introduir coordenades d’ascensió recta i declinació per dirigir la vista cap a una regió concreta del cel.

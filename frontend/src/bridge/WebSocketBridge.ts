@@ -191,7 +191,7 @@ export class WebSocketBridge {
     }
 
     this.ws.onopen = () => {
-      this.sendMessage({ type: "frontend_ready", protocolVersion: 2 });
+      this.sendMessage({ type: "frontend_ready", protocolVersion: 3 });
     };
 
     this.ws.onmessage = (event: MessageEvent) => {
@@ -210,7 +210,7 @@ export class WebSocketBridge {
       this.ws = null;
       if (this._disposed) return;
       if (event.code === 4001) {
-        this.setState("disconnected", "S'ha obert en una altra pestanya");
+        this.setState("disconnected", "Versió del bridge incompatible; recarregueu la pestanya");
         return; // DO NOT reconnect
       }
       this.setState("disconnected", "Connection closed");
@@ -553,7 +553,8 @@ export class WebSocketBridge {
         }
         break;
       case "observation_snapshot":
-        for (const l of this.messageListeners) l.onObservationSnapshot?.(msg);
+        if(!msg.viewId || msg.viewId===this._sessionId)
+          for (const l of this.messageListeners) l.onObservationSnapshot?.(msg);
         break;
       case "observation_error":
         for (const l of this.messageListeners) l.onObservationError?.(msg);

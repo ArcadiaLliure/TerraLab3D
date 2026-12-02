@@ -1,11 +1,11 @@
 {
   "engine": "firefox",
   "label": "despres",
-  "version": "TerraLab3D · 739ffef",
+  "version": "TerraLab3D · 78fcbd1",
   "initial": {
     "pose": {
       "azimuthDeg": 250.39999999999998,
-      "altitudeDeg": 51.3,
+      "altitudeDeg": 51.30000000000001,
       "horizontalFovDeg": 0.152,
       "rollDeg": 0
     },
@@ -17,7 +17,7 @@
     ],
     "observation": {
       "schemaVersion": 1,
-      "observationRevision": 3,
+      "observationRevision": 13,
       "mode": "camera",
       "cameraProfiles": [
         {
@@ -86,16 +86,16 @@
       },
       "photographicPreview": {
         "modelId": "terralab.reference-camera.v2",
-        "estimatedLimitMagnitude": 23.676569210897824,
-        "capturedPhotonIndex": 34456944937101.473,
+        "estimatedLimitMagnitude": 24.37618214425641,
+        "capturedPhotonIndex": 32906126951880.76,
         "isoDetectionGainMagnitude": 0,
-        "atmosphericTransmission": 0.831763771102671,
-        "totalTransmission": 0.6654110168821368,
+        "atmosphericTransmission": 0.7943282347242815,
+        "totalTransmission": 0.6354625877794252,
         "shortExposurePenaltyMagnitude": 0,
-        "skyPenaltyMagnitude": 1.5,
-        "queryLimitMagnitude": 23.676569210897824,
-        "zeroMagnitudeElectrons": 34456944937101.473,
-        "skyElectronsPerPixel": 1789.2911427279296,
+        "skyPenaltyMagnitude": 0,
+        "queryLimitMagnitude": 24.37618214425641,
+        "zeroMagnitudeElectrons": 32906126951880.76,
+        "skyElectronsPerPixel": 436.8222165695568,
         "readNoiseElectrons": 4,
         "fullWellElectrons": 50000,
         "digitalGain": 8,
@@ -106,65 +106,66 @@
       },
       "deepCatalog": {
         "state": "ready",
-        "deepQueryRevision": 2,
+        "deepQueryRevision": 5,
         "residentMagnitudeLimit": 0,
         "selectedStarCount": 28,
         "truncated": false,
         "message": null
       },
       "warning": null,
-      "queryMagnitudeLimit": 23.676569210897824,
-      "type": "observation_snapshot"
+      "queryMagnitudeLimit": 24.37618214425641,
+      "type": "observation_snapshot",
+      "viewId": "5eea3aebe68e4cd1"
     },
-    "requestCount": 1
+    "requestCount": 3
   },
   "tracking": {
-    "frames": 464,
+    "frames": 549,
     "absent": 0,
     "gpu": {
       "before": {
-        "signal": 12607,
-        "x": 652.5471166812089,
-        "y": 368.2302292377251
+        "signal": 22655,
+        "x": 652.5420657691459,
+        "y": 368.2303023615096
       },
       "after": {
-        "signal": 12586,
-        "x": 652.5443349753695,
-        "y": 368.23057365326554
+        "signal": 22617,
+        "x": 652.5411637264004,
+        "y": 368.23241367113235
       },
-      "driftPx": 0.002802946564168936
+      "driftPx": 0.002295933238966342
     },
-    "driftPx": 3.7509796129626097e-10,
+    "driftPx": 6.148728241458069e-10,
     "pose": {
-      "azimuthDeg": 251.7575766393108,
-      "altitudeDeg": 50.29148855839595,
+      "azimuthDeg": 251.8862466454184,
+      "altitudeDeg": 50.19375432525761,
       "horizontalFovDeg": 0.152,
-      "rollDeg": 0.5469196737207085
+      "rollDeg": 0.5970995892809015
     },
-    "requestCount": 1
+    "requestCount": 3
   },
   "zoom": {
     "absent": 0,
     "requests": 0
   },
   "renewal": {
-    "frames": 37,
+    "frames": 38,
     "absent": 0
   },
   "fixed": {
-    "frames": 793,
+    "frames": 852,
     "absent": 0,
     "start": {
-      "azimuthDeg": 251.83939894587616,
-      "altitudeDeg": 50.22938187606184,
+      "azimuthDeg": 252.07451933843322,
+      "altitudeDeg": 50.050072647428706,
       "horizontalFovDeg": 0.152,
-      "rollDeg": 0.5788631840559901
+      "rollDeg": 0.6699981810331792
     },
     "end": {
-      "azimuthDeg": 251.83939894587616,
-      "altitudeDeg": 50.22938187606184,
+      "azimuthDeg": 252.07451933843322,
+      "altitudeDeg": 50.050072647428706,
       "horizontalFovDeg": 0.152,
-      "rollDeg": 0.5788631840559901
+      "rollDeg": 0.6699981810331792
     },
     "requests": 3
   },

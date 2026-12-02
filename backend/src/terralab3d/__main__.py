@@ -962,19 +962,35 @@ async def run() -> int:
         constellation_catalog,
     )
     star_coordinator = StarCoordinator()
+    async def _publish_star_catalog_status(status:dict[str,Any]) -> None:
+        await bridge.send_star_catalog_status(status,deep_counts=star_coordinator.view_deep_counts)
     async def _handle_set_star_catalog_mode(data):
         await star_coordinator.set_catalog_mode(data.get("mode"))
     bridge.on("set_star_catalog_mode", _handle_set_star_catalog_mode)
     star_coordinator.set_pick_resolver(star_pick_resolver)
     star_coordinator.set_publishers(
         resource_publisher=bridge.send_binary_resource,
-        status_publisher=bridge.send_star_catalog_status,
+        status_publisher=_publish_star_catalog_status,
         transform_publisher=bridge.send_celestial_frame_transform,
     )
-    deep_query_task: asyncio.Task[None] | None = None
+    deep_query_tasks: dict[str,asyncio.Task[None]] = {}
+
+    async def _publish_view_depth(status:DeepCatalogStatus) -> None:
+        payload=observation_coordinator.to_payload(replace(observation_coordinator.snapshot,deep_catalog=status))
+        payload['viewId']=bridge.current_client_id
+        await bridge.send_view(payload)
+
+    async def _release_star_view(view_id:str) -> None:
+        task=deep_query_tasks.pop(view_id,None)
+        if task is not None and not task.done():
+            task.cancel()
+            await asyncio.gather(task,return_exceptions=True)
+        star_coordinator.release_view(view_id)
+
+    bridge.on_disconnect(_release_star_view)
 
     async def _send_observation_error(data: dict[str, Any], exc: Exception) -> None:
-        await bridge.send({
+        await bridge.send_view({
             "type": "observation_error",
             "requestedRevision": int(data.get("observationRevision", -1)),
             "field": getattr(exc, "field", None),
@@ -1031,7 +1047,7 @@ async def run() -> int:
             await _send_observation_error(data, exc)
 
     async def _handle_request_camera_depth(data: dict[str, Any]) -> None:
-        nonlocal deep_query_task
+        view_id=bridge.current_client_id
         revision = int(data.get("deepQueryRevision", 0))
         requested_observation_revision = int(data.get("observationRevision", -1))
         authoritative = observation_coordinator.snapshot
@@ -1040,13 +1056,14 @@ async def run() -> int:
             or authoritative.mode.value == "camera" and authoritative.photographic_preview is None
         ):
             return
-        star_coordinator.cancel_deep_catalog(revision)
+        star_coordinator.cancel_deep_catalog(revision,view_id)
+        deep_query_task=deep_query_tasks.get(view_id)
         if deep_query_task is not None and not deep_query_task.done():
             deep_query_task.cancel()
 
         async def execute() -> None:
             try:
-                await observation_coordinator.set_deep_status(DeepCatalogStatus(
+                await _publish_view_depth(DeepCatalogStatus(
                     state="loading", deep_query_revision=revision,
                 ))
                 result = await star_coordinator.request_deep_catalog(
@@ -1056,9 +1073,10 @@ async def run() -> int:
                     radius_deg=observation_coordinator.deep_query_radius(float(data["radiusDeg"])),
                     photometric_limit=min(star_coordinator.catalog_magnitude_limit,authoritative.query_magnitude_limit)
                         if authoritative.query_magnitude_limit is not None else star_coordinator.catalog_magnitude_limit,
+                    view_id=view_id,
                 )
                 if result["state"] != "cancelled":
-                    await observation_coordinator.set_deep_status(DeepCatalogStatus(
+                    await _publish_view_depth(DeepCatalogStatus(
                         state=str(result["state"]),
                         deep_query_revision=revision,
                         selected_star_count=int(result["selectedStarCount"]),
@@ -1070,16 +1088,16 @@ async def run() -> int:
             except (ValueError, KeyError, TypeError) as exc:
                 await _send_observation_error(data, exc)
 
-        deep_query_task = asyncio.create_task(execute(), name=f"gaia-deep-{revision}")
+        deep_query_tasks[view_id] = asyncio.create_task(execute(), name=f"stars-deep-{view_id}-{revision}")
 
     async def _handle_cancel_camera_depth(data: dict[str, Any]) -> None:
-        nonlocal deep_query_task
+        view_id=bridge.current_client_id
         revision = int(data.get("deepQueryRevision", 0))
-        star_coordinator.cancel_deep_catalog(revision)
+        star_coordinator.cancel_deep_catalog(revision,view_id)
+        deep_query_task=deep_query_tasks.pop(view_id,None)
         if deep_query_task is not None and not deep_query_task.done():
             deep_query_task.cancel()
-        deep_query_task = None
-        await observation_coordinator.set_deep_status(DeepCatalogStatus(
+        await _publish_view_depth(DeepCatalogStatus(
             state="idle", deep_query_revision=revision,
         ))
 
@@ -1155,9 +1173,9 @@ async def run() -> int:
             await horizon_coordinator.publish_active()
             await terrain_tiles.replay()
         await broadcast_location()
-        # Cada entrada/reconnexió comença en ull nu; els paràmetres dels
-        # instruments es conserven, però el mode actiu no és persistent.
-        await observation_coordinator.set_mode("eye")
+        # El servidor arrenca en ull nu; connectar una altra vista no ha de
+        # modificar el mode compartit ni cancel·lar els cons que ja es veuen.
+        await observation_coordinator.publish_current()
         await measurement_coordinator.publish_current()
         await constellation_coordinator.publish_current(include_catalog=True)
         await bridge.send_moon_surface_resource(moon_surface_assets.descriptor)
@@ -2167,22 +2185,6 @@ async def run() -> int:
         # Utilitzem signal.signal com a alternativa per a SIGINT
         signal.signal(signal.SIGINT, lambda *_: handle_signal())
 
-    # Programar una ordre de demostració de càmera després de 3 segons (demostra bidireccionalitat)
-    async def demo_camera_command() -> None:
-        """Espera la connexió inicial i envia una posició de càmera de prova per
-        verificar que la comunicació Python → Frontend funciona."""
-        while not bridge.connected:
-            await asyncio.sleep(0.1)
-        log.debug("Pont connectat — sessió %s", bridge.session_id)
-        await asyncio.sleep(3)
-        if bridge.connected:
-            log.debug("Enviant set_camera_pose per verificar el pont bidireccional")
-            await bridge.send_set_camera_pose(
-                az=180.0, alt=30.0, fov=60.0, transition_ms=1200,
-            )
-
-    demo_task = asyncio.create_task(demo_camera_command())
-
     # Esperar tant Ctrl-C com la desconnexió del navegador
     done, _ = await asyncio.wait(
         [
@@ -2196,10 +2198,8 @@ async def run() -> int:
     log.debug("Iniciant tancament...")
 
     # Cancel·lar les tasques
-    demo_task.cancel()
     clock_task.cancel()
     try:
-        await demo_task
         await clock_task
     except asyncio.CancelledError:
         pass
@@ -2241,12 +2241,8 @@ async def run() -> int:
         
     await light_pollution.close()
     await deep_sky_coordinator.shutdown()
-    if deep_query_task is not None and not deep_query_task.done():
-        deep_query_task.cancel()
-        try:
-            await deep_query_task
-        except asyncio.CancelledError:
-            pass
+    for task in deep_query_tasks.values():task.cancel()
+    if deep_query_tasks:await asyncio.gather(*deep_query_tasks.values(),return_exceptions=True)
     await star_coordinator.shutdown()
 
     if bridge.connected:
