@@ -50,6 +50,10 @@ Dos recorreguts reals superats, sense errors JS/consola; mateixa consulta profun
 
 Build superat. `npm run typecheck` conserva els 11 errors previs d'`atmosphere_renderer.test.ts` i `GroundLightsLayerRenderer.ts`. `tools/validate_docs.py` conserva 13 incidències prèvies de 7.1/7.2; `tools/check_doc_links.py`, els 6 enllaços trencats previs. Cap incidència nova d'aquesta fita.
 
+El log privat repeteix l'avís preexistent `WinError10054` d'`asyncio._call_connection_lost` en tancar els navegadors de prova (22:28:08 i 22:29:32–33). Les consultes i comprovacions han acabat abans del tancament; aquest avís continua pendent, tal com al [registre d'Orió](../orio/README.md).
+
+Lliurament executable: entrypoint oficial reiniciat amb el codi `425b074` a `http://127.0.0.1:14398`, HTTP200. Una lectura del bridge real verifica62943 fonts generals i `colorModelId=terralab.planck-srgb.v1` al recurs `stars:general`, hash32e8eb979d2a05ab. Cal recarregar la vista perquè rebi el nou buffer. `main` es conserva a3eb3d93.
+
 ![Color espectral al camp real d'Orió](despres-chrome-revelat.png)
 
 [Abans, paleta manual](../orio/despres-chrome-revelat.png), [informe Chromium](despres-chrome.json), [informe Firefox](despres-firefox.json). La població càlida continua visible: la correcció no pretén blanquejar-la. El fons revelat conserva mediana 2,0016/255, igual que abans de canviar el color.
