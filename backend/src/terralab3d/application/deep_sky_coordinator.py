@@ -2,8 +2,12 @@
 
 import asyncio
 import logging
+import threading
 from typing import Any, Callable, Awaitable
 
+from terralab3d.application.fixed_sky_visibility import (
+    FixedSkyVisibilityQuery, FixedSkyVisibilityRequest, FixedSkyVisibilityResult,
+)
 from terralab3d.infrastructure.adapters.ngc_catalog.adapter import NgcCatalogAdapter
 
 log = logging.getLogger("terralab3d.deep_sky")
@@ -46,6 +50,28 @@ class DeepSkyCoordinator:
             metadata["renderableCount"]
         )
         
+    async def query_visibility(
+        self,
+        query: FixedSkyVisibilityQuery,
+        request: FixedSkyVisibilityRequest,
+        *,
+        exhaustive: bool = False,
+    ) -> FixedSkyVisibilityResult:
+        """Consulta el catàleg local real sense bloquejar el bucle d'aplicació."""
+        if self._disposed:
+            raise RuntimeError("El coordinador de cel profund està tancat")
+        cancel = threading.Event()
+
+        def run() -> FixedSkyVisibilityResult:
+            catalog = self._adapter.load_fixed_visibility_catalog()
+            return query.query(catalog, request, exhaustive=exhaustive, cancel=cancel)
+
+        try:
+            return await asyncio.to_thread(run)
+        except asyncio.CancelledError:
+            cancel.set()
+            raise
+
     async def shutdown(self) -> None:
         self._disposed = True
         log.debug("MGP: [DeepSkyCoordinator] [Tancat]")

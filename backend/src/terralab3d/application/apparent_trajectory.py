@@ -8,7 +8,7 @@ import math
 import struct
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Awaitable
@@ -26,6 +26,7 @@ from terralab3d.domain.horizon.calculations import geometric_horizon_elevation_d
 from terralab3d.domain.solar_system.models import ScientificObserver
 from terralab3d.domain.visibility.calculations import (
     build_segments,
+    project_visibility_windows,
     classify_visibility,
     interval_classification,
     is_astronomically_circumpolar,
@@ -36,6 +37,7 @@ from terralab3d.domain.visibility.models import (
     HorizonReading,
     ObservableFamily,
     ObservableObject,
+    ObjectVisibilityWindows,
     TrajectoryEvent,
     TrajectoryEventKind,
     TrajectoryResolution,
@@ -69,6 +71,12 @@ class _SamplingPolicy:
         if resolution is TrajectoryResolution.DETAILED:
             return cls(resolution, 2, 6, 0.25, 0.01, 1.0, 1.0)
         return cls(resolution, 2, 4, 1.0, 0.05, 2.5, 2.0)
+
+
+@dataclass(frozen=True, slots=True)
+class _VisibilityHorizon:
+    profile: HorizonProfile | None
+    geometric_elevation_deg: float
 
 
 class ApparentTrajectorySampler:
@@ -175,6 +183,57 @@ class ApparentTrajectorySampler:
         self._record_compute(started, sample_count)
         return result
 
+    def geometric_visibility_floor_deg(self, observer: ScientificObserver) -> float:
+        """Retorna el límit inferior que cap perfil actiu pot abaixar."""
+        return self._geometric_horizon(observer.elevation_m)
+
+    def _capture_visibility_horizon(
+        self, observer: ScientificObserver, use_terrain_horizon: bool,
+    ) -> _VisibilityHorizon:
+        profile = self._horizon_profile() if use_terrain_horizon else None
+        geometric_horizon_deg = self.geometric_visibility_floor_deg(observer)
+        if profile is not None:
+            location_matches = (
+                abs(profile.latitude_deg - observer.latitude_deg) < 0.009
+                and abs((profile.longitude_deg - observer.longitude_deg + 180) % 360 - 180)
+                * abs(math.cos(math.radians(observer.latitude_deg))) < 0.009
+            )
+            height_matches = profile.eye_elevation_m is None or abs(
+                profile.eye_elevation_m - observer.elevation_m,
+            ) < 25.0
+            if not (location_matches and height_matches):
+                profile = None
+        return _VisibilityHorizon(profile, geometric_horizon_deg)
+
+    def sample_visibility_windows(
+        self,
+        observables: Sequence[ObservableObject],
+        observer: ScientificObserver,
+        observer_generation: int,
+        start_utc: datetime,
+        end_utc: datetime,
+        sample_count: int,
+        *,
+        resolution: TrajectoryResolution = TrajectoryResolution.AUTOMATIC,
+        use_terrain_horizon: bool = True,
+        cancel: threading.Event | None = None,
+    ) -> tuple[ObjectVisibilityWindows, ...]:
+        """Resol les franges d'un lot a partir d'una sola instantània d'horitzó."""
+        start, end = _validated_interval(start_utc, end_utc, sample_count)
+        _raise_if_cancelled(cancel)
+        horizon = self._capture_visibility_horizon(observer, use_terrain_horizon)
+        windows = []
+        for observable in observables:
+            _raise_if_cancelled(cancel)
+            trajectory = self.sample_visibility(
+                observable, observer, observer_generation, start, end, sample_count,
+                resolution=resolution, use_terrain_horizon=use_terrain_horizon,
+                cancel=cancel, _horizon=horizon,
+            )
+            windows.append(project_visibility_windows(trajectory))
+        _raise_if_cancelled(cancel)
+        return tuple(windows)
+
     def sample_visibility(
         self,
         observable: ObservableObject,
@@ -187,6 +246,7 @@ class ApparentTrajectorySampler:
         resolution: TrajectoryResolution = TrajectoryResolution.AUTOMATIC,
         use_terrain_horizon: bool = True,
         cancel: threading.Event | None = None,
+        _horizon: _VisibilityHorizon | None = None,
     ) -> VisibleTrajectory:
         """Build an adaptive, versioned local-visibility trajectory."""
 
@@ -194,19 +254,9 @@ class ApparentTrajectorySampler:
         if not observable.has_apparent_position:
             raise ValueError(f"Observable {observable.object_id!r} has no position capability")
         policy = _SamplingPolicy.for_resolution(resolution)
-        profile = self._horizon_profile() if use_terrain_horizon else None
-        geometric_horizon_deg = self._geometric_horizon(observer.elevation_m)
-        if profile is not None:
-            location_matches = (
-                abs(profile.latitude_deg - observer.latitude_deg) < 0.009
-                and abs((profile.longitude_deg - observer.longitude_deg + 180) % 360 - 180)
-                * abs(math.cos(math.radians(observer.latitude_deg))) < 0.009
-            )
-            height_matches = profile.eye_elevation_m is None or abs(
-                profile.eye_elevation_m - observer.elevation_m,
-            ) < 25.0
-            if not (location_matches and height_matches):
-                profile = None
+        horizon = _horizon or self._capture_visibility_horizon(observer, use_terrain_horizon)
+        profile = horizon.profile
+        geometric_horizon_deg = horizon.geometric_elevation_deg
         horizon_version = profile.version if profile is not None else 0
         horizon_quality = (
             profile.quality.value if profile is not None else HorizonQuality.FLAT_FALLBACK.value

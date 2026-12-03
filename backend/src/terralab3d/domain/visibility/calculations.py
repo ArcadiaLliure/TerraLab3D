@@ -6,6 +6,9 @@ from collections.abc import Sequence
 
 from terralab3d.domain.visibility.models import (
     HorizonProvenance,
+    ObjectVisibilityWindows,
+    VisibilityWindow,
+    VisibleTrajectory,
     ObservableFamily,
     TrajectorySample,
     TrajectorySegment,
@@ -93,4 +96,35 @@ def is_astronomically_circumpolar(
         sample.apparent.valid
         and sample.apparent.altitude_deg > angular_tolerance_deg
         for sample in samples
+    )
+
+
+def project_visibility_windows(trajectory: VisibleTrajectory) -> ObjectVisibilityWindows:
+    """Projecta els límits temporals del pas 22 sense incloure la geometria."""
+    windows: list[VisibilityWindow] = []
+    for segment in trajectory.segments:
+        start = trajectory.samples[segment.start_index].instant_utc
+        end_sample = trajectory.samples[segment.end_index]
+        end = end_sample.instant_utc
+        if (
+            end_sample.visibility is TrajectoryVisibilityState.INSUFFICIENT_DATA
+            and segment.visibility is not TrajectoryVisibilityState.INSUFFICIENT_DATA
+        ):
+            # El vèrtex compartit del renderer no demostra visibilitat si la
+            # mostra següent no és vàlida: només és un límit de representació.
+            end = trajectory.samples[segment.end_index - 1].instant_utc
+            if end > start:
+                windows.append(VisibilityWindow(
+                    start, end, segment.visibility, segment.horizon_provenance,
+                ))
+            if end_sample.instant_utc > end:
+                windows.append(VisibilityWindow(
+                    end, end_sample.instant_utc, TrajectoryVisibilityState.INSUFFICIENT_DATA,
+                    HorizonProvenance.INSUFFICIENT,
+                ))
+        elif end > start:
+            windows.append(VisibilityWindow(start, end, segment.visibility, segment.horizon_provenance))
+    return ObjectVisibilityWindows(
+        trajectory.observable.object_id, tuple(windows), trajectory.interval_classification,
+        trajectory.horizon_quality, trajectory.horizon_version, trajectory.temporal_tolerance_seconds,
     )

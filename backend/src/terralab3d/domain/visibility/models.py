@@ -142,3 +142,21 @@ class VisibleTrajectory:
     temporal_tolerance_seconds: float
     angular_tolerance_deg: float
     compute_ms: float
+
+
+@dataclass(frozen=True, slots=True)
+class VisibilityWindow:
+    start_utc: datetime
+    end_utc: datetime
+    state: TrajectoryVisibilityState
+    horizon_provenance: HorizonProvenance
+
+
+@dataclass(frozen=True, slots=True)
+class ObjectVisibilityWindows:
+    object_id: str
+    windows: tuple[VisibilityWindow, ...]
+    classification: VisibilityIntervalClassification
+    horizon_quality: str
+    horizon_version: int
+    temporal_tolerance_seconds: float

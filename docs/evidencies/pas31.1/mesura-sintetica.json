@@ -1,0 +1,15 @@
+{
+  "registres": 500000,
+  "index_ms": 1515.708,
+  "casos": {
+    "nord-oest": {
+      "consulta_ms": 34.377,
+      "candidats": 36030
+    },
+    "cel-complet": {
+      "consulta_ms": 792.913,
+      "candidats": 301726
+    }
+  },
+  "pic_rss_kib": 216364
+}

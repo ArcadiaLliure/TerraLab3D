@@ -1,0 +1,47 @@
+{
+  "cataleg_sha256": "be150bdaa1997dacbcb39f303074403edec7a953b589b36d5f1c4522c0cc6fae",
+  "registres": 13309,
+  "index_fred_ms": 559.961,
+  "index_calent_ms": 0.171,
+  "casos": {
+    "nord-oest": {
+      "sense_diferencies": true,
+      "indexada": {
+        "fred_ms": 82.392,
+        "calent_ms": 74.93,
+        "candidats": 557,
+        "trajectories": 301,
+        "objectes_confirmats": 263,
+        "pic_rss_kib": 35496
+      },
+      "exhaustiva": {
+        "fred_ms": 234.602,
+        "calent_ms": 259.199,
+        "candidats": 13309,
+        "trajectories": 821,
+        "objectes_confirmats": 263,
+        "pic_rss_kib": 35496
+      }
+    },
+    "cel-complet": {
+      "sense_diferencies": true,
+      "indexada": {
+        "fred_ms": 1170.648,
+        "calent_ms": 1231.767,
+        "candidats": 6494,
+        "trajectories": 6494,
+        "objectes_confirmats": 5584,
+        "pic_rss_kib": 38952
+      },
+      "exhaustiva": {
+        "fred_ms": 2306.842,
+        "calent_ms": 2255.531,
+        "candidats": 13309,
+        "trajectories": 13309,
+        "objectes_confirmats": 5584,
+        "pic_rss_kib": 44968
+      }
+    }
+  },
+  "pic_rss_kib": 44968
+}
