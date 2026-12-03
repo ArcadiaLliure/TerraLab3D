@@ -28,6 +28,7 @@ Completar la vertical de «“el millor d'aquesta nit” i planificador» de pun
 ## Dependències
 
 **Depèn de:**
+- [Pas 31.1 — Consulta espacial d'objectes visibles](pas31.1-consulta-espacial-visibilitat.md)
 - [Pas 5.1](pas5.1-cataleg-estellar-simbad.md)
 - [Pas 22 — Trajectòries i visibilitat sobre l'horitzó real](../completat/pas22-trajectories-visibilitat.md)
 - [Pas 23 — Constel·lacions IAU, traçat de referència i documents d'usuari](../completat/pas23-constellacions.md)
@@ -46,7 +47,7 @@ Completar la vertical de «“el millor d'aquesta nit” i planificador» de pun
 
 ## Flux tècnic
 
-Observador + nit + catàlegs → observables del pas 22 → mostreig/score en worker → rànquing i filtres → comanda comuna d'afegir → pla persistent → deltes de blocs → banda temporal.
+Observador + nit + sectors → consulta de catàleg del pas 31.1 → franges confirmades pel motor del pas 22.1 → puntuació i filtres → rànquing del panell o planificació sobre totes les franges → pla persistent → deltes de blocs → banda temporal.
 
 ## Errors, cancel·lació i recursos
 
