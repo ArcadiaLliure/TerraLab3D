@@ -1,0 +1,1686 @@
+{
+  "engine": "firefox",
+  "samples": [
+    {
+      "mode": "camera",
+      "dpr": 1,
+      "count": 1,
+      "background": 0.015625,
+      "source": [
+        0,
+        0,
+        0
+      ],
+      "stretch": 427.97942631342283,
+      "maxError": 2.944163514477516e-7,
+      "maxChromaError": 6.142852910784313e-7,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        0.006923847939305006,
+        0.007229494494745204,
+        0.0066668495464404665
+      ]
+    },
+    {
+      "mode": "camera",
+      "dpr": 1,
+      "count": 1,
+      "background": 0.015625,
+      "source": [
+        0.0005,
+        0.001,
+        0.002
+      ],
+      "stretch": 427.97942631342283,
+      "maxError": 1.2267301041646306e-7,
+      "maxChromaError": 4.877876147446614e-7,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        0.02993046466569164,
+        0.06158947423763392,
+        0.12379955627774406
+      ]
+    },
+    {
+      "mode": "camera",
+      "dpr": 1,
+      "count": 1,
+      "background": 0.015625,
+      "source": [
+        0.004,
+        0.003,
+        0.001
+      ],
+      "stretch": 427.97942631342283,
+      "maxError": 9.935243142078498e-8,
+      "maxChromaError": 1.655112169540729e-7,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        0.2115789452735852,
+        0.15830287202455415,
+        0.051553053006500704
+      ]
+    },
+    {
+      "mode": "camera",
+      "dpr": 1,
+      "count": 1,
+      "background": 0.015625,
+      "source": [
+        1,
+        0.2,
+        0.05
+      ],
+      "stretch": 427.97942631342283,
+      "maxError": 1.6123130974765587e-7,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        0.7639284305947108,
+        0.5585749445534829
+      ]
+    },
+    {
+      "mode": "camera",
+      "dpr": 1,
+      "count": 1,
+      "background": 0.015625,
+      "source": [
+        2,
+        2,
+        2
+      ],
+      "stretch": 427.97942631342283,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "camera",
+      "dpr": 1,
+      "count": 1,
+      "background": 1.5,
+      "source": [
+        0,
+        0,
+        0
+      ],
+      "stretch": 10000,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "camera",
+      "dpr": 1,
+      "count": 1,
+      "background": 1.5,
+      "source": [
+        0.0005,
+        0.001,
+        0.002
+      ],
+      "stretch": 10000,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "camera",
+      "dpr": 1,
+      "count": 1,
+      "background": 1.5,
+      "source": [
+        0.004,
+        0.003,
+        0.001
+      ],
+      "stretch": 10000,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "camera",
+      "dpr": 1,
+      "count": 1,
+      "background": 1.5,
+      "source": [
+        1,
+        0.2,
+        0.05
+      ],
+      "stretch": 10000,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "camera",
+      "dpr": 1,
+      "count": 1,
+      "background": 1.5,
+      "source": [
+        2,
+        2,
+        2
+      ],
+      "stretch": 10000,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "camera",
+      "dpr": 1,
+      "count": 29,
+      "background": 0.015625,
+      "source": [
+        0,
+        0,
+        0
+      ],
+      "stretch": 427.97942631342283,
+      "maxError": 2.594059155044818e-7,
+      "maxChromaError": 4.14987231245334e-7,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        0.0012873134728942483,
+        0.0013459702719684527,
+        0.0012391467246715138
+      ]
+    },
+    {
+      "mode": "camera",
+      "dpr": 1,
+      "count": 29,
+      "background": 0.015625,
+      "source": [
+        0.0005,
+        0.001,
+        0.002
+      ],
+      "stretch": 427.97942631342283,
+      "maxError": 6.186296294674598e-8,
+      "maxChromaError": 4.2517057607938114e-7,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        0.030448572505621187,
+        0.062084188148017146,
+        0.12500548162562256
+      ]
+    },
+    {
+      "mode": "camera",
+      "dpr": 1,
+      "count": 29,
+      "background": 0.015625,
+      "source": [
+        0.004,
+        0.003,
+        0.001
+      ],
+      "stretch": 427.97942631342283,
+      "maxError": 8.32861939692453e-8,
+      "maxChromaError": 2.0747397821985203e-7,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        0.212108242778211,
+        0.1587165110007239,
+        0.05244752521523171
+      ]
+    },
+    {
+      "mode": "camera",
+      "dpr": 1,
+      "count": 29,
+      "background": 0.015625,
+      "source": [
+        1,
+        0.2,
+        0.05
+      ],
+      "stretch": 427.97942631342283,
+      "maxError": 1.6647578826578524e-7,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        0.7639415813609958,
+        0.5586849897065096
+      ]
+    },
+    {
+      "mode": "camera",
+      "dpr": 1,
+      "count": 29,
+      "background": 0.015625,
+      "source": [
+        2,
+        2,
+        2
+      ],
+      "stretch": 427.97942631342283,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "camera",
+      "dpr": 1,
+      "count": 29,
+      "background": 1.5,
+      "source": [
+        0,
+        0,
+        0
+      ],
+      "stretch": 10000,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "camera",
+      "dpr": 1,
+      "count": 29,
+      "background": 1.5,
+      "source": [
+        0.0005,
+        0.001,
+        0.002
+      ],
+      "stretch": 10000,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "camera",
+      "dpr": 1,
+      "count": 29,
+      "background": 1.5,
+      "source": [
+        0.004,
+        0.003,
+        0.001
+      ],
+      "stretch": 10000,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "camera",
+      "dpr": 1,
+      "count": 29,
+      "background": 1.5,
+      "source": [
+        1,
+        0.2,
+        0.05
+      ],
+      "stretch": 10000,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "camera",
+      "dpr": 1,
+      "count": 29,
+      "background": 1.5,
+      "source": [
+        2,
+        2,
+        2
+      ],
+      "stretch": 10000,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "camera",
+      "dpr": 2,
+      "count": 1,
+      "background": 0.015625,
+      "source": [
+        0,
+        0,
+        0
+      ],
+      "stretch": 427.97942631342283,
+      "maxError": 2.944163514477516e-7,
+      "maxChromaError": 6.142852910784313e-7,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        0.006923847939305006,
+        0.007229494494745204,
+        0.0066668495464404665
+      ]
+    },
+    {
+      "mode": "camera",
+      "dpr": 2,
+      "count": 1,
+      "background": 0.015625,
+      "source": [
+        0.0005,
+        0.001,
+        0.002
+      ],
+      "stretch": 427.97942631342283,
+      "maxError": 1.2267301041646306e-7,
+      "maxChromaError": 4.877876147446614e-7,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        0.02993046466569164,
+        0.06158947423763392,
+        0.12379955627774406
+      ]
+    },
+    {
+      "mode": "camera",
+      "dpr": 2,
+      "count": 1,
+      "background": 0.015625,
+      "source": [
+        0.004,
+        0.003,
+        0.001
+      ],
+      "stretch": 427.97942631342283,
+      "maxError": 9.935243142078498e-8,
+      "maxChromaError": 1.655112169540729e-7,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        0.2115789452735852,
+        0.15830287202455415,
+        0.051553053006500704
+      ]
+    },
+    {
+      "mode": "camera",
+      "dpr": 2,
+      "count": 1,
+      "background": 0.015625,
+      "source": [
+        1,
+        0.2,
+        0.05
+      ],
+      "stretch": 427.97942631342283,
+      "maxError": 1.6123130974765587e-7,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        0.7639284305947108,
+        0.5585749445534829
+      ]
+    },
+    {
+      "mode": "camera",
+      "dpr": 2,
+      "count": 1,
+      "background": 0.015625,
+      "source": [
+        2,
+        2,
+        2
+      ],
+      "stretch": 427.97942631342283,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "camera",
+      "dpr": 2,
+      "count": 1,
+      "background": 1.5,
+      "source": [
+        0,
+        0,
+        0
+      ],
+      "stretch": 10000,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "camera",
+      "dpr": 2,
+      "count": 1,
+      "background": 1.5,
+      "source": [
+        0.0005,
+        0.001,
+        0.002
+      ],
+      "stretch": 10000,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "camera",
+      "dpr": 2,
+      "count": 1,
+      "background": 1.5,
+      "source": [
+        0.004,
+        0.003,
+        0.001
+      ],
+      "stretch": 10000,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "camera",
+      "dpr": 2,
+      "count": 1,
+      "background": 1.5,
+      "source": [
+        1,
+        0.2,
+        0.05
+      ],
+      "stretch": 10000,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "camera",
+      "dpr": 2,
+      "count": 1,
+      "background": 1.5,
+      "source": [
+        2,
+        2,
+        2
+      ],
+      "stretch": 10000,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "camera",
+      "dpr": 2,
+      "count": 29,
+      "background": 0.015625,
+      "source": [
+        0,
+        0,
+        0
+      ],
+      "stretch": 427.97942631342283,
+      "maxError": 2.594059155044818e-7,
+      "maxChromaError": 4.14987231245334e-7,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        0.0012873134728942483,
+        0.0013459702719684527,
+        0.0012391467246715138
+      ]
+    },
+    {
+      "mode": "camera",
+      "dpr": 2,
+      "count": 29,
+      "background": 0.015625,
+      "source": [
+        0.0005,
+        0.001,
+        0.002
+      ],
+      "stretch": 427.97942631342283,
+      "maxError": 6.186296294674598e-8,
+      "maxChromaError": 4.2517057607938114e-7,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        0.030448572505621187,
+        0.062084188148017146,
+        0.12500548162562256
+      ]
+    },
+    {
+      "mode": "camera",
+      "dpr": 2,
+      "count": 29,
+      "background": 0.015625,
+      "source": [
+        0.004,
+        0.003,
+        0.001
+      ],
+      "stretch": 427.97942631342283,
+      "maxError": 8.32861939692453e-8,
+      "maxChromaError": 2.0747397821985203e-7,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        0.212108242778211,
+        0.1587165110007239,
+        0.05244752521523171
+      ]
+    },
+    {
+      "mode": "camera",
+      "dpr": 2,
+      "count": 29,
+      "background": 0.015625,
+      "source": [
+        1,
+        0.2,
+        0.05
+      ],
+      "stretch": 427.97942631342283,
+      "maxError": 1.6647578826578524e-7,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        0.7639415813609958,
+        0.5586849897065096
+      ]
+    },
+    {
+      "mode": "camera",
+      "dpr": 2,
+      "count": 29,
+      "background": 0.015625,
+      "source": [
+        2,
+        2,
+        2
+      ],
+      "stretch": 427.97942631342283,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "camera",
+      "dpr": 2,
+      "count": 29,
+      "background": 1.5,
+      "source": [
+        0,
+        0,
+        0
+      ],
+      "stretch": 10000,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "camera",
+      "dpr": 2,
+      "count": 29,
+      "background": 1.5,
+      "source": [
+        0.0005,
+        0.001,
+        0.002
+      ],
+      "stretch": 10000,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "camera",
+      "dpr": 2,
+      "count": 29,
+      "background": 1.5,
+      "source": [
+        0.004,
+        0.003,
+        0.001
+      ],
+      "stretch": 10000,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "camera",
+      "dpr": 2,
+      "count": 29,
+      "background": 1.5,
+      "source": [
+        1,
+        0.2,
+        0.05
+      ],
+      "stretch": 10000,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "camera",
+      "dpr": 2,
+      "count": 29,
+      "background": 1.5,
+      "source": [
+        2,
+        2,
+        2
+      ],
+      "stretch": 10000,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "telescope",
+      "dpr": 1,
+      "count": 1,
+      "background": 0.015625,
+      "source": [
+        0,
+        0,
+        0
+      ],
+      "stretch": 427.97942631342283,
+      "maxError": 2.944163514477516e-7,
+      "maxChromaError": 6.142852910784313e-7,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        0.006923847939305006,
+        0.007229494494745204,
+        0.0066668495464404665
+      ]
+    },
+    {
+      "mode": "telescope",
+      "dpr": 1,
+      "count": 1,
+      "background": 0.015625,
+      "source": [
+        0.0005,
+        0.001,
+        0.002
+      ],
+      "stretch": 427.97942631342283,
+      "maxError": 1.2267301041646306e-7,
+      "maxChromaError": 4.877876147446614e-7,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        0.02993046466569164,
+        0.06158947423763392,
+        0.12379955627774406
+      ]
+    },
+    {
+      "mode": "telescope",
+      "dpr": 1,
+      "count": 1,
+      "background": 0.015625,
+      "source": [
+        0.004,
+        0.003,
+        0.001
+      ],
+      "stretch": 427.97942631342283,
+      "maxError": 9.935243142078498e-8,
+      "maxChromaError": 1.655112169540729e-7,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        0.2115789452735852,
+        0.15830287202455415,
+        0.051553053006500704
+      ]
+    },
+    {
+      "mode": "telescope",
+      "dpr": 1,
+      "count": 1,
+      "background": 0.015625,
+      "source": [
+        1,
+        0.2,
+        0.05
+      ],
+      "stretch": 427.97942631342283,
+      "maxError": 1.6123130974765587e-7,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        0.7639284305947108,
+        0.5585749445534829
+      ]
+    },
+    {
+      "mode": "telescope",
+      "dpr": 1,
+      "count": 1,
+      "background": 0.015625,
+      "source": [
+        2,
+        2,
+        2
+      ],
+      "stretch": 427.97942631342283,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "telescope",
+      "dpr": 1,
+      "count": 1,
+      "background": 1.5,
+      "source": [
+        0,
+        0,
+        0
+      ],
+      "stretch": 10000,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "telescope",
+      "dpr": 1,
+      "count": 1,
+      "background": 1.5,
+      "source": [
+        0.0005,
+        0.001,
+        0.002
+      ],
+      "stretch": 10000,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "telescope",
+      "dpr": 1,
+      "count": 1,
+      "background": 1.5,
+      "source": [
+        0.004,
+        0.003,
+        0.001
+      ],
+      "stretch": 10000,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "telescope",
+      "dpr": 1,
+      "count": 1,
+      "background": 1.5,
+      "source": [
+        1,
+        0.2,
+        0.05
+      ],
+      "stretch": 10000,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "telescope",
+      "dpr": 1,
+      "count": 1,
+      "background": 1.5,
+      "source": [
+        2,
+        2,
+        2
+      ],
+      "stretch": 10000,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "telescope",
+      "dpr": 1,
+      "count": 29,
+      "background": 0.015625,
+      "source": [
+        0,
+        0,
+        0
+      ],
+      "stretch": 427.97942631342283,
+      "maxError": 2.594059155044818e-7,
+      "maxChromaError": 4.14987231245334e-7,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        0.0012873134728942483,
+        0.0013459702719684527,
+        0.0012391467246715138
+      ]
+    },
+    {
+      "mode": "telescope",
+      "dpr": 1,
+      "count": 29,
+      "background": 0.015625,
+      "source": [
+        0.0005,
+        0.001,
+        0.002
+      ],
+      "stretch": 427.97942631342283,
+      "maxError": 6.186296294674598e-8,
+      "maxChromaError": 4.2517057607938114e-7,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        0.030448572505621187,
+        0.062084188148017146,
+        0.12500548162562256
+      ]
+    },
+    {
+      "mode": "telescope",
+      "dpr": 1,
+      "count": 29,
+      "background": 0.015625,
+      "source": [
+        0.004,
+        0.003,
+        0.001
+      ],
+      "stretch": 427.97942631342283,
+      "maxError": 8.32861939692453e-8,
+      "maxChromaError": 2.0747397821985203e-7,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        0.212108242778211,
+        0.1587165110007239,
+        0.05244752521523171
+      ]
+    },
+    {
+      "mode": "telescope",
+      "dpr": 1,
+      "count": 29,
+      "background": 0.015625,
+      "source": [
+        1,
+        0.2,
+        0.05
+      ],
+      "stretch": 427.97942631342283,
+      "maxError": 1.6647578826578524e-7,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        0.7639415813609958,
+        0.5586849897065096
+      ]
+    },
+    {
+      "mode": "telescope",
+      "dpr": 1,
+      "count": 29,
+      "background": 0.015625,
+      "source": [
+        2,
+        2,
+        2
+      ],
+      "stretch": 427.97942631342283,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "telescope",
+      "dpr": 1,
+      "count": 29,
+      "background": 1.5,
+      "source": [
+        0,
+        0,
+        0
+      ],
+      "stretch": 10000,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "telescope",
+      "dpr": 1,
+      "count": 29,
+      "background": 1.5,
+      "source": [
+        0.0005,
+        0.001,
+        0.002
+      ],
+      "stretch": 10000,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "telescope",
+      "dpr": 1,
+      "count": 29,
+      "background": 1.5,
+      "source": [
+        0.004,
+        0.003,
+        0.001
+      ],
+      "stretch": 10000,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "telescope",
+      "dpr": 1,
+      "count": 29,
+      "background": 1.5,
+      "source": [
+        1,
+        0.2,
+        0.05
+      ],
+      "stretch": 10000,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "telescope",
+      "dpr": 1,
+      "count": 29,
+      "background": 1.5,
+      "source": [
+        2,
+        2,
+        2
+      ],
+      "stretch": 10000,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "telescope",
+      "dpr": 2,
+      "count": 1,
+      "background": 0.015625,
+      "source": [
+        0,
+        0,
+        0
+      ],
+      "stretch": 427.97942631342283,
+      "maxError": 2.944163514477516e-7,
+      "maxChromaError": 6.142852910784313e-7,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        0.006923847939305006,
+        0.007229494494745204,
+        0.0066668495464404665
+      ]
+    },
+    {
+      "mode": "telescope",
+      "dpr": 2,
+      "count": 1,
+      "background": 0.015625,
+      "source": [
+        0.0005,
+        0.001,
+        0.002
+      ],
+      "stretch": 427.97942631342283,
+      "maxError": 1.2267301041646306e-7,
+      "maxChromaError": 4.877876147446614e-7,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        0.02993046466569164,
+        0.06158947423763392,
+        0.12379955627774406
+      ]
+    },
+    {
+      "mode": "telescope",
+      "dpr": 2,
+      "count": 1,
+      "background": 0.015625,
+      "source": [
+        0.004,
+        0.003,
+        0.001
+      ],
+      "stretch": 427.97942631342283,
+      "maxError": 9.935243142078498e-8,
+      "maxChromaError": 1.655112169540729e-7,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        0.2115789452735852,
+        0.15830287202455415,
+        0.051553053006500704
+      ]
+    },
+    {
+      "mode": "telescope",
+      "dpr": 2,
+      "count": 1,
+      "background": 0.015625,
+      "source": [
+        1,
+        0.2,
+        0.05
+      ],
+      "stretch": 427.97942631342283,
+      "maxError": 1.6123130974765587e-7,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        0.7639284305947108,
+        0.5585749445534829
+      ]
+    },
+    {
+      "mode": "telescope",
+      "dpr": 2,
+      "count": 1,
+      "background": 0.015625,
+      "source": [
+        2,
+        2,
+        2
+      ],
+      "stretch": 427.97942631342283,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "telescope",
+      "dpr": 2,
+      "count": 1,
+      "background": 1.5,
+      "source": [
+        0,
+        0,
+        0
+      ],
+      "stretch": 10000,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "telescope",
+      "dpr": 2,
+      "count": 1,
+      "background": 1.5,
+      "source": [
+        0.0005,
+        0.001,
+        0.002
+      ],
+      "stretch": 10000,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "telescope",
+      "dpr": 2,
+      "count": 1,
+      "background": 1.5,
+      "source": [
+        0.004,
+        0.003,
+        0.001
+      ],
+      "stretch": 10000,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "telescope",
+      "dpr": 2,
+      "count": 1,
+      "background": 1.5,
+      "source": [
+        1,
+        0.2,
+        0.05
+      ],
+      "stretch": 10000,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "telescope",
+      "dpr": 2,
+      "count": 1,
+      "background": 1.5,
+      "source": [
+        2,
+        2,
+        2
+      ],
+      "stretch": 10000,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "telescope",
+      "dpr": 2,
+      "count": 29,
+      "background": 0.015625,
+      "source": [
+        0,
+        0,
+        0
+      ],
+      "stretch": 427.97942631342283,
+      "maxError": 2.594059155044818e-7,
+      "maxChromaError": 4.14987231245334e-7,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        0.0012873134728942483,
+        0.0013459702719684527,
+        0.0012391467246715138
+      ]
+    },
+    {
+      "mode": "telescope",
+      "dpr": 2,
+      "count": 29,
+      "background": 0.015625,
+      "source": [
+        0.0005,
+        0.001,
+        0.002
+      ],
+      "stretch": 427.97942631342283,
+      "maxError": 6.186296294674598e-8,
+      "maxChromaError": 4.2517057607938114e-7,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        0.030448572505621187,
+        0.062084188148017146,
+        0.12500548162562256
+      ]
+    },
+    {
+      "mode": "telescope",
+      "dpr": 2,
+      "count": 29,
+      "background": 0.015625,
+      "source": [
+        0.004,
+        0.003,
+        0.001
+      ],
+      "stretch": 427.97942631342283,
+      "maxError": 8.32861939692453e-8,
+      "maxChromaError": 2.0747397821985203e-7,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        0.212108242778211,
+        0.1587165110007239,
+        0.05244752521523171
+      ]
+    },
+    {
+      "mode": "telescope",
+      "dpr": 2,
+      "count": 29,
+      "background": 0.015625,
+      "source": [
+        1,
+        0.2,
+        0.05
+      ],
+      "stretch": 427.97942631342283,
+      "maxError": 1.6647578826578524e-7,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        0.7639415813609958,
+        0.5586849897065096
+      ]
+    },
+    {
+      "mode": "telescope",
+      "dpr": 2,
+      "count": 29,
+      "background": 0.015625,
+      "source": [
+        2,
+        2,
+        2
+      ],
+      "stretch": 427.97942631342283,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "telescope",
+      "dpr": 2,
+      "count": 29,
+      "background": 1.5,
+      "source": [
+        0,
+        0,
+        0
+      ],
+      "stretch": 10000,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "telescope",
+      "dpr": 2,
+      "count": 29,
+      "background": 1.5,
+      "source": [
+        0.0005,
+        0.001,
+        0.002
+      ],
+      "stretch": 10000,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "telescope",
+      "dpr": 2,
+      "count": 29,
+      "background": 1.5,
+      "source": [
+        0.004,
+        0.003,
+        0.001
+      ],
+      "stretch": 10000,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "telescope",
+      "dpr": 2,
+      "count": 29,
+      "background": 1.5,
+      "source": [
+        1,
+        0.2,
+        0.05
+      ],
+      "stretch": 10000,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mode": "telescope",
+      "dpr": 2,
+      "count": 29,
+      "background": 1.5,
+      "source": [
+        2,
+        2,
+        2
+      ],
+      "stretch": 10000,
+      "maxError": 0,
+      "maxChromaError": 0,
+      "outsideDifference": 0,
+      "finite": true,
+      "mean": [
+        1,
+        1,
+        1
+      ]
+    }
+  ],
+  "errors": []
+}

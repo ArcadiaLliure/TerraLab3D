@@ -22,7 +22,7 @@ import aiohttp.web
 
 log = logging.getLogger("terralab3d.bridge")
 
-PROTOCOL_VERSION = 3
+PROTOCOL_VERSION = 4
 
 # Àlies de tipus per als manegadors de missatges del pont
 MessageHandler = Callable[[dict[str, Any]], Awaitable[None] | None]

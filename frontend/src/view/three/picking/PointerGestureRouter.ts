@@ -51,6 +51,8 @@ export class PointerGestureRouter {
 
   // ─── Callbacks ─────────────────────────────────────────────────────
   private tapCallbacks: TapCallback[] = [];
+  private doubleTapCallbacks: TapCallback[] = [];
+  private lastTap = {time:-Infinity,x:0,y:0};
   private hoverCallbacks: HoverCallback[] = [];
   private hoverClearCallbacks: HoverClearCallback[] = [];
 
@@ -86,6 +88,11 @@ export class PointerGestureRouter {
       const idx = this.hoverCallbacks.indexOf(cb);
       if (idx >= 0) this.hoverCallbacks.splice(idx, 1);
     };
+  }
+
+  onDoubleTap(cb:TapCallback):()=>void {
+    this.doubleTapCallbacks.push(cb);
+    return ()=>{this.doubleTapCallbacks=this.doubleTapCallbacks.filter(item=>item!==cb);};
   }
 
   onHoverClear(cb: HoverClearCallback): () => void {
@@ -127,6 +134,7 @@ export class PointerGestureRouter {
   dispose(): void {
     this.detach();
     this.tapCallbacks = [];
+    this.doubleTapCallbacks = [];
     this.hoverCallbacks = [];
     this.hoverClearCallbacks = [];
   }
@@ -179,8 +187,13 @@ export class PointerGestureRouter {
       // És un tap
       for (const cb of this.tapCallbacks) {
         const handled = cb(e.clientX, e.clientY);
-        if (handled) break;
+        if (handled) {this.lastTap.time=-Infinity;return;}
       }
+      const now=performance.now(),previous=this.lastTap;
+      if(now-previous.time<=350 && Math.hypot(e.clientX-previous.x,e.clientY-previous.y)<=8){
+        this.lastTap.time=-Infinity;
+        for(const cb of this.doubleTapCallbacks)if(cb(e.clientX,e.clientY))break;
+      }else this.lastTap={time:now,x:e.clientX,y:e.clientY};
     }
     // Si distance > threshold, era drag — CameraRig ja l'ha gestionat
   }

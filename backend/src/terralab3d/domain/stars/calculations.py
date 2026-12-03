@@ -136,73 +136,25 @@ def compute_celestial_transform_matrix(
 
 # ─── BP-RP → RGB uint8 ────────────────────────────────────────────────
 
-# LUT materialitzada un cop (referència: TerraLab/util/color.py)
+# LUT espectral materialitzada un cop; els índexs de catàleg no es modifiquen.
 _BP_RP_LUT: np.ndarray | None = None
-_BP_RP_LUT_MIN = -0.5
-_BP_RP_LUT_MAX = 2.5
+_BP_RP_LUT_MIN = -0.46105286572692594
+_BP_RP_LUT_MAX = 3.4674909465064463
 _BP_RP_LUT_SIZE = 4097
-
-
-def _bp_rp_formula_arrays(arr: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Transformació piecewise de referència per materialitzar la LUT de color."""
-    r = np.empty(arr.shape, dtype=np.uint8)
-    g = np.empty(arr.shape, dtype=np.uint8)
-    b = np.empty(arr.shape, dtype=np.uint8)
-
-    m0 = arr <= 0.0
-    m1 = (arr > 0.0) & (arr <= 0.5)
-    m2 = (arr > 0.5) & (arr <= 1.0)
-    m3 = (arr > 1.0) & (arr <= 1.6)
-    m4 = arr > 1.6
-
-    # Blau profund
-    r[m0] = 175
-    g[m0] = np.clip(205 + (arr[m0] * 36.0), 187, 223).astype(np.uint8)
-    b[m0] = 255
-
-    # Blau → blanc
-    if np.any(m1):
-        t = (arr[m1] - 0.0) / 0.5
-        r[m1] = np.clip(175 + 60.0 * t, 0, 255).astype(np.uint8)
-        g[m1] = np.clip(205 + 33.0 * t, 0, 255).astype(np.uint8)
-        b[m1] = 255
-
-    # Blanc → groc
-    if np.any(m2):
-        t = (arr[m2] - 0.5) / 0.5
-        r[m2] = 255
-        g[m2] = np.clip(238 + 6.0 * t, 0, 255).astype(np.uint8)
-        b[m2] = np.clip(255 - 41.0 * t, 0, 255).astype(np.uint8)
-
-    # Groc → taronja
-    if np.any(m3):
-        t = (arr[m3] - 1.0) / 0.6
-        r[m3] = 255
-        g[m3] = np.clip(244 - 32.0 * t, 0, 255).astype(np.uint8)
-        b[m3] = np.clip(214 - 64.0 * t, 0, 255).astype(np.uint8)
-
-    # Taronja → vermell
-    if np.any(m4):
-        t = np.clip((arr[m4] - 1.6) / 0.9, 0.0, 1.0)
-        r[m4] = 255
-        g[m4] = np.clip(212 - 38.0 * t, 0, 255).astype(np.uint8)
-        b[m4] = np.clip(150 - 30.0 * t, 0, 255).astype(np.uint8)
-
-    return r, g, b
 
 
 def _ensure_lut() -> np.ndarray:
     """Materialitza la LUT de color BP-RP si no existeix."""
     global _BP_RP_LUT
     if _BP_RP_LUT is None:
+        from .stellar_color import bp_rp_color_temperature, temperature_to_srgb_uint8
         samples = np.linspace(
             _BP_RP_LUT_MIN,
             _BP_RP_LUT_MAX,
             _BP_RP_LUT_SIZE,
             dtype=np.float32,
         )
-        r, g, b = _bp_rp_formula_arrays(samples)
-        _BP_RP_LUT = np.stack((r, g, b), axis=1)
+        _BP_RP_LUT = temperature_to_srgb_uint8(bp_rp_color_temperature(samples))
         _BP_RP_LUT.setflags(write=False)
     return _BP_RP_LUT
 
@@ -210,12 +162,14 @@ def _ensure_lut() -> np.ndarray:
 def visual_contrast_magnitudes(
     magnitudes: np.ndarray, bp_rp: np.ndarray, gaia_mask: np.ndarray,
 ) -> np.ndarray | None:
-    """V aproximada en el domini Gaia DR3 (taules 5.9–5.10, dispersió 0,03017 mag).
+    """V aproximada segons Riello+2021, taules C.1/C.2, σ=0,03017 mag.
 
     Les mostres sense color vàlid, fora del domini i el catàleg de reserva
     conserven la magnitud original, com a aproximació explícita de render.
+    G<13 és la selecció de calibradors del treball, no un tall d'aplicació:
+    interrompre la transformació a G=13 barrejava G amb V al detector.
     """
-    valid = np.asarray(gaia_mask, dtype=bool) & (magnitudes < 13) & (bp_rp > -0.5) & (bp_rp < 5.0)
+    valid = np.asarray(gaia_mask, dtype=bool) & np.isfinite(magnitudes) & (bp_rp > -0.5) & (bp_rp < 5.0)
     if not np.any(valid):
         return None
     color = bp_rp[valid]
@@ -228,18 +182,13 @@ def visual_contrast_magnitudes(
 def bp_rp_to_rgb_uint8(bp_rp: np.ndarray) -> np.ndarray:
     """Converteix BP-RP a RGB uint8 [N, 3] via LUT.
 
-    Fallback determinista per NaN/Inf: BP-RP=0.8 (blanc-groc neutre).
+    NaN/Inf: blanc neutre de representació, sense inventar un índex.
     S'executa UNA VEGADA per versió de recurs, NO per frame.
     """
     lut = _ensure_lut()
 
-    arr = np.asarray(bp_rp, dtype=np.float32)
-    arr = np.nan_to_num(
-        arr,
-        nan=0.8,
-        posinf=_BP_RP_LUT_MAX,
-        neginf=_BP_RP_LUT_MIN,
-    )
+    original = np.asarray(bp_rp, dtype=np.float32)
+    arr = np.where(np.isfinite(original), original, 0.)
 
     scale = (_BP_RP_LUT_SIZE - 1) / (_BP_RP_LUT_MAX - _BP_RP_LUT_MIN)
     indices = np.asarray(
@@ -251,14 +200,9 @@ def bp_rp_to_rgb_uint8(bp_rp: np.ndarray) -> np.ndarray:
         dtype=np.int32,
     )
 
-    # Preservar les fronteres de la fórmula piecewise
-    mapped = _BP_RP_LUT_MIN + indices.astype(np.float32) / scale
-    for boundary in (0.0, 0.5, 1.0, 1.6):
-        indices += ((arr > boundary) & (mapped <= boundary)).astype(np.int32)
-        indices -= ((arr <= boundary) & (mapped > boundary)).astype(np.int32)
-    indices = np.clip(indices, 0, _BP_RP_LUT_SIZE - 1)
-
-    return lut[indices]  # [N, 3] uint8
+    colors = lut[indices].copy()
+    colors[~np.isfinite(original)] = 255
+    return colors  # [N, 3] uint8
 
 
 # ─── Deduplicació ──────────────────────────────────────────────────────

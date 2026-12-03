@@ -21,6 +21,7 @@ import type { ObservationHUD } from "../view/ui/panels/ObservationHUD";
 import type { CameraProfileMessage } from "../contracts/observation_contracts";
 import type { CelestialTargetRef } from "../contracts/celestial_selection_contracts";
 import type { StarCatalogStatusMessage } from "../contracts/bridge_messages";
+import {activeCapture} from '../contracts/observation_contracts';
 
 export function cameraDeepQueryKey(
   instrumentalDiagonalDeg: number,
@@ -46,6 +47,8 @@ export class ObservationModeController {
   private catalogLimit = 0;
   private cameraAnchor: Extract<CelestialTargetRef,{kind:'coordinate'}> | null = null;
   private cameraNeedsAnchor = false;
+  private loadedDeepRadiusDeg = 0;
+  private pendingDeepRadiusDeg = 0;
 
   constructor(
     private readonly bridge: WebSocketBridge,
@@ -96,13 +99,14 @@ export class ObservationModeController {
     if (snapshot.deepCatalog.deepQueryRevision < (this.snapshot?.deepCatalog.deepQueryRevision ?? 0)) return;
     // El servidor conserva la revisió entre recàrregues del navegador.
     this.deepQueryRevision = Math.max(this.deepQueryRevision,snapshot.deepCatalog.deepQueryRevision);
-    const wasTracking=this.snapshot?.mode==='camera' && this.snapshot.camera.trackingEnabled;
-    const willTrack=snapshot.mode==='camera' && snapshot.camera.trackingEnabled;
+    const capture=activeCapture(snapshot);
+    const wasTracking=!!activeCapture(this.snapshot)?.trackingEnabled;
+    const willTrack=!!capture?.trackingEnabled;
     if(willTrack && !wasTracking){this.cameraAnchor=null;this.cameraNeedsAnchor=true;}
     if(!willTrack){this.cameraAnchor=null;this.cameraNeedsAnchor=false;}
     this.snapshot = snapshot;
-    this.cameraRig.setInstrumentRoll(snapshot.mode==='camera');
-    if(wasTracking && !willTrack) this.focusTrackingController.stopTracking(snapshot.mode!=='camera');
+    this.cameraRig.setInstrumentRoll(capture!==null);
+    if(wasTracking && !willTrack) this.focusTrackingController.stopTracking(capture===null);
     if(snapshot.deepCatalog.state==='ready' && snapshot.deepCatalog.selectedStarCount===0)
       this.sceneHost.getStarFieldRenderer().disposeResource('stars:deep:camera');
     this.panel.present(snapshot);
@@ -112,20 +116,22 @@ export class ObservationModeController {
     if (this.cameraMutationTimer === null) this.pendingCamera = null;
     this.syncInstrumentTracking();
 
-    const cameraPreview = snapshot.mode === "camera" && !snapshot.camera.trackingEnabled;
+    const telescopeVisual = snapshot.mode === "telescope" && capture === null;
+    const cameraPreview = capture!==null && !capture.trackingEnabled;
     this.trailRenderer.setCameraPreview(
       cameraPreview,
-      snapshot.camera.exposureSeconds,
+      capture?.exposureSeconds??0,
       snapshot.queryMagnitudeLimit ?? this.catalogLimit,
     );
     this.sceneHost.getStarFieldRenderer().setMagnitudeLimit(
-      snapshot.mode === "camera"
+      capture!==null || telescopeVisual
         ? snapshot.queryMagnitudeLimit ?? this.catalogLimit
         : this.catalogLimit,
     );
     this.sceneHost.getStarFieldRenderer().setObservationMagnitudeLimit(
-      snapshot.mode === "camera" ? snapshot.queryMagnitudeLimit ?? null : null);
+      capture!==null || telescopeVisual ? snapshot.queryMagnitudeLimit ?? null : null);
     this.sceneHost.getStarFieldRenderer().setNakedEyeResponse(snapshot.mode === "eye");
+    this.sceneHost.getStarFieldRenderer().setTelescopeVisualMode?.(telescopeVisual);
     this.scheduleDeepQuery(this.cameraRig.pose());
   }
 
@@ -140,22 +146,15 @@ export class ObservationModeController {
 
   onSelectionChanged(target: CelestialTargetRef | null): void {
     this.selectedTarget = target;
-    if(target && this.snapshot?.mode==='camera' && this.snapshot.camera.trackingEnabled){
-      const resolved=this.trackingResolver.resolve(target);
-      if(resolved){
-        this.cameraAnchor=this.pointingCoordinate(resolved.azimuthDeg,resolved.altitudeDeg);
-        this.cameraNeedsAnchor=false;
-        this.focusTrackingController.startTracking(this.cameraAnchor,true);
-      }
-    }
     this.syncInstrumentTracking();
   }
 
   /** El pan reancora la muntura; el zoom conserva la coordenada seguida. */
-  isCameraTracking():boolean {return this.snapshot?.mode==='camera' && this.snapshot.camera.trackingEnabled;}
+  isPhotographic():boolean {return activeCapture(this.snapshot)!==null;}
+  isCameraTracking():boolean {return !!activeCapture(this.snapshot)?.trackingEnabled;}
 
   onUserInteraction(): boolean {
-    if(this.snapshot?.mode!=='camera' || !this.snapshot.camera.trackingEnabled) return false;
+    if(!this.isCameraTracking()) return false;
     this.focusTrackingController.stopTracking(false);
     this.cameraAnchor=null;
     this.cameraNeedsAnchor=true;
@@ -181,6 +180,7 @@ export class ObservationModeController {
     const revision = ++this.gotoRevision;
     const resolved = this.trackingResolver.resolve({ kind: "coordinate", raDeg, decDeg, frame: "J2000" });
     if (!resolved || revision !== this.gotoRevision) return;
+    this.onUserInteraction();
     this.cameraRig.animateTo(
       resolved.azimuthDeg, resolved.altitudeDeg,
       this.cameraRig.pose().horizontalFovDeg, 600,
@@ -191,6 +191,7 @@ export class ObservationModeController {
     const revision = ++this.gotoRevision;
     const resolved = this.trackingResolver.resolve(target);
     if (!resolved || revision !== this.gotoRevision) return;
+    this.onUserInteraction();
     this.cameraRig.animateTo(
       resolved.azimuthDeg, resolved.altitudeDeg,
       this.cameraRig.pose().horizontalFovDeg, 600,
@@ -198,8 +199,12 @@ export class ObservationModeController {
   }
 
   acceptsDeepResource(metadata: { role?: string; deepQueryRevision?: number;viewId?:string }): boolean {
-    return metadata.role !== "deep_tile" ||
+    const accepted = metadata.role !== "deep_tile" ||
       ((!metadata.viewId || metadata.viewId===this.bridge.sessionId) && metadata.deepQueryRevision === this.deepQueryRevision);
+    if (accepted && metadata.role === "deep_tile" && (this.pendingDeepRadiusDeg ?? 0) > 0) {
+      this.loadedDeepRadiusDeg = this.pendingDeepRadiusDeg;
+    }
+    return accepted;
   }
 
   dispose(): void {
@@ -215,20 +220,21 @@ export class ObservationModeController {
     const snapshot = this.snapshot;
     if (!snapshot || snapshot.mode === "eye") return;
 
-    if(snapshot.mode==='camera' && snapshot.camera.trackingEnabled){
+    const capture=activeCapture(snapshot);
+    if(capture?.trackingEnabled){
       this.updateTracking();
       if(this.cameraAnchor && this.focusTrackingController.getTrackingState()==='inactive')
         this.focusTrackingController.startTracking(this.cameraAnchor,true,true);
-    }else if (snapshot.mode==='telescope' && this.selectedTarget) {
+    }else if (snapshot.mode==='telescope' && !capture && this.selectedTarget) {
       this.focusTrackingController.startTracking(this.selectedTarget, true);
-    } else if (snapshot.mode === "camera" && !snapshot.camera.trackingEnabled) {
+    } else if (capture && !capture.trackingEnabled) {
       this.focusTrackingController.stopTracking(false);
     }
   }
 
   private updateCamera(update: Partial<CameraCaptureSnapshot>): void {
-    const base = this.pendingCamera ?? this.snapshot?.camera;
-    if (!base || this.snapshot?.mode !== "camera") return;
+    const base = this.pendingCamera ?? activeCapture(this.snapshot);
+    if (!base) return;
     this.pendingCamera = { ...base, ...update };
     if (this.cameraMutationTimer !== null) window.clearTimeout(this.cameraMutationTimer);
     this.cameraMutationTimer = window.setTimeout(() => {
@@ -236,7 +242,8 @@ export class ObservationModeController {
       const camera = this.pendingCamera;
       if (!camera) return;
       this.pendingCamera = null;
-      this.configureCamera(camera);
+      if(this.snapshot?.mode==='telescope')this.configureTelescope({...this.snapshot.telescope,photography:camera});
+      else this.configureCamera(camera);
     }, 80);
   }
 
@@ -258,7 +265,9 @@ export class ObservationModeController {
   private scheduleDeepQuery(pose: CameraPose): void {
     const snapshot = this.snapshot;
     const field = snapshot?.field;
-    const limit = Math.min(this.catalogLimit,snapshot?.queryMagnitudeLimit ?? this.catalogLimit);
+    const capture = activeCapture(snapshot);
+    const baseLimit = snapshot?.queryMagnitudeLimit ?? this.catalogLimit;
+    const limit = Math.min(this.catalogLimit, capture !== null ? baseLimit + 1.0 : baseLimit);
     if (!snapshot || limit <= 0) {
       this.cancelDeepQuery();
       return;
@@ -276,11 +285,16 @@ export class ObservationModeController {
     // Marge cobert pel con: evita reconsultar a cada tick, però invalida salts
     // temporals o d'ubicació encara que la càmera visual no s'hagi mogut.
     const margin=Math.max(.02,radius*.025);
+    const effectiveRadius=Math.min(180,radius+2*margin);
     const key = snapshot.observationRevision + ":" + snapshot.mode + ":" + cameraDeepQueryKey(
       radius,
       limit,
     );
     if (key === this.lastDeepKey && THREE.MathUtils.radToDeg(equatorial.angleTo(this.lastDeepEquatorial))<margin) return;
+    if ((this.loadedDeepRadiusDeg ?? 0) > 0 && effectiveRadius > (this.loadedDeepRadiusDeg ?? 0) * 1.35) {
+      this.sceneHost.getStarFieldRenderer().disposeResource("stars:deep:camera");
+      this.loadedDeepRadiusDeg = 0;
+    }
     this.lastDeepKey = key;
     this.lastDeepEquatorial.copy(equatorial);
     const raDeg = (THREE.MathUtils.radToDeg(Math.atan2(equatorial.y,equatorial.x))+360)%360;
@@ -290,9 +304,8 @@ export class ObservationModeController {
       this.deepActive = false;
       this.bridge.cancelCameraDepth(++this.deepQueryRevision);
     }
-    // Conservar el camp resident fins a rebre la nova versió completa. Les
-    // direccions equatorials antigues continuen sent reals i es projecten amb
-    // la càmera actual; no s'han de buidar durant el debounce o la consulta.
+    // Conservar el camp resident fins a rebre la nova versió completa, tret quan
+    // el radi efectiu s'amplia molt (>1,35x) perquè un con petit no quedi com una rodona central.
     this.pendingDeepTimer = window.setTimeout(() => {
       this.pendingDeepTimer = null;
       // Un canvi d'estat de descàrrega no invalida el mateix camp científic.
@@ -300,17 +313,20 @@ export class ObservationModeController {
         this.snapshot?.mode !== snapshot.mode || this.lastDeepKey !== key) return;
       const revision = ++this.deepQueryRevision;
       this.deepActive = true;
+      this.pendingDeepRadiusDeg = effectiveRadius;
       this.bridge.requestCameraDepth({
         observationRevision: snapshot.observationRevision,
         deepQueryRevision: revision,
         raDeg, decDeg,
-        radiusDeg: Math.min(180,radius+2*margin),
+        radiusDeg: effectiveRadius,
         photometricLimit: limit,
       });
     }, 300);
   }
 
   private cancelDeepQuery(): void {
+    this.loadedDeepRadiusDeg = 0;
+    this.pendingDeepRadiusDeg = 0;
     if (!this.deepActive && this.pendingDeepTimer === null) return;
     if (this.pendingDeepTimer !== null) window.clearTimeout(this.pendingDeepTimer);
     this.pendingDeepTimer = null;
@@ -324,6 +340,8 @@ export class ObservationModeController {
   onStarCatalogChanged(): void {
     this.cancelDeepQuery();
     this.lastDeepKey = "";
+    this.loadedDeepRadiusDeg = 0;
+    this.pendingDeepRadiusDeg = 0;
     this.sceneHost.getStarFieldRenderer().disposeResource("stars:deep:camera");
     this.scheduleDeepQuery(this.cameraRig.pose());
   }
@@ -334,7 +352,8 @@ export class ObservationModeController {
     if (limit === this.catalogLimit) return;
     this.catalogLimit = limit;
     if (this.snapshot) {
-      this.sceneHost.getStarFieldRenderer().setMagnitudeLimit(this.snapshot.mode === "camera"
+      const hasInstrumentLimit = activeCapture(this.snapshot)!==null || this.snapshot.mode === "telescope";
+      this.sceneHost.getStarFieldRenderer().setMagnitudeLimit(hasInstrumentLimit
         ? this.snapshot.queryMagnitudeLimit ?? limit : limit);
       this.scheduleDeepQuery(this.cameraRig.pose());
     }

@@ -1,12 +1,20 @@
 # Pla de millores de TerraLab3D
 
+> **Punt de treball actual — [Pas 19.1, apilat fotogràfic i realisme instrumental](tasques/pendent/pas19.1-apilat-fotografic.md).** Encàrrec aprovat, branca `apilat-fotografic` des de `main` 3eb3d93. No modifica l'estat parcial del Pas 5.1 ni el punt general 7.1-D preservat més avall.
+
 Aquest és el punt d'entrada i la font de veritat del progrés. L'estat es basa en comportament observable, proves i evidències del repositori; l'existència d'un paquet, contracte o renderer buit no equival a una funcionalitat implementada.
 
 Consulta també les [normes d'arquitectura i execució](normes-arquitectura.md) i l'[inventari funcional verificat](inventari-funcional.md).
 
+L'[ajust d'Orió del Pas 19.1](evidencies/pas19.1/orio/README.md) corregeix el vel gris del revelat i la compressió independent dels canals RGB. Comparació real a Firefox/Chromium, resposta lineal preservada i contorns NGC independents. Abast confirmat: estrelles i fons, sense nebulositat detallada; el pas continua parcial.
+
+La [revisió del color estel·lar](evidencies/pas19.1/color/README.md) substitueix la paleta manual BP−RP i el mostreig de tres longituds d'ona B−V per un continu espectral XYZ/sRGB coherent. El camp d'Orió té majoritàriament índexs observats càlids; no es neutralitzen artificialment. El calibratge d'un sensor real i la qualitat fotomètrica completa continuen pendents.
+
+La [millora del realisme estel·lar](evidencies/pas19.1/realisme-estellar/README.md) substitueix els discs plans per PSF física Moffat (β=1.8 en fotografia V3 amb sostre `capSens`, β=2.5 en visual/ull nu), difracció subtil coherent amb l'instrument, revelat `asinh` sense doble gamma ni dependència del zoom, composició HDR lineal, anti-inflament al zoom, colorimetria empírica `BP−RP → Teff` (`terralab.gaia-teff-srgb.v2`), límit visual telescòpic real, clamp suau dels extrems B−V de SIMBAD i con profund vectoritzat sense artefacte circular en gran angular. El pas continua parcial pel fons difús ESO i l'homologació pendent.
+
 ## Punt de represa
 
-> **Integració disponible per provar:** `integration/navegacio-simbad` combina el Pas 5.1 amb els canvis preservats de navegació i terreny. La versió conjunta es deixa al directori habitual `F:/Python/TerraLab3D`. [Orígens, arrencada i verificació conjunta](evidencies/integracio-navegacio-simbad/README.md). `main` no s'ha avançat i el punt de represa general anterior es conserva a continuació.
+> **Base integrada pel propietari:** `main` incorpora la integració anterior a `3eb3d93`. La feina vigent continua a `apilat-fotografic`, al directori habitual `F:/Python/TerraLab3D`, sense cap nova fusió a main. [Orígens i verificació de la integració anterior](evidencies/integracio-navegacio-simbad/README.md). El punt de represa general anterior es conserva a continuació.
 
 > **Punt de treball de `simbad_stars`** — [Pas 5.1, catàleg estel·lar SIMBAD](tasques/pendent/pas5.1-cataleg-estellar-simbad.md). Correcció del Pas 5 per ordre del propietari. Selector SIMBAD/Gaia/Combinat, amb Combinat per defecte quan tots dos són disponibles, segons l'aclariment de l'1 de desembre de 2026. Versió local disponible per a prova manual, amb l’homologació fotomètrica i de redistribució obertes. [Arrencada i evidències](evidencies/pas5.1/README.md).
 
@@ -85,6 +93,7 @@ Els números 18 i 20 queden reservats com a traça històrica: meteorologia s'ha
 | Pas | Capacitat | Estat | Dependències |
 |---:|---|---|---|
 | 5.1 | [Catàleg estel·lar SIMBAD](tasques/pendent/pas5.1-cataleg-estellar-simbad.md) | `parcial` | 5, 6, 7, 7.4, 12, 13, 19, 23 |
+| 19.1 | [Apilat fotogràfic i realisme instrumental](tasques/pendent/pas19.1-apilat-fotografic.md) | `parcial` | 5.1, 10, 11, 12, 19 |
 | 7.1 | [Nova vertical científica de llum nocturna](tasques/pendent/7.1.md) | `parcial` | Pas 7, font VIIRS 2024 |
 | 7.1-D | [SQM zenital i Bortle de referència](tasques/pendent/7.1-d-zenit-sqm.md) | `pendent` | 7.1-C i calibratge |
 | 7.1-E | [Claror lunar dispersada](tasques/pendent/7.1-e-lluna.md) | `pendent` | Contracte de composició |

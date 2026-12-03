@@ -69,6 +69,7 @@ Lliurar una vertical funcional de punta a punta que garanteixi:
 - Capacitats ja existents del [Pas 24 — Catàleg de recursos](pas24-cataleg-recursos-descarregues.md), només si són necessàries per al model d'adquisició adoptat. No exigeix completar tot el Pas 24.
 
 **En depenen:**
+- [Pas 19.1 — Apilat fotogràfic i realisme instrumental](pas19.1-apilat-fotografic.md).
 
 Passos que consumeixen el catàleg o la seva identitat.
 
@@ -201,6 +202,8 @@ Retirar la suplementació per `min_gaia_mag`. Aplicar una política jeràrquica 
 Registrar recomptes de coincidències explícites, astromètriques, suplements, exclusions i ambigüitats. Les decisions científiques viuen al domini; l'aplicació coordina; l'adaptador no assumeix la política de producte.
 
 ### 6. Fotometria i color
+
+Model vigent de representació: [continu espectral i validació independent de color](../../evidencies/pas19.1/color/README.md), desenvolupat a `apilat-fotografic`. Substitueix la paleta manual Gaia i l'aproximació de tres longituds d'ona de B−V, sense modificar magnituds, índexs ni procedència. És una aproximació de cromaticitat, no la resposta calibrada d'una càmera; l'homologació completa d'aquest apartat continua oberta.
 
 - Auditar cada ús de `mag`: adquisició, ordenació, filtres durs, visibilitat, mida visual, profunditat instrumental, cerca, picking i HUD. No reutilitzar un camp sense banda per semàntiques incompatibles.
 - Mantenir G i V separades. Per a ull nu, prioritzar V mesurada i de qualitat suficient. Si no existeix, permetre la conversió G→V existent només dins del seu domini publicat i marcar el valor estimat; revisar `visual_contrast_magnitudes()` i les seves hipòtesis.

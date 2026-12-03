@@ -262,7 +262,7 @@ function main(): void {
   };
 
   const readyGalacticResource = (
-    resourceId: "sky.milky_way" | "sky.planck_dust",
+    resourceId: "sky.milky_way" | "sky.planck_dust" | "sky.milky_way.diffuse",
   ): GalacticTextureResource => {
     const descriptor = resourceManager.getDescriptor(resourceId);
     const state = descriptor?.variants
@@ -283,6 +283,18 @@ function main(): void {
       width: renderWidth,
       height: renderHeight,
     };
+  };
+
+  const installMilkyWayLayers=async()=>{
+    const renderer=sceneHost.getGalacticSkyRenderer();
+    const results=await Promise.allSettled([
+      Promise.resolve().then(()=>renderer.installMilkyWay(readyGalacticResource('sky.milky_way'))),
+      Promise.resolve().then(async()=>{
+        await renderer.installDiffuse(readyGalacticResource('sky.milky_way.diffuse'));
+        observationHUD.setDiffuseCredit(true);
+      }),
+    ]);
+    if(results.every(result=>result.status==='rejected'))throw new Error('No hi ha cap fons de Via Làctia instal·lat');
   };
 
   // 2. Prepare UI pages
@@ -469,7 +481,7 @@ function main(): void {
     },
     onMilkyWayToggled: async (visible) => {
       const renderer = sceneHost.getGalacticSkyRenderer();
-      if (visible) await renderer.installMilkyWay(readyGalacticResource("sky.milky_way"));
+      if (visible) await installMilkyWayLayers();
       renderer.setMilkyWayVisible(visible);
     },
     onPlanckDustToggled: async (visible) => {
@@ -484,9 +496,7 @@ function main(): void {
   const autoInstallMilkyWay = async () => {
     try {
       const renderer = sceneHost.getGalacticSkyRenderer();
-      const res = readyGalacticResource("sky.milky_way");
-      await renderer.installMilkyWay(res);
-      renderer.setMilkyWayVisible(true);
+      await installMilkyWayLayers();
     } catch {
       // not ready yet
     }
@@ -651,6 +661,7 @@ function main(): void {
     gestureRouter,
     pickProvider,
     selectionController,
+    onPointingRequested:target=>observationController?.gotoTarget(target),
     resolveCallback: (reqId, gen, resId, resVer, catIdx, purpose) => {
       bridge.sendResolveStarPick(reqId, gen, resId, resVer, catIdx, purpose);
     },
@@ -690,7 +701,7 @@ function main(): void {
   });
 
   selectionController.subscribe((state) => {
-    if (state.selectedTarget) {
+    if (state.selectedTarget && !observationController?.isPhotographic()) {
       focusTrackingController.startTracking(state.selectedTarget);
     } else if(!observationController?.isCameraTracking()) {
       focusTrackingController.stopTracking();
@@ -856,7 +867,7 @@ function main(): void {
     const renderer = sceneHost.getGalacticSkyRenderer();
     if (visible) {
       try {
-        await renderer.installMilkyWay(readyGalacticResource("sky.milky_way"));
+        await installMilkyWayLayers();
       } catch {}
     }
     renderer.setMilkyWayVisible(visible);

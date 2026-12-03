@@ -260,8 +260,8 @@ export class StarPickProvider {
         if(photo){
           const extinction=visibilityState.zenithMagnitudeLimit-visibilityState.twilightSuppression-evalResult.effectiveLimit;
           const snr=cameraSnr(contrastMagnitude,eqZ,extinction,photo);
-          const t=Math.max(0,Math.min(1,(snr-3)/2));
-          if(contrastMagnitude>evalResult.effectiveLimit || t*t*(3-2*t)<StarVisibilityEvaluator.MINIMUM_PICKABLE_ALPHA) continue;
+          const t=Math.max(0,Math.min(1,(snr-2)/3));
+          if(contrastMagnitude>evalResult.effectiveLimit+1.0 || t*t*(3-2*t)<StarVisibilityEvaluator.MINIMUM_PICKABLE_ALPHA) continue;
         }
         
         // Reescalar la posició a l'esfera

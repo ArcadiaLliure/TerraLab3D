@@ -30,12 +30,16 @@ assert(approximately(referenceScale, 1.0, 1e-12), "45° is the neutral star-size
 assert(wideScale < referenceScale, "wide FOV reduces stellar point diameter");
 assert(telescopeScale > referenceScale, "narrow FOV increases stellar point diameter");
 assert(
-  computeStarFovScale(0.0001) === 2.5,
+  computeStarFovScale(0.0001) === 1.2,
   "extreme telescope FOV is capped",
 );
 assert(
-  computeStarFovScale(179.0) === 0.45,
+  computeStarFovScale(179.0) === 0.72,
   "extreme wide FOV keeps a visible lower bound",
+);
+assert(
+  computeStarFovScale(1.0) <= 1.2 && computeStarFovScale(0.8) === computeStarFovScale(0.5),
+  "narrow zoom does not inflate stars beyond the tight cap",
 );
 
 const magnitude = 2.0;

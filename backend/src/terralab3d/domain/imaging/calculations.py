@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 
 from terralab3d.domain.imaging.models import PhotographicLimitingMagnitudeInputs
 from terralab3d.domain.optics.calculations import OpticalValidationError
@@ -118,3 +119,48 @@ class ReferenceCameraModel:
             sky_electrons_per_pixel=sky,read_noise_electrons=4.,full_well_electrons=50000.,
             digital_gain=iso/100,psf_sigma_pixels=sigma,pixel_scale_arcsec=scale,
             exposure_seconds=exposure,reference_detector=True)
+
+
+class StackedCameraModel(ReferenceCameraModel):
+    """Mitjana de preses equivalents alineades; saturació sempre per subpresa.
+
+    Conserva el detector de referència V2. La geometria d'un perfil comercial
+    no converteix les hipòtesis electròniques en una calibració d'aquell model.
+    """
+
+    MODEL_ID = "terralab.reference-camera.v3"
+
+    def compute(self, values: PhotographicLimitingMagnitudeInputs) -> PhotographicPreview:
+        count = values.frame_count
+        if isinstance(count, bool) or not isinstance(count, int) or count < 1:
+            raise OpticalValidationError("frameCount", "el nombre de captures ha de ser un enter positiu")
+        try:
+            total = count * values.exposure_seconds
+        except OverflowError as error:
+            raise OpticalValidationError("frameCount", "el temps total d'integració ha de ser finit") from error
+        if not math.isfinite(total):
+            raise OpticalValidationError("frameCount", "el temps total d'integració ha de ser finit")
+        single = super().compute(values)
+        if not all(math.isfinite(x) and x > 0 for x in (
+            single.zero_magnitude_electrons, single.pixel_scale_arcsec, single.digital_gain,
+        )):
+            raise OpticalValidationError("exposureSeconds", "la captura supera el rang numèric del detector")
+
+        def limit(trail_pixels: float) -> float:
+            pixels = 4 * math.pi * single.psf_sigma_pixels**2 + 2 * single.psf_sigma_pixels * trail_pixels
+            variance = pixels * (single.sky_electrons_per_pixel + single.read_noise_electrons**2)
+            threshold = 25.0 / count
+            signal = .5 * (threshold + math.sqrt(threshold**2 + 4 * threshold * variance))
+            return -2.5 * math.log10(signal / single.zero_magnitude_electrons)
+
+        trail = 0.0 if values.tracking_enabled else 15.041067 * values.exposure_seconds / single.pixel_scale_arcsec
+        return replace(single, model_id=self.MODEL_ID,
+            optical_halo_fraction=.015, optical_halo_scale=3.0,
+            optical_halo_outer_fraction=.0080, optical_halo_outer_scale=14.0,
+            estimated_limit_magnitude=limit(trail), query_limit_magnitude=limit(0.0),
+            frame_count=count, integration_seconds=total, auto_develop=values.auto_develop,
+            background_noise_electrons=math.sqrt((single.sky_electrons_per_pixel + single.read_noise_electrons**2) / count),
+            sensor_saturation_electrons=min(single.full_well_electrons, single.full_well_electrons / single.digital_gain),
+            # Normalització relativa declarada del fons: nivell de referència
+            # V=20 mag/arcsec² al percentil 99,5, no radiància ESO mesurada.
+            diffuse_reference_electrons_per_pixel=single.zero_magnitude_electrons*1e-8*single.pixel_scale_arcsec**2)

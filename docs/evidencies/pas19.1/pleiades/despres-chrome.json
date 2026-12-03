@@ -1,0 +1,259 @@
+{
+  "state": {
+    "stars": [
+      {
+        "index": 128,
+        "V": 2.869999885559082,
+        "ndc": [
+          0.000029762979630936796,
+          -0.00006107180183246544
+        ]
+      },
+      {
+        "index": 372,
+        "V": 3.630000114440918,
+        "ndc": [
+          -0.04687312491652643,
+          -0.1110053737875321
+        ]
+      },
+      {
+        "index": 411,
+        "V": 3.700000047683716,
+        "ndc": [
+          0.08807277601212568,
+          0.15943363147956757
+        ]
+      },
+      {
+        "index": 519,
+        "V": 3.869999885559082,
+        "ndc": [
+          0.0002018584606206538,
+          0.14870373224334688
+        ]
+      },
+      {
+        "index": 793,
+        "V": 4.179999828338623,
+        "ndc": [
+          0.0739762966137536,
+          0.04105943674039405
+        ]
+      },
+      {
+        "index": 876,
+        "V": 4.300000190734863,
+        "ndc": [
+          -0.00019218287819225565,
+          0.20444138763887926
+        ]
+      },
+      {
+        "index": 2726,
+        "V": 5.090000152587891,
+        "ndc": [
+          -0.06571920533880526,
+          -0.09699387773150611
+        ]
+      },
+      {
+        "index": 3567,
+        "V": 5.460000038146973,
+        "ndc": [
+          0.052282438397238895,
+          0.1962064691509326
+        ]
+      },
+      {
+        "index": 4500,
+        "V": 5.639999866485596,
+        "ndc": [
+          -0.07939879765086794,
+          0.2757209518076262
+        ]
+      },
+      {
+        "index": 5126,
+        "V": 5.760000228881836,
+        "ndc": [
+          -0.043099687665779575,
+          0.17825283707014652
+        ]
+      }
+    ],
+    "photometry": {
+      "signalZero": 3036.5311624628407,
+      "sigma": 0.4680020686661394,
+      "cap": 0.07442603590890766,
+      "q": 0.27468520241240796,
+      "photographic": true,
+      "magnitude": 2.869999885559082,
+      "color": [
+        0.5271151065826416,
+        0.672443151473999,
+        1
+      ],
+      "pointVisible": true,
+      "parentVisible": true,
+      "maxSignal": 139,
+      "sumSignal": 8948
+    },
+    "observation": {
+      "schemaVersion": 2,
+      "observationRevision": 10,
+      "mode": "camera",
+      "cameraProfiles": [
+        {
+          "profileId": "camera:aps-c",
+          "name": "APS-C",
+          "sensor": {
+            "key": "aps_c",
+            "widthMm": 23.6,
+            "heightMm": 15.7,
+            "resolutionWidthPx": null,
+            "resolutionHeightPx": null,
+            "squarePixels": true,
+            "pixelPitchUm": null,
+            "pixelPitchXUm": null,
+            "pixelPitchYUm": null
+          },
+          "builtIn": true
+        },
+        {
+          "profileId": "camera:full-frame",
+          "name": "Full Frame",
+          "sensor": {
+            "key": "full_frame",
+            "widthMm": 36,
+            "heightMm": 24,
+            "resolutionWidthPx": null,
+            "resolutionHeightPx": null,
+            "squarePixels": true,
+            "pixelPitchUm": null,
+            "pixelPitchXUm": null,
+            "pixelPitchYUm": null
+          },
+          "builtIn": true
+        },
+        {
+          "profileId": "camera:canon-90d",
+          "name": "Canon EOS 90D · detector de referència",
+          "sensor": {
+            "key": "canon_90d",
+            "widthMm": 22.3,
+            "heightMm": 14.8,
+            "resolutionWidthPx": 6960,
+            "resolutionHeightPx": 4640,
+            "squarePixels": true,
+            "pixelPitchUm": 3.2,
+            "pixelPitchXUm": null,
+            "pixelPitchYUm": null
+          },
+          "builtIn": true
+        }
+      ],
+      "camera": {
+        "selectedProfileId": "camera:aps-c",
+        "focalLengthMm": 250,
+        "fNumber": 4,
+        "iso": 800,
+        "exposureSeconds": 120,
+        "trackingEnabled": true,
+        "frameRotationDeg": 0,
+        "opticalTransmission": null,
+        "frameCount": 20,
+        "autoDevelop": false
+      },
+      "telescope": {
+        "focalLengthMm": 800,
+        "apertureDiameterMm": 100,
+        "eyepieceFocalLengthMm": 20,
+        "eyepieceAfovDeg": 50,
+        "observationKind": "visual",
+        "photography": {
+          "selectedProfileId": "camera:aps-c",
+          "focalLengthMm": 800,
+          "fNumber": 8,
+          "iso": 800,
+          "exposureSeconds": 10,
+          "trackingEnabled": true,
+          "frameRotationDeg": 0,
+          "opticalTransmission": null,
+          "frameCount": 9,
+          "autoDevelop": true
+        }
+      },
+      "field": {
+        "widthDeg": 5.404710357730191,
+        "heightDeg": 3.596993100306407,
+        "shape": "rectangle",
+        "diagonalDeg": 6.489294033507476,
+        "aspectRatio": 1.5031847133757963,
+        "solidAngleSr": 0.005918812362995548
+      },
+      "metrics": {
+        "pixelScaleXArcsec": null,
+        "pixelScaleYArcsec": null,
+        "magnification": null,
+        "exitPupilMm": null,
+        "trueFovDeg": null
+      },
+      "photographicPreview": {
+        "modelId": "terralab.reference-camera.v3",
+        "estimatedLimitMagnitude": 18.5561411193062,
+        "capturedPhotonIndex": 999523606.1633782,
+        "isoDetectionGainMagnitude": 0,
+        "atmosphericTransmission": 0.7943282347242815,
+        "totalTransmission": 0.6354625877794252,
+        "shortExposurePenaltyMagnitude": 0,
+        "skyPenaltyMagnitude": 1.5,
+        "queryLimitMagnitude": 18.5561411193062,
+        "zeroMagnitudeElectrons": 999523606.1633782,
+        "skyElectronsPerPixel": 84.98159869438881,
+        "readNoiseElectrons": 4,
+        "fullWellElectrons": 50000,
+        "digitalGain": 8,
+        "pixelScaleArcsec": 3.300236896,
+        "psfSigmaPixels": 0.9329334927744855,
+        "exposureSeconds": 120,
+        "referenceDetector": true,
+        "frameCount": 20,
+        "integrationSeconds": 2400,
+        "opticalHaloFraction": 0.0075,
+        "opticalHaloScale": 3,
+        "opticalHaloOuterFraction": 0.0025,
+        "opticalHaloOuterScale": 24,
+        "autoDevelop": false,
+        "backgroundNoiseElectrons": 2.247015784261303,
+        "sensorSaturationElectrons": 6250,
+        "diffuseReferenceElectronsPerPixel": 108.86374895963927
+      },
+      "deepCatalog": {
+        "state": "ready",
+        "deepQueryRevision": 3,
+        "residentMagnitudeLimit": 0,
+        "selectedStarCount": 21007,
+        "truncated": false,
+        "message": null
+      },
+      "warning": null,
+      "queryMagnitudeLimit": 18.5561411193062,
+      "type": "observation_snapshot",
+      "viewId": "8ad0334345b44ead"
+    },
+    "pose": {
+      "azimuthDeg": 96.04808792825838,
+      "altitudeDeg": 44.84426617764886,
+      "horizontalFovDeg": 7.56,
+      "rollDeg": 0
+    },
+    "image": {
+      "hdr": true,
+      "targetBuildCount": 1,
+      "resizeCount": 0,
+      "bytes": 12700080
+    }
+  },
+  "errors": []
+}

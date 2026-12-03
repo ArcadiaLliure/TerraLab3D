@@ -74,7 +74,7 @@ def test_snapshot_real_compleix_esquema(tmp_path):
         payload=messages[-1]
         schema=json.loads((Path(__file__).parents[2]/'contracts/schemas/observation-state.schema.json').read_text(encoding='utf-8'))
         jsonschema.validate(payload,schema)
-        assert payload['photographicPreview']['modelId']==MODEL.MODEL_ID
+        assert payload['photographicPreview']['modelId']=='terralab.reference-camera.v3'
         await coordinator.update_environment(0,7.6,False)
         assert coordinator.snapshot.photographic_preview.sky_electrons_per_pixel == pytest.approx(.04)
     asyncio.run(exercise())

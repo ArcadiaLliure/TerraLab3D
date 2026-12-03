@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 
 
@@ -53,6 +53,8 @@ class CameraCaptureSettings:
     tracking_enabled: bool = False
     frame_rotation_deg: float = 0.0
     optical_transmission: float | None = None
+    frame_count: int = 1
+    auto_develop: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,6 +63,8 @@ class TelescopeSettings:
     aperture_diameter_mm: float = 80.0
     eyepiece_focal_length_mm: float = 20.0
     eyepiece_afov_deg: float = 50.0
+    observation_kind: str = "visual"
+    photography: CameraCaptureSettings = field(default_factory=lambda: CameraCaptureSettings("camera:aps-c"))
 
 
 @dataclass(frozen=True, slots=True)
@@ -120,6 +124,16 @@ class PhotographicPreview:
     psf_sigma_pixels: float = 1.0
     exposure_seconds: float = 1.0
     reference_detector: bool = True
+    frame_count: int = 1
+    integration_seconds: float = 1.0
+    optical_halo_fraction: float = 0.0
+    optical_halo_scale: float = 3.0
+    optical_halo_outer_fraction: float = 0.0
+    optical_halo_outer_scale: float = 24.0
+    auto_develop: bool = False
+    background_noise_electrons: float = 0.0
+    sensor_saturation_electrons: float = 50000.0
+    diffuse_reference_electrons_per_pixel: float = 0.0
 
 
 @dataclass(frozen=True, slots=True)

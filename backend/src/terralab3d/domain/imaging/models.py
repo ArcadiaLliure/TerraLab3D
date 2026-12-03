@@ -32,3 +32,5 @@ class PhotographicLimitingMagnitudeInputs:
     pixel_pitch_um: float = 4.0
     tracking_enabled: bool = True
     sky_background_enabled: bool = True
+    frame_count: int = 1
+    auto_develop: bool = False

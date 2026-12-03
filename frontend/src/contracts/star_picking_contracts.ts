@@ -79,6 +79,7 @@ export interface StarResourceMetadata {
   readonly starCount: number;
   readonly byteLength: number;
   readonly contentHash: string;
+  readonly colorModelId?: string;
   readonly bufferLayout: {
     readonly positions: StarBufferLayoutEntry;
     readonly magnitudes: StarBufferLayoutEntry;

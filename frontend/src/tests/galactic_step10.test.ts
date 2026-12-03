@@ -59,7 +59,7 @@ class FakeResourceBridge {
 }
 
 function resource(
-  resourceId: "sky.milky_way" | "sky.planck_dust",
+  resourceId: "sky.milky_way" | "sky.planck_dust" | "sky.milky_way.diffuse",
   version: string,
   width = 4096,
   height = 2048,
@@ -269,7 +269,16 @@ async function run(): Promise<void> {
   renderer.setPhotographicMode(true);
   check(!renderer.getLayerVisibility().milkyWayVisible && !renderer.getLayerVisibility().planckDustVisible,
     'el fons panoràmic amb fonts febles no duplica el catàleg de càmera');
+  await Promise.all([renderer.installDiffuse(resource('sky.milky_way.diffuse','eso:v3',3000,1500)),
+    renderer.installDiffuse(resource('sky.milky_way.diffuse','eso:v3',3000,1500))]);
+  check(renderer.metrics().diffuseTextureLoadCount===1 && loader.dustLoads===2,
+    'dues peticions simultànies comparteixen una única càrrega del derivat');
+  check(renderer.getLayerVisibility().diffuseVisible,'el derivat difús substitueix el panorama en fotografia');
+  renderer.setMilkyWayVisible(false);
+  check(!renderer.getLayerVisibility().diffuseVisible,'la casella Via Làctia governa també el derivat');
+  renderer.setMilkyWayVisible(true);
   renderer.setPhotographicMode(false);
+  check(!renderer.getLayerVisibility().diffuseVisible,'el derivat fotogràfic no es duplica en visual');
   check(renderer.getLayerVisibility().milkyWayVisible,'sortir de càmera recupera la visibilitat sol·licitada sense recarregar');
   const rendererMatrix = renderer.getTransformMatrix().elements;
   const sharedMatrix = sharedTransform.equatorialToThree.elements;

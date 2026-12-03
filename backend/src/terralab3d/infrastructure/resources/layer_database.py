@@ -77,6 +77,9 @@ class LayerDatabase:
     @classmethod
     def _migrate_catalog(cls, descriptors: Dict[ResourceId, ResourceDescriptor]) -> Dict[ResourceId, ResourceDescriptor]:
         descriptors = cls._migrate_light_pollution_catalog(descriptors)
+        if ResourceId('sky.milky_way') in descriptors and ResourceId('sky.milky_way.diffuse') not in descriptors:
+            diffuse=cls._diffuse_sky_descriptor()
+            descriptors[diffuse.id]=diffuse
         gaia = descriptors.get(ResourceId("sky.stars.full"))
         if gaia is not None:
             descriptors[gaia.id] = replace(gaia,
@@ -256,6 +259,24 @@ class LayerDatabase:
             metadata=tuple(data.get("metadata", {}).items())
         )
 
+    @staticmethod
+    def _diffuse_sky_descriptor() -> ResourceDescriptor:
+        return ResourceDescriptor(
+            id=ResourceId("sky.milky_way.diffuse"), name="Via Làctia difusa fotogràfica",
+            description="Fons derivat del panorama públic ESO; pics estel·lars retirats i normalització relativa. No és radiància absoluta calibrada.",
+            domain=ResourceDomain.SKY, category=ResourceCategory.DEEP_SKY,
+            provider="ESO/S. Brunier", acquisition_kind=AcquisitionKind.STATIC_FILE,
+            citation="ESO/S. Brunier (2009), The Milky Way panorama, eso0932a, versió pública 6000 × 3000.",
+            license="CC BY 4.0 · derivat amb separació de pics i reducció de resolució",
+            original_source_url="https://www.eso.org/public/images/eso0932a/", direct_url=None,
+            credits=("ESO/S. Brunier", "Derivat difús: separació determinista de pics; normalització relativa; sense IA"),
+            metadata=(("licenseUrl","https://creativecommons.org/licenses/by/4.0/"),("absolutePhotometry",False)),
+            variants=(ResourceVariant(id=VariantId("eso-diffuse-3k"), title="Fons difús · 3K",
+                source_url="https://cdn.eso.org/images/original/eso0932a.tif",format="tif",mime_type="image/tiff",
+                width=3000,height=1500,published_size_label="27,7 MB de font",expected_bytes=29082084,
+                checksum=ChecksumSpec(algorithm='sha256',value='10f209ab83e1fd89e7fa1ed70277ffc6ed19c43549f04ec637c6806d98aff035')),),
+        )
+
     def _seed_database(self) -> None:
         def register(desc: ResourceDescriptor):
             self._descriptors[desc.id] = desc
@@ -314,6 +335,8 @@ class LayerDatabase:
                 ),
             )
         ))
+
+        register(self._diffuse_sky_descriptor())
 
         # 2. Pols Planck
         register(ResourceDescriptor(

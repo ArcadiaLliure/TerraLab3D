@@ -19,6 +19,9 @@ export const GALACTIC_FRAGMENT_SHADER = /* glsl */ `
 
   uniform sampler2D u_milkyWayTexture;
   uniform sampler2D u_planckDustTexture;
+  uniform sampler2D u_diffuseTexture;
+  uniform bool u_diffuseEnabled;
+  uniform float u_diffuseScale,u_diffuseExtinction;
   uniform bool u_milkyWayEnabled;
   uniform bool u_planckDustEnabled;
   uniform float u_milkyWayOpacity;
@@ -65,9 +68,20 @@ export const GALACTIC_FRAGMENT_SHADER = /* glsl */ `
   }
 
   void main() {
-    if (!u_milkyWayEnabled && !u_planckDustEnabled) discard;
+    if (!u_milkyWayEnabled && !u_planckDustEnabled && !u_diffuseEnabled) discard;
 
     vec3 equatorial = normalize(v_equatorialDirection);
+    if(u_diffuseEnabled){
+      vec3 galactic=normalize(EQUATORIAL_TO_GALACTIC*equatorial);
+      vec2 uv=vec2(fract(0.5-atan(galactic.y,galactic.x)/TAU),0.5-asin(clamp(galactic.z,-1.0,1.0))/PI);
+      float altitude=degrees(asin(clamp(normalize(v_localDirection).y,-1.0,1.0)));
+      float h=max(0.0,altitude);
+      float airmass=1.0/(sin(radians(h))+0.50572*pow(h+6.07995,-1.6364));
+      float transmission=pow(10.0,-0.4*u_diffuseExtinction*max(0.0,airmass-1.0))*smoothstep(-1.0,0.0,altitude);
+      gl_FragColor=vec4(texture2D(u_diffuseTexture,uv).rgb*u_diffuseScale*transmission,1.0);
+      #include <colorspace_fragment>
+      return;
+    }
     float dust = u_planckDustEnabled
       ? texture2D(u_planckDustTexture, planckUv(equatorial)).r
       : 0.0;

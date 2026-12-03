@@ -96,6 +96,25 @@ def telescope_metrics(settings: TelescopeSettings) -> OpticalMetrics:
     )
 
 
+def telescope_visual_limiting_magnitude(
+    settings: TelescopeSettings,
+    eye_limit_mag: float,
+    *,
+    eye_pupil_mm: float = 6.5,
+    optical_transmission: float = 0.85,
+) -> float:
+    """Estima la magnitud límit visual al telescopi segons obertura, pupil·la de sortida i transmissió."""
+    magnification = telescope_magnification(settings)
+    aperture = _positive("apertureDiameterMm", settings.aperture_diameter_mm)
+    pupil = _positive("eyePupilMm", eye_pupil_mm)
+    transmission = _positive("opticalTransmission", optical_transmission)
+    exit_pupil = aperture / magnification
+    effective_aperture = aperture * min(1.0, pupil / exit_pupil)
+    gain = 5.0 * math.log10(max(1e-6, effective_aperture / pupil)) + 2.5 * math.log10(transmission)
+    base_limit = float(eye_limit_mag)
+    return max(base_limit, min(20.0, base_limit + gain))
+
+
 def camera_metrics(profile: CameraProfile, field: FieldOfView, focal_length_mm: float) -> OpticalMetrics:
     sensor = profile.sensor
     width_px = sensor.resolution_width_px

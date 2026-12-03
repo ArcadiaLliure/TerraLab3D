@@ -69,7 +69,7 @@ export interface AstronomicalSearchRequestMessage {
 
 export interface FrontendReadyMessage {
   readonly type: "frontend_ready";
-  readonly protocolVersion: 3;
+  readonly protocolVersion: 4;
 }
 
 export interface SetSurfaceModeMessage {
@@ -509,7 +509,7 @@ export interface RequestSkyglowSnapshotMessage {
 export interface HandshakeAckMessage {
   readonly type: "handshake_ack";
   readonly sessionId: string;
-  readonly protocolVersion: 3;
+  readonly protocolVersion: 4;
   readonly capabilities: readonly string[];
 }
 

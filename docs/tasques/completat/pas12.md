@@ -26,6 +26,7 @@ Completar aquesta vertical funcional de punta a punta, mantenint la separació d
 - [Pas 11 — Cel profund NGC/IC](pas11.md)
 
 **En depenen:**
+- [Pas 19.1 — Apilat fotogràfic i realisme instrumental](../pendent/pas19.1-apilat-fotografic.md).
 - [Pas 5.1](../pendent/pas5.1-cataleg-estellar-simbad.md)
 - [Pas 13 — Picking real, hover, selecció i inspecció](pas13.md)
 - [Pas 24 — Catàleg de recursos i descàrregues persistents](../pendent/pas24-cataleg-recursos-descarregues.md)

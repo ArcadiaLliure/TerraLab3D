@@ -21,6 +21,9 @@ const controller=Object.assign(Object.create(ObservationModeController.prototype
  cameraRig:rig,focusTrackingController:focus,trackingResolver:resolver,transform:frame,direction:new THREE.Vector3(),
 });
 controller.updateTracking();
+const anchor=controller.cameraAnchor;
+controller.onSelectionChanged({kind:'coordinate',frame:'J2000',raDeg:20,decDeg:30});
+assert.equal(controller.cameraAnchor,anchor,'seleccionar no reancora la muntura fotogràfica');
 rig.updateMatrices();
 assert.equal(focus.getTrackingState(),'tracking');
 assert.ok(Math.abs(rig.pose().rollDeg-17)<1e-10,'activar seguiment conserva l’orientació inicial');

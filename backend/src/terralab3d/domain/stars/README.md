@@ -4,6 +4,8 @@
 
 Modelar registres estel·lars, consultes espacials, selecció científica, atributs fotomètrics i recursos persistents.
 
+El color vigent es calcula a `stellar_color.py`: continu de Planck equivalent per BP−RP, Ballesteros per B−V, integral XYZ i sRGB/D65. `photometry.visual_values` conserva bandes, prioritat de color i magnituds; `calculations.bp_rp_to_rgb_uint8` consulta una LUT espectral immutable. És una aproximació de cromaticitat, no Teff ni un sensor comercial. [Oracle, fonts i límits](../../../../../docs/evidencies/pas19.1/color/README.md).
+
 ## 2. Pertinença arquitectònica
 
 **Model / Domini científic.** El paquet conté dades pures, invariants, contractes de càlcul i serveis de domini. No conté accés a fitxers, xarxa, threads, UI ni Three.js.
