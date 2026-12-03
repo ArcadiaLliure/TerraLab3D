@@ -22,6 +22,8 @@ La [millora del realisme estel·lar](evidencies/pas19.1/realisme-estellar/README
 
 La instrucció **«continua amb el pla de millores»** és suficient: Codex ha de començar en aquest README, seguir el punter anterior i executar només el primer pas que encara no compleixi el seu criteri de sortida.
 
+> **Itinerari d'usabilitat del pas 31:** començar pel [Pas 22.1](tasques/pendent/pas22.1-motor-visibilitat.md) per compartir el càlcul existent; continuar amb el [Pas 31.1](tasques/pendent/pas31.1-consulta-espacial-visibilitat.md) per consultar el catàleg, i després amb el [Pas 31](tasques/pendent/pas31-millor-nit-planificador.md). Aquest és el punt de represa d'aquest itinerari, no un tancament ni un canvi d'estat de la subfita 7.1-D.
+
 ## Protocol perquè Codex continuï el pla
 
 1. Llegir aquest README i les [normes d'arquitectura](normes-arquitectura.md).
@@ -90,6 +92,7 @@ Els números 18 i 20 queden reservats com a traça històrica: meteorologia s'ha
 | 7.1-F | [Integració de punt fix](tasques/pendent/7.1-f-integracio.md) | `pendent` | 7.1-C, D i E |
 | 7.2 | [Continuïtat en navegació 3D](tasques/pendent/7.2.md) | `pendent` | 7.1-C/F |
 | 7.3 | [Llums nocturns terrestres procedimentals](tasques/pendent/7.3.md) | `suspès` | 7.1-B; vectorització geogràfica |
+| 22.1 | [Motor compartit de franges de visibilitat](tasques/pendent/pas22.1-motor-visibilitat.md) | `pendent` (funcionalment parcial) | 22 |
 | 24 | [Catàleg de recursos i descàrregues persistents](tasques/pendent/pas24-cataleg-recursos-descarregues.md) | `parcial` | 8.6, 12 |
 | 25 | [Gestor de capes Cel/Terra](tasques/pendent/pas25-gestor-capes.md) | `pendent` | 24 |
 | 26 | [Vista de recursos del Sistema Solar](tasques/pendent/pas26-recursos-sistema-solar.md) | `parcial` | 24, 25 |
@@ -97,7 +100,8 @@ Els números 18 i 20 queden reservats com a traça històrica: meteorologia s'ha
 | 28 | [Descobriment de DEM multiproveïdor](tasques/pendent/pas28-dem-multiproveidor.md) | `parcial` | 16, 24, 25 |
 | 29 | [Superfície semàntica, TLST i refinament](tasques/pendent/pas29-superficie-semantica.md) | `parcial` | 17, 24, 25 |
 | 30 | [Plate solving i comparador foto/simulació](tasques/pendent/pas30-plate-solving.md) | `pendent` | 5, 11, 19 |
-| 31 | [“El millor d'aquesta nit” i planificador](tasques/pendent/pas31-millor-nit-planificador.md) | `pendent` | 22, 23 |
+| 31 | [“El millor d'aquesta nit” i planificador](tasques/pendent/pas31-millor-nit-planificador.md) | `pendent` | 5.1, 22, 23, 31.1 |
+| 31.1 | [Consulta espacial d'objectes visibles](tasques/pendent/pas31.1-consulta-espacial-visibilitat.md) | `pendent` | 22.1 |
 | 32 | [Motor general d'efemèrides](tasques/pendent/pas32-motor-efemerides.md) | `parcial` | 9, 22 |
 | 33 | [Cercador d'objectes i efemèrides](tasques/pendent/pas33-cercador-objectes-efemerides.md) | `parcial` | 31, 32 |
 | 34 | [Miniatures i animacions d'efemèrides](tasques/pendent/pas34-previsualitzacions-efemerides.md) | `pendent` | 32, 33 |

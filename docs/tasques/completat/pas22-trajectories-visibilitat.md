@@ -30,6 +30,7 @@ Connectar l'objecte observable seleccionat amb el mostreig d'altura/azimut, el p
 - [Pas 15 — Elevació real, perfil d'horitzó i oclusió](pas15.md)
 
 **En depenen:**
+- [Pas 22.1 — Motor compartit de franges de visibilitat](../pendent/pas22.1-motor-visibilitat.md)
 - [Pas 23 — Constel·lacions IAU, traçat de referència i documents d'usuari](pas23-constellacions.md)
 - [Pas 31 — “El millor d'aquesta nit” i planificador](../pendent/pas31-millor-nit-planificador.md)
 - [Pas 32 — Motor general d'efemèrides](../pendent/pas32-motor-efemerides.md)
