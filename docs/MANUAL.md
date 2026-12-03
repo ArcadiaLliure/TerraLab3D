@@ -87,9 +87,16 @@ Permet a l'observador moure lliurement la visual per tota l'esfera celeste, desp
 ### 2.3. Com funciona per dins: Cinemàtica i Seguiment
 
 La càmera es defineix en coordenades topocèntriques locals **ENU** (*East-North-Up*). La direcció de la visual es calcula mitjançant el vector unitari:
-$$\vec{v} = \begin{pmatrix} \cos(\text{alt}) \cdot \sin(\text{az}) \\ \cos(\text{alt}) \cdot \cos(\text{az}) \\ \sin(\text{alt}) \end{pmatrix}$$
 
-Quan s'activa el seguiment (`focusTrackingController.startTracking`), el sistema resol a cada frame la posició topocèntrica de l'objecte objectiu $\vec{P}_{\text{target}}(t)$ i ajusta la matriu de rotació de la càmera mitjançant interpolació esfèrica de quaternions (Slerp), garantint un seguiment suau sense vibracions numèriques.
+$$
+\vec{v} = \begin{pmatrix}
+\cos(\text{alt}) \cdot \sin(\text{az}) \\
+\cos(\text{alt}) \cdot \cos(\text{az}) \\
+\sin(\text{alt})
+\end{pmatrix}
+$$
+
+Quan s'activa el seguiment (`focusTrackingController.startTracking`), el sistema resol a cada frame la posició topocèntrica de l'objecte objectiu $\vec P_{\text{target}}(t)$ i ajusta la matriu de rotació de la càmera mitjançant interpolació esfèrica de quaternions (Slerp), garantint un seguiment suau sense vibracions numèriques.
 
 **Passos d'origen:** [Pas 1 — Càmera 360°](tasques/completat/pas1.md), [Pas 3.5 — Càmera translacional i modes de navegació](tasques/completat/pas3.5.md), [Pas 4 — HUD](tasques/completat/pas4.md), [Pas 12 — Cerca i seguiment](tasques/completat/pas12.md).
 
@@ -113,27 +120,52 @@ Defineix les coordenades geodèsiques i l'instant temporal exacte de la simulaci
 
 ### 3.3. Com funciona per dins: Formulació Matemàtica
 
-#### 1. Dia Julià ($JD$) i Segles Julians ($T$)
+#### 1. Dia Julià (JD) i Segles Julians (T)
 
-El temps universal coordinat ($UT$) es converteix en Dia Julià segons l'algorisme estàndard d'IAU/SOFA:
-$$JD = \lfloor 365.25(Y+4716) \rfloor + \lfloor 30.6001(M+1) \rfloor + D + \frac{h + m/60 + s/3600}{24} + B - 1524.5$$
+El temps universal coordinat ($\text{UT}$) es converteix en Dia Julià segons l'algorisme estàndard d'IAU/SOFA:
+
+$$
+\text{JD} = \lfloor 365.25(Y+4716) \rfloor + \lfloor 30.6001(M+1) \rfloor + D + \frac{h + m/60 + s/3600}{24} + B - 1524.5
+$$
+
 on $B = 2 - \lfloor Y/100 \rfloor + \lfloor Y/400 \rfloor$ per a dates gregorianes. El temps en segles julians des de l'època estàndard J2000.0 és:
-$$T = \frac{JD - 2451545.0}{36525}$$
 
-#### 2. Temps Sideral de Greenwich ($GMST$) i Local ($LST$)
+$$
+T = \frac{\text{JD} - 2451545.0}{36525}
+$$
 
-Segons el model IAU, el Temps Sideral Mitjà de Greenwich a $0\text{h } UT$ es calcula com:
-$$\theta_{GMST} = 280.46061837^\circ + 360.98564736629^\circ \cdot (JD - 2451545.0) + 0.000387933^\circ \cdot T^2 - \frac{T^3}{38710000}^\circ$$
-El **Temps Sideral Local ($LST$)** a la longitud geogràfica $\lambda$ de l'observador s'obté sumant la longitud en unitats angulars:
-$$LST = \left( \theta_{GMST} + \lambda \right) \pmod{360^\circ}$$
+#### 2. Temps Sideral de Greenwich (GMST) i Local (LST)
+
+Segons el model IAU, el Temps Sideral Mitjà de Greenwich a $0\,\text{h UT}$ es calcula com:
+
+$$
+\theta_{\text{GMST}} = 280.46061837^\circ + 360.98564736629^\circ \cdot (\text{JD} - 2451545.0) + 0.000387933^\circ \cdot T^2 - \left(\frac{T^3}{38710000}\right)^\circ
+$$
+
+El **Temps Sideral Local** ($\text{LST}$) a la longitud geogràfica $\lambda$ de l'observador s'obté sumant la longitud en unitats angulars:
+
+$$
+\text{LST} = \left( \theta_{\text{GMST}} + \lambda \right) \pmod{360^\circ}
+$$
 
 #### 3. Conversió de Coordenades Equatorials (ICRS) a Horitzontals Locals (ENU)
 
-Donat un astre amb Ascensió Recta $\alpha$ i Declinació $\delta$, el seu **Angle Horari ($HA$)** és:
-$$HA = LST - \alpha$$
-L'**Altitud geomètrica ($h$)** i l'**Azimut astronòmic ($A$)** s'obtenen resolent el triangle astronòmic:
-$$\sin h = \sin \phi \cdot \sin \delta + \cos \phi \cdot \cos \delta \cdot \cos HA$$
-$$\cos A = \frac{\sin \delta - \sin \phi \cdot \sin h}{\cos \phi \cdot \cos h}, \quad \sin A = -\frac{\cos \delta \cdot \sin HA}{\cos h}$$
+Donat un astre amb Ascensió Recta $\alpha$ i Declinació $\delta$, el seu **Angle Horari** ($\text{HA}$) és:
+
+$$
+\text{HA} = \text{LST} - \alpha
+$$
+
+L'**Altitud geomètrica** ($h$) i l'**Azimut astronòmic** ($A$) s'obtenen resolent el triangle astronòmic:
+
+$$
+\sin h = \sin \phi \cdot \sin \delta + \cos \phi \cdot \cos \delta \cdot \cos \text{HA}
+$$
+
+$$
+\cos A = \frac{\sin \delta - \sin \phi \cdot \sin h}{\cos \phi \cdot \cos h}, \quad \sin A = -\frac{\cos \delta \cdot \sin \text{HA}}{\cos h}
+$$
+
 on $\phi$ és la latitud geogràfica de l'observador.
 
 **Passos d'origen:** [Pas 2 — Ubicació geogràfica](tasques/completat/pas2.md), [Pas 3 — Rellotge de simulació i temps sideral](tasques/completat/pas3.md), [Pas 4 — Grid celeste i brúixola](tasques/completat/pas4.md).
@@ -159,20 +191,24 @@ Simula la interacció de la llum solar i lunar amb l'atmosfera terrestre (disper
 
 ### 4.3. Com funciona per dins: Formulació Matemàtica
 
-#### 1. Fases Crepusculars segons l'Altitud Solar ($h_\odot$)
+#### 1. Fases Crepusculars segons l'Altitud Solar
 
-La il·luminació i el color del cel s'avaluen contínuament en funció de l'altitud del centre del disc solar $h_\odot$:
+La il·luminació i el color del cel s'avaluen contínuament en funció de l'altitud del centre del disc solar $h_{\odot}$:
 
-- **Dia:** $h_\odot > 0^\circ$ (predomini de la dispersió de Rayleigh).
-- **Crepuscle Civil:** $-6^\circ < h_\odot \le 0^\circ$ (l'horitzó terrestre és clarament visible; només destaquen Venus, Júpiter i estrelles de primera magnitud com Sírius o Vega).
-- **Crepuscle Nàutic:** $-12^\circ < h_\odot \le -6^\circ$ (línia d'horitzó distingible al mar; apareixen les estrelles de navegació de segona magnitud).
-- **Crepuscle Astronòmic:** $-18^\circ < h_\odot \le -12^\circ$ (el cel s'enfosqueix progressivament fins a l'extinció de tota llum solar residual).
-- **Nit Fosca:** $h_\odot \le -18^\circ$ (la brillantor del cel queda determinada exclusivament per la llum zodiacal, la Lluna i la contaminació lumínica).
+- **Dia:** $h_{\odot} > 0^\circ$ (predomini de la dispersió de Rayleigh).
+- **Crepuscle Civil:** $-6^\circ < h_{\odot} \le 0^\circ$ (l'horitzó terrestre és clarament visible; només destaquen Venus, Júpiter i estrelles de primera magnitud com Sírius o Vega).
+- **Crepuscle Nàutic:** $-12^\circ < h_{\odot} \le -6^\circ$ (línia d'horitzó distingible al mar; apareixen les estrelles de navegació de segona magnitud).
+- **Crepuscle Astronòmic:** $-18^\circ < h_{\odot} \le -12^\circ$ (el cel s'enfosqueix progressivament fins a l'extinció de tota llum solar residual).
+- **Nit Fosca:** $h_{\odot} \le -18^\circ$ (la brillantor del cel queda determinada exclusivament per la llum zodiacal, la Lluna i la contaminació lumínica).
 
-#### 2. Escala de Bortle i Magnitud Límit Visual ($m_{\text{lim}}$)
+#### 2. Escala de Bortle i Magnitud Límit Visual
 
-La relació entre la classe de l'escala de Bortle $B \in [1, 9]$ i la **Magnitud Límit Visual d'Ull Nu ($m_{\text{lim}}$)** s'expressa mitjançant el model fotomètric de Schäfer/TerraLab:
-$$m_{\text{lim}} = 7.93 - 5 \log_{10}\left(1 + 10^{\frac{B - 1}{2}}\right)$$
+La relació entre la classe de l'escala de Bortle $B \in [1, 9]$ i la **Magnitud Límit Visual d'Ull Nu** ($m_{\text{lim}}$) s'expressa mitjançant el model fotomètric de Schäfer/TerraLab:
+
+$$
+m_{\text{lim}} = 7.93 - 5 \log_{10}\left(1 + 10^{\frac{B - 1}{2}}\right)
+$$
+
 La luminància de fons del cel $L_{\text{sky}}$ transmesa al shader en $\text{cd/m}^2$ s'utilitza com a llindar de tall en el renderitzat de punts estel·lars, atenuant o ocultant automàticament les estrelles la brillantor de les quals quedi per sota del fons contaminant.
 
 **Passos d'origen:** [Pas 7 — Cel, atmosfera i Bortle](tasques/completat/pas7.md), [Pas 8.7 — Il·luminació física](tasques/completat/pas8.7.md).
@@ -257,20 +293,30 @@ Renderitza amb màxima precisió astromètrica i fidelitat visual el Sol, la Llu
 
 #### 1. Efemèrides Planetàries d'Alta Precisió (JPL DE440 & SPICE Kernels)
 
-La posició topocèntrica $\vec{r}_{\text{topo}}$ de cada cos celeste respecte a l'observador terrestre es calcula restant la posició geocèntrica de l'observador $\vec{R}_{\text{obs}}(t)$ de la posició geocèntrica del cos $\vec{r}_{\text{geo}}(t)$ obtinguda dels fitxers d'efemèrides del JPL:
-$$\vec{r}_{\text{topo}}(t) = \vec{r}_{\text{geo}}(t) - \vec{R}_{\text{obs}}(t)$$
+La posició topocèntrica $\vec r_{\text{topo}}$ de cada cos celeste respecte a l'observador terrestre es calcula restant la posició geocèntrica de l'observador $\vec R_{\text{obs}}(t)$ de la posició geocèntrica del cos $\vec r_{\text{geo}}(t)$ obtinguda dels fitxers d'efemèrides del JPL:
+
+$$
+\vec{r}_{\text{topo}}(t) = \vec{r}_{\text{geo}}(t) - \vec{R}_{\text{obs}}(t)
+$$
 
 #### 2. Geometria de Fases i Libració Lunar Topocèntrica
 
-La fase lunar no és una textura pintada, sinó que es genera dinàmicament a partir de l'**Angle de Fase Solar ($\Phi$)**:
-$$\cos \Phi = \frac{\vec{r}_{\text{moon-sun}} \cdot \vec{r}_{\text{moon-obs}}}{\|\vec{r}_{\text{moon-sun}}\| \|\vec{r}_{\text{moon-obs}}\|}$$
+La fase lunar no és una textura pintada, sinó que es genera dinàmicament a partir de l'**Angle de Fase Solar** ($\Phi$):
+
+$$
+\cos \Phi = \frac{\vec{r}_{\text{moon-sun}} \cdot \vec{r}_{\text{moon-obs}}}{\lVert\vec{r}_{\text{moon-sun}}\rVert \, \lVert\vec{r}_{\text{moon-obs}}\rVert}
+$$
+
 La fracció il·luminada del disc visible és $k = \frac{1 + \cos \Phi}{2}$.  
 La **libració lunar** (òptica en longitud $l$ i en latitud $b$, i física) s'avalua orientant l'esfera lunar 3D segons els angles d'Euler de rotació de la IAU (lleis de Cassini i nutació lunar), reflectint amb exactitud quin 59% de la superfície lunar és visible des de les coordenades de l'observador en cada moment.
 
 #### 3. Inclinació Geomètrica dels Anells de Saturn
 
-El pla dels anells de Saturn es defineix pel vector unitari del seu pol nord equatorial $\hat{n}_{\text{Saturn}}(\alpha_0, \delta_0)$. L'obertura o **inclinació aparent dels anells ($B$)** vista des de la Terra s'obté directament del producte escalar:
-$$\sin B = \hat{n}_{\text{Saturn}} \cdot \frac{\vec{r}_{\text{Saturn-obs}}}{\|\vec{r}_{\text{Saturn-obs}}\|}$$
+El pla dels anells de Saturn es defineix pel vector unitari del seu pol nord equatorial $\hat n_{\text{Saturn}}(\alpha_0, \delta_0)$. L'obertura o **inclinació aparent dels anells** ($B$) vista des de la Terra s'obté directament del producte escalar:
+
+$$
+\sin B = \hat{n}_{\text{Saturn}} \cdot \frac{\vec{r}_{\text{Saturn-obs}}}{\lVert\vec{r}_{\text{Saturn-obs}}\rVert}
+$$
 
 **Passos d'origen:** [Pas 8 — Sol, Lluna i planetes](tasques/completat/pas8.md), [Pas 8.5 — Superfície lunar LRO/LOLA](tasques/completat/pas8.5.md), [Pas 8.6 — Planetes, anells i satèl·lits](tasques/completat/pas8.6.md), [Pas 9 — Eclipsis i separacions](tasques/completat/pas9.md).
 
@@ -291,10 +337,29 @@ Representa l'estructura a gran escala de la nostra galàxia i de l'univers profu
 
 Els cercles i el·lipses NGC són **anotacions**, no llum de l'objecte: mantenen un traç fi en pantalla i es dibuixen després del detector. El revelat fotogràfic no n'amplifica ni el traç ni el halo. [Comparació amb les Plèiades](evidencies/pas19.1/pleiades/README.md).
 
-### 7.3. Com funciona per dins: Coordenades Galàctiques $(l, b)$
+### 7.3. Com funciona per dins: Coordenades Galàctiques (l, b)
 
 Les textures galàctiques s'orienten transformant de l'equador ICRS a les coordenades del pla galàctic mitjançant la matriu de rotació de la IAU (amb el pol nord galàctic a $\alpha = 192.85948^\circ, \delta = 27.12825^\circ$):
-$$\begin{pmatrix} \cos b \cos(l - 33^\circ) \\ \cos b \sin(l - 33^\circ) \\ \sin b \end{pmatrix} = \begin{pmatrix} -0.054876 & -0.873437 & -0.483835 \\ 0.494109 & -0.444830 & 0.746982 \\ -0.867666 & -0.198076 & 0.455984 \end{pmatrix} \begin{pmatrix} \cos \delta \cos \alpha \\ \cos \delta \sin \alpha \\ \sin \delta \end{pmatrix}$$
+
+$$
+\begin{pmatrix}
+\cos b \cos(l - 33^\circ) \\
+\cos b \sin(l - 33^\circ) \\
+\sin b
+\end{pmatrix}
+=
+\begin{pmatrix}
+-0.054876 & -0.873437 & -0.483835 \\
+0.494109 & -0.444830 & 0.746982 \\
+-0.867666 & -0.198076 & 0.455984
+\end{pmatrix}
+\begin{pmatrix}
+\cos \delta \cos \alpha \\
+\cos \delta \sin \alpha \\
+\sin \delta
+\end{pmatrix}
+$$
+
 En mode automàtic, el contrast de la Via Làctia baixa de manera contínua amb el mateix límit visual zenital que controla les estrelles. En els modes manuals, el shader parteix de la brillantor normalitzada del cel. En tots dos casos, el crepuscle redueix el contrast de la panoràmica. Si seleccioneu un objecte del cel profund, el marcador i l'inspector mostren el nom de catàleg.
 
 **Passos d'origen:** [Pas 10 — Via Làctia i Planck](tasques/completat/pas10.md), [Pas 11 — Cel profund NGC/IC](tasques/completat/pas11.md), [Pas 12 — Cerca astronòmica](tasques/completat/pas12.md).
@@ -334,8 +399,12 @@ En pujar o baixar, l'horitzó de referència es desplaça i la trajectòria sele
 ### 8.3. Com funciona per dins: Refinament de Creuaments per Bisecció
 
 El sistema mostreja la posició de l'astre en 128 intervals adaptatius i avalua la funció d'elevació aparent respecte a la silueta de l'horitzó $h_{\text{DEM}}(\text{az})$:
-$$f(t) = \text{alt}_{\text{astre}}(t) - h_{\text{DEM}}(\text{az}(t))$$
-Quan es detecta un canvi de signe $f(t_1) \cdot f(t_2) < 0$, el coordinador Python aplica un algorisme de **bisecció d'arrels** per determinar l'instant exacte del creuament $t^*$ amb precisió subsegon.
+
+$$
+f(t) = \text{alt}_{\text{astre}}(t) - h_{\text{DEM}}(\text{az}(t))
+$$
+
+Quan es detecta un canvi de signe $f(t_1) \cdot f(t_2) < 0$, el coordinador Python aplica un algorisme de **bisecció d'arrels** per determinar l'instant exacte del creuament $t^{\ast}$ amb precisió subsegon.
 
 **Passos d'origen:** [Pas 9 — Trajectòries](tasques/completat/pas9.md), [Pas 15 — Perfil d'horitzó](tasques/completat/pas15.md), [Pas 22 — Trajectòries i visibilitat sobre l'horitzó real](tasques/completat/pas22-trajectories-visibilitat.md).
 
@@ -356,7 +425,11 @@ Simula captures fotogràfiques de molt llarga exposició, acumulant de forma pro
 ### 9.3. Com funciona per dins
 
 El mòdul acumula a la GPU segments de línia obtinguts per la integració de la velocitat angular sideral de la Terra:
-$$\omega_{\text{sideral}} = \frac{2\pi}{86164.0905\text{ s}} \approx 7.292115 \times 10^{-5}\text{ rad/s}$$
+
+$$
+\omega_{\text{sideral}} = \frac{2\pi}{86164.0905\,\text{s}} \approx 7.292115 \times 10^{-5}\,\text{rad/s}
+$$
+
 mantenint un nombre fitat de recursos de GPU mitjançant buffers circulars retinguts.
 
 **Passos d'origen:** [Pas 14 — Traces circumpolars](tasques/completat/pas14.md).
@@ -383,9 +456,12 @@ Reconstrueix la topografia tridimensional del paisatge al voltant de l'observado
 ### 10.3. Com funciona per dins: Càlcul de l'Horitzó Angular Topogràfic
 
 L'altitud de l'horitzó angular des de la posició de l'observador a alçada $h_0$ a una distància $d$ sobre la cota $h(d)$ s'avalua considerant la curvatura terrestre i la refracció atmosfèrica mitjançant el **radi terrestre efectiu** $R_{\text{eff}}$, per defecte $7R/6$ amb refracció activada:
-$$\theta_{\text{hor}}(\text{az}) = \max_{d \in [0, d_{\max}]} \left[ \arctan\left( \frac{h(d, \text{az}) - h_0 - \frac{d^2}{2 R_{\text{eff}}}}{d} \right) \right]$$
 
-La tangent a l'esfera cau a $-\arccos[R_{\text{eff}}/(R_{\text{eff}}+h_0)]$ per sobre del nivell del mar. És el límit visual als sectors sense relleu disponible i el límit inferior del perfil DEM mostrejat. La zona sense cobertura conserva un fons uniforme per davall de la tangent.
+$$
+\theta_{\text{hor}}(\text{az}) = \max_{d \in [0, d_{\max}]} \left[ \arctan\left( \frac{h(d, \text{az}) - h_0 - \frac{d^2}{2 R_{\text{eff}}}}{d} \right) \right]
+$$
+
+La tangent a l'esfera cau a $-\arccos\!\left(\frac{R_{\text{eff}}}{R_{\text{eff}} + h_0}\right)$ per sobre del nivell del mar. És el límit visual als sectors sense relleu disponible i el límit inferior del perfil DEM mostrejat. La zona sense cobertura conserva un fons uniforme per davall de la tangent.
 
 **Passos d'origen:** [Pas 15 — Elevació i horitzó](tasques/completat/pas15.md), [Pas 16 — Terreny 3D retingut](tasques/completat/pas16.md), [Pas 17 — Superfície categòrica](tasques/completat/pas17-superficie-progressiva.md).
 
@@ -410,8 +486,12 @@ Permet simular la visió a través d'instruments òptics reals: ull humà natura
 
 ### 11.3. Com funciona per dins: Òptica Geomètrica
 
-El camp de visió horitzontal ($\text{FOV}_{\text{h}}$) i vertical ($\text{FOV}_{\text{v}}$) d'un sensor de dimensions $w_{\text{sensor}} \times h_{\text{sensor}}$ i distància focal $f$ es calcula com:
-$$\text{FOV}_{\text{h}} = 2 \arctan\left( \frac{w_{\text{sensor}}}{2 f} \right), \quad \text{FOV}_{\text{v}} = 2 \arctan\left( \frac{h_{\text{sensor}}}{2 f} \right)$$
+El camp de visió horitzontal ($\mathrm{FOV_h}$) i vertical ($\mathrm{FOV_v}$) d'un sensor de dimensions $w_{\text{sensor}} \times h_{\text{sensor}}$ i distància focal $f$ es calcula com:
+
+$$
+\text{FOV}_{\text{h}} = 2 \arctan\left( \frac{w_{\text{sensor}}}{2 f} \right), \quad \text{FOV}_{\text{v}} = 2 \arctan\left( \frac{h_{\text{sensor}}}{2 f} \right)
+$$
+
 La magnificació telescòpica s'obté com $M = \frac{f_{\text{telescopi}}}{f_{\text{ocular}}}$.
 
 La previsualització permet **una presa o un apilat immediat**: indica **Nombre de captures** i **Exposició per captura**, i consulta la **Integració total** calculada. La mitjana conserva el nivell de fons de cada presa i redueix el soroll; **Revelat automàtic** permet destacar el senyal feble sense controls d'edició. El detector és de referència: el preset Canon EOS 90D n'aporta la geometria, sense certificar-ne l'electrònica. Al telescopi, tria **Visual** (amb càlcul de magnitud límit segons obertura, pupil·la de sortida i espícules subtils de 4 braços) o **Fotogràfic** per a la càmera al focus del tub. [Proves i limitacions del Pas 19.1](evidencies/pas19.1/README.md) i [comparativa de realisme estel·lar](evidencies/pas19.1/realisme-estellar/README.md).
@@ -448,7 +528,7 @@ La comparació amb la Canon 90D de Lladurs conserva 14 mm, f/2,8, ISO 3200, 20 s
 
 ### 12.1. Què fa i per a què serveix
 
-Permet traçar instruments de mesura directa sobre l'esfera celeste: regles de distància angular (cercle màxim), cercles esfèrics, quadrats i rectangles orientats, amb càlcul rigorós de distàncies en graus, minuts i segons ($^\circ \ ' \ ''$) i àrees en graus quadrats ($\text{deg}^2$) o estereoradiants ($\text{sr}$).
+Permet traçar instruments de mesura directa sobre l'esfera celeste: regles de distància angular (cercle màxim), cercles esfèrics, quadrats i rectangles orientats, amb càlcul rigorós de distàncies en graus, minuts i segons (°, ′, ″) i àrees en graus quadrats ($\text{deg}^2$) o estereoradiants ($\text{sr}$).
 
 ![Quatre eines de mesura esfèrica desplegades](evidencies/pas21/four-tools.png)
 
@@ -464,10 +544,24 @@ Permet traçar instruments de mesura directa sobre l'esfera celeste: regles de d
 ### 12.3. Com funciona per dins: Geometria Esfèrica i Fórmula del Semiversin
 
 La separació angular $\Delta \sigma$ entre dos punts $(\alpha_1, \delta_1)$ i $(\alpha_2, \delta_2)$ es resol mitjançant la **fórmula del semiversin** (*haversine*), immune a errors d'arrodoniment en angles petits:
-$$\text{hav}(\Delta \sigma) = \sin^2\left(\frac{\delta_2 - \delta_1}{2}\right) + \cos \delta_1 \cos \delta_2 \sin^2\left(\frac{\alpha_2 - \alpha_1}{2}\right)$$
-$$\Delta \sigma = 2 \arcsin\left(\sqrt{\text{hav}(\Delta \sigma)}\right)$$
-L'àrea d'un polígon esfèric de $n$ vèrtexs amb angles interiors $\theta_i$ es calcula a partir de l'**excés esfèric de Girard ($E$)**:
-$$E = \left( \sum_{i=1}^n \theta_i \right) - (n - 2)\pi \quad [\text{sr}], \quad \text{Àrea} = E \cdot \left(\frac{180}{\pi}\right)^2 \quad [\text{deg}^2]$$
+
+$$
+\text{hav}(\Delta \sigma) = \sin^2\left(\frac{\delta_2 - \delta_1}{2}\right) + \cos \delta_1 \cos \delta_2 \sin^2\left(\frac{\alpha_2 - \alpha_1}{2}\right)
+$$
+
+$$
+\Delta \sigma = 2 \arcsin\left(\sqrt{\text{hav}(\Delta \sigma)}\right)
+$$
+
+L'àrea ($A$) d'un polígon esfèric de $n$ vèrtexs amb angles interiors $\theta_i$ es calcula a partir de l'**excés esfèric de Girard** ($E$):
+
+$$
+E = \left( \sum_{i=1}^n \theta_i \right) - (n - 2)\pi \quad [\text{sr}]
+$$
+
+$$
+A = E \cdot \left(\frac{180}{\pi}\right)^2 \quad [\text{deg}^2]
+$$
 
 **Passos d'origen:** [Pas 21 — Eines de mesura esfèrica](tasques/completat/pas21-eines-mesura.md).
 
@@ -521,7 +615,7 @@ El traçat de referència deriva de d3-celestial sota BSD-3-Clause. L'avís comp
 | Mòdul | Font de dades científica / Oracle | Tolerància de validació |
 | :--- | :--- | :--- |
 | **Temps i Sideral** | IAU SOFA / IERS Conventions (GMST, LST) | $\le 10^{-6}\text{ s}$ d'error temporal |
-| **Efemèrides Planetàries** | JPL DE440 / SPICE kernels | $\le 0.05''$ d'arc topocèntric |
+| **Efemèrides Planetàries** | JPL DE440 / SPICE kernels | $\le 0.05^{\prime\prime}$ d'arc topocèntric |
 | **Catàleg Estel·lar** | CDS/SIMBAD (Johnson V) i Gaia (G/BP−RP), fonts seleccionables | Qualitat astromètrica heterogènia, reconciliació i bandes diferenciades; controls i toleràncies al [Pas 5.1](tasques/pendent/pas5.1-cataleg-estellar-simbad.md) |
 | **Superfície Lunar** | NASA LRO/LOLA 8K albedo & topography | Precisió d'albedo 8-bit, libració $< 0.01^\circ$ |
 | **Topografia i Elevació** | Models Digitals d'Elevació (DEM) locals | Interpolació bilineal sub-mètrica |
