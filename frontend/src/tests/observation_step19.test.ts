@@ -102,7 +102,7 @@ const resumed=Object.assign(Object.create(ObservationModeController.prototype),{
   snapshot:null,deepQueryRevision:0,cameraMutationTimer:null,catalogLimit:15,
   panel:{present:noop},hud:{present:noop},locationPage:{presentObservationMode:noop},
   sceneHost:{presentObservation:noop,getStarFieldRenderer:()=>({
-    setMagnitudeLimit:noop,setObservationMagnitudeLimit:noop,setNakedEyeResponse:noop})},
+    setMagnitudeLimit:noop,setObservationMagnitudeLimit:noop,setNakedEyeResponse:noop,setTelescopeVisualMode:noop})},
   trailRenderer:{setCameraPreview:noop},cameraRig:{pose:()=>pose,setInstrumentRoll:noop},
   syncInstrumentTracking:noop,scheduleDeepQuery:noop,
 });

@@ -19,6 +19,7 @@ from terralab3d.domain.optics.calculations import (
     camera_metrics,
     telescope_field,
     telescope_metrics,
+    telescope_visual_limiting_magnitude,
 )
 from terralab3d.domain.optics.models import (
     CameraCaptureSettings,
@@ -99,6 +100,8 @@ class ObservationCoordinator:
             field = telescope_field(self._telescope)
             metrics = telescope_metrics(self._telescope)
         query_limit = self._eye_limit_mag if self._mode is ObservationMode.EYE else None
+        if self._mode is ObservationMode.TELESCOPE and not photographic:
+            query_limit = telescope_visual_limiting_magnitude(self._telescope, self._eye_limit_mag)
         if preview is not None:
             query_limit = preview.query_limit_magnitude if preview.query_limit_magnitude is not None else preview.estimated_limit_magnitude
         return ObservationSnapshot(
@@ -243,7 +246,7 @@ class ObservationCoordinator:
     async def update_environment(self, atmospheric_loss_mag: float, eye_limit_mag: float, sky_background_enabled: bool = True) -> bool:
         atmosphere = max(0.0, float(atmospheric_loss_mag))
         eye_limit = float(eye_limit_mag)
-        if abs(atmosphere - self._atmospheric_loss_mag) < 1e-9 and abs(eye_limit - self._eye_limit_mag) < 1e-9 and sky_background_enabled == self._sky_background_enabled:
+        if abs(atmosphere - self._atmospheric_loss_mag) < 1e-3 and abs(eye_limit - self._eye_limit_mag) < 1e-3 and sky_background_enabled == self._sky_background_enabled:
             return False
         self._atmospheric_loss_mag = atmosphere
         self._eye_limit_mag = eye_limit

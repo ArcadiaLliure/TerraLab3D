@@ -1,25 +1,50 @@
-"""Color de representació d'un continu de Planck; no estima Teff ni un sensor comercial.
+"""Color de representació estel·lar empíric (Gaia DR3 BP−RP → Teff → CIE XYZ → sRGB).
 
-BP−RP: ajust propi de fotometria sintètica amb les bandes Gaia EDR3 de Riello+
-(2021), punts zero VEGAMAG. XYZ: Wyman, Sloan i Shirley (2013), eq.4, taula1.
+BP−RP: calibratge empíric monòton (Fritsch–Carlson PCHIP en ln Teff) basat en les
+taules de seqüència principal/fotosfèriques de Pecaut & Mamajek (2013/2022) i
+Mucciarelli et al. (2021), evitant el biaix NIR del cos negre pur en estrelles K/M.
+XYZ: Wyman, Sloan i Shirley (2013), eq.4, taula1.
 Conversió sRGB/D65 i funció de transferència IEC, sense una gamma aproximada.
-Les fonts i la regeneració independent consten a les evidències del Pas19.1.
 """
 from functools import lru_cache
 
 import numpy as np
 
-COLOR_MODEL_ID = "terralab.planck-srgb.v1"
+COLOR_MODEL_ID = "terralab.gaia-teff-srgb.v2"
 BP_RP_DOMAIN = (-0.46105286572692594, 3.4674909465064463)
-# ln(T), Chebyshev grau16. Ajust propi, 2000–40000 K; no conté registres Gaia.
-_BP_RP_LOG_T = np.array([
-    8.610309242526696, -1.2676122308904247, .36402623958641933,
-    -.1610228448319515, .08528326504415777, -.046549787820823654,
-    .02590103856857784, -.01472122163885664, .008552694175703989,
-    -.004989269302807625, .002979613006572496, -.0017480410382305672,
-    .0010791385046033117, -.0006132832964578281, .0004095718223470598,
-    -.00019736340514548702, .00018963197225478628,
-])
+# Ancoratges empírics Gaia DR3 BP-RP -> ln(Teff K) sobre tot BP_RP_DOMAIN.
+_BP_RP_ANCHORS_X = np.array([
+    -0.46105286572692594, -0.40, -0.34, -0.28, -0.20, -0.10,
+     0.00,  0.10,  0.22,  0.38,  0.55,  0.70,  0.82,  0.96,
+     1.12,  1.30,  1.50,  1.75,  2.00,  2.30,  2.65,  3.05,
+     3.4674909465064463,
+], dtype=float)
+_BP_RP_ANCHORS_LOG_T = np.log(np.array([
+    38000.0, 30000.0, 24000.0, 19000.0, 14500.0, 11400.0,
+     9700.0,  8800.0,  7950.0,  7150.0,  6520.0,  6080.0,  5770.0,  5380.0,
+     4980.0,  4580.0,  4240.0,  3930.0,  3700.0,  3470.0,  3260.0,  3060.0,
+     2880.0,
+], dtype=float))
+
+
+@lru_cache(maxsize=1)
+def _pchip_params() -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Pendents cúbics monòtons de Fritsch–Carlson precalculats una vegada per procés."""
+    xs = _BP_RP_ANCHORS_X
+    ys = _BP_RP_ANCHORS_LOG_T
+    h = np.diff(xs)
+    d = np.diff(ys) / h
+    m = np.zeros_like(xs)
+    m[0] = d[0]
+    m[-1] = d[-1]
+    for i in range(1, len(xs) - 1):
+        if d[i - 1] * d[i] > 0.0:
+            w1 = 2.0 * h[i] + h[i - 1]
+            w2 = h[i] + 2.0 * h[i - 1]
+            m[i] = (w1 + w2) / (w1 / d[i - 1] + w2 / d[i])
+    return xs, ys, h, m
+
+
 XYZ_TO_LINEAR_SRGB = np.array([
     [3.2404542, -1.5371385, -.4985314],
     [-.9692660, 1.8760108, .0415560],
@@ -27,15 +52,33 @@ XYZ_TO_LINEAR_SRGB = np.array([
 ])
 
 
-def bp_rp_color_temperature(index: np.ndarray) -> np.ndarray:
-    """Temperatura de COLOR equivalent; conserva l'enrogiment observat.
+def bp_rp_color_temperature(
+    index: np.ndarray,
+    e_bp_rp: np.ndarray | float | None = None,
+) -> np.ndarray:
+    """Temperatura efectiva fotosfèrica equivalent; opcionalment descompta E(BP-RP).
 
-    Fora del continu representable es limita el color als extrems, sense
-    modificar l'índex publicat. No es corregeix l'extinció interestel·lar.
+    Fora del domini calibrat es limita als extrems sense mutar l'índex publicat.
+    Si ``e_bp_rp`` és ``None``, conserva l'enrogiment observat des de la Terra.
     """
-    lo, hi = BP_RP_DOMAIN
-    x = 2*(np.clip(np.asarray(index, dtype=float), lo, hi)-lo)/(hi-lo)-1
-    return np.clip(np.exp(np.polynomial.chebyshev.chebval(x, _BP_RP_LOG_T)), 2000, 40000)
+    values = np.asarray(index, dtype=float)
+    if e_bp_rp is not None:
+        reddening = np.asarray(e_bp_rp, dtype=float)
+        values = np.where(np.isfinite(reddening), values - reddening, values)
+    xs, ys, h, m = _pchip_params()
+    xc = np.clip(values, xs[0], xs[-1])
+    k = np.clip(np.searchsorted(xs, xc, side="right") - 1, 0, len(xs) - 2)
+    hk = h[k]
+    t = (xc - xs[k]) / hk
+    t2 = t * t
+    t3 = t2 * t
+    log_t = (
+        (2.0 * t3 - 3.0 * t2 + 1.0) * ys[k]
+        + (t3 - 2.0 * t2 + t) * hk * m[k]
+        + (-2.0 * t3 + 3.0 * t2) * ys[k + 1]
+        + (t3 - t2) * hk * m[k + 1]
+    )
+    return np.clip(np.exp(log_t), 2000.0, 40000.0)
 
 
 @lru_cache(maxsize=1)

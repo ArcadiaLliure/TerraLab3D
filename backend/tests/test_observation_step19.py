@@ -20,6 +20,7 @@ from terralab3d.domain.optics.calculations import (
     rectangular_solid_angle_sr,
     telescope_field,
     telescope_metrics,
+    telescope_visual_limiting_magnitude,
 )
 from terralab3d.domain.optics.models import (
     CameraCaptureSettings,
@@ -346,3 +347,23 @@ def _batch(source_ids: list[int], magnitudes: list[float], ras: list[float]) -> 
         bp_rp=np.ones(size, dtype=np.float32),
         source_id=np.asarray(source_ids, dtype=np.int64),
     )
+
+
+def test_telescope_visual_limiting_magnitude_and_snapshot(tmp_path: Path) -> None:
+    limit_80 = telescope_visual_limiting_magnitude(TelescopeSettings(400.0, 80.0, 20.0, 50.0), 6.1)
+    limit_200 = telescope_visual_limiting_magnitude(TelescopeSettings(800.0, 200.0, 20.0, 50.0), 6.1)
+    assert 11.0 < limit_80 < limit_200 < 14.5
+    # Pupil·la de sortida > 6.5 mm limita l'obertura efectiva (200 mm a 20x -> pupil·la 10 mm).
+    oversized_pupil = telescope_visual_limiting_magnitude(TelescopeSettings(800.0, 200.0, 40.0, 50.0), 6.1)
+    assert oversized_pupil < limit_200
+
+    async def publish(_: dict) -> None:
+        return None
+
+    async def exercise() -> None:
+        coordinator = ObservationCoordinator(AtomicTextPreferencesAdapter(tmp_path), publish)
+        await coordinator.configure_telescope({"focalLengthMm": 800, "apertureDiameterMm": 200, "eyepieceFocalLengthMm": 20, "observationKind": "visual"})
+        await coordinator.set_mode("telescope")
+        assert coordinator.snapshot.query_magnitude_limit == pytest.approx(limit_200)
+
+    asyncio.run(exercise())

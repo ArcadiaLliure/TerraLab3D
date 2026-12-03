@@ -161,7 +161,7 @@ class StarPickResolver:
         origin = "V publicada" if row else "G com a aproximació"
         if row and row["vref"] in {"2000A&A...355L..27H","2002A&A...384..180F"}:
             origin = "V de fotometria Tycho transformada"
-        if v is None and bp_rp is not None and -.5 < bp_rp < 5 and mag < 13:
+        if v is None and bp_rp is not None and -.5 < bp_rp < 5:
             from terralab3d.domain.stars.calculations import visual_contrast_magnitudes
             result = visual_contrast_magnitudes(batch.mag[idx:idx+1], batch.bp_rp[idx:idx+1], np.ones(1, dtype=bool))
             visual = float(result[0])

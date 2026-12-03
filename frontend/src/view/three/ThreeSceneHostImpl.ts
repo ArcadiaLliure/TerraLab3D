@@ -463,8 +463,23 @@ export class ThreeSceneHostImpl {
       this.measurementLayerRenderer.updateTime(performance.now(), this.getCelestialSphereQuaternion());
     }
     this.renderer.autoClear = true;
-    if(activeCapture(this.observationSnapshot))this.cameraImageRenderer.render(this.renderer,this.scene,this.camera);
-    else this.renderer.render(this.scene, this.camera);
+    if(activeCapture(this.observationSnapshot)){
+      this.starFieldRenderer.setLinearHdrOutput(false);
+      this.cameraImageRenderer.render(this.renderer,this.scene,this.camera);
+    }else if(this.cameraImageRenderer.supportsHdr(this.renderer)){
+      this.starFieldRenderer.setLinearHdrOutput(true);
+      try{
+        if(!this.cameraImageRenderer.renderLinearDisplay(this.renderer,this.scene,this.camera)){
+          this.starFieldRenderer.setLinearHdrOutput(false);
+          this.renderer.render(this.scene, this.camera);
+        }
+      }finally{
+        this.starFieldRenderer.setLinearHdrOutput(false);
+      }
+    }else{
+      this.starFieldRenderer.setLinearHdrOutput(false);
+      this.renderer.render(this.scene, this.camera);
+    }
 
     this.renderer.autoClear = false;
     this.deepSkyRenderer.renderOverlay(this.renderer,this.scene,this.camera);

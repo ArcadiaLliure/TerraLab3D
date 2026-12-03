@@ -27,9 +27,9 @@ export const STAR_VISUAL_PARAMS = {
   /** FOV horitzontal on la mida fotomètrica s'aplica sense compensació */
   referenceHorizontalFovDeg: 45.0,
   /** Evita que el gran angular faci desaparèixer les estrelles brillants */
-  minimumFovScale: 0.45,
+  minimumFovScale: 0.72,
   /** Evita discos exagerats amb FOV telescòpics extrems */
-  maximumFovScale: 2.5,
+  maximumFovScale: 1.20,
 } as const;
 
 // ─── Paràmetres de hit radius ────────────────────────────────────────
@@ -60,7 +60,7 @@ export function computeStarFovScale(horizontalFovDeg: number): number {
     p.referenceHorizontalFovDeg * Math.PI / 360.0,
   );
   const currentFocalScale = Math.tan(safeFovDeg * Math.PI / 360.0);
-  const scale = Math.sqrt(referenceFocalScale / currentFocalScale);
+  const scale = Math.pow(referenceFocalScale / currentFocalScale, 0.18);
   return Math.max(p.minimumFovScale, Math.min(p.maximumFovScale, scale));
 }
 

@@ -167,17 +167,18 @@ void main() {
       float airmass=1.0/(sin(radians(h))+0.50572*pow(h+6.07995,-1.6364));
       float extinction=u_photoExtinction*max(0.0,airmass-1.0);
       vPhotoAlpha=altitude<horizonElevationAtDirection(world)?0.0:
-        smoothstep(3.0,5.0,photoSnr(trailMagnitude,equatorialPosition.z,extinction));
-      if(trailMagnitude+extinction>u_photoZenithLimit-u_photoTwilight) vPhotoAlpha=0.0;
+        smoothstep(2.0,5.0,photoSnr(trailMagnitude,equatorialPosition.z,extinction));
+      if(trailMagnitude+extinction>u_photoZenithLimit-u_photoTwilight+1.0) vPhotoAlpha=0.0;
       vPhotoSignal=u_photoSignalZero*pow(10.0,-0.4*(trailMagnitude+extinction));
       float peak=vPhotoSignal/(2.50662827*sigma*max(photoLength,2.50662827*sigma));
       if(photoGlareFraction(peak)>0.0)support=9.0*sigma;
       if(u_photoV3){
         support=9.0*sigma;
         float colorGain=max(vColor.r,max(vColor.g,vColor.b))/max(1e-6,dot(vColor,vec3(0.2126,0.7152,0.0722)));
-        float outerPeak=peak*colorGain*u_photoOuterFraction/(u_photoOuterScale*u_photoOuterScale);
+        float v2=u_photoOuterScale*u_photoOuterScale;
+        float outerPeak=peak*colorGain*1.5*u_photoOuterFraction/v2;
         float threshold=min(0.0003,max(1e-8,u_photoSaturationCss*0.0001));
-        if(outerPeak>threshold)support=max(support,u_photoOuterScale*sigma*sqrt(2.0*log(outerPeak/threshold)));
+        if(outerPeak>threshold)support=max(support,u_photoOuterScale*sigma*sqrt(2.0*(pow(outerPeak/threshold,0.4)-1.0)));
       }
       currentNdc+=tangentPx/max(1e-8,tangentLengthPx)*(currentT-0.5)*2.0*support*u_photoDpr*2.0/viewport;
     }

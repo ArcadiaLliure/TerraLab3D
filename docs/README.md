@@ -10,6 +10,8 @@ L'[ajust d'Orió del Pas 19.1](evidencies/pas19.1/orio/README.md) corregeix el v
 
 La [revisió del color estel·lar](evidencies/pas19.1/color/README.md) substitueix la paleta manual BP−RP i el mostreig de tres longituds d'ona B−V per un continu espectral XYZ/sRGB coherent. El camp d'Orió té majoritàriament índexs observats càlids; no es neutralitzen artificialment. El calibratge d'un sensor real i la qualitat fotomètrica completa continuen pendents.
 
+La [millora del realisme estel·lar](evidencies/pas19.1/realisme-estellar/README.md) substitueix els discs plans per PSF física Moffat (β=1.8 en fotografia V3 amb sostre `capSens`, β=2.5 en visual/ull nu), difracció subtil coherent amb l'instrument, revelat `asinh` sense doble gamma ni dependència del zoom, composició HDR lineal, anti-inflament al zoom, colorimetria empírica `BP−RP → Teff` (`terralab.gaia-teff-srgb.v2`), límit visual telescòpic real, clamp suau dels extrems B−V de SIMBAD i con profund vectoritzat sense artefacte circular en gran angular. El pas continua parcial pel fons difús ESO i l'homologació pendent.
+
 ## Punt de represa
 
 > **Base integrada pel propietari:** `main` incorpora la integració anterior a `3eb3d93`. La feina vigent continua a `apilat-fotografic`, al directori habitual `F:/Python/TerraLab3D`, sense cap nova fusió a main. [Orígens i verificació de la integració anterior](evidencies/integracio-navegacio-simbad/README.md). El punt de represa general anterior es conserva a continuació.

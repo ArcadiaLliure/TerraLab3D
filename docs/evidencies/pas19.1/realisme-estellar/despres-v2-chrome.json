@@ -1,0 +1,305 @@
+{
+  "samples": [
+    {
+      "develop": true,
+      "full": {
+        "p10": 21,
+        "median": 21.9278,
+        "p90": 23.2126,
+        "p99": 30.424,
+        "mean": 22.083143033174203,
+        "sigma": 1.8224764159658855,
+        "rgbMean": [
+          22.438065930956423,
+          21.99510116015846,
+          21.910164355781927
+        ]
+      },
+      "background": {
+        "p10": 21,
+        "median": 21.9278,
+        "p90": 23.2126,
+        "p99": 30.424,
+        "mean": 22.080721428759926,
+        "sigma": 1.795579090903277,
+        "rgbMean": [
+          22.435949584983966,
+          21.992684163365404,
+          21.906798245614034
+        ]
+      },
+      "observation": {
+        "schemaVersion": 2,
+        "observationRevision": 149,
+        "mode": "eye",
+        "cameraProfiles": [
+          {
+            "profileId": "camera:aps-c",
+            "name": "APS-C",
+            "sensor": {
+              "key": "aps_c",
+              "widthMm": 23.6,
+              "heightMm": 15.7,
+              "resolutionWidthPx": null,
+              "resolutionHeightPx": null,
+              "squarePixels": true,
+              "pixelPitchUm": null,
+              "pixelPitchXUm": null,
+              "pixelPitchYUm": null
+            },
+            "builtIn": true
+          },
+          {
+            "profileId": "camera:full-frame",
+            "name": "Full Frame",
+            "sensor": {
+              "key": "full_frame",
+              "widthMm": 36,
+              "heightMm": 24,
+              "resolutionWidthPx": null,
+              "resolutionHeightPx": null,
+              "squarePixels": true,
+              "pixelPitchUm": null,
+              "pixelPitchXUm": null,
+              "pixelPitchYUm": null
+            },
+            "builtIn": true
+          },
+          {
+            "profileId": "camera:canon-90d",
+            "name": "Canon EOS 90D · detector de referència",
+            "sensor": {
+              "key": "canon_90d",
+              "widthMm": 22.3,
+              "heightMm": 14.8,
+              "resolutionWidthPx": 6960,
+              "resolutionHeightPx": 4640,
+              "squarePixels": true,
+              "pixelPitchUm": 3.2,
+              "pixelPitchXUm": null,
+              "pixelPitchYUm": null
+            },
+            "builtIn": true
+          }
+        ],
+        "camera": {
+          "selectedProfileId": "camera:aps-c",
+          "focalLengthMm": 729.574084413184,
+          "fNumber": 1.8,
+          "iso": 800,
+          "exposureSeconds": 30,
+          "trackingEnabled": true,
+          "frameRotationDeg": 0,
+          "opticalTransmission": null,
+          "frameCount": 29,
+          "autoDevelop": true
+        },
+        "telescope": {
+          "focalLengthMm": 800,
+          "apertureDiameterMm": 200,
+          "eyepieceFocalLengthMm": 20,
+          "eyepieceAfovDeg": 50,
+          "observationKind": "visual",
+          "photography": {
+            "selectedProfileId": "camera:aps-c",
+            "focalLengthMm": 800,
+            "fNumber": 4,
+            "iso": 800,
+            "exposureSeconds": 20,
+            "trackingEnabled": true,
+            "frameRotationDeg": 0,
+            "opticalTransmission": null,
+            "frameCount": 10,
+            "autoDevelop": true
+          }
+        },
+        "field": null,
+        "metrics": {
+          "pixelScaleXArcsec": null,
+          "pixelScaleYArcsec": null,
+          "magnification": null,
+          "exitPupilMm": null,
+          "trueFovDeg": null
+        },
+        "photographicPreview": null,
+        "deepCatalog": {
+          "state": "ready",
+          "deepQueryRevision": 5,
+          "residentMagnitudeLimit": 0,
+          "selectedStarCount": 0,
+          "truncated": false,
+          "message": null
+        },
+        "warning": null,
+        "queryMagnitudeLimit": 6.1,
+        "type": "observation_snapshot",
+        "viewId": "3998b5684ded4b02"
+      },
+      "pose": {
+        "azimuthDeg": 117.51671861942236,
+        "altitudeDeg": 20.891218353429025,
+        "horizontalFovDeg": 2.6,
+        "rollDeg": 0
+      },
+      "image": {
+        "hdr": true,
+        "targetBuildCount": 1,
+        "resizeCount": 0,
+        "bytes": 12700080
+      },
+      "auditedBrightSources": 34,
+      "brightSourcesSha256": "6713838256a99297099338f55e6b39ee026730b5ae2c2f51b4aeb2413bcd95d1"
+    },
+    {
+      "develop": false,
+      "full": {
+        "p10": 21,
+        "median": 21.9278,
+        "p90": 23.2126,
+        "p99": 30.424,
+        "mean": 22.083143033174203,
+        "sigma": 1.8224764159658855,
+        "rgbMean": [
+          22.438065930956423,
+          21.99510116015846,
+          21.910164355781927
+        ]
+      },
+      "background": {
+        "p10": 21,
+        "median": 21.9278,
+        "p90": 23.2126,
+        "p99": 30.424,
+        "mean": 22.080721428759926,
+        "sigma": 1.795579090903277,
+        "rgbMean": [
+          22.435949584983966,
+          21.992684163365404,
+          21.906798245614034
+        ]
+      },
+      "observation": {
+        "schemaVersion": 2,
+        "observationRevision": 150,
+        "mode": "eye",
+        "cameraProfiles": [
+          {
+            "profileId": "camera:aps-c",
+            "name": "APS-C",
+            "sensor": {
+              "key": "aps_c",
+              "widthMm": 23.6,
+              "heightMm": 15.7,
+              "resolutionWidthPx": null,
+              "resolutionHeightPx": null,
+              "squarePixels": true,
+              "pixelPitchUm": null,
+              "pixelPitchXUm": null,
+              "pixelPitchYUm": null
+            },
+            "builtIn": true
+          },
+          {
+            "profileId": "camera:full-frame",
+            "name": "Full Frame",
+            "sensor": {
+              "key": "full_frame",
+              "widthMm": 36,
+              "heightMm": 24,
+              "resolutionWidthPx": null,
+              "resolutionHeightPx": null,
+              "squarePixels": true,
+              "pixelPitchUm": null,
+              "pixelPitchXUm": null,
+              "pixelPitchYUm": null
+            },
+            "builtIn": true
+          },
+          {
+            "profileId": "camera:canon-90d",
+            "name": "Canon EOS 90D · detector de referència",
+            "sensor": {
+              "key": "canon_90d",
+              "widthMm": 22.3,
+              "heightMm": 14.8,
+              "resolutionWidthPx": 6960,
+              "resolutionHeightPx": 4640,
+              "squarePixels": true,
+              "pixelPitchUm": 3.2,
+              "pixelPitchXUm": null,
+              "pixelPitchYUm": null
+            },
+            "builtIn": true
+          }
+        ],
+        "camera": {
+          "selectedProfileId": "camera:aps-c",
+          "focalLengthMm": 729.574084413184,
+          "fNumber": 1.8,
+          "iso": 800,
+          "exposureSeconds": 30,
+          "trackingEnabled": true,
+          "frameRotationDeg": 0,
+          "opticalTransmission": null,
+          "frameCount": 29,
+          "autoDevelop": false
+        },
+        "telescope": {
+          "focalLengthMm": 800,
+          "apertureDiameterMm": 200,
+          "eyepieceFocalLengthMm": 20,
+          "eyepieceAfovDeg": 50,
+          "observationKind": "visual",
+          "photography": {
+            "selectedProfileId": "camera:aps-c",
+            "focalLengthMm": 800,
+            "fNumber": 4,
+            "iso": 800,
+            "exposureSeconds": 20,
+            "trackingEnabled": true,
+            "frameRotationDeg": 0,
+            "opticalTransmission": null,
+            "frameCount": 10,
+            "autoDevelop": true
+          }
+        },
+        "field": null,
+        "metrics": {
+          "pixelScaleXArcsec": null,
+          "pixelScaleYArcsec": null,
+          "magnification": null,
+          "exitPupilMm": null,
+          "trueFovDeg": null
+        },
+        "photographicPreview": null,
+        "deepCatalog": {
+          "state": "ready",
+          "deepQueryRevision": 7,
+          "residentMagnitudeLimit": 0,
+          "selectedStarCount": 0,
+          "truncated": false,
+          "message": null
+        },
+        "warning": null,
+        "queryMagnitudeLimit": 6.1,
+        "type": "observation_snapshot",
+        "viewId": "3998b5684ded4b02"
+      },
+      "pose": {
+        "azimuthDeg": 117.51671861942236,
+        "altitudeDeg": 20.891218353429025,
+        "horizontalFovDeg": 2.6,
+        "rollDeg": 0
+      },
+      "image": {
+        "hdr": true,
+        "targetBuildCount": 1,
+        "resizeCount": 0,
+        "bytes": 12700080
+      },
+      "auditedBrightSources": 34,
+      "brightSourcesSha256": "6713838256a99297099338f55e6b39ee026730b5ae2c2f51b4aeb2413bcd95d1"
+    }
+  ],
+  "errors": []
+}

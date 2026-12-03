@@ -8,14 +8,14 @@ from terralab3d.domain.imaging.models import PhotographicLimitingMagnitudeInputs
 def reference():
     p=StackedCameraModel().compute(PhotographicLimitingMagnitudeInputs(250,4,800,120,.2,6.1))
     h,w,f,v=p.optical_halo_fraction,p.optical_halo_scale,p.optical_halo_outer_fraction,p.optical_halo_outer_scale
-    t=np.unique(np.r_[np.linspace(0,64,128001),np.linspace(64,1024,48001),np.linspace(1024,30000,48001)])
-    profile=(1-h-f)*np.exp(-t)+(h/w**2)*np.exp(-t/w**2)+(f/v**2)*np.exp(-t/v**2)
+    t=np.unique(np.r_[np.linspace(0,64,128001),np.linspace(64,1024,48001),np.linspace(1024,100000,48001)])
+    profile=(1-h-f)*np.exp(-t)+(h/w**2)*np.exp(-t/w**2)+(0.8*f/v**2)*(1+t/v**2)**(-1.8)
     weights=np.array([.2126,.7152,.0722])
     def captured(peak,cap,color):
         rgb=np.array(color)/(np.array(color)@weights)
         return float(sum(weight*2*np.pi*np.trapezoid(np.minimum(peak*channel*profile,cap),t)
                          for weight,channel in zip(weights,rgb)))
-    return {'method':'NumPy trapezoid, t=r²/(2σ²), nonuniform 0..30000',
+    return {'method':'NumPy trapezoid, Moffat beta=1.8, t=r²/(2σ²), nonuniform 0..100000',
         'haloFraction':h,'haloScale':w,'outerFraction':f,'outerScale':v,
         'noiseAreaOverGaussianCore':float(1/(2*np.trapezoid(profile*profile,t))),
         'samples':[{'peak':peak,'cap':cap,'color':color,'integral':captured(peak,cap,color)}

@@ -442,7 +442,55 @@ class StarCoordinator:
         sentinel = object()
         selected: StarBatch | None = None
         seen: set[object] = set()
+        seen_gaia_ids = np.empty(0, dtype=np.int64)
         candidate_count = 0
+        eff_resident_limit = -np.inf if self._resident or resident_magnitude_limit is None else float(resident_magnitude_limit)
+        running_limit = float(photometric_limit)
+        chunk_threshold = max(50_000, min(200_000, maximum_stars))
+        pending_batches: list[StarBatch] = []
+        pending_rows = 0
+
+        def _flush_pending(cur_selected: StarBatch | None, cur_limit: float) -> tuple[StarBatch | None, float, int]:
+            nonlocal seen, seen_gaia_ids, pending_batches, pending_rows
+            if not pending_batches:
+                return cur_selected, cur_limit, 0
+            combined = pending_batches[0] if len(pending_batches) == 1 else _concat_batches(pending_batches)
+            pending_batches = []
+            pending_rows = 0
+            if cur_limit < photometric_limit:
+                m_mask = (combined.mag > eff_resident_limit) & (combined.mag <= cur_limit)
+                dropped = int(len(combined) - np.count_nonzero(m_mask))
+                if dropped == len(combined):
+                    return cur_selected, cur_limit, dropped
+                if dropped > 0:
+                    combined = _slice_batch(combined, np.flatnonzero(m_mask))
+            else:
+                dropped = 0
+            if self._resident is not None:
+                overlap_mask = self._resident.deep_overlap(combined)
+                if np.any(overlap_mask):
+                    combined = _slice_batch(combined, np.flatnonzero(~overlap_mask))
+            if len(combined) == 0:
+                return cur_selected, cur_limit, dropped
+            if not combined.simbad and not combined.source_namespaces and bool(np.all(combined.source_id > 0)) and not seen:
+                filtered = _filter_deep_gaia_fast(combined, eff_resident_limit, cur_limit, seen_gaia_ids)
+            else:
+                filtered, keys = _filter_deep_batch(combined, eff_resident_limit, cur_limit, seen)
+                seen.update(keys)
+            added = len(filtered) + dropped
+            if len(filtered) == 0:
+                return cur_selected, cur_limit, added
+            nxt = _merge_brightest(cur_selected, filtered, maximum_stars)
+            if len(nxt) >= maximum_stars:
+                cur_limit = min(cur_limit, float(np.max(nxt.mag)))
+            if not nxt.simbad and not nxt.source_namespaces and bool(np.all(nxt.source_id > 0)):
+                seen_gaia_ids = np.unique(nxt.source_id)
+                seen.clear()
+            else:
+                seen = _batch_identity_keys(nxt)
+                seen_gaia_ids = np.empty(0, dtype=np.int64)
+            return nxt, cur_limit, added
+
         while True:
             batch = await asyncio.to_thread(next, iterator, sentinel)
             if batch is sentinel:
@@ -453,19 +501,31 @@ class StarCoordinator:
                     "selectedStarCount": 0, "truncated": False, "message": None,
                 }
             assert isinstance(batch, StarBatch)
-            if self._resident is not None:
-                batch = _slice_batch(batch, np.flatnonzero(~self._resident.deep_overlap(batch)))
-            filtered, keys = _filter_deep_batch(
-                batch, -np.inf if self._resident or resident_magnitude_limit is None else resident_magnitude_limit, photometric_limit, seen,
-            )
-            seen.update(keys)
-            candidate_count += len(filtered)
-            if len(filtered) == 0:
+            mag = batch.mag
+            budget_mask = (mag > eff_resident_limit) & (mag <= photometric_limit)
+            if running_limit < photometric_limit:
+                within_mask = budget_mask & (mag <= running_limit)
+                candidate_count += int(np.count_nonzero(budget_mask & ~within_mask))
+                if not np.any(within_mask):
+                    continue
+                batch = _slice_batch(batch, np.flatnonzero(within_mask))
+            elif not np.any(budget_mask):
                 continue
-            selected = _merge_brightest(selected, filtered, maximum_stars)
-            # La deduplicació reté només les identitats del top-N vigent; així
-            # la memòria no creix amb tota la consulta.
-            seen = _batch_identity_keys(selected)
+            elif not np.all(budget_mask):
+                batch = _slice_batch(batch, np.flatnonzero(budget_mask))
+            pending_batches.append(batch)
+            pending_rows += len(batch)
+            if pending_rows >= chunk_threshold:
+                selected, running_limit, added_c = _flush_pending(selected, running_limit)
+                candidate_count += added_c
+
+        if not current():
+            return {
+                "state": "cancelled", "deepQueryRevision": revision,
+                "selectedStarCount": 0, "truncated": False, "message": None,
+            }
+        selected, running_limit, added_c = _flush_pending(selected, running_limit)
+        candidate_count += added_c
 
         was_truncated = candidate_count > maximum_stars
         if self._catalog_mode == "combined" and self._simbad_has_deep:
@@ -658,6 +718,57 @@ class StarCoordinator:
                 "catalogVersion": self.catalog_version.version if self.catalog_version else None,
                 "selectionError": self._selection_error,
             })
+
+
+def _concat_batches(batches: list[StarBatch]) -> StarBatch:
+    merged_simbad: dict[int, dict[str, Any]] = {}
+    merged_namespaces: dict[int, str] = {}
+    base_ns = batches[0].namespace
+    offset = 0
+    for b in batches:
+        if b.simbad:
+            for k, v in b.simbad.items():
+                merged_simbad[offset + k] = v
+        if b.source_namespaces:
+            for k, v in b.source_namespaces.items():
+                merged_namespaces[offset + k] = v
+        elif b.namespace != base_ns:
+            for k in range(len(b)):
+                merged_namespaces[offset + k] = b.namespace
+        offset += len(b)
+    return StarBatch(
+        ra=np.concatenate([b.ra for b in batches]),
+        dec=np.concatenate([b.dec for b in batches]),
+        mag=np.concatenate([b.mag for b in batches]),
+        bp_rp=np.concatenate([b.bp_rp for b in batches]),
+        source_id=np.concatenate([b.source_id for b in batches]),
+        namespace=base_ns,
+        source_namespaces=merged_namespaces,
+        simbad=merged_simbad,
+    )
+
+
+def _filter_deep_gaia_fast(
+    batch: StarBatch,
+    resident_limit: float,
+    photometric_limit: float,
+    seen_gaia_ids: np.ndarray,
+) -> StarBatch:
+    """Filtratge i deduplicació vectoritzats en NumPy per a lots Gaia purs."""
+    mask = (batch.mag > resident_limit) & (batch.mag <= photometric_limit)
+    if not np.any(mask):
+        return _slice_batch(batch, np.empty(0, dtype=np.int64))
+    sub = batch if np.all(mask) else _slice_batch(batch, np.flatnonzero(mask))
+    if len(sub) > 1:
+        _, unique_idx = np.unique(sub.source_id, return_index=True)
+        if len(unique_idx) < len(sub):
+            unique_idx.sort()
+            sub = _slice_batch(sub, unique_idx)
+    if seen_gaia_ids.size > 0 and len(sub) > 0:
+        keep = ~np.isin(sub.source_id, seen_gaia_ids, assume_unique=True)
+        if not np.all(keep):
+            sub = _slice_batch(sub, np.flatnonzero(keep))
+    return sub
 
 
 def _filter_deep_batch(

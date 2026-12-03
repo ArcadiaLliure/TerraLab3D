@@ -52,6 +52,8 @@ export class StarFieldRenderer {
   private observationLimit: number | null = null;
   private effectiveVisibilityState: SkyVisibilityState | null = null;
   private nakedEyeResponse = true;
+  private telescopeVisualMode = false;
+  private linearHdrOutput = false;
   private pointScale = 1.0;
   private fovPointScale = computeStarFovScale(60.0);
   private isVisible = true;
@@ -66,7 +68,7 @@ export class StarFieldRenderer {
 
   public setObservation(snapshot:ObservationSnapshotMessage):void {this.observation=snapshot;}
   public getCameraPresentation():CameraPresentation|null {return this.cameraPresentation;}
-  public usesVisualMagnitude():boolean {return this.nakedEyeResponse || activeCapture(this.observation)!==null;}
+  public usesVisualMagnitude():boolean {return true;}
 
   /** Shared celestial transform and visibility state. */
   private transformState: CelestialTransformState | null = null;
@@ -136,6 +138,25 @@ export class StarFieldRenderer {
     }
   }
 
+  public setTelescopeVisualMode(enabled: boolean): void {
+    if (this.telescopeVisualMode === enabled) return;
+    this.telescopeVisualMode = enabled;
+    for (const entry of this.resources.values()) {
+      uniform<boolean>(entry.material, "u_telescopeVisualMode").value = enabled;
+      entry.material.uniformsNeedUpdate = true;
+    }
+    if (this.currentVisibilityState) this.updateVisibilityUniforms(this.currentVisibilityState);
+  }
+
+  public setLinearHdrOutput(enabled: boolean): void {
+    if (this.linearHdrOutput === enabled) return;
+    this.linearHdrOutput = enabled;
+    for (const entry of this.resources.values()) {
+      uniform<boolean>(entry.material, "u_linearHdrOutput").value = enabled;
+      entry.material.uniformsNeedUpdate = true;
+    }
+  }
+
   public getPointScale(): number {
     return this.pointScale * this.fovPointScale * (this.nakedEyeResponse ? 0.75 : 1.0);
   }
@@ -161,7 +182,14 @@ export class StarFieldRenderer {
   /** Actualitza els paràmetres de visibilitat atmosfèrica i contaminació lumínica. */
   public updateVisibilityUniforms(state: SkyVisibilityState): void {
     this.currentVisibilityState = state;
-    state = this.observationLimit === null ? state : {...state,zenithMagnitudeLimit:this.observationLimit};
+    const telescopeVisualRef = this.observationLimit !== null && activeCapture(this.observation) === null
+      ? Math.max(-2.0, Math.min(17.0, this.observationLimit - 1.8))
+      : undefined;
+    state = this.observationLimit === null ? state : {
+      ...state,
+      zenithMagnitudeLimit: this.observationLimit,
+      ...(telescopeVisualRef !== undefined ? { displayReferenceMagnitude: telescopeVisualRef } : {}),
+    };
     this.effectiveVisibilityState = state;
     for (const entry of this.resources.values()) {
       uniform<number>(entry.material, "u_zenithMagnitudeLimit").value = state.zenithMagnitudeLimit;
@@ -218,7 +246,7 @@ export class StarFieldRenderer {
    */
   public prepareView(camera: THREE.PerspectiveCamera): boolean {
     this.updateCameraFov(horizontalFovDeg(camera));
-    this.cameraPresentation=cameraPresentation(this.observation,camera,this.viewportHeight);
+    this.cameraPresentation=cameraPresentation(this.observation,camera,this.viewportHeight,this.devicePixelRatio);
     if (!this.transformState?.isValid) return false;
 
     camera.updateMatrixWorld(true);
@@ -344,6 +372,8 @@ export class StarFieldRenderer {
         u_magnitudeLimit: { value: this.magnitudeLimit },
         u_useVisualMagnitude: { value: this.usesVisualMagnitude() },
         u_nakedEyeResponse: { value: this.nakedEyeResponse },
+        u_telescopeVisualMode: { value: this.telescopeVisualMode },
+        u_linearHdrOutput: { value: this.linearHdrOutput },
         u_pointScale: { value: this.getPointScale() },
         u_devicePixelRatio: { value: this.devicePixelRatio },
         u_radius: { value: CELESTIAL_SCENE_RADIUS.distantSky },

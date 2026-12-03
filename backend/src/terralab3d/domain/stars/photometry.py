@@ -20,9 +20,10 @@ def visual_values(batch: StarBatch):
         if np.isfinite(batch.bp_rp[index]) or row["b"] is None:
             continue
         bv = row["b"]-row["v"]
-        if -.4 <= bv <= 2.0:
-            # Ballesteros (2012), eq.14; mateix continu XYZ/sRGB que BP−RP.
-            temperature = 4600*(1/(.92*bv+1.7)+1/(.92*bv+.62))
+        if np.isfinite(bv):
+            # Ballesteros (2012), eq.14; acotat suaument al domini vàlid sense mutar B/V.
+            bv_clamped = max(-0.4, min(2.0, float(bv)))
+            temperature = 4600*(1/(.92*bv_clamped+1.7)+1/(.92*bv_clamped+.62))
             johnson_indices.append(index)
             temperatures.append(temperature)
     if johnson_indices:

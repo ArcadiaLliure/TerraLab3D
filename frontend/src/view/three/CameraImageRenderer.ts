@@ -11,29 +11,32 @@ export class CameraImageRenderer {
   private readonly size=new THREE.Vector2();
   private readonly material=new THREE.ShaderMaterial({
     depthTest:false,depthWrite:false,toneMapped:false,
-    uniforms:{u_image:{value:null},u_v3:{value:false},u_develop:{value:false},u_noise:{value:0},
+    uniforms:{u_image:{value:null},u_v3:{value:false},u_linearDisplay:{value:false},u_develop:{value:false},u_noise:{value:0},
       u_background:{value:0},u_singleNoise:{value:0},u_shotNoise:{value:0},u_dpr:{value:1},u_ceiling:{value:1},
       u_halfSize:{value:new THREE.Vector2(1,1)},u_rotation:{value:0}},
     vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}',
     fragmentShader:`uniform sampler2D u_image;varying vec2 vUv;
-      uniform bool u_v3,u_develop;uniform float u_noise,u_singleNoise,u_shotNoise,u_dpr,u_ceiling,u_background,u_rotation;uniform vec2 u_halfSize;
+      uniform bool u_v3,u_linearDisplay,u_develop;uniform float u_noise,u_singleNoise,u_shotNoise,u_dpr,u_ceiling,u_background,u_rotation;uniform vec2 u_halfSize;
       float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
       vec3 asinhStretch(vec3 value,float stretch){
         vec3 x=value*stretch;
         return log(x+sqrt(x*x+1.0))/log(stretch+sqrt(stretch*stretch+1.0));
       }
+      float srgbToLinear(float c){return c<=0.04045?c/12.92:pow((c+0.055)/1.055,2.4);}
+      vec3 srgbToLinear3(vec3 c){return vec3(srgbToLinear(c.r),srgbToLinear(c.g),srgbToLinear(c.b));}
       vec3 develop(vec3 value){
         // El pedestal conegut del detector no és senyal astronòmic.
         // B-3σ deixava un vel gris que després s'estirava amb les estrelles.
         float black=u_background;
         vec3 signal=max(vec3(0.0),(value-black)/max(0.00001,1.0-black));
-        // Corba comuna a igual subpresa: no anul·la la reducció √N.
-        float stretch=clamp(0.12/max(u_singleNoise,0.00001),1.0,10000.0);
+        // Corba comuna a igual subpresa en espai del sensor, sense doble gamma.
+        float stretch=clamp(0.18/max(u_singleNoise,0.00001),1.0,10000.0);
         float intensity=dot(signal,vec3(0.2126,0.7152,0.0722));
-        vec3 rgb=signal*asinhStretch(vec3(intensity),stretch)/max(intensity,1e-20);
+        float targetY=srgbToLinear(asinhStretch(vec3(intensity),stretch).x);
+        vec3 rgb=signal*(targetY/max(intensity,1e-20));
         // RGB blend (Siril): preservar cromaticitat mentre és representable;
         // acostar-se a la corba per canal només quan un canal sortiria de gamut.
-        vec3 perChannel=asinhStretch(signal,stretch);
+        vec3 perChannel=srgbToLinear3(asinhStretch(signal,stretch));
         float blend=1.0;
         if(rgb.r>1.0)blend=min(blend,(1.0-perChannel.r)/max(rgb.r-perChannel.r,1e-20));
         if(rgb.g>1.0)blend=min(blend,(1.0-perChannel.g)/max(rgb.g-perChannel.g,1e-20));
@@ -43,6 +46,13 @@ export class CameraImageRenderer {
       void main(){
         // Evitar inf/inf a l'espatlla si una font extrema desborda FP16.
         vec3 light=clamp(texture2D(u_image,vUv).rgb,vec3(0.0),vec3(60000.0));
+        if(u_linearDisplay){
+          float knee=0.85;
+          vec3 excessDisplay=max(light-knee,vec3(0.0));
+          gl_FragColor=vec4(min(light,vec3(knee))+(1.0-knee)*excessDisplay/((1.0-knee)+excessDisplay),1.0);
+          #include <colorspace_fragment>
+          return;
+        }
         vec3 excess=max(light-0.1,vec3(0.0));
         // Peu lineal i espatlla hiperbòlica: no retalla cada estrella a blanc.
         vec3 color=min(light,vec3(0.1))+0.9*excess/(0.9+excess);
@@ -73,28 +83,15 @@ export class CameraImageRenderer {
 
   constructor(){const quad=new THREE.Mesh(this.geometry,this.material);quad.frustumCulled=false;this.scene.add(quad);}
 
-  render(renderer:THREE.WebGLRenderer,scene:THREE.Scene,camera:THREE.Camera):void {
+  supportsHdr(renderer:THREE.WebGLRenderer):boolean {
+    return renderer.extensions.has('EXT_color_buffer_float');
+  }
+
+  private ensureTarget(renderer:THREE.WebGLRenderer):void {
     if(!this.owner){this.owner=renderer;renderer.domElement.addEventListener('webglcontextrestored',this.onRestore);}
     renderer.getDrawingBufferSize(this.size);
-    const cssHeight=renderer.domElement.clientHeight || this.size.y;
-    const presentation=camera instanceof THREE.PerspectiveCamera?cameraPresentation(this.snapshot,camera,cssHeight):null;
-    const p=presentation?.photo;
-    this.material.uniforms.u_v3!.value=p?.modelId==='terralab.reference-camera.v3';
-    if(p && presentation){
-      const pixelsPerCss=1/(camera.projectionMatrix.elements[5]!*cssHeight/2*Math.PI/(180*3600)*p.pixelScaleArcsec!);
-      this.material.uniforms.u_noise!.value=(p.backgroundNoiseElectrons??0)*p.digitalGain!/p.fullWellElectrons!/Math.max(1,pixelsPerCss);
-      this.material.uniforms.u_singleNoise!.value=this.material.uniforms.u_noise!.value*Math.sqrt(p.frameCount??1);
-      this.material.uniforms.u_shotNoise!.value=p.digitalGain!/p.fullWellElectrons!/
-        ((p.frameCount??1)*Math.max(1,pixelsPerCss*pixelsPerCss));
-      this.material.uniforms.u_dpr!.value=this.size.y/cssHeight;
-      this.material.uniforms.u_ceiling!.value=Math.min(1,p.digitalGain!);
-      this.material.uniforms.u_background!.value=p.skyElectronsPerPixel!*p.digitalGain!/p.fullWellElectrons!;
-      this.material.uniforms.u_develop!.value=p.autoDevelop??false;
-      this.material.uniforms.u_halfSize!.value.copy(presentation.halfSize);
-      this.material.uniforms.u_rotation!.value=presentation.rotation;
-    }
     if(!this.target){
-      this.hdr=renderer.extensions.has('EXT_color_buffer_float');
+      this.hdr=this.supportsHdr(renderer);
       this.target=new THREE.WebGLRenderTarget(this.size.x,this.size.y,{
         type:this.hdr?THREE.HalfFloatType:THREE.UnsignedByteType,
         minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:true,
@@ -103,6 +100,41 @@ export class CameraImageRenderer {
       this.material.uniforms.u_image!.value=this.target.texture;
     }else if(this.target.width!==this.size.x || this.target.height!==this.size.y){
       this.target.setSize(this.size.x,this.size.y);this.resizeCount++;
+    }
+  }
+
+  renderLinearDisplay(renderer:THREE.WebGLRenderer,scene:THREE.Scene,camera:THREE.Camera):boolean {
+    if(!this.supportsHdr(renderer))return false;
+    this.ensureTarget(renderer);
+    this.material.uniforms.u_linearDisplay!.value=true;
+    this.material.uniforms.u_v3!.value=false;
+    const previous=renderer.getRenderTarget();
+    try{
+      renderer.setRenderTarget(this.target);renderer.render(scene,camera);
+      renderer.setRenderTarget(previous);renderer.render(this.scene,this.camera);
+    }finally{renderer.setRenderTarget(previous);}
+    return true;
+  }
+
+  render(renderer:THREE.WebGLRenderer,scene:THREE.Scene,camera:THREE.Camera):void {
+    this.ensureTarget(renderer);
+    this.material.uniforms.u_linearDisplay!.value=false;
+    const cssHeight=renderer.domElement.clientHeight || this.size.y;
+    const presentation=camera instanceof THREE.PerspectiveCamera?cameraPresentation(this.snapshot,camera,cssHeight,this.size.y/cssHeight):null;
+    const p=presentation?.photo;
+    this.material.uniforms.u_v3!.value=p?.modelId==='terralab.reference-camera.v3';
+    if(p && presentation){
+      const pixelsPerCss=1/(camera.projectionMatrix.elements[5]!*cssHeight/2*Math.PI/(180*3600)*p.pixelScaleArcsec!);
+      this.material.uniforms.u_noise!.value=(p.backgroundNoiseElectrons??0)*p.digitalGain!/p.fullWellElectrons!/Math.max(1,pixelsPerCss);
+      this.material.uniforms.u_singleNoise!.value=(p.backgroundNoiseElectrons??0)*Math.sqrt(p.frameCount??1)*p.digitalGain!/p.fullWellElectrons!;
+      this.material.uniforms.u_shotNoise!.value=p.digitalGain!/p.fullWellElectrons!/
+        ((p.frameCount??1)*Math.max(1,pixelsPerCss*pixelsPerCss));
+      this.material.uniforms.u_dpr!.value=this.size.y/cssHeight;
+      this.material.uniforms.u_ceiling!.value=Math.min(1,p.digitalGain!);
+      this.material.uniforms.u_background!.value=p.skyElectronsPerPixel!*p.digitalGain!/p.fullWellElectrons!;
+      this.material.uniforms.u_develop!.value=p.autoDevelop??false;
+      this.material.uniforms.u_halfSize!.value.copy(presentation.halfSize);
+      this.material.uniforms.u_rotation!.value=presentation.rotation;
     }
     const previous=renderer.getRenderTarget();
     try{

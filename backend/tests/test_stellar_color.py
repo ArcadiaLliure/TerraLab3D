@@ -73,3 +73,18 @@ def test_buffer_publica_model_color_i_valors_sense_mutar_cataleg():
         assert np.array_equal(colors,bp_rp_to_rgb_uint8(batch.bp_rp))
         assert batch.source_id.tolist()==[21,22] and batch.mag.tolist()==[4,5]
     asyncio.run(exercise())
+
+
+def test_bv_extrem_no_es_blanqueja_i_extincio_opcional_augmenta_temperatura():
+    batch=StarBatch([1,2],[0,0],[4,5],[np.nan,np.nan],[0,0],
+        simbad={0:dict(v=4.0,b=6.6),1:dict(v=5.0,b=4.3)})
+    before_b=(batch.simbad[0]['b'],batch.simbad[1]['b'])
+    _,colors=visual_values(batch)
+    assert colors[0,0]>colors[0,2] and not np.array_equal(colors[0],np.array([255,255,255],dtype='uint8'))
+    assert colors[1,2]>colors[1,0]
+    assert (batch.simbad[0]['b'],batch.simbad[1]['b'])==before_b
+
+    observed=bp_rp_color_temperature(np.array([1.2,1.2]))
+    dereddened=bp_rp_color_temperature(np.array([1.2,1.2]),e_bp_rp=np.array([0.4,np.nan]))
+    assert dereddened[0]>observed[0]
+    assert dereddened[1]==pytest.approx(observed[1])

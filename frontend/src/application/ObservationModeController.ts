@@ -47,6 +47,8 @@ export class ObservationModeController {
   private catalogLimit = 0;
   private cameraAnchor: Extract<CelestialTargetRef,{kind:'coordinate'}> | null = null;
   private cameraNeedsAnchor = false;
+  private loadedDeepRadiusDeg = 0;
+  private pendingDeepRadiusDeg = 0;
 
   constructor(
     private readonly bridge: WebSocketBridge,
@@ -114,6 +116,7 @@ export class ObservationModeController {
     if (this.cameraMutationTimer === null) this.pendingCamera = null;
     this.syncInstrumentTracking();
 
+    const telescopeVisual = snapshot.mode === "telescope" && capture === null;
     const cameraPreview = capture!==null && !capture.trackingEnabled;
     this.trailRenderer.setCameraPreview(
       cameraPreview,
@@ -121,13 +124,14 @@ export class ObservationModeController {
       snapshot.queryMagnitudeLimit ?? this.catalogLimit,
     );
     this.sceneHost.getStarFieldRenderer().setMagnitudeLimit(
-      capture!==null
+      capture!==null || telescopeVisual
         ? snapshot.queryMagnitudeLimit ?? this.catalogLimit
         : this.catalogLimit,
     );
     this.sceneHost.getStarFieldRenderer().setObservationMagnitudeLimit(
-      capture!==null ? snapshot.queryMagnitudeLimit ?? null : null);
+      capture!==null || telescopeVisual ? snapshot.queryMagnitudeLimit ?? null : null);
     this.sceneHost.getStarFieldRenderer().setNakedEyeResponse(snapshot.mode === "eye");
+    this.sceneHost.getStarFieldRenderer().setTelescopeVisualMode?.(telescopeVisual);
     this.scheduleDeepQuery(this.cameraRig.pose());
   }
 
@@ -195,8 +199,12 @@ export class ObservationModeController {
   }
 
   acceptsDeepResource(metadata: { role?: string; deepQueryRevision?: number;viewId?:string }): boolean {
-    return metadata.role !== "deep_tile" ||
+    const accepted = metadata.role !== "deep_tile" ||
       ((!metadata.viewId || metadata.viewId===this.bridge.sessionId) && metadata.deepQueryRevision === this.deepQueryRevision);
+    if (accepted && metadata.role === "deep_tile" && (this.pendingDeepRadiusDeg ?? 0) > 0) {
+      this.loadedDeepRadiusDeg = this.pendingDeepRadiusDeg;
+    }
+    return accepted;
   }
 
   dispose(): void {
@@ -257,7 +265,9 @@ export class ObservationModeController {
   private scheduleDeepQuery(pose: CameraPose): void {
     const snapshot = this.snapshot;
     const field = snapshot?.field;
-    const limit = Math.min(this.catalogLimit,snapshot?.queryMagnitudeLimit ?? this.catalogLimit);
+    const capture = activeCapture(snapshot);
+    const baseLimit = snapshot?.queryMagnitudeLimit ?? this.catalogLimit;
+    const limit = Math.min(this.catalogLimit, capture !== null ? baseLimit + 1.0 : baseLimit);
     if (!snapshot || limit <= 0) {
       this.cancelDeepQuery();
       return;
@@ -275,11 +285,16 @@ export class ObservationModeController {
     // Marge cobert pel con: evita reconsultar a cada tick, però invalida salts
     // temporals o d'ubicació encara que la càmera visual no s'hagi mogut.
     const margin=Math.max(.02,radius*.025);
+    const effectiveRadius=Math.min(180,radius+2*margin);
     const key = snapshot.observationRevision + ":" + snapshot.mode + ":" + cameraDeepQueryKey(
       radius,
       limit,
     );
     if (key === this.lastDeepKey && THREE.MathUtils.radToDeg(equatorial.angleTo(this.lastDeepEquatorial))<margin) return;
+    if ((this.loadedDeepRadiusDeg ?? 0) > 0 && effectiveRadius > (this.loadedDeepRadiusDeg ?? 0) * 1.35) {
+      this.sceneHost.getStarFieldRenderer().disposeResource("stars:deep:camera");
+      this.loadedDeepRadiusDeg = 0;
+    }
     this.lastDeepKey = key;
     this.lastDeepEquatorial.copy(equatorial);
     const raDeg = (THREE.MathUtils.radToDeg(Math.atan2(equatorial.y,equatorial.x))+360)%360;
@@ -289,9 +304,8 @@ export class ObservationModeController {
       this.deepActive = false;
       this.bridge.cancelCameraDepth(++this.deepQueryRevision);
     }
-    // Conservar el camp resident fins a rebre la nova versió completa. Les
-    // direccions equatorials antigues continuen sent reals i es projecten amb
-    // la càmera actual; no s'han de buidar durant el debounce o la consulta.
+    // Conservar el camp resident fins a rebre la nova versió completa, tret quan
+    // el radi efectiu s'amplia molt (>1,35x) perquè un con petit no quedi com una rodona central.
     this.pendingDeepTimer = window.setTimeout(() => {
       this.pendingDeepTimer = null;
       // Un canvi d'estat de descàrrega no invalida el mateix camp científic.
@@ -299,17 +313,20 @@ export class ObservationModeController {
         this.snapshot?.mode !== snapshot.mode || this.lastDeepKey !== key) return;
       const revision = ++this.deepQueryRevision;
       this.deepActive = true;
+      this.pendingDeepRadiusDeg = effectiveRadius;
       this.bridge.requestCameraDepth({
         observationRevision: snapshot.observationRevision,
         deepQueryRevision: revision,
         raDeg, decDeg,
-        radiusDeg: Math.min(180,radius+2*margin),
+        radiusDeg: effectiveRadius,
         photometricLimit: limit,
       });
     }, 300);
   }
 
   private cancelDeepQuery(): void {
+    this.loadedDeepRadiusDeg = 0;
+    this.pendingDeepRadiusDeg = 0;
     if (!this.deepActive && this.pendingDeepTimer === null) return;
     if (this.pendingDeepTimer !== null) window.clearTimeout(this.pendingDeepTimer);
     this.pendingDeepTimer = null;
@@ -323,6 +340,8 @@ export class ObservationModeController {
   onStarCatalogChanged(): void {
     this.cancelDeepQuery();
     this.lastDeepKey = "";
+    this.loadedDeepRadiusDeg = 0;
+    this.pendingDeepRadiusDeg = 0;
     this.sceneHost.getStarFieldRenderer().disposeResource("stars:deep:camera");
     this.scheduleDeepQuery(this.cameraRig.pose());
   }
@@ -333,7 +352,8 @@ export class ObservationModeController {
     if (limit === this.catalogLimit) return;
     this.catalogLimit = limit;
     if (this.snapshot) {
-      this.sceneHost.getStarFieldRenderer().setMagnitudeLimit(activeCapture(this.snapshot)!==null
+      const hasInstrumentLimit = activeCapture(this.snapshot)!==null || this.snapshot.mode === "telescope";
+      this.sceneHost.getStarFieldRenderer().setMagnitudeLimit(hasInstrumentLimit
         ? this.snapshot.queryMagnitudeLimit ?? limit : limit);
       this.scheduleDeepQuery(this.cameraRig.pose());
     }

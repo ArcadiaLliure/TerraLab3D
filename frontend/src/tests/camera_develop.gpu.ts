@@ -3,13 +3,17 @@ import * as THREE from 'three';
 import {CameraImageRenderer} from '../view/three/CameraImageRenderer';
 
 const weights=[.2126,.7152,.0722];
+function srgbToLinear(c:number):number {
+ return c<=0.04045?c/12.92:Math.pow((c+0.055)/1.055,2.4);
+}
 function reference(raw:number[],background:number,ceiling:number,stretch:number):number[] {
  if(background>=ceiling)return raw;
  const signal=raw.map(v=>Math.max(0,(v-background)/Math.max(.00001,1-background)));
  const intensity=signal.reduce((sum,v,i)=>sum+v*weights[i]!,0);
  const curve=(x:number)=>Math.asinh(stretch*x)/Math.asinh(stretch);
- const rgb=signal.map(v=>v*curve(intensity)/Math.max(intensity,1e-20));
- const independent=signal.map(curve);
+ const targetY=srgbToLinear(curve(intensity));
+ const rgb=signal.map(v=>v*targetY/Math.max(intensity,1e-20));
+ const independent=signal.map(v=>srgbToLinear(curve(v)));
  let mix=1;
  for(let c=0;c<3;c++)if(rgb[c]!>1)mix=Math.min(mix,(1-independent[c]!)/(rgb[c]!-independent[c]!));
  return rgb.map((v,c)=>independent[c]!+(v-independent[c]!)*Math.max(0,Math.min(1,mix)));
@@ -38,9 +42,8 @@ function reference(raw:number[],background:number,ceiling:number,stretch:number)
    const p=new Float32Array(128*128*dpr*dpr*4);renderer.readRenderTargetPixels(target,0,0,128*dpr,128*dpr,p);return p;
   };
   const raw=read(false),developed=read(true),height=128;
-  const pixelsPerCss=1/(camera.projectionMatrix.elements[5]!*height/2*Math.PI/(180*3600)*140);
-  const singleNoise=noise*Math.sqrt(count)/50000/Math.max(1,pixelsPerCss);
-  const stretch=Math.max(1,Math.min(10000,.12/Math.max(singleNoise,.00001)));
+  const singleNoise=noise*Math.sqrt(count)/50000;
+  const stretch=Math.max(1,Math.min(10000,.18/Math.max(singleNoise,.00001)));
   let maxError=0,maxChromaError=0,outsideDifference=0,finite=true;const channelMeans=[0,0,0];let n=0;
   for(let y=0;y<128*dpr;y++)for(let x=0;x<128*dpr;x++){
    const i=(y*128*dpr+x)*4;

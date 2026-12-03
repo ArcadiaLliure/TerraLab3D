@@ -1,0 +1,1305 @@
+{
+  "label": "despres-v2",
+  "engine": "chrome",
+  "errors": [],
+  "results": [
+    {
+      "name": "orion-123mm-f18-iso3200-870s",
+      "renderMedianMs": 2.2,
+      "roi": {
+        "p10": 0,
+        "p50": 0,
+        "p90": 5.28,
+        "p99": 68.21,
+        "mean": 3.151,
+        "gt10": 10830,
+        "gt40": 3345,
+        "gt150": 118,
+        "blueDominant": 204,
+        "warmDominant": 954,
+        "rgbMean": [
+          3.441,
+          3.093,
+          2.881
+        ]
+      },
+      "radialProfile": [
+        {
+          "dx": 0,
+          "rgb": [
+            232,
+            238,
+            251
+          ],
+          "lum": 237.66
+        },
+        {
+          "dx": 1,
+          "rgb": [
+            136,
+            145,
+            171
+          ],
+          "lum": 144.96
+        },
+        {
+          "dx": 2,
+          "rgb": [
+            70,
+            77,
+            95
+          ],
+          "lum": 76.81
+        },
+        {
+          "dx": 3,
+          "rgb": [
+            39,
+            44,
+            58
+          ],
+          "lum": 43.95
+        },
+        {
+          "dx": 5,
+          "rgb": [
+            12,
+            14,
+            21
+          ],
+          "lum": 14.08
+        },
+        {
+          "dx": 8,
+          "rgb": [
+            4,
+            4,
+            7
+          ],
+          "lum": 4.22
+        },
+        {
+          "dx": 12,
+          "rgb": [
+            1,
+            1,
+            2
+          ],
+          "lum": 1.07
+        },
+        {
+          "dx": 18,
+          "rgb": [
+            0,
+            0,
+            1
+          ],
+          "lum": 0.07
+        },
+        {
+          "dx": 25,
+          "rgb": [
+            0,
+            0,
+            0
+          ],
+          "lum": 0
+        }
+      ],
+      "resources": [
+        {
+          "id": "stars:general",
+          "count": 62943
+        },
+        {
+          "id": "stars:deep:camera:a3d8da78498c43ab",
+          "count": 101325
+        }
+      ],
+      "observation": {
+        "mode": "camera",
+        "queryMagnitudeLimit": 17.438091954822053,
+        "deepCatalog": {
+          "state": "ready",
+          "deepQueryRevision": 5,
+          "residentMagnitudeLimit": 0,
+          "selectedStarCount": 101325,
+          "truncated": false,
+          "message": null
+        }
+      }
+    },
+    {
+      "name": "wide-24mm-no-circle",
+      "renderMedianMs": 3.2,
+      "roi": {
+        "p10": 0,
+        "p50": 0.72,
+        "p90": 4.28,
+        "p99": 48.52,
+        "mean": 2.659,
+        "gt10": 8080,
+        "gt40": 2331,
+        "gt150": 56,
+        "blueDominant": 1718,
+        "warmDominant": 456,
+        "rgbMean": [
+          2.411,
+          2.709,
+          2.896
+        ]
+      },
+      "radialProfile": [
+        {
+          "dx": 0,
+          "rgb": [
+            130,
+            134,
+            143
+          ],
+          "lum": 133.8
+        },
+        {
+          "dx": 1,
+          "rgb": [
+            23,
+            25,
+            31
+          ],
+          "lum": 25.01
+        },
+        {
+          "dx": 2,
+          "rgb": [
+            1,
+            2,
+            5
+          ],
+          "lum": 2
+        },
+        {
+          "dx": 3,
+          "rgb": [
+            2,
+            1,
+            1
+          ],
+          "lum": 1.21
+        },
+        {
+          "dx": 5,
+          "rgb": [
+            0,
+            0,
+            1
+          ],
+          "lum": 0.07
+        },
+        {
+          "dx": 8,
+          "rgb": [
+            1,
+            2,
+            0
+          ],
+          "lum": 1.64
+        },
+        {
+          "dx": 12,
+          "rgb": [
+            0,
+            0,
+            0
+          ],
+          "lum": 0
+        },
+        {
+          "dx": 18,
+          "rgb": [
+            0,
+            0,
+            1
+          ],
+          "lum": 0.07
+        },
+        {
+          "dx": 25,
+          "rgb": [
+            0,
+            0,
+            0
+          ],
+          "lum": 0
+        }
+      ],
+      "resources": [
+        {
+          "id": "stars:general",
+          "count": 62943
+        },
+        {
+          "id": "stars:deep:camera:a3d8da78498c43ab",
+          "count": 250000
+        }
+      ],
+      "observation": {
+        "mode": "camera",
+        "queryMagnitudeLimit": 12.333327699662973,
+        "deepCatalog": {
+          "state": "ready",
+          "deepQueryRevision": 9,
+          "residentMagnitudeLimit": 0,
+          "selectedStarCount": 250000,
+          "truncated": true,
+          "message": "Pressupost del camp: 250,000 de 433,806 candidates. Reduïu el camp per consultar-ne més."
+        }
+      },
+      "transientDeepCountDuringExpand": 0,
+      "wideQueryMs": 29088
+    },
+    {
+      "name": "sword-camera-develop",
+      "renderMedianMs": 2.2,
+      "roi": {
+        "p10": 0,
+        "p50": 0,
+        "p90": 0,
+        "p99": 37.91,
+        "mean": 1.312,
+        "gt10": 3638,
+        "gt40": 1628,
+        "gt150": 269,
+        "blueDominant": 167,
+        "warmDominant": 1220,
+        "rgbMean": [
+          1.42,
+          1.29,
+          1.216
+        ]
+      },
+      "radialProfile": [
+        {
+          "dx": 0,
+          "rgb": [
+            252,
+            253,
+            255
+          ],
+          "lum": 252.93
+        },
+        {
+          "dx": 1,
+          "rgb": [
+            227,
+            231,
+            243
+          ],
+          "lum": 231.02
+        },
+        {
+          "dx": 2,
+          "rgb": [
+            173,
+            177,
+            194
+          ],
+          "lum": 177.38
+        },
+        {
+          "dx": 3,
+          "rgb": [
+            141,
+            145,
+            160
+          ],
+          "lum": 145.23
+        },
+        {
+          "dx": 5,
+          "rgb": [
+            89,
+            93,
+            106
+          ],
+          "lum": 93.09
+        },
+        {
+          "dx": 8,
+          "rgb": [
+            46,
+            48,
+            55
+          ],
+          "lum": 48.08
+        },
+        {
+          "dx": 12,
+          "rgb": [
+            17,
+            18,
+            22
+          ],
+          "lum": 18.08
+        },
+        {
+          "dx": 18,
+          "rgb": [
+            5,
+            6,
+            8
+          ],
+          "lum": 5.93
+        },
+        {
+          "dx": 25,
+          "rgb": [
+            2,
+            2,
+            3
+          ],
+          "lum": 2.07
+        }
+      ],
+      "resources": [
+        {
+          "id": "stars:general",
+          "count": 62943
+        },
+        {
+          "id": "stars:deep:camera:a3d8da78498c43ab",
+          "count": 2211
+        }
+      ],
+      "observation": {
+        "mode": "camera",
+        "queryMagnitudeLimit": 20.785144116081852,
+        "deepCatalog": {
+          "state": "ready",
+          "deepQueryRevision": 13,
+          "residentMagnitudeLimit": 0,
+          "selectedStarCount": 2211,
+          "truncated": false,
+          "message": null
+        }
+      }
+    },
+    {
+      "name": "sword-camera-linear",
+      "renderMedianMs": 2,
+      "roi": {
+        "p10": 21,
+        "p50": 21.93,
+        "p90": 23.93,
+        "p99": 111.36,
+        "mean": 24.491,
+        "gt10": 169260,
+        "gt40": 4495,
+        "gt150": 1037,
+        "blueDominant": 206,
+        "warmDominant": 3255,
+        "rgbMean": [
+          25.158,
+          24.417,
+          23.253
+        ]
+      },
+      "radialProfile": [
+        {
+          "dx": 0,
+          "rgb": [
+            231,
+            218,
+            168
+          ],
+          "lum": 217.15
+        },
+        {
+          "dx": 1,
+          "rgb": [
+            231,
+            218,
+            168
+          ],
+          "lum": 217.15
+        },
+        {
+          "dx": 2,
+          "rgb": [
+            230,
+            217,
+            167
+          ],
+          "lum": 216.15
+        },
+        {
+          "dx": 3,
+          "rgb": [
+            167,
+            156,
+            115
+          ],
+          "lum": 155.38
+        },
+        {
+          "dx": 5,
+          "rgb": [
+            137,
+            125,
+            80
+          ],
+          "lum": 124.3
+        },
+        {
+          "dx": 8,
+          "rgb": [
+            124,
+            111,
+            62
+          ],
+          "lum": 110.23
+        },
+        {
+          "dx": 12,
+          "rgb": [
+            120,
+            107,
+            58
+          ],
+          "lum": 106.23
+        },
+        {
+          "dx": 18,
+          "rgb": [
+            120,
+            106,
+            57
+          ],
+          "lum": 105.44
+        },
+        {
+          "dx": 25,
+          "rgb": [
+            120,
+            106,
+            57
+          ],
+          "lum": 105.44
+        }
+      ],
+      "resources": [
+        {
+          "id": "stars:general",
+          "count": 62943
+        },
+        {
+          "id": "stars:deep:camera:a3d8da78498c43ab",
+          "count": 2211
+        }
+      ],
+      "observation": {
+        "mode": "telescope",
+        "queryMagnitudeLimit": 13.364130509391359,
+        "deepCatalog": {
+          "state": "idle",
+          "deepQueryRevision": 0,
+          "residentMagnitudeLimit": 0,
+          "selectedStarCount": 0,
+          "truncated": false,
+          "message": null
+        }
+      }
+    },
+    {
+      "name": "sword-telescope-photo",
+      "renderMedianMs": 2.9,
+      "roi": {
+        "p10": 0,
+        "p50": 0,
+        "p90": 0.72,
+        "p99": 10.99,
+        "mean": 0.716,
+        "gt10": 1785,
+        "gt40": 736,
+        "gt150": 132,
+        "blueDominant": 144,
+        "warmDominant": 446,
+        "rgbMean": [
+          0.764,
+          0.705,
+          0.686
+        ]
+      },
+      "radialProfile": [
+        {
+          "dx": 0,
+          "rgb": [
+            4,
+            4,
+            5
+          ],
+          "lum": 4.07
+        },
+        {
+          "dx": 1,
+          "rgb": [
+            5,
+            4,
+            5
+          ],
+          "lum": 4.28
+        },
+        {
+          "dx": 2,
+          "rgb": [
+            4,
+            4,
+            4
+          ],
+          "lum": 4
+        },
+        {
+          "dx": 3,
+          "rgb": [
+            5,
+            4,
+            4
+          ],
+          "lum": 4.21
+        },
+        {
+          "dx": 5,
+          "rgb": [
+            5,
+            5,
+            4
+          ],
+          "lum": 4.93
+        },
+        {
+          "dx": 8,
+          "rgb": [
+            4,
+            4,
+            5
+          ],
+          "lum": 4.07
+        },
+        {
+          "dx": 12,
+          "rgb": [
+            4,
+            4,
+            4
+          ],
+          "lum": 4
+        },
+        {
+          "dx": 18,
+          "rgb": [
+            4,
+            4,
+            5
+          ],
+          "lum": 4.07
+        },
+        {
+          "dx": 25,
+          "rgb": [
+            4,
+            5,
+            4
+          ],
+          "lum": 4.72
+        }
+      ],
+      "resources": [
+        {
+          "id": "stars:general",
+          "count": 62943
+        },
+        {
+          "id": "stars:deep:camera:a3d8da78498c43ab",
+          "count": 1817
+        }
+      ],
+      "observation": {
+        "mode": "telescope",
+        "queryMagnitudeLimit": 18.890084371805862,
+        "deepCatalog": {
+          "state": "ready",
+          "deepQueryRevision": 17,
+          "residentMagnitudeLimit": 0,
+          "selectedStarCount": 1817,
+          "truncated": false,
+          "message": null
+        }
+      }
+    },
+    {
+      "name": "sword-telescope-visual-fov2.5",
+      "renderMedianMs": 2.7,
+      "roi": {
+        "p10": 21,
+        "p50": 21.93,
+        "p90": 23.5,
+        "p99": 69.77,
+        "mean": 23.423,
+        "gt10": 169260,
+        "gt40": 2680,
+        "gt150": 542,
+        "blueDominant": 206,
+        "warmDominant": 1460,
+        "rgbMean": [
+          23.922,
+          23.336,
+          22.814
+        ]
+      },
+      "radialProfile": [
+        {
+          "dx": 0,
+          "rgb": [
+            231,
+            218,
+            168
+          ],
+          "lum": 217.15
+        },
+        {
+          "dx": 1,
+          "rgb": [
+            231,
+            217,
+            168
+          ],
+          "lum": 216.44
+        },
+        {
+          "dx": 2,
+          "rgb": [
+            176,
+            166,
+            126
+          ],
+          "lum": 165.24
+        },
+        {
+          "dx": 3,
+          "rgb": [
+            154,
+            143,
+            100
+          ],
+          "lum": 142.23
+        },
+        {
+          "dx": 5,
+          "rgb": [
+            132,
+            120,
+            74
+          ],
+          "lum": 119.23
+        },
+        {
+          "dx": 8,
+          "rgb": [
+            122,
+            110,
+            61
+          ],
+          "lum": 109.01
+        },
+        {
+          "dx": 12,
+          "rgb": [
+            120,
+            107,
+            57
+          ],
+          "lum": 106.15
+        },
+        {
+          "dx": 18,
+          "rgb": [
+            120,
+            106,
+            57
+          ],
+          "lum": 105.44
+        },
+        {
+          "dx": 25,
+          "rgb": [
+            120,
+            106,
+            57
+          ],
+          "lum": 105.44
+        }
+      ],
+      "resources": [
+        {
+          "id": "stars:general",
+          "count": 62943
+        },
+        {
+          "id": "stars:deep:camera:a3d8da78498c43ab",
+          "count": 334
+        }
+      ],
+      "observation": {
+        "mode": "telescope",
+        "queryMagnitudeLimit": 13.364130509391359,
+        "deepCatalog": {
+          "state": "ready",
+          "deepQueryRevision": 19,
+          "residentMagnitudeLimit": 0,
+          "selectedStarCount": 334,
+          "truncated": false,
+          "message": null
+        }
+      }
+    },
+    {
+      "name": "sword-telescope-visual-fov0.8",
+      "renderMedianMs": 2,
+      "roi": {
+        "p10": 21.21,
+        "p50": 22,
+        "p90": 24.43,
+        "p99": 34.99,
+        "mean": 23.388,
+        "gt10": 169260,
+        "gt40": 1668,
+        "gt150": 25,
+        "blueDominant": 39,
+        "warmDominant": 1566,
+        "rgbMean": [
+          24.013,
+          23.297,
+          22.457
+        ]
+      },
+      "radialProfile": null,
+      "resources": [
+        {
+          "id": "stars:general",
+          "count": 62943
+        },
+        {
+          "id": "stars:deep:camera:a3d8da78498c43ab",
+          "count": 334
+        }
+      ],
+      "observation": {
+        "mode": "telescope",
+        "queryMagnitudeLimit": 13.364130509391359,
+        "deepCatalog": {
+          "state": "ready",
+          "deepQueryRevision": 19,
+          "residentMagnitudeLimit": 0,
+          "selectedStarCount": 334,
+          "truncated": false,
+          "message": null
+        }
+      }
+    },
+    {
+      "name": "alnitak-telescope-visual-fov4.0",
+      "renderMedianMs": 3.2,
+      "roi": {
+        "p10": 21,
+        "p50": 23,
+        "p90": 106.15,
+        "p99": 182.46,
+        "mean": 61.78,
+        "gt10": 169260,
+        "gt40": 75849,
+        "gt150": 5941,
+        "blueDominant": 264,
+        "warmDominant": 75277,
+        "rgbMean": [
+          68.519,
+          62.113,
+          38.631
+        ]
+      },
+      "radialProfile": [
+        {
+          "dx": 0,
+          "rgb": [
+            255,
+            255,
+            255
+          ],
+          "lum": 255
+        },
+        {
+          "dx": 1,
+          "rgb": [
+            255,
+            255,
+            255
+          ],
+          "lum": 255
+        },
+        {
+          "dx": 2,
+          "rgb": [
+            232,
+            247,
+            252
+          ],
+          "lum": 244.17
+        },
+        {
+          "dx": 3,
+          "rgb": [
+            146,
+            161,
+            202
+          ],
+          "lum": 160.77
+        },
+        {
+          "dx": 5,
+          "rgb": [
+            73,
+            80,
+            101
+          ],
+          "lum": 80.03
+        },
+        {
+          "dx": 8,
+          "rgb": [
+            35,
+            38,
+            46
+          ],
+          "lum": 37.94
+        },
+        {
+          "dx": 12,
+          "rgb": [
+            24,
+            25,
+            27
+          ],
+          "lum": 24.93
+        },
+        {
+          "dx": 18,
+          "rgb": [
+            22,
+            22,
+            22
+          ],
+          "lum": 22
+        },
+        {
+          "dx": 25,
+          "rgb": [
+            21,
+            21,
+            22
+          ],
+          "lum": 21.07
+        }
+      ],
+      "resources": [
+        {
+          "id": "stars:general",
+          "count": 62943
+        },
+        {
+          "id": "stars:deep:camera:a3d8da78498c43ab",
+          "count": 241
+        }
+      ],
+      "observation": {
+        "mode": "telescope",
+        "queryMagnitudeLimit": 13.364130509391359,
+        "deepCatalog": {
+          "state": "ready",
+          "deepQueryRevision": 21,
+          "residentMagnitudeLimit": 0,
+          "selectedStarCount": 241,
+          "truncated": false,
+          "message": null
+        }
+      }
+    },
+    {
+      "name": "alnitak-telescope-visual-fov1.2",
+      "renderMedianMs": 1.9,
+      "roi": {
+        "p10": 21,
+        "p50": 21.93,
+        "p90": 22.21,
+        "p99": 23.93,
+        "mean": 21.659,
+        "gt10": 169260,
+        "gt40": 9,
+        "gt150": 3,
+        "blueDominant": 8,
+        "warmDominant": 0,
+        "rgbMean": [
+          21.777,
+          21.635,
+          21.545
+        ]
+      },
+      "radialProfile": [
+        {
+          "dx": 0,
+          "rgb": [
+            151,
+            166,
+            209
+          ],
+          "lum": 165.92
+        },
+        {
+          "dx": 1,
+          "rgb": [
+            28,
+            30,
+            34
+          ],
+          "lum": 29.86
+        },
+        {
+          "dx": 2,
+          "rgb": [
+            23,
+            23,
+            25
+          ],
+          "lum": 23.14
+        },
+        {
+          "dx": 3,
+          "rgb": [
+            22,
+            22,
+            23
+          ],
+          "lum": 22.07
+        },
+        {
+          "dx": 5,
+          "rgb": [
+            22,
+            22,
+            22
+          ],
+          "lum": 22
+        },
+        {
+          "dx": 8,
+          "rgb": [
+            21,
+            21,
+            21
+          ],
+          "lum": 21
+        },
+        {
+          "dx": 12,
+          "rgb": [
+            21,
+            21,
+            22
+          ],
+          "lum": 21.07
+        },
+        {
+          "dx": 18,
+          "rgb": [
+            21,
+            21,
+            22
+          ],
+          "lum": 21.07
+        },
+        {
+          "dx": 25,
+          "rgb": [
+            22,
+            21,
+            22
+          ],
+          "lum": 21.28
+        }
+      ],
+      "resources": [
+        {
+          "id": "stars:general",
+          "count": 62943
+        },
+        {
+          "id": "stars:deep:camera:a3d8da78498c43ab",
+          "count": 241
+        }
+      ],
+      "observation": {
+        "mode": "eye",
+        "queryMagnitudeLimit": 6.1,
+        "deepCatalog": {
+          "state": "idle",
+          "deepQueryRevision": 22,
+          "residentMagnitudeLimit": 0,
+          "selectedStarCount": 0,
+          "truncated": false,
+          "message": null
+        }
+      }
+    },
+    {
+      "name": "belt-eye-fov45",
+      "renderMedianMs": 2.2,
+      "roi": {
+        "p10": 21,
+        "p50": 22,
+        "p90": 23,
+        "p99": 28,
+        "mean": 22.52,
+        "gt10": 169260,
+        "gt40": 1353,
+        "gt150": 22,
+        "blueDominant": 1284,
+        "warmDominant": 20,
+        "rgbMean": [
+          22.316,
+          22.573,
+          22.594
+        ]
+      },
+      "radialProfile": [
+        {
+          "dx": 0,
+          "rgb": [
+            193,
+            212,
+            249
+          ],
+          "lum": 210.63
+        },
+        {
+          "dx": 1,
+          "rgb": [
+            72,
+            79,
+            99
+          ],
+          "lum": 78.96
+        },
+        {
+          "dx": 2,
+          "rgb": [
+            24,
+            25,
+            27
+          ],
+          "lum": 24.93
+        },
+        {
+          "dx": 3,
+          "rgb": [
+            22,
+            23,
+            23
+          ],
+          "lum": 22.79
+        },
+        {
+          "dx": 5,
+          "rgb": [
+            22,
+            22,
+            22
+          ],
+          "lum": 22
+        },
+        {
+          "dx": 8,
+          "rgb": [
+            22,
+            21,
+            21
+          ],
+          "lum": 21.21
+        },
+        {
+          "dx": 12,
+          "rgb": [
+            23,
+            23,
+            23
+          ],
+          "lum": 23
+        },
+        {
+          "dx": 18,
+          "rgb": [
+            22,
+            22,
+            22
+          ],
+          "lum": 22
+        },
+        {
+          "dx": 25,
+          "rgb": [
+            22,
+            22,
+            22
+          ],
+          "lum": 22
+        }
+      ],
+      "resources": [
+        {
+          "id": "stars:general",
+          "count": 62943
+        }
+      ],
+      "observation": {
+        "mode": "eye",
+        "queryMagnitudeLimit": 6.1,
+        "deepCatalog": {
+          "state": "ready",
+          "deepQueryRevision": 23,
+          "residentMagnitudeLimit": 0,
+          "selectedStarCount": 0,
+          "truncated": false,
+          "message": null
+        }
+      }
+    },
+    {
+      "name": "belt-eye-fov12",
+      "renderMedianMs": 2.8,
+      "roi": {
+        "p10": 21,
+        "p50": 21,
+        "p90": 34,
+        "p99": 58.55,
+        "mean": 23.414,
+        "gt10": 169260,
+        "gt40": 1936,
+        "gt150": 412,
+        "blueDominant": 233,
+        "warmDominant": 1630,
+        "rgbMean": [
+          23.47,
+          23.443,
+          22.96
+        ]
+      },
+      "radialProfile": [
+        {
+          "dx": 0,
+          "rgb": [
+            21,
+            21,
+            21
+          ],
+          "lum": 21
+        },
+        {
+          "dx": 1,
+          "rgb": [
+            21,
+            21,
+            21
+          ],
+          "lum": 21
+        },
+        {
+          "dx": 2,
+          "rgb": [
+            21,
+            21,
+            21
+          ],
+          "lum": 21
+        },
+        {
+          "dx": 3,
+          "rgb": [
+            21,
+            21,
+            21
+          ],
+          "lum": 21
+        },
+        {
+          "dx": 5,
+          "rgb": [
+            21,
+            21,
+            21
+          ],
+          "lum": 21
+        },
+        {
+          "dx": 8,
+          "rgb": [
+            21,
+            21,
+            21
+          ],
+          "lum": 21
+        },
+        {
+          "dx": 12,
+          "rgb": [
+            21,
+            21,
+            21
+          ],
+          "lum": 21
+        },
+        {
+          "dx": 18,
+          "rgb": [
+            21,
+            21,
+            21
+          ],
+          "lum": 21
+        },
+        {
+          "dx": 25,
+          "rgb": [
+            21,
+            21,
+            21
+          ],
+          "lum": 21
+        }
+      ],
+      "resources": [
+        {
+          "id": "stars:general",
+          "count": 62943
+        }
+      ],
+      "observation": {
+        "mode": "camera",
+        "queryMagnitudeLimit": 20.785144116081852,
+        "deepCatalog": {
+          "state": "loading",
+          "deepQueryRevision": 25,
+          "residentMagnitudeLimit": 0,
+          "selectedStarCount": 0,
+          "truncated": false,
+          "message": null
+        }
+      }
+    }
+  ]
+}
