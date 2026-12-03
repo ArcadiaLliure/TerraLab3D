@@ -1,6 +1,6 @@
 # Realisme visual estel·lar — PSF Moffat, jerarquia fotogràfica, con profund i colorimetria
 
-Fita del [Pas 19.1](../../../tasques/pendent/pas19.1-apilat-fotografic.md), 02–03/12/2026. Branca `apilat-fotografic` sobre base `472812d`. Abast: morfologia PSF, jerarquia fotogràfica en gran/mitjà/llarg angular, aurèoles Moffat `β=1.8`, difracció òptica coherent amb l'instrument, colorimetria empírica `BP−RP → Teff`, gestió del con profund sense artefacte circular en gran angular, composició HDR lineal i comportament al zoom als tres modes (`eye`, `telescope` visual/fotogràfic i `camera`), sense afegir controls UI ni generar estrelles fictícies.
+Fita del [Pas 19.1](../../../tasques/completat/pas19.1-apilat-fotografic.md), 02–03/12/2026. Integrada a `main` (`5c23454`). Abast: morfologia PSF, jerarquia fotogràfica en gran/mitjà/llarg angular, aurèoles Moffat `β=1.8`, difracció òptica coherent amb l'instrument, colorimetria empírica `BP−RP → Teff`, gestió del con profund sense artefacte circular en gran angular, composició HDR lineal i comportament al zoom als tres modes (`eye`, `telescope` visual/fotogràfic i `camera`), sense afegir controls UI ni generar estrelles fictícies.
 
 ## Deficiències detectades i corregides (Iteracions 1 i 2)
 

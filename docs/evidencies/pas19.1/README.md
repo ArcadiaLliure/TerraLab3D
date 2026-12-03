@@ -1,6 +1,6 @@
 # Pas 19.1 — registre d'implementació i homologació
 
-Base `3eb3d93`, branca `apilat-fotografic`, directori habitual. [Especificació i criteris oberts](../../tasques/pendent/pas19.1-apilat-fotografic.md).
+Base `3eb3d93`, integrat a `main` (`5c23454`). [Especificació tancada per ajust d'abast](../../tasques/completat/pas19.1-apilat-fotografic.md).
 
 **Perfil vigent:** la [correcció posterior de les Plèiades i NGC](pleiades/README.md) conserva la luminància V en aplicar el color, substitueix el halo posterior al retall per ales òptiques prèvies, amb 288 casos GPU per motor, i separa les anotacions del revelat. Els resultats de la fita 2 descriuen la seva línia base; els recomptes de fonts i proves d'interacció continuen sent evidències de les dades i recorreguts indicats.
 
@@ -118,4 +118,4 @@ Una iteració de la fixture ampla va apuntar sota l'horitzó perquè fixava l'ob
 
 ## Pendent
 
-Les limitacions científiques, de traces saturades i benchmark global consten al [pas vigent](../../tasques/pendent/pas19.1-apilat-fotografic.md). No es certifica el Pas 19.1 ni el Pas 5.1. La correspondència amb la Canon/JPEG i les 9.410 deteccions aportades continua sense homologar.
+Les verificacions d'homologació absoluta traslladades al [Pas 38](../../tasques/pendent/pas38-homologacio-final.md) i l'estat del [Pas 19.1 completat per ajust d'abast](../../tasques/completat/pas19.1-apilat-fotografic.md) conserven la traçabilitat completa sense certificar el Pas 5.1 ni la resposta JPEG d'una Canon 90D comercial.

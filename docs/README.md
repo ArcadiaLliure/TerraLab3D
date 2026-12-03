@@ -1,6 +1,6 @@
 # Pla de millores de TerraLab3D
 
-> **Punt de treball actual — [Pas 19.1, apilat fotogràfic i realisme instrumental](tasques/pendent/pas19.1-apilat-fotografic.md).** Encàrrec aprovat, branca `apilat-fotografic` des de `main` 3eb3d93. No modifica l'estat parcial del Pas 5.1 ni el punt general 7.1-D preservat més avall.
+> **Darrera integració a `main` (`5c23454`) — [Pas 19.1, apilat fotogràfic i realisme instrumental](tasques/completat/pas19.1-apilat-fotografic.md) (`completat per ajust d'abast`).** Incorpora apilat V3, revelat sense doble gamma, PSF Moffat `β=1.8`, colorimetria empírica Gaia DR3 (`terralab.gaia-teff-srgb.v2`) i con profund vectoritzat. Conserva l'estat `parcial` del [Pas 5.1](tasques/pendent/pas5.1-cataleg-estellar-simbad.md) i reprèn el punt general a la [Subfita 7.1-D](tasques/pendent/7.1-d-zenit-sqm.md).
 
 Aquest és el punt d'entrada i la font de veritat del progrés. L'estat es basa en comportament observable, proves i evidències del repositori; l'existència d'un paquet, contracte o renderer buit no equival a una funcionalitat implementada.
 
@@ -10,25 +10,15 @@ L'[ajust d'Orió del Pas 19.1](evidencies/pas19.1/orio/README.md) corregeix el v
 
 La [revisió del color estel·lar](evidencies/pas19.1/color/README.md) substitueix la paleta manual BP−RP i el mostreig de tres longituds d'ona B−V per un continu espectral XYZ/sRGB coherent. El camp d'Orió té majoritàriament índexs observats càlids; no es neutralitzen artificialment. El calibratge d'un sensor real i la qualitat fotomètrica completa continuen pendents.
 
-La [millora del realisme estel·lar](evidencies/pas19.1/realisme-estellar/README.md) substitueix els discs plans per PSF física Moffat (β=1.8 en fotografia V3 amb sostre `capSens`, β=2.5 en visual/ull nu), difracció subtil coherent amb l'instrument, revelat `asinh` sense doble gamma ni dependència del zoom, composició HDR lineal, anti-inflament al zoom, colorimetria empírica `BP−RP → Teff` (`terralab.gaia-teff-srgb.v2`), límit visual telescòpic real, clamp suau dels extrems B−V de SIMBAD i con profund vectoritzat sense artefacte circular en gran angular. El pas continua parcial pel fons difús ESO i l'homologació pendent.
+La [millora del realisme estel·lar](evidencies/pas19.1/realisme-estellar/README.md) substitueix els discs plans per PSF física Moffat (β=1.8 en fotografia V3 amb sostre `capSens`, β=2.5 en visual/ull nu), difracció subtil coherent amb l'instrument, revelat `asinh` sense doble gamma ni dependència del zoom, composició HDR lineal, anti-inflament al zoom, colorimetria empírica `BP−RP → Teff` (`terralab.gaia-teff-srgb.v2`), límit visual telescòpic real, clamp suau dels extrems B−V de SIMBAD i con profund vectoritzat sense artefacte circular en gran angular. El [Pas 19.1](tasques/completat/pas19.1-apilat-fotografic.md) queda `completat per ajust d'abast` i trasllada les comprovacions d'homologació absoluta al [Pas 38](tasques/pendent/pas38-homologacio-final.md).
 
 ## Punt de represa
 
-> **Base integrada pel propietari:** `main` incorpora la integració anterior a `3eb3d93`. La feina vigent continua a `apilat-fotografic`, al directori habitual `F:/Python/TerraLab3D`, sense cap nova fusió a main. [Orígens i verificació de la integració anterior](evidencies/integracio-navegacio-simbad/README.md). El punt de represa general anterior es conserva a continuació.
+> **Base vigent:** `main` (`5c23454`) integra tant `integration/navegacio-simbad` (`3eb3d93`, [evidències](evidencies/integracio-navegacio-simbad/README.md)) com el [Pas 19.1](tasques/completat/pas19.1-apilat-fotografic.md).
 
-> **Punt de treball de `simbad_stars`** — [Pas 5.1, catàleg estel·lar SIMBAD](tasques/pendent/pas5.1-cataleg-estellar-simbad.md). Correcció del Pas 5 per ordre del propietari. Selector SIMBAD/Gaia/Combinat, amb Combinat per defecte quan tots dos són disponibles, segons l'aclariment de l'1 de desembre de 2026. Versió local disponible per a prova manual, amb l’homologació fotomètrica i de redistribució obertes. [Arrencada i evidències](evidencies/pas5.1/README.md).
+> **Punt de represa general: [Subfita 7.1-D — SQM zenital i Bortle de referència](tasques/pendent/7.1-d-zenit-sqm.md).** La [subfita 7.1-C](tasques/completat/7.1-c-dispersio.md) ha verificat la dispersió artificial de punt fix (pendent calibratge zenital). La pròxima tasca executable de la seqüència general és la Subfita 7.1-D per calibrar la dispersió contra mesures SQM zenitals i establir el Bortle de referència. El [Pas 24](tasques/pendent/pas24-cataleg-recursos-descarregues.md) continua parcial.
 
-La [recerca de capacitat SIMBAD de l'1 de desembre](evidencies/pas5.1/capacitat-api-simbad.md) ha comptat 5.141.332 candidats amb posició i V finita. La descàrrega incremental amb magnitud configurable ja ha obtingut 40.811 registres fins a V ≤ 8, amb 40.416 fonts residents. L'homologació de més profunditat i de volums grans continua pendent. [Lots, proves i limitacions](evidencies/pas5.1/lots-simbad.md).
-
-El [selector verificat al navegador](evidencies/pas5.1/selector-catalegs.md) ofereix **Baixar** a les mateixes files SIMBAD i Gaia. La [fita de gestió i profunditat](evidencies/pas5.1/biblioteca-profunditat/README.md) corregeix l'ocultació dels controls i els talls fixos de magnitud 8: biblioteca Gaia de 43.701.261 registres fins a G=15, ampliació G configurable i profunditat local als tres modes. Es desenvolupa al directori habitual, a `integration/navegacio-simbad`, sense avançar `main`. La [visió adaptativa amb zoom](tasques/idees-per-madurar/visio-adaptativa-estrelles.md) continua com a proposta pendent de decisió.
-
-La [correcció de fotometria a ull nu](evidencies/pas5.1/fotometria-bortle/README.md) verifica la PSF en gran angular, el flux lineal, el picking i la diferenciació Bortle 1–9. Retira una atenuació de pantalla que actuava com un filtre addicional. El Pas 5.1 continua parcial pels seus altres criteris; el punt de represa general anterior es conserva.
-
-La [correcció vigent de càmera i continuïtat](evidencies/pas5.1/seguiment-continu/README.md) incorpora seguiment sideral del camp sense selecció, compensació de rotació, renovació sense buidar el recurs, PSF amb composició HDR lineal i halo individual per a fonts intenses. Amplia la [primera correcció fotogràfica](evidencies/pas5.1/camera-fotografia/README.md), amb prova de 10.000 mm, f/1,8, ISO 800 i 500 s, temps accelerat, zoom i muntura fixa a Firefox/Chromium. El Pas 5.1 continua parcial i el punt de represa general anterior es conserva.
-
-La mateixa fita verifica dues vistes Chrome–Firefox amb cons independents, cancel·lació i picking per connexió, cleanup i reconnexió. El protocol 3 separa l'estat de consulta local dels paràmetres compartits. Obrir una pestanya no canvia el mode de les altres; cal recarregar els bundles anteriors.
-
-> **Punt de represa general anterior: [Subfita 7.1-D — SQM zenital i Bortle de referència](tasques/pendent/7.1-d-zenit-sqm.md).** La [subfita 7.1-C](tasques/completat/7.1-c-dispersio.md) ha verificat la dispersió artificial de punt fix (estat `parcial`, pendent calibratge, amb [evidències](evidencies/pas7.1-c/certificacio-skyglow-2026-09-21.txt)). La pròxima tasca executable és la Subfita 7.1-D per calibrar la dispersió contra mesures SQM zenitals i establir el Bortle de referència. El [Pas 24](tasques/pendent/pas24-cataleg-recursos-descarregues.md) continua parcial a la seqüència general.
+> **Fita transversal oberta — [Pas 5.1, catàleg estel·lar SIMBAD](tasques/pendent/pas5.1-cataleg-estellar-simbad.md) (`parcial`):** selector SIMBAD/Gaia/Combinat integrat a `main`; resten obertes l'homologació astromètrica/fotomètrica ampliada (`V > 8`, deu constel·lacions pendents, dobletes) i la revisió de drets individuals de redistribució comercial. [Arrencada i evidències](evidencies/pas5.1/README.md).
 
 La instrucció **«continua amb el pla de millores»** és suficient: Codex ha de començar en aquest README, seguir el punter anterior i executar només el primer pas que encara no compleixi el seu criteri de sortida.
 
@@ -79,6 +69,7 @@ Estats admesos:
 | 16 | [Terreny 3D retingut, tiles, LOD i picking](tasques/completat/pas16.md) | `completat` |
 | 17 | [Superfície categòrica, estils i refinament visual](tasques/completat/pas17-superficie-progressiva.md) | `completat per ajust d'abast` |
 | 19 | [Modes d'observació: ull nu, càmera fotogràfica i telescopi/Scope](tasques/completat/pas19-modes-optics.md) | `completat` |
+| 19.1 | [Apilat fotogràfic i realisme instrumental](tasques/completat/pas19.1-apilat-fotografic.md) | `completat per ajust d'abast` |
 | 21 | [Eines de mesura esfèrica](tasques/completat/pas21-eines-mesura.md) | `completat` |
 | 22 | [Trajectòries i visibilitat sobre l'horitzó real](tasques/completat/pas22-trajectories-visibilitat.md) | `completat` |
 | 22.5 | [Normalització de la documentació viva](tasques/completat/pas22.5-normalitzacio-documental.md) | `completat` |
@@ -93,7 +84,6 @@ Els números 18 i 20 queden reservats com a traça històrica: meteorologia s'ha
 | Pas | Capacitat | Estat | Dependències |
 |---:|---|---|---|
 | 5.1 | [Catàleg estel·lar SIMBAD](tasques/pendent/pas5.1-cataleg-estellar-simbad.md) | `parcial` | 5, 6, 7, 7.4, 12, 13, 19, 23 |
-| 19.1 | [Apilat fotogràfic i realisme instrumental](tasques/pendent/pas19.1-apilat-fotografic.md) | `parcial` | 5.1, 10, 11, 12, 19 |
 | 7.1 | [Nova vertical científica de llum nocturna](tasques/pendent/7.1.md) | `parcial` | Pas 7, font VIIRS 2024 |
 | 7.1-D | [SQM zenital i Bortle de referència](tasques/pendent/7.1-d-zenit-sqm.md) | `pendent` | 7.1-C i calibratge |
 | 7.1-E | [Claror lunar dispersada](tasques/pendent/7.1-e-lluna.md) | `pendent` | Contracte de composició |
@@ -122,7 +112,7 @@ La [subfita 7.4 d'estimació VIIRS i contrast estel·lar](tasques/completat/esti
 
 ## Idees per madurar
 
-Els tretze dossiers exclosos de la seqüència executable, la seva decisió pendent, condició de maduresa i relació amb el backlog són a l'[índex d'idees per madurar](tasques/idees-per-madurar/README.md). El seu estat és `per madurar`.
+Els catorze dossiers exclosos de la seqüència executable, la seva decisió pendent, condició de maduresa i relació amb el backlog són a l'[índex d'idees per madurar](tasques/idees-per-madurar/README.md). El seu estat és `per madurar`.
 
 ## Mapa històric de la consolidació
 

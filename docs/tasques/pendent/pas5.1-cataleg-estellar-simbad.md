@@ -69,7 +69,7 @@ Lliurar una vertical funcional de punta a punta que garanteixi:
 - Capacitats ja existents del [Pas 24 — Catàleg de recursos](pas24-cataleg-recursos-descarregues.md), només si són necessàries per al model d'adquisició adoptat. No exigeix completar tot el Pas 24.
 
 **En depenen:**
-- [Pas 19.1 — Apilat fotogràfic i realisme instrumental](pas19.1-apilat-fotografic.md).
+- [Pas 19.1 — Apilat fotogràfic i realisme instrumental](../completat/pas19.1-apilat-fotografic.md).
 
 Passos que consumeixen el catàleg o la seva identitat.
 
@@ -382,7 +382,7 @@ El 30 de novembre s'ha corregit una incidència de biblioteca local: SIMBAD no e
 - [x] Retirar l'ordre de demostració diferida que sobreescrivia l'objectiu tres segons després de la primera connexió. Arrencada en fred verificada amb enquadraments explícits i recompte profund de cada vista, sense modificar dades ni afegir esperes al producte.
 - [ ] Calibrar una resposta espectral i un detector reals, cel estès i processament fotogràfic, si s'aprova aquest abast. V2 és una referència explícita de presa única nocturna; la fotografia apilada aportada pel propietari no és un oracle radiomètric de 50 s a ISO 200. No tanca per si sola la paritat instrumental general de la casella anterior.
 
-- Integració amb navegació i terreny: [versió conjunta i comprovacions](../../evidencies/integracio-navegacio-simbad/README.md), a `integration/navegacio-simbad`, sense fusió a `main`. Es conserven els dos orígens i els criteris científics pendents d'aquest pas.
+- Integració amb navegació, terreny (`3eb3d93`) i Pas 19.1 (`5c23454`) incorporada a `main`. [Versió conjunta i comprovacions](../../evidencies/integracio-navegacio-simbad/README.md); es conserven oberts els criteris d'homologació fotomètrica i astromètrica propis del Pas 5.1.
 
 - [x] Investigar la capacitat real de l'API i els límits locals per ampliar el camp exclusivament SIMBAD, a petició del propietari l'1 de desembre de 2026. La consulta agregada completada compta 341.279 candidats fins a V ≤ 10, 2.152.529 fins a V ≤ 12 i 5.141.332 amb posició i V finita en tota la selecció. [Límits verificats, consultes, disponibilitat i proposta](../../evidencies/pas5.1/capacitat-api-simbad.md). La recerca no amplia el snapshot instal·lat ni certifica una nova cobertura.
 - [x] Implementar la descàrrega SIMBAD per lots amb magnitud màxima configurable al gestor, represa, ampliació incremental, checksums i publicació transaccional. Adquisició real fins a V ≤ 8: 40.811 registres en total i 40.416 fonts residents. [Lots, contractes, proves i incidències](../../evidencies/pas5.1/lots-simbad.md).

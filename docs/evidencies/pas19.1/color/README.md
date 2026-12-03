@@ -1,6 +1,6 @@
 # Color estel·lar — BP−RP, B−V i sRGB
 
-Revisió del 02/12/2026, base `e4aadc9`, branca `apilat-fotografic`. [Pas 19.1](../../../tasques/pendent/pas19.1-apilat-fotografic.md) i [política del Pas 5.1](../../../tasques/pendent/pas5.1-cataleg-estellar-simbad.md). Abast: cromaticitat d'entrada i validació del mateix camp; no inclou nebulositat, filtres Bayer ni balanç de blancs d'un model comercial.
+Fita del [Pas 19.1](../../../tasques/completat/pas19.1-apilat-fotografic.md) (actualitzada a `terralab.gaia-teff-srgb.v2` a la comparativa de realisme estel·lar). Abast: cromaticitat d'entrada i validació del mateix camp; no inclou nebulositat, filtres Bayer ni balanç de blancs d'un model comercial.
 
 ## Causes comprovades
 

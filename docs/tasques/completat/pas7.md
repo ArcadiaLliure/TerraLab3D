@@ -32,6 +32,7 @@ Completar aquesta vertical funcional de punta a punta, mantenint la separació d
 
 **En depenen:**
 - [Pas 5.1](../pendent/pas5.1-cataleg-estellar-simbad.md)
+- [Pas 7.1 — Nova vertical científica de llum artificial i natural del cel](../pendent/7.1.md)
 - [Subfita 7.4 — Estimació VIIRS i contrast estel·lar](estimacio-viirs-contrast-estel-lar.md)
 - [Pas 8.7 — Il·luminació física de l'escena](pas8.7.md)
 - [Pas 10 — Via Làctia i pols galàctica Planck](pas10.md)

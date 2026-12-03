@@ -49,7 +49,7 @@ Completar la vertical de «homologació final, recuperació i rendiment» de pun
 - [Pas 16 — Terreny 3D retingut, tiles, LOD i picking](../completat/pas16.md)
 - [Pas 17 — Superfície categòrica, estils i refinament visual](../completat/pas17-superficie-progressiva.md)
 - [Pas 19 — Modes d'observació: ull nu, càmera fotogràfica i telescopi/Scope](../completat/pas19-modes-optics.md)
-- [Pas 19.1 — Apilat fotogràfic i realisme instrumental](pas19.1-apilat-fotografic.md)
+- [Pas 19.1 — Apilat fotogràfic i realisme instrumental](../completat/pas19.1-apilat-fotografic.md)
 - [Pas 21 — Eines de mesura esfèrica](../completat/pas21-eines-mesura.md)
 - [Pas 22 — Trajectòries i visibilitat sobre l'horitzó real](../completat/pas22-trajectories-visibilitat.md)
 - [Pas 23 — Constel·lacions IAU, traçat de referència i documents d'usuari](../completat/pas23-constellacions.md)
@@ -134,4 +134,5 @@ Tracta aquest pas com una homologació, no com un calaix de noves features. Exec
 
 ## Treball pendent
 
+- [ ] Tancar l'homologació absoluta traslladada del [Pas 19.1](../completat/pas19.1-apilat-fotografic.md): calibratge comercial Canon 90D / astrometria de Lladurs, variància espacial ESO a l'SNR, quadratura GPU de traces saturades i benchmark global amb càrrega freda de catàlegs.
 - [ ] Completar totes les tasques i evidències d'aquest pas abans de tancar el criteri de sortida.

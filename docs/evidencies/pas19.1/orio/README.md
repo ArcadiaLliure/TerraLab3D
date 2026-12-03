@@ -1,6 +1,6 @@
 # Orió — contrast del fons i color estel·lar
 
-Fita del [Pas 19.1](../../../tasques/pendent/pas19.1-apilat-fotografic.md), 02/12/2026. Base `9c49de9`, branca `apilat-fotografic`. Abast confirmat pel propietari: **estrelles i fons**, sense incorporar nebulositat detallada de M42 i Running Man. Les fotos aportades orienten el contrast, els nuclis compactes i el color; no se'n coneixen els paràmetres de captura/revelat i no permeten un calibratge fotomètric absolut.
+Fita del [Pas 19.1](../../../tasques/completat/pas19.1-apilat-fotografic.md), 02/12/2026. Base `9c49de9`, branca `apilat-fotografic`. Abast confirmat pel propietari: **estrelles i fons**, sense incorporar nebulositat detallada de M42 i Running Man. Les fotos aportades orienten el contrast, els nuclis compactes i el color; no se'n coneixen els paràmetres de captura/revelat i no permeten un calibratge fotomètric absolut.
 
 ## Diagnòstic i mapa de transformació
 

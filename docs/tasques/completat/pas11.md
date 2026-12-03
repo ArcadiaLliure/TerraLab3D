@@ -24,7 +24,7 @@ Completar aquesta vertical funcional de punta a punta, mantenint la separació d
 - [Pas 10 — Via Làctia i pols galàctica Planck](pas10.md)
 
 **En depenen:**
-- [Pas 19.1 — Apilat i separació dels contorns NGC del revelat](../pendent/pas19.1-apilat-fotografic.md)
+- [Pas 19.1 — Apilat i separació dels contorns NGC del revelat](pas19.1-apilat-fotografic.md)
 - [Pas 12 — Cerca astronòmica, focus i seguiment](pas12.md)
 - [Pas 27 — Carta de recursos d'espai profund](../pendent/pas27-recursos-espai-profund.md)
 - [Pas 30 — Plate solving i comparador foto/simulació](../pendent/pas30-plate-solving.md)

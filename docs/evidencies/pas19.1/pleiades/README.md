@@ -1,6 +1,6 @@
 # Plèiades — perfil estel·lar i contorns NGC
 
-Correcció sobre `e256a73`, branca `apilat-fotografic`, en resposta a les captures del propietari. [Pas 19.1 vigent](../../../tasques/pendent/pas19.1-apilat-fotografic.md). Les captures «abans» són la línia base; «després» és la correcció vigent. No es declara tancat el calibratge fotogràfic absolut.
+Correcció sobre `e256a73`, branca `apilat-fotografic`, en resposta a les captures del propietari. [Pas 19.1](../../../tasques/completat/pas19.1-apilat-fotografic.md). Les captures «abans» són la línia base; «després» és la correcció vigent. No es declara tancat el calibratge fotogràfic absolut.
 
 ## Causes verificades
 
