@@ -201,15 +201,27 @@ La il·luminació i el color del cel s'avaluen contínuament en funció de l'alt
 - **Crepuscle Astronòmic:** $-18^\circ < h_{\odot} \le -12^\circ$ (el cel s'enfosqueix progressivament fins a l'extinció de tota llum solar residual).
 - **Nit Fosca:** $h_{\odot} \le -18^\circ$ (la brillantor del cel queda determinada exclusivament per la llum zodiacal, la Lluna i la contaminació lumínica).
 
-#### 2. Escala de Bortle i Magnitud Límit Visual
+#### 2. Escala de Bortle, SQM i Magnitud Límit Visual
 
-La relació entre la classe de l'escala de Bortle $B \in [1, 9]$ i la **Magnitud Límit Visual d'Ull Nu** ($m_{\text{lim}}$) s'expressa mitjançant el model fotomètric de Schäfer/TerraLab:
+TerraLab3D aplica dues relacions diferenciades segons el mode de contaminació lumínica (`backend/src/terralab3d/domain/light_pollution/calculations.py`).
+
+En **mode manual Bortle** ($B \in [1, 9]$), la **Magnitud Límit Visual zenital** ($m_{\text{lim}}$) es calcula amb la relació lineal empírica:
 
 $$
-m_{\text{lim}} = 7.93 - 5 \log_{10}\left(1 + 10^{\frac{B - 1}{2}}\right)
+m_{\text{lim}} = 7.6 - 0.5\,(B - 1)
 $$
 
-La luminància de fons del cel $L_{\text{sky}}$ transmesa al shader en $\text{cd/m}^2$ s'utilitza com a llindar de tall en el renderitzat de punts estel·lars, atenuant o ocultant automàticament les estrelles la brillantor de les quals quedi per sota del fons contaminant.
+Aquesta expressió assigna $7.6\text{ mag}$ a Bortle 1, $5.6\text{ mag}$ a Bortle 5 i $3.6\text{ mag}$ a Bortle 9 (coherent amb l'apartat 5.3). En **mode manual Magnitud**, la classe Bortle equivalent aproximada s'obté mitjançant la inversa acotada a $[1, 9]$.
+
+En **mode automàtic (VIIRS / SQM)**, a partir de la brillantor zenital estimada $\text{SQM}$ (en $\text{mag/arcsec}^2$), la magnitud límit visual a ull nu s'estima amb l'aproximació NELM d'Unihedron/Schaefer:
+
+$$
+m_{\text{lim}} = 7.93 - 5 \log_{10}\left(1 + 10^{4.316 - \text{SQM}/5}\right)
+$$
+
+En aquest mode, la classe Bortle equivalent s'assigna per llindars ordinals empírics sobre $\text{SQM}$ (no per la fórmula lineal anterior).
+
+El límit zenital resultant ($m_{\text{lim}}$, transmès al shader com a `u_zenithMagnitudeLimit`), combinat amb l'extinció atmosfèrica per massa d'aire, la supressió crepuscular i la finestra d'atenuació, determina quines estrelles són visibles i amb quina atenuació progressiva sobre el fons del cel.
 
 **Passos d'origen:** [Pas 7 — Cel, atmosfera i Bortle](tasques/completat/pas7.md), [Pas 8.7 — Il·luminació física](tasques/completat/pas8.7.md).
 
@@ -346,14 +358,11 @@ $$
 \cos b \cos(l - 33^\circ) \\
 \cos b \sin(l - 33^\circ) \\
 \sin b
-\end{pmatrix}
-=
-\begin{pmatrix}
+\end{pmatrix} = \begin{pmatrix}
 -0.054876 & -0.873437 & -0.483835 \\
 0.494109 & -0.444830 & 0.746982 \\
 -0.867666 & -0.198076 & 0.455984
-\end{pmatrix}
-\begin{pmatrix}
+\end{pmatrix} \begin{pmatrix}
 \cos \delta \cos \alpha \\
 \cos \delta \sin \alpha \\
 \sin \delta
