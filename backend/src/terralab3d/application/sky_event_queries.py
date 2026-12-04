@@ -12,6 +12,7 @@ from terralab3d.application.eclipse_directory import CATALOG_VERSION, list_eclip
 from terralab3d.application.ephemeris_events import EphemerisEvents, EventEphemeris, instant
 from terralab3d.domain.eclipses.temporal import _check_cancel
 from terralab3d.domain.horizon.calculations import geometric_horizon_elevation_deg
+from terralab3d.domain.horizon.models import HorizonQuality
 from terralab3d.domain.solar_system.models import ScientificObserver
 
 
@@ -42,10 +43,20 @@ class SkyEventQueries:
         visibility = horizon_at if isinstance(horizon_at, VisibilityHorizon) else VisibilityHorizon(
             None, geometric_horizon_elevation_deg(observer.elevation_m),
         )
+        if mode in ("discover", "pair") and visibility.require_terrain and (
+            visibility.profile is None
+            or visibility.profile.quality not in (HorizonQuality.REAL, HorizonQuality.PARTIAL_DEM)
+            or not visibility.profile.valid_mask.any()
+        ):
+            raise EphemerisResourcesUnavailable(
+                "El perfil de relleu d’aquest lloc encara no està disponible. "
+                "No es mostren efemèrides locals fins que se’n pugui verificar la visibilitat."
+            )
         if mode == "discover" and self.discovery is not None:
             kind = data.get("kind", "all")
             if self.discs is not None and kind in (SOLAR_TRANSIT, LUNAR_OCCULTATION):
-                return self.discs.query(data, observer, cancel, visibility)
+                result = self.discs.query(data, observer, cancel, visibility)
+                return self._with_terrain_coverage(result, visibility)
             additional = None
             if self.discs is not None and kind == "all" and self._merge_disc_highlights:
                 discs = self.discs
@@ -55,8 +66,18 @@ class SkyEventQueries:
 
                 def additional(a: float, b: float, actor: str) -> list[dict]:
                     return discs.highlights(observer, visibility, a, b, lo, hi, cancel, actor, stars)
-            return self.discovery.query(data, observer, generation, cancel, visibility, additional)
+            result = self.discovery.query(data, observer, generation, cancel, visibility, additional)
+            return self._with_terrain_coverage(result, visibility)
         return self.existing.query(data, observer, generation, cancel, visibility=visibility)
+
+    @staticmethod
+    def _with_terrain_coverage(result: dict, horizon: VisibilityHorizon) -> dict:
+        if not horizon.require_terrain:
+            return result
+        profile = horizon.profile
+        if profile is not None and profile.quality is HorizonQuality.PARTIAL_DEM:
+            result["terrainCoverage"] = "partial"
+        return result
 
     def eclipse_directory(
         self, data: dict, observer: ScientificObserver, generation: int,

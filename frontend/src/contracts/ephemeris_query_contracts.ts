@@ -54,6 +54,6 @@ export interface PreviewBody {
   readonly distanceKm: number;
 }
 export type EphemerisQueryResult = { readonly type: "ephemeris_query_result"; readonly requestId: string } & (
-  | { readonly status: "ok"; readonly rows: readonly EphemerisRow[]; readonly nextOffset?: number | null; readonly kernelGeneration: string; readonly reference?: string; readonly catalogAvailable?: boolean; readonly stellarCatalogAvailable?: boolean; readonly unavailableActors?: readonly string[]; readonly frames?: readonly (readonly PreviewBody[])[] }
+  | { readonly status: "ok"; readonly rows: readonly EphemerisRow[]; readonly nextOffset?: number | null; readonly kernelGeneration: string; readonly reference?: string; readonly catalogAvailable?: boolean; readonly stellarCatalogAvailable?: boolean; readonly terrainCoverage?: "partial"; readonly unavailableActors?: readonly string[]; readonly frames?: readonly (readonly PreviewBody[])[] }
   | { readonly status: "invalid" | "unavailable" | "stale" | "error"; readonly message: string }
 );

@@ -37,8 +37,8 @@ Predir passos davant d'un disc, no sols aproximacions, des de coordenades i altu
 ## Flux tècnic
 
 1. Rebre observador, perfil i revisió, interval UTC, tipus i filtres del directori. Per al Sol, cercar finestres candidates al voltant de les conjuncions inferiors dins de la cobertura, sense mostrejar vint anys a alta freqüència. Per a la Lluna, creuar planetes i cercar estrelles candidates amb un índex angular al llarg de la trajectòria, no tot el catàleg per mostra.
-2. Amb geometria aparent topocèntrica, comprovar l'ordre davant/darrere i refinar els instants en què la separació creua la suma dels radis aparents i, quan correspongui, el valor absolut de la diferència. Una estrella puntual té desaparició i reaparició; un planeta estès pot tenir contactes externs i interns. Modelar el limbe lunar circular en aquesta fase i marcar com a aproximats els rasant; no etiquetar una aproximació sense contacte com a ocultació.
-3. Retallar la finestra geomètrica amb el perfil d'horitzó del pas 22 i classificar els contactes segons la direcció aparent del punt de contacte, sense substituir-la per l'altura del centre. No descartar un esdeveniment amb màxim tapat si encara té un tram visible. Si manca DEM en la direcció pertinent, identificar el recurs alternatiu astronòmic. No aplicar límit nocturn.
+2. Amb geometria aparent topocèntrica, comprovar l'ordre davant/darrere i refinar els instants en què la separació creua la suma dels radis aparents i, quan correspongui, el valor absolut de la diferència. Una estrella puntual té desaparició i reaparició; un planeta estès pot tenir contactes externs i interns. Projectar l’estrella i la Lluna en el mateix ordre d’eixos locals (est, amunt, nord), i usar directament el raig de l’estrella puntual al comprovar l’horitzó. Modelar el limbe lunar circular en aquesta fase i marcar com a aproximats els rasant; no etiquetar una aproximació sense contacte com a ocultació.
+3. Retallar la finestra geomètrica amb el perfil d'horitzó del pas 22 i classificar els contactes segons la direcció aparent del punt de contacte, sense substituir-la per l'altura del centre. No descartar un esdeveniment amb màxim tapat si encara té un tram visible. Si el relleu és actiu, excloure direccions sense perfil DEM verificable i indicar aquesta limitació. Fora de la vista amb relleu, identificar el recurs alternatiu astronòmic. No aplicar límit nocturn.
 4. Retornar tipus, protagonistes, contactes etiquetats en UTC, trams visibles, context de llum, procedència i cobertura. Mantenir l'ordre cronològic i deduplicar amb les aproximacions ja detectades. Destacar els pròxims esdeveniments visibles dins la finestra ordinària i mantenir els filtres només a **Més…**. En targetes solars, advertir que mirar el Sol requereix protecció solar homologada adequada a l'instrument.
 
 ## Errors, cancel·lació i recursos
@@ -63,7 +63,7 @@ S'obté un trànsit de Mercuri de referència durant el dia i una ocultació lun
 - [x] Provar dia i nit, dos observadors amb circumstàncies diferents, carena sintètica parcial/total, sector sense DEM i cancel·lació.
 - [x] Verificar amb el backend real i Chromium les targetes, els filtres, l'advertiment solar i el salt a data. Desar resultats, temps de consulta i captures reproduïbles a `docs/evidencies/pas36.2/`.
 
-**Resultats verificats:** [contrast SPICE, comprovació del relleu sintètic i recorregut en Chromium](../../evidencies/pas36.2/validacio-transits-ocultacions.md). Els catàlegs i les proves no substitueixen l'homologació amb relleu real.
+**Resultats verificats:** [contrast SPICE, comprovació del relleu sintètic i recorregut en Chromium](../../evidencies/pas36.2/validacio-transits-ocultacions.md). El [cas de regressió 51 Piscium](../../evidencies/pas36.2/validacio-transits-ocultacions.md#regressió-51-piscium) valida que una ocultació sota l'horitzó no es recomani. Resta l’homologació amb relleu real.
 
 ## Fora d'abast
 

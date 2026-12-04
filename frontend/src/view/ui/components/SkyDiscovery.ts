@@ -32,6 +32,7 @@ function statusLine(): HTMLParagraphElement {
 function sectionNote(result: Extract<EphemerisQueryResult, { status: "ok" }>): string {
   return [
     result.catalogAvailable === false ? "OpenNGC no està instal·lat: només es mostren parelles de cossos mòbils." : "",
+    result.terrainCoverage === "partial" ? "No es mostren fenòmens en direccions sense dades de relleu." : "",
     result.stellarCatalogAvailable === false ? "Sense el catàleg SIMBAD: no es calculen ocultacions d’estrelles." : "",
     result.unavailableActors?.length ? "Sense dades d’algun cos durant l’interval." : "",
   ].filter(Boolean).join(" ");
@@ -178,7 +179,7 @@ class EventDirectoryPage {
 
     const hint = document.createElement("p");
     hint.textContent = mode === "discover"
-      ? "Fins a dos anys (vint per a trànsits solars). Només es mostren fenòmens visibles des d’aquí. Les ocultacions i els trànsits s’inclouen també de dia. Sense dades de relleu s’aplica l’horitzó astronòmic."
+      ? "Fins a dos anys (vint per a trànsits solars). Només es mostren fenòmens visibles des d’aquí. Les ocultacions i els trànsits s’inclouen també de dia. Si es mostra relleu, només es recomanen fenòmens amb perfil verificat en aquella direcció."
       : "Fins a cinc anys de simulació. El catàleg és mundial; la visibilitat i els contactes depenen del lloc d’observació.";
     this.element.append(hint, form, this.status, this.rows, this.more);
   }
@@ -292,6 +293,7 @@ export class SkyDiscovery {
   private currentUtc: number | null = null;
   private observerKey = "";
   private horizonKey = "";
+  private hasTerrainTiles = false;
   private observerTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private readonly bridge: WebSocketBridge, private readonly tonight: TonightDirectory,
@@ -379,6 +381,12 @@ export class SkyDiscovery {
         if (this.dialog.open && this.selected !== "tonight") this.activate(this.selected);
       }, 400);
     };
+    const invalidateEventVisibility = () => {
+      this.overview.discover.invalidate();
+      this.pages.discover.invalidate();
+      this.refresh();
+      if (this.dialog.open && this.selected === "discover") this.activate("discover");
+    };
     this.unsubscribe = bridge.addMessageListener({
       onSimulationTimeSnapshot: utc => {
         const next = Date.parse(utc);
@@ -402,10 +410,13 @@ export class SkyDiscovery {
         const key = `${metadata.observerGeneration}/${metadata.version}/${metadata.quality}`;
         if (key === this.horizonKey) return;
         this.horizonKey = key;
-        this.overview.discover.invalidate();
-        this.pages.discover.invalidate();
-        this.refresh();
-        if (this.dialog.open && this.selected === "discover") this.activate("discover");
+        invalidateEventVisibility();
+      },
+      onTerrainTileLayout: layout => {
+        const hasTiles = layout.keys.length > 0;
+        if (hasTiles === this.hasTerrainTiles) return;
+        this.hasTerrainTiles = hasTiles;
+        invalidateEventVisibility();
       },
     });
     this.unsubscribeState = bridge.addStateListener({ onBridgeStateChanged: state => {

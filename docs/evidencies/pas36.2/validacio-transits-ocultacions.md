@@ -24,3 +24,11 @@ En una execució de la bateria, la cerca SPICE de vint anys va trigar 1,89 s i l
 ![Trànsits solars amb Mercuri i el detall dels contactes](transit-mercuri.webp)
 
 ![Contactes de l'ocultació de Saturn vista des de Greenwich](ocultacio-saturn.webp)
+
+
+## Regressió 51 Piscium
+
+- Observador de la incidència: 41,212403° N, 0,807272° E; altura adoptada 378,5 m. Estrella: [51 Piscium (SIMBAD)](https://simbad.idia.ac.za/simbad/sim-id?Ident=%401414239&Name=%2A++51+Psc&submit=submit).
+- El 18/12/2026 a les 09:26:07 UTC, SPICE dona −29,07° d'altura al centre lunar. A `328f896`, la consulta produïa la targeta de «visible» encara que tots dos contactes fossin marcats com a no visibles. L'estrella usava els eixos nord i amunt intercanviats respecte de la Lluna.
+- Amb els eixos unificats, el resultat no apareix ni en «Tots» ni en «Ocultacions lunars». Una prova, amb els mateixos recursos SPICE, comprova també que projectar la direcció de la Lluna amb la matriu dona el vector local del mateix adaptador.
+- Proves addicionals amb relleu sintètic: perfil absent o sector sense DEM no es tracten com a verificats si la vista mostra relleu, però un perfil pla cobreix correctament la direcció. Es continuen mostrant els trànsits i les ocultacions que tenen contactes o trams visibles. La comprovació de la carena exacta amb el DEM de la captura continua pendent.

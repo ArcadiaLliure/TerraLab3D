@@ -78,11 +78,12 @@ class _SamplingPolicy:
 class VisibilityHorizon:
     profile: HorizonProfile | None
     geometric_elevation_deg: float
+    require_terrain: bool = False
 
     @property
     def revision(self) -> tuple:
         profile = self.profile
-        return (self.geometric_elevation_deg, None if profile is None else (
+        return (self.geometric_elevation_deg, self.require_terrain, None if profile is None else (
             profile.resource_id, profile.version, profile.content_key, profile.observer_generation,
         ))
 
@@ -105,9 +106,9 @@ class VisibilityHorizon:
             if not (math.isfinite(azimuth) and math.isfinite(altitude)):
                 return None
             reading, state = self.evaluate(azimuth, altitude)
-            if state is not TrajectoryVisibilityState.VISIBLE:
+            if state is not TrajectoryVisibilityState.VISIBLE or (self.require_terrain and not reading.terrain_covered):
                 return None
-            terrain = terrain and reading.provenance is HorizonProvenance.REAL
+            terrain = terrain and reading.terrain_covered
         return "terrain-sampled" if terrain else "geometric"
 
 
@@ -221,7 +222,7 @@ class ApparentTrajectorySampler:
 
     def capture_visibility_horizon(
         self, observer: ScientificObserver, use_terrain_horizon: bool,
-        *, observer_generation: int | None = None,
+        *, observer_generation: int | None = None, require_terrain: bool = False,
     ) -> VisibilityHorizon:
         profile = self._horizon_profile() if use_terrain_horizon else None
         geometric_horizon_deg = self.geometric_visibility_floor_deg(observer)
@@ -237,7 +238,7 @@ class ApparentTrajectorySampler:
             generation_matches = observer_generation is None or profile.observer_generation == observer_generation
             if not (location_matches and height_matches and generation_matches):
                 profile = None
-        return VisibilityHorizon(profile, geometric_horizon_deg)
+        return VisibilityHorizon(profile, geometric_horizon_deg, require_terrain)
 
     def visibility_horizon_snapshot(
         self, observer: ScientificObserver, use_terrain_horizon: bool,
@@ -915,7 +916,12 @@ def _horizon_reading(
     elevation = float(profile.horizon_elevation_deg[left]) + (
         float(profile.horizon_elevation_deg[right]) - float(profile.horizon_elevation_deg[left])
     ) * fraction
-    return HorizonReading(elevation, HorizonProvenance.REAL) if elevation > geometric_horizon_deg else fallback
+    if not math.isfinite(elevation):
+        return fallback
+    if elevation > geometric_horizon_deg:
+        return HorizonReading(elevation, HorizonProvenance.REAL, terrain_covered=True)
+    # El sòl astronòmic és més alt, però sí que s'ha comprovat el DEM.
+    return HorizonReading(geometric_horizon_deg, HorizonProvenance.FALLBACK_ASTRONOMICAL, terrain_covered=True)
 
 
 def _angular_separation_deg(left: ApparentPosition, right: ApparentPosition) -> float:

@@ -12,7 +12,7 @@ from terralab3d.application.disc_events import (
     DiscEvents, LUNAR_OCCULTATION, SOLAR_TRANSIT, _Disc, _Pair, _overlap,
 )
 from terralab3d.application.ephemeris_events import instant
-from terralab3d.application.sky_event_queries import SkyEventQueries
+from terralab3d.application.sky_event_queries import EphemerisResourcesUnavailable, SkyEventQueries
 from terralab3d.domain.eclipses.models import ApparentEventBody, AstronomicalEventEphemeris, GeometryQuality
 from terralab3d.domain.eclipses.temporal import EventSearchCancelled
 from terralab3d.domain.horizon.models import HorizonProfile, HorizonQuality
@@ -57,7 +57,7 @@ class SyntheticSky:
         return AstronomicalEventEphemeris(
             t, observer.latitude_deg, observer.longitude_deg, observer.elevation_m,
             self.kernel_generation, "synthetic", GeometryQuality.SCIENTIFIC, bodies,
-            icrf_to_enu=((1, 0, 0), (0, 0, 1), (0, 1, 0)),
+            icrf_to_wire_enu=((1, 0, 0), (0, 0, 1), (0, 1, 0)),
         )
 
     def geocentric_event_vectors(self, t, ids):
@@ -241,3 +241,48 @@ def test_summary_merges_lunar_event_without_duplicate():
     assert sum(row["kind"] == LUNAR_OCCULTATION for row in rows) == 1
     assert not any(row["actors"] == ("moon", "venus") and row["kind"] == "occultation" for row in rows)
     assert [row["utc"] for row in rows] == sorted(row["utc"] for row in rows)
+
+
+def test_51_piscium_rejected_at_reported_observer(science):
+    observer = ScientificObserver(41.212403, 0.807272, 378.5)
+    # SIMBAD ICRS J2000: 00h32m23.77894s, +06°57′19.7473″; V=5.679.
+    stars = [{"key": "51-psc", "main_id": "* 51 Psc",
+              "ra": 15 * (32/60 + 23.7789405384/3600),
+              "dec": 6 + 57/60 + 19.747317924/3600, "v": 5.679}]
+
+    def no_ngc():
+        raise FileNotFoundError()
+
+    assert science.provider is not None
+    t = instant("2026-12-18T09:26:07Z")
+    snapshot = science.provider.event_ephemeris(t, observer, ("moon",), include_body_orientation=False)
+    moon = snapshot.bodies[0]
+    assert moon.altitude_deg == pytest.approx(-29.07, abs=0.15)
+    assert snapshot.icrf_to_wire_enu is not None
+    projected = np.asarray(snapshot.icrf_to_wire_enu) @ np.asarray(moon.direction_icrf)
+    assert projected == pytest.approx(moon.direction_enu, abs=1e-10)
+    service = SkyEventQueries(science.provider, no_ngc, lambda: stars)
+    for kind in (LUNAR_OCCULTATION, "all"):
+        result = request(service, kind, "2026-12-18", "2026-12-19", observer, actor="51 Psc")
+        assert result["rows"] == []
+
+
+def test_resident_terrain_requires_confirmed_sector_without_rejecting_flat_dem():
+    service = SkyEventQueries(SyntheticSky(), lambda: None)
+    no_profile = VisibilityHorizon(None, 0, require_terrain=True)
+    with pytest.raises(EphemerisResourcesUnavailable, match="perfil de relleu"):
+        request(service, LUNAR_OCCULTATION, horizon=no_profile)
+
+    profile = ridge(np.zeros(360, dtype=np.float32)).profile
+    confirmed = VisibilityHorizon(profile, 0, require_terrain=True)
+    row, = request(service, LUNAR_OCCULTATION, horizon=confirmed)["rows"]
+    assert row["visibilityBasis"] == "terrain-sampled"
+
+    assert profile is not None
+    mask = np.ones(360, dtype=np.uint8)
+    mask[165:195] = 0
+    partial = VisibilityHorizon(replace(profile, quality=HorizonQuality.PARTIAL_DEM, valid_mask=mask),
+                                0, require_terrain=True)
+    result = request(service, LUNAR_OCCULTATION, horizon=partial)
+    assert result["rows"] == []
+    assert result["terrainCoverage"] == "partial"

@@ -88,6 +88,7 @@ class ApparentPosition:
 class HorizonReading:
     elevation_deg: float
     provenance: HorizonProvenance
+    terrain_covered: bool = False
 
 
 @dataclass(frozen=True, slots=True)

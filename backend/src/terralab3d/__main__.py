@@ -1444,6 +1444,10 @@ async def run() -> int:
         lambda observer, generation: visibility_sampler.capture_visibility_horizon(
             observer, horizon_enabled,
             observer_generation=terrain_horizon_generation if terrain_horizon_view is not None else generation,
+            # No donis per visible un sector sense perfil si la vista mostra relleu.
+            require_terrain=horizon_enabled and (
+                has_resident_terrain() or (navigation_hud_view or current_observer).location.elevation_m is not None
+            ),
         ),
     )
     trajectory_coordinator = ApparentTrajectoryCoordinator(visibility_sampler, bridge.send_apparent_trajectory)

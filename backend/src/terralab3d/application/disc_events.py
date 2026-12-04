@@ -152,9 +152,9 @@ class DiscEvents:
             if pair.star is None:
                 return bodies[pair.foreground], bodies[pair.background]
             assert direction is not None
-            if snapshot.icrf_to_enu is not None:
+            if snapshot.icrf_to_wire_enu is not None:
                 east, up, north = (sum(a * b for a, b in zip(axis, direction, strict=True))
-                                   for axis in snapshot.icrf_to_enu)
+                                   for axis in snapshot.icrf_to_wire_enu)
             else:
                 v = self.positions.position_at(pair.star, utc(t), observer).direction_enu
                 east, up, north = v.x, v.y, v.z
@@ -355,6 +355,9 @@ class DiscEvents:
         def at(t, internal=None):
             _check_cancel(cancel)
             fore, back = poses(t)
+            # Una estrella puntual defineix directament el raig del fenomen.
+            if back.radius == 0:
+                return _horizontal(back.horizontal)
             sep = angular_separation_deg(fore.horizontal, back.horizontal)
             if internal is True and fore.radius < back.radius:
                 return _horizontal(_towards(back.horizontal, fore.horizontal, back.radius))
@@ -365,6 +368,12 @@ class DiscEvents:
             return _horizontal(_towards(fore.horizontal, back.horizontal, (overlap_low + overlap_high) / 2))
 
         def basis(t, internal=None):
+            foreground, background = poses(t)
+            # Cap punt comú pot superar el sòl astronòmic si queda per sobre
+            # del limbe superior d'un dels cossos.
+            if any(_horizontal(disc.horizontal)[1] + disc.radius < horizon.geometric_elevation_deg
+                   for disc in (foreground, background)):
+                return None
             return horizon.simultaneous_basis((at(t, internal),))
 
         start = max(event.contacts[0][1], lo)
