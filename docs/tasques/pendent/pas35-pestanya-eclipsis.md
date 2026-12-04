@@ -2,15 +2,17 @@
 
 > **Estat:** parcial. **Estat funcional:** parcial. **Origen:** planificat. **Abast vigent:** pestanya d'eclipsis, integració observable i persistència associada.
 
-**A `best_today` (parcial verificat):** pestanya Solar/Lunar amb dates, contactes, filtre de visibilitat i salt temporal; fa servir la geometria i els contactes del pas 9. En solars, «tots» no és un cens global: mostra els solapaments geomètrics del lloc consultat, encara que siguin sota l'horitzó. Quan coincideix el perfil actiu, es comprova el terreny entre contactes cada cinc minuts i als instants clau; en cas contrari es mostra la base geomètrica. Resta el cens mundial de solars, el DEM real i l'homologació completa del pas 9 amb tots els recursos. [Captura](../../evidencies/pas35/eclipsi-lunar.webp) · [Validació](../../evidencies/pas32/validacio-efemerides.md).
+**A `best_today` (parcial):** **Cel** mostra automàticament els cinc eclipsis següents. **Més…** obre la tercera pestanya d'**Explora el cel**, amb fins a cinc anys per consulta i filtres de dates, solar/lunar, classificació i visibilitat local. El catàleg és mundial (452 registres NASA/GSFC, 2001–2100) i funciona sense connexió. Amb SPICE, refina la geometria i els contactes locals amb el pas 9; amb perfil de terreny aplicable, comprova el limbe entre contactes. Sense SPICE no s'inventa la visibilitat. Resten l'homologació amb DEM real i el vídeo. [Validació](../../evidencies/pas33/validacio-cercador.md).
 
 ## Descripció funcional
 
-El cercador mostra `[ Objectes ] [ Efemèrides ] [ Eclipsis ]`; la tercera pestanya llista eclipsis calculats, en descriu tipus i visibilitat des de l'observador i situa tota l'aplicació a l'instant clau amb un clic.
+El resum i el directori distingeixen les prediccions mundials de la visibilitat i el màxim locals. **Anar a la data** obre el màxim local disponible o, altrament, el mundial aproximat.
 
 ## Fonts a consultar
 
 - [TerraLab al commit auditat `1fbcf088a0bfc1f832fc0f2a8ba2808e3e783a7d`](https://github.com/ArcadiaLliure/TerraLab/tree/1fbcf088a0bfc1f832fc0f2a8ba2808e3e783a7d): oracle autoritzat de comportament.
+
+- [Catàleg solar de NASA/GSFC](https://eclipse.gsfc.nasa.gov/SEcat5/SE2001-2100.html) i [catàleg lunar de NASA/GSFC](https://eclipse.gsfc.nasa.gov/LEcat5/LE2001-2100.html): consultats i incorporats amb atribució a [THIRD-PARTY](../../../THIRD-PARTY.md).
 
 Decisions tancades de referència:
 - Aquest pas no reimplementa ni bifurca la geometria del pas 9.
@@ -43,7 +45,7 @@ Completar la vertical de «pestanya d'eclipsis» de punta a punta, mantenint la 
 
 ## Flux tècnic
 
-Tab Eclipsis + rang + observador → consulta del pas 9 → resultats versionats → filtre de visibilitat → files tipades → comanda global de temps i selecció.
+Catàleg mundial → interval i filtres → SPICE local opcional del pas 9 → files tipades → salt al rellotge global.
 
 ## Errors, cancel·lació i recursos
 
@@ -72,7 +74,7 @@ La pestanya llista i filtra eclipsis verificats pel motor existent, diferencia a
 - [ ] Rang buit, rang invàlid, canvi ràpid d'observador i error de kernel.
 - [ ] Exactitud d'“anar a la data” i preservació de selecció/tab.
 - [ ] Regressió de les proves científiques del pas 9.
-- [ ] Llista d'un període conegut contrastada amb fixtures/font autoritativa.
+- [x] Llista d'un període conegut contrastada amb fixtures/font autoritativa.
 - [ ] Captures dels filtres visible/tots i d'un eclipsi lunar/solar.
 - [ ] Vídeo d'“anar a la data”.
 - [ ] Resultat sense regressions de la suite del pas 9.

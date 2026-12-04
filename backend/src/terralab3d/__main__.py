@@ -59,7 +59,7 @@ from terralab3d.application.apparent_trajectory import (
     ApparentTrajectorySampler,
     observable_from_message,
 )
-from terralab3d.application.ephemeris_events import EphemerisEvents
+from terralab3d.application.sky_event_queries import SkyEventQueries
 from terralab3d.infrastructure.ephemeris_query_bridge import EphemerisQueryBridge
 from terralab3d.application.astronomical_events import (
     AstronomicalEventSearcher,
@@ -1427,7 +1427,10 @@ async def run() -> int:
         )
     ephemeris_queries = EphemerisQueryBridge(
         bridge,
-        EphemerisEvents(ephemeris_adapter) if isinstance(ephemeris_adapter, SpiceEphemerisAdapter) else None,
+        SkyEventQueries(
+            ephemeris_adapter if isinstance(ephemeris_adapter, SpiceEphemerisAdapter) else None,
+            deep_sky_adapter.load_visibility_snapshot,
+        ),
         lambda: scientific_observer(),
         lambda: observer_generation,
         lambda: horizon_coordinator.active_profile if horizon_enabled else None,

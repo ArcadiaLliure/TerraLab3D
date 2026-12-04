@@ -1,4 +1,4 @@
-import { AstronomicalSearchTabs } from "../components/EphemerisPanels";
+import { SkyDiscovery } from "../components/SkyDiscovery";
 import { TonightPanel } from "../components/TonightPanel";
 import type { SkyEnvironmentSnapshot } from "../../../contracts/sky_environment_contracts";
 import { lightPollutionStatus } from "../lightPollutionStatus";
@@ -93,7 +93,7 @@ export class SkyPage {
   private planckDustRow!: ResourceBackedLayerRow;
   private ngcRow!: ResourceBackedLayerRow;
   private searchWidget!: SearchWidget;
-  private readonly searchTabs: AstronomicalSearchTabs;
+  private readonly discovery: SkyDiscovery;
   private readonly tonightPanel: TonightPanel;
   private starTrailsPanel!: StarTrailsPanel;
 
@@ -115,27 +115,31 @@ export class SkyPage {
 
     this.searchWidget = new SearchWidget(this.bridge, {
       onSelect: (res) => {
-        if (res.kind !== "body" && res.coordinateSnapshot) {
-          this.searchTabs.setFixed({ id: res.displayName, ...res.coordinateSnapshot });
-        }
         if (this.options.onSearchSelected) {
           this.options.onSearchSelected(res);
         }
       }
     });
-    this.searchTabs = new AstronomicalSearchTabs(this.bridge, this.searchWidget.getElement(),
-      bodyId => this.options.onCenterEphemerisActor?.(bodyId));
-    this.element.appendChild(this.searchTabs.element);
+    this.element.append(this.searchWidget.getElement());
     this.tonightPanel = new TonightPanel(this.bridge, {
       useTerrain: () => this.options.useTerrainForTonight?.() ?? true,
       onManageCatalog: () => this.options.onManageResource?.("sky.ngc"),
-      onCenter: target => this.options.onSearchSelected?.({
-        targetRef: target.id, kind: "deep_sky", displayName: target.name,
-        score: target.score, availability: "available",
-        coordinateSnapshot: { raDeg: target.raDeg, decDeg: target.decDeg },
-      }),
+      onMore: () => this.discovery.open("tonight"),
+      onCenter: target => {
+        this.discovery.close();
+        this.options.onSearchSelected?.({
+          targetRef: target.id, kind: "deep_sky", displayName: target.name,
+          score: target.score, availability: "available",
+          coordinateSnapshot: { raDeg: target.raDeg, decDeg: target.decDeg },
+        });
+      },
     });
-    this.element.append(this.tonightPanel.element);
+    this.discovery = new SkyDiscovery(this.bridge, {
+      element: this.tonightPanel.directoryElement,
+      show: () => this.tonightPanel.showDirectory(),
+      hide: () => this.tonightPanel.hideDirectory(),
+    }, bodyId => this.options.onCenterEphemerisActor?.(bodyId));
+    this.element.append(this.tonightPanel.element, this.discovery.overviews);
 
     this.buildSolarSystemGroup();
     this.buildAtmoGroup();
@@ -673,13 +677,16 @@ export class SkyPage {
 
   public mount(container: HTMLElement): void {
     container.appendChild(this.element);
+    this.discovery.mount(document.body);
   }
 
-  public pauseEphemerides(): void { this.searchTabs.pause(); }
+  public resumeDiscovery(): void { this.discovery.resume(); }
+
+  public pauseEphemerides(): void { this.discovery.pause(); }
 
   public dispose(): void {
+    this.discovery.dispose();
     this.tonightPanel.dispose();
-    this.searchTabs.dispose();
     this.starCatalogCombo.dispose();
     this.milkyWayRow.destroy();
     this.planckDustRow.destroy();

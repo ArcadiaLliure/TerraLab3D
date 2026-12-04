@@ -20,6 +20,7 @@ export interface ShellCallbacks {
   onSetRealtime?: (enabled: boolean) => void;
   onOpenResourceManager?: () => void;
   onPageHidden?: (pageId: string) => void;
+  onPageShown?: (pageId: string) => void;
 }
 
 export class Shell {
@@ -223,6 +224,7 @@ export class Shell {
         p.container.style.display = "none";
       }
     });
+    if (this.isDrawerOpen) this.callbacks.onPageShown?.(pageId);
   }
 
   public updateRealtimeUI(isRealtime: boolean): void {
@@ -249,6 +251,7 @@ export class Shell {
   public openDrawer() {
     this.isDrawerOpen = true;
     this.drawer.classList.remove("collapsed");
+    this.callbacks.onPageShown?.(this.activePageId);
   }
 
   public closeDrawer() {

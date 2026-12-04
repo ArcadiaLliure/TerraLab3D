@@ -2,7 +2,7 @@
 
 > **Estat:** parcial. **Estat funcional:** parcial. **Origen:** planificat. **Abast vigent:** motor general d'efemèrides, integració observable i persistència associada.
 
-**A `best_today` (parcial verificat):** el backend comparteix mostreig/refinament amb el pas 9. Consultes d'una parella explícita: dos cossos dinàmics o un cos i un punt ICRF del catàleg. El mínim es classifica per proximitat angular i solapament de discos; no és una conjunció en longitud eclíptica. La sortida es pagina de vuit en vuit i conserva generació de nuclis i referència. La consulta és cancel·lable per connexió i canal; els resultats antics no reemplacen els nous. Resten l'homologació completa dels contactes i de casos tangencials, precisió i càrrega amb més actors/satèl·lits. [Validació](../../evidencies/pas32/validacio-efemerides.md).
+**A `best_today` (parcial):** la consulta per parelles es manté com a API. La descoberta automàtica combina cossos mòbils entre si (sense el Sol, consultat per separat) i amb candidats OpenNGC d'un índex equatorial, sense producte cartesià de catàleg. La trajectòria topocèntrica es mostreja cada 3 hores en blocs de 14 dies, amb refinament fins a 20 s quan es detecta un mínim. Es destaquen aproximacions mòbil–mòbil dins de 3°, solapaments de discos i aproximacions fins a 1° a objectes de cel profund coneguts o brillants. Es poden incloure altres mínims estrets (fins a 0,12°). No es modelen discos OpenNGC ni es garanteix exhaustivitat dels fenòmens curts. Si manca un cos o un catàleg, es declara. Resten homologació de contactes i casos tangencials, precisió i cobertura amb tots els nuclis. [Proves de descoberta](../../evidencies/pas33/validacio-cercador.md).
 
 ## Descripció funcional
 

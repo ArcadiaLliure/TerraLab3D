@@ -2,20 +2,20 @@
 
 > **Estat:** parcial. **Estat funcional:** parcial. **Origen:** planificat. **Abast vigent:** cercador d'objectes i efemèrides, integració observable i persistència associada.
 
-**A `best_today` (parcial verificat):** pestanyes separades amb consulta acotada, resultat, pàgina següent, centrat de cos i salt a una data UTC. Per usar un objecte fix, selecciona'l primer a Objectes i tria «Objecte fix seleccionat» com a segon actor. El cercador no aporta una comanda fictícia «Afegir al pla»: depèn del planificador pendent del pas 31. Resten auditoria de lector de pantalla i llista gran, vídeo i integració amb el pla. [Validació](../../evidencies/pas33/validacio-cercador.md).
+**A `best_today` (parcial):** el cercador ordinari d'objectes es manté. A **Cel** apareixen automàticament les cinc fites destacades següents, sense triar dues parelles ni mostrar filtres. **Més…** obre la mateixa finestra **Explora el cel** del pas 31, a la pestanya **Efemèrides**. El llistat cronològic paginat abasta fins a dos anys de simulació, amb cerca avançada per dates UTC, tipus i fragment del nom d'un actor. La targeta mostra els participants i permet centrar el primer cos o anar a la data. Falta «Afegir al pla» (pas 31), l'auditoria completa d'accessibilitat i el vídeo. [Validació](../../evidencies/pas33/validacio-cercador.md).
 
 ## Descripció funcional
 
-L'usuari obre un únic cercador, alterna entre Objectes i Efemèrides, filtra tipus i interval, inspecciona resultats tipats i pot centrar un objecte, anar a l'instant d'un esdeveniment o afegir-lo al pla.
+El resum respon què passarà properament. La finestra compartida permet explorar i filtrar el directori sencer de l'interval, preservant l'accés independent a la cerca d'objectes habitual.
 
 ## Fonts a consultar
 
 - [TerraLab al commit auditat `1fbcf088a0bfc1f832fc0f2a8ba2808e3e783a7d`](https://github.com/ArcadiaLliure/TerraLab/tree/1fbcf088a0bfc1f832fc0f2a8ba2808e3e783a7d): oracle autoritzat de comportament.
 
 Decisions tancades de referència:
-- El panell conserva una sola caixa/entrada i dues pestanyes de primer nivell: Objectes i Efemèrides; Eclipsis s'afegirà com a extensió al pas 35.
+- El resum no conté paràmetres. La finestra compartida té tres pestanyes: nit, efemèrides i eclipsis.
 - Canviar de pestanya conserva la consulta compatible, però cada pestanya manté filtres i paginació propis.
-- Efemèrides exigeix interval acotat i ofereix presets propers; no llança consultes obertes silencioses.
+- Efemèrides arrenca amb un interval acotat de dos anys i exposa dates, actor i tipus només al directori.
 - Els resultats d'objecte mantenen la selecció actual; els d'esdeveniment exposen actors, instant/interval, tipus, geometria i procedència.
 - “Anar a la data” actualitza el temps i l'escena de forma atòmica. “Afegir al pla” usa la comanda comuna del pas 31.
 
@@ -86,7 +86,7 @@ Miniatures animades i la presentació específica d'eclipsis.
 
 ## Instrucció per a Codex
 
-Amplia el cercador existent amb estat i resultats tipats per pestanya. Consumeix el motor del pas 32, conserva la selecció d'objectes i aplica `latest-wins` a totes les consultes asíncrones.
+Mantén el cercador ordinari i integra la descoberta i els resultats tipats a la finestra compartida. Consumeix el motor del pas 32, conserva la selecció d'objectes i aplica `latest-wins` a totes les consultes asíncrones.
 
 ## Treball pendent
 

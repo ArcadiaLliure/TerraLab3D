@@ -1,5 +1,7 @@
 # Validació dels passos 32–36
 
+> Evidència de la primera versió per parelles. Per al comportament vigent de descoberta i catàleg mundial, consulta la [prova d'Explora el cel](../pas33/validacio-cercador.md).
+
 ## Entorn i reproducció
 
 S'han baixat directament els quatre fitxers NAIF del manifest de l'aplicació i se n'han comprovat els SHA-256: `naif0012.tls`, `pck00011.tpc`, `de440s.bsp` i `mar099s.bsp`. El manifest de prova té només aquests quatre fitxers instal·lats. L'adaptador fa servir `IAU_EARTH` en absència del PCK binari terrestre; la prova no homologa ITRF93, LOLA, Io ni el DEM real.

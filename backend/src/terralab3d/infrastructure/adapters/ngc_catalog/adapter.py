@@ -105,12 +105,11 @@ def _to_opt_int(value: object) -> 'int | None':
             return int(m.group(0)) if m else None
     except Exception: return None
 
-def _first_common_name(value: object) -> 'str | None':
-    text = str(value or "").strip()
-    if not text: return None
-    for sep in ("|", ";"): text = text.replace(sep, ",")
-    parts = [p.strip() for p in text.split(",") if p.strip()]
-    return parts[0] if parts else None
+def _catalog_aliases(value: object) -> tuple[str, ...]:
+    return tuple(part.strip() for part in re.split(r"[,;|]", str(value or "")) if part.strip())
+
+def _first_common_name(value: object) -> str | None:
+    return next(iter(_catalog_aliases(value)), None)
 
 def _normalize_obj_name(name: str) -> str:
     text = str(name or "").strip()
@@ -366,6 +365,7 @@ class NgcSearchItem:
     kind: DeepSkyKind = DeepSkyKind.OTHER
     v_magnitude: float | None = None
     major_axis_arcmin: float | None = None
+    aliases: tuple[str, ...] = ()
 
 
 class NgcCatalogAdapter(DeepSkyCatalogPort):
@@ -484,6 +484,10 @@ class NgcCatalogAdapter(DeepSkyCatalogPort):
                             kind=_map_type(kind)[0],
                             v_magnitude=to_opt_float(_pick_value(mapped, "mag_v", "vmag")) if strict else None,
                             major_axis_arcmin=_search_major_arcmin(mapped) if strict else None,
+                            aliases=tuple(dict.fromkeys((
+                                *_catalog_aliases(_pick_value(mapped, "comname", "common_names", "common names")),
+                                *_catalog_aliases(_pick_value(mapped, "identifiers", "aliases")),
+                            ))) if strict else (),
                         ))
         except Exception as e:
             if strict:

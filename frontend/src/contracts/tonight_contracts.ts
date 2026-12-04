@@ -7,6 +7,7 @@ export type TonightObjectKind =
 export interface TonightRecommendation {
   readonly id: string;
   readonly name: string;
+  readonly aliases?: readonly string[];
   readonly kind: TonightObjectKind;
   readonly magnitudeV: number | null;
   readonly majorAxisArcmin: number | null;

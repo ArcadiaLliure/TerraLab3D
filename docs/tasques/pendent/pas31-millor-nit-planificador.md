@@ -7,7 +7,7 @@
 L'usuari consulta objectes recomanats per a la ubicació i nit actuals, els filtra i afegeix a un pla integrat a la barra temporal; allí mou i redimensiona blocs, veu qualitat, solapaments i trànsits de meridià, desfà eliminacions i pot generar una proposta automàtica editable.
 
 
-**Primera iteració disponible a `best_today`:** panell lateral a la pestanya Cel, separat del quadre de cerca. Presenta fins a cinc objectes OpenNGC, amb filtre de direcció, miniatures vectorials SVG locals per tipus i una acció que centra la vista sense canviar l'hora simulada. Fa servir la posició i l'hora capturades en fer la consulta. En moure's o canviar la data, es pot refrescar explícitament.
+**A `best_today` (parcial):** el panell de **Cel** mostra cinc objectes OpenNGC i tota la targeta centra la vista sense canviar l'hora. **Més…** obre **Explora el cel** a la pestanya de la nit, amb tots els objectes elegibles ordenats, avatars SVG, cerca immediata per fragments del nom, identificador o àlies i filtre d'orientació. No hi ha tall de magnitud. La cerca compara la llista completa i presenta targetes per lots. S'inclouen franges estimades d'almenys deu minuts amb mostreig de 90 s com a màxim i horitzó compartit amb el pas 22; **Actualitza** repeteix la consulta des del lloc i l'hora de simulació vigents. El planificador continua pendent.
 
 ## Fonts a consultar
 
@@ -16,7 +16,7 @@ L'usuari consulta objectes recomanats per a la ubicació i nit actuals, els filt
 Decisions tancades de referència:
 - “El millor d'aquesta nit” és un panell lateral, obert des d'una targeta compacta a la dreta sobre el bloc de capes; no forma part del quadre de cerca.
 - Cada resultat mostra nom, tipus, magnitud, mida angular, inici/final, altura màxima i una corba d'altura en V invertida.
-- Els filtres són multiselecció tipus Excel, combinables per columna. La targeta destacada usa miniatures pròpies, no fotografies externes.
+- No hi ha filtres al resum. A la finestra, cerca textual i orientació; filtres multiselecció per columna queden pendents. Les targetes fan servir icones SVG pròpies, no fotografies externes.
 - El planificador és una banda sobre [`TimeBar.ts`](../../../frontend/src/view/ui/components/TimeBar.ts), no una pantalla nova.
 - Vora esquerra/dreta redimensiona; centre desplaça; X elimina i ofereix “Desfer”. Hi ha snapping suau a límits veïns.
 - Score 0–100: 0–35 vermell, 35–80 groc, 80–100 verd. Els solapaments usen una trama diferent del color de qualitat.

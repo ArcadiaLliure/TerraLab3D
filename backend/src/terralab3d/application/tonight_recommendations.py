@@ -10,11 +10,11 @@ from typing import TYPE_CHECKING
 
 from terralab3d.application.astronomical_events import EventSearchCancelled
 from terralab3d.application.fixed_sky_visibility import FixedSkyVisibilityQuery, FixedSkyVisibilityRequest
-from terralab3d.application.observable_positions import ObservablePositionService
 from terralab3d.domain.solar_system.models import ScientificObserver
 from terralab3d.domain.time.engine import AstronomicalEngine
 from terralab3d.domain.visibility.fixed_catalog_index import FixedCatalogIndex
 from terralab3d.domain.visibility.sidereal_coverage import AzimuthSector
+from terralab3d.domain.visibility.tonight_windows import sample_tonight_windows
 if TYPE_CHECKING:
     from terralab3d.infrastructure.adapters.ngc_catalog.adapter import NgcSearchItem
 
@@ -23,10 +23,9 @@ SECTORS: dict[str, AzimuthSector] = {
     for index, key in enumerate(("N", "NE", "E", "SE", "S", "SO", "O", "NO"))
 }
 _SUN_LIMIT_DEG = -18.0
-_MAX_MAGNITUDE_V = 10.5
 _NIGHT_STEP = timedelta(minutes=10)
 _MIN_WINDOW = timedelta(minutes=10)
-_TOP_COUNT = 5
+_CATALOG_STEP_SECONDS = 90
 
 
 def _utc(value: datetime) -> str:
@@ -90,7 +89,6 @@ class TonightRecommendations:
         self._catalog_snapshot = catalog_snapshot
         self._visibility = visibility
         self._time = time
-        self._positions = ObservablePositionService(None, time)
         self._lock = threading.Lock()
         self._cached: tuple[FixedCatalogIndex, dict[str, NgcSearchItem]] | None = None
 
@@ -98,17 +96,7 @@ class TonightRecommendations:
         full, rows = self._catalog_snapshot()
         with self._lock:
             if self._cached is None or self._cached[0].version != full.version:
-                details = {
-                    row.name: row for row in rows
-                    if row.messier_nr or (row.kind.value != "other" and row.v_magnitude is not None
-                                          and math.isfinite(row.v_magnitude)
-                                          and row.v_magnitude <= _MAX_MAGNITUDE_V)
-                }
-                subset = FixedCatalogIndex(
-                    (target for target in full.objects if target.object_id in details),
-                    version=full.version,
-                )
-                self._cached = subset, details
+                self._cached = full, {row.name: row for row in rows}
             return self._cached
 
     def recommend(
@@ -137,51 +125,44 @@ class TonightRecommendations:
             () if sector == "all" else (SECTORS[sector],),
             sample_count=32, use_terrain_horizon=use_terrain,
         )
-        result = self._visibility.query(catalog, request, cancel=cancel)
-        targets = {target.object_id: target for target in catalog.objects}
+        if cancel.is_set():
+            raise EventSearchCancelled()
+        targets, profile, fallback = self._visibility.candidates_with_horizon(catalog, request)
+        intervals = math.ceil((end - start).total_seconds() / _CATALOG_STEP_SECONDS)
+        times = tuple(start + (end - start) * (i / intervals) for i in range(intervals + 1))
+        sidereal = tuple(self._time.local_sidereal_angle_deg(at, observer.longitude_deg) for at in times)
         ranked = []
-        for row in result.objects:
-            if cancel.is_set():
-                raise EventSearchCancelled()
-            # Les franges són del motor compartit; aquí es tria quina recomanar.
-            windows = [window for window in row.windows if window.end_utc - window.start_utc >= _MIN_WINDOW]
-            if not windows:
-                continue
-            target, metadata = targets[row.object_id], details[row.object_id]
+        for target, windows in sample_tonight_windows(
+            targets, times, sidereal, observer.latitude_deg, profile, fallback,
+            request.sectors, _MIN_WINDOW, cancel,
+        ):
+            metadata = details[target.object_id]
             magnitude = metadata.v_magnitude
             if magnitude is not None and not math.isfinite(magnitude):
                 magnitude = None
             for window in windows:
-                length = window.end_utc - window.start_utc
-                probes = [window.start_utc + length * (index / 8) for index in range(9)]
-                peak = max(
-                    (self._positions.position_at(target, at, observer) for at in probes),
-                    key=lambda position: position.altitude_deg,
-                )
-                useful_minutes = length.total_seconds() / 60
-                height = max(0.0, min(1.0, peak.altitude_deg / 90))
+                useful_minutes = (window.end - window.start).total_seconds() / 60
+                height = max(0.0, min(1.0, window.peak_altitude_deg / 90))
                 duration = min(1.0, useful_minutes / 120)
                 brightness = 0.0 if magnitude is None else max(0.0, min(1.0, (12 - magnitude) / 10))
                 score = round(100 * (0.50 * height + 0.30 * duration + 0.20 * brightness))
                 ranked.append((
-                    -score, -useful_minutes, row.object_id, window.start_utc, {
-                        "id": row.object_id,
+                    -score, -useful_minutes, target.object_id, window.start, {
+                        "id": target.object_id,
                         "name": target.display_name if not metadata.messier_nr else f"M{metadata.messier_nr} · {target.display_name}",
+                        "aliases": metadata.aliases,
                         "kind": metadata.kind.value, "magnitudeV": magnitude,
                         "majorAxisArcmin": metadata.major_axis_arcmin,
-                        "startUtc": _utc(window.start_utc), "endUtc": _utc(window.end_utc),
-                        "peakUtc": _utc(peak.instant_utc), "peakAltitudeDeg": round(peak.altitude_deg, 1),
+                        "startUtc": _utc(window.start), "endUtc": _utc(window.end),
+                        "peakUtc": _utc(window.peak), "peakAltitudeDeg": round(window.peak_altitude_deg, 1),
                         "score": score, "raDeg": target.right_ascension_deg, "decDeg": target.declination_deg,
-                        "horizon": window.horizon_provenance.value,
+                        "horizon": window.horizon.value,
                     },
                 ))
         objects = {}
         for *_, card in sorted(ranked, key=lambda row: row[:-1]):
             objects.setdefault(card["id"], card)
-            if len(objects) == _TOP_COUNT:
-                break
         return {
             "status": "ok", "observer": context, "nightStartUtc": _utc(start),
             "nightEndUtc": _utc(end), "objects": list(objects.values()),
-            "hasInsufficientData": result.has_insufficient_data,
         }

@@ -6,8 +6,9 @@ import logging
 import time
 import threading
 from collections.abc import Callable
+from typing import Protocol
 
-from terralab3d.application.ephemeris_events import EphemerisEvents
+from terralab3d.application.sky_event_queries import EphemerisResourcesUnavailable
 from terralab3d.domain.eclipses.temporal import EventSearchCancelled
 from terralab3d.domain.horizon.models import HorizonProfile
 from terralab3d.domain.solar_system.models import ScientificObserver
@@ -16,9 +17,16 @@ from terralab3d.infrastructure.websocket_bridge import WebSocketBridge
 log = logging.getLogger(__name__)
 
 
+class EphemerisQueryPort(Protocol):
+    def query(
+        self, data: dict, observer: ScientificObserver, generation: int, cancel: threading.Event,
+        horizon_at: Callable[[float], float] | None,
+    ) -> dict: ...
+
+
 class EphemerisQueryBridge:
     def __init__(
-        self, bridge: WebSocketBridge, service: EphemerisEvents | None,
+        self, bridge: WebSocketBridge, service: EphemerisQueryPort,
         observer: Callable[[], ScientificObserver], generation: Callable[[], int],
         horizon: Callable[[], HorizonProfile | None],
     ) -> None:
@@ -37,7 +45,7 @@ class EphemerisQueryBridge:
         channel = data.get("channel")
         if not client or not isinstance(request, str) or not 1 <= len(request) <= 80:
             return
-        if channel not in ("search", "inspection", "preview"):
+        if channel not in ("search", "inspection", "preview", "overview-events", "overview-eclipses"):
             return
         key = (client, channel)
         self.stop(key)
@@ -86,9 +94,6 @@ class EphemerisQueryBridge:
 
         started = time.perf_counter()
         try:
-            if self.service is None:
-                await send("unavailable", message="La consulta requereix SPICE i els nuclis d'efemèrides.")
-                return
             async with self.slots:
                 if cancel.is_set():
                     return
@@ -103,6 +108,8 @@ class EphemerisQueryBridge:
                 await send("ok", **result)
         except EventSearchCancelled:
             pass
+        except EphemerisResourcesUnavailable as exc:
+            await send("unavailable", message=str(exc))
         except (ValueError, KeyError, TypeError) as exc:
             await send("invalid", message=str(exc))
         except Exception:

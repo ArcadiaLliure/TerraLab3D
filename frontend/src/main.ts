@@ -101,6 +101,7 @@ function main(): void {
   let skyPage: SkyPage;
   const shell = new Shell({
     onPageHidden: id => { if (id === "sky") skyPage?.pauseEphemerides(); },
+    onPageShown: id => { if (id === "sky") skyPage?.resumeDiscovery(); },
     onSetRealtime: (enabled) => {
       timeBar.setRealtimeMode(enabled);
       bridge.sendSetRealtimeMode(enabled);

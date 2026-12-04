@@ -205,6 +205,13 @@ class ApparentTrajectorySampler:
                 profile = None
         return _VisibilityHorizon(profile, geometric_horizon_deg)
 
+    def visibility_horizon_snapshot(
+        self, observer: ScientificObserver, use_terrain_horizon: bool,
+    ) -> tuple[HorizonProfile | None, float]:
+        """Mateix perfil aplicable i límit astronòmic que una trajectòria detallada."""
+        horizon = self._capture_visibility_horizon(observer, use_terrain_horizon)
+        return horizon.profile, horizon.geometric_elevation_deg
+
     def sample_visibility_windows(
         self,
         observables: Sequence[ObservableObject],

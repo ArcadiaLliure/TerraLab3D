@@ -38,14 +38,26 @@ try {
   const all = await rows();
   assert(all.every(row => row.hasSvg));
   assert(new Set(all.map(row => row.kind)).size >= 2);
+  assert.equal(await page.$(`${panel} select`), null);
   if (process.env.TERRALAB_TONIGHT_SCREENSHOT) await page.screenshot({path: process.env.TERRALAB_TONIGHT_SCREENSHOT});
   const initialId = await page.evaluate(() => window.tonightTestResult.requestId);
-  await page.select(`${panel} select`, "NO");
+  await page.click(`${panel} button[aria-label="Més objectes d’aquesta nit"]`);
+  const directory = "[data-tonight-directory]";
+  await page.waitForFunction(p => document.querySelectorAll(`${p} [data-tonight-card]`).length > 5, { timeout: 30_000 }, directory);
+  await page.type(`${directory} input[type="search"]`, "iNg Nebula");
+  await page.waitForFunction(p => [...document.querySelectorAll(`${p} [data-tonight-card]`)]
+    .some(card => card.dataset.tonightCard === "NGC6720" && /Ring Nebula/i.test(card.textContent)), { timeout: 10_000 }, directory);
+  await page.$eval(`${directory} input[type="search"]`, node => {
+    node.value = "";
+    node.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await page.select(`${directory} select`, "NO");
   await page.waitForFunction((p, id) => window.tonightTestResult?.requestId !== id
     && document.querySelectorAll(`${p} li`).length > 0, { timeout: 30_000 }, panel, initialId);
   const northwest = await rows();
   assert.notDeepEqual(northwest.map(row => row.name), all.map(row => row.name));
   assert(northwest.every(row => row.hasSvg));
+  await page.keyboard.press("Escape");
   const pose = await page.evaluate(() => window.__terraLab.cameraRig.pose());
   await page.click(`${panel} li button`);
   await page.waitForFunction(p => {

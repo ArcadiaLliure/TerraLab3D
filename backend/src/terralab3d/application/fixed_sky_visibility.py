@@ -9,6 +9,7 @@ from datetime import datetime, timedelta, timezone
 
 from terralab3d.application.apparent_trajectory import ApparentTrajectorySampler
 from terralab3d.application.astronomical_events import EventSearchCancelled
+from terralab3d.domain.horizon.models import HorizonProfile
 from terralab3d.domain.solar_system.models import ScientificObserver
 from terralab3d.domain.time.engine import AstronomicalEngine
 from terralab3d.domain.visibility.calculations import SIDEREAL_DAY_SECONDS
@@ -97,6 +98,19 @@ class FixedSkyVisibilityQuery:
     ) -> None:
         self._sampler = sampler
         self._time = time or AstronomicalEngine()
+
+    def candidates_with_horizon(
+        self, catalog: FixedCatalogIndex, request: FixedSkyVisibilityRequest,
+    ) -> tuple[tuple[ObservableObject, ...], HorizonProfile | None, float]:
+        """Preselecció conservadora i horitzó comú per a consumidors de catàleg."""
+        sectors = request.sectors or _FULL_SKY
+        sweep = _SiderealSweep(request, self._time)
+        profile, floor = self._sampler.visibility_horizon_snapshot(request.observer, request.use_terrain_horizon)
+        if sweep.swept_deg >= 360 and any(s.width_deg == 360 for s in sectors):
+            return catalog.objects, profile, floor
+        return catalog.candidates(swept_equatorial_bounds(
+            request.observer.latitude_deg, sweep.start_deg, sweep.swept_deg, floor, sectors,
+        )), profile, floor
 
     def query(
         self,

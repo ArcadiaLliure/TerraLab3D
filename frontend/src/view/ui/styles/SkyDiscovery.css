@@ -1,0 +1,93 @@
+/* Panell i finestra de descoberta comparteixen els colors i el ritme del Cel. */
+.sky-discovery,
+.sky-event-overview {
+  display: grid;
+  gap: 8px;
+}
+
+.sky-event-overview {
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface-raised);
+}
+
+.sky-event-overview header,
+.sky-directory header,
+.sky-directory nav,
+.sky-event-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.sky-event-overview header,
+.sky-directory header { justify-content: space-between; }
+.sky-event-overview strong { color: var(--color-text); }
+.sky-event-overview p,
+.sky-directory p { margin: 0; }
+
+.sky-directory {
+  color-scheme: dark;
+  color: var(--color-text);
+  background: radial-gradient(ellipse at 60% 0, #181d36, transparent 55%), var(--color-surface-raised);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 16px;
+  padding: clamp(14px, 3vw, 26px);
+  width: min(940px, calc(100vw - 24px));
+  max-width: none;
+  max-height: min(84dvh, 760px);
+  overflow: auto;
+  box-shadow: 0 24px 80px #02040ace;
+  font-size: 13px;
+}
+.sky-directory::backdrop { background: #02040abf; backdrop-filter: blur(4px); }
+.sky-directory h2 { margin: 0; font-size: clamp(20px, 3vw, 28px); }
+.sky-directory header small { color: var(--color-gold-bright); font-weight: 650; letter-spacing: .12em; }
+.sky-directory nav { margin: 16px 0; border-bottom: 1px solid var(--color-border); padding-bottom: 9px; }
+.sky-directory button,
+.sky-event-overview button {
+  padding: .42em .7em;
+  color: var(--color-text);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 6px;
+  background: var(--button-bg);
+  cursor: pointer;
+}
+.sky-directory button:hover,
+.sky-event-overview button:hover { background: var(--button-hover); }
+.sky-directory button[aria-selected="true"] { color: var(--color-gold-bright); border-color: var(--color-gold); }
+.sky-directory button:focus-visible,
+.sky-event-overview button:focus-visible { outline: 2px solid var(--color-cyan); outline-offset: 2px; }
+.sky-directory button:disabled { opacity: .65; cursor: default; }
+.sky-event-advanced { display: grid; gap: 12px; }
+.sky-event-advanced form { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.sky-event-advanced label { display: grid; gap: 4px; }
+.sky-event-advanced input:not([type="checkbox"]),
+.sky-event-advanced select {
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 6px;
+  padding: 5px;
+  min-height: 32px;
+}
+.sky-event-list { display: grid; gap: 6px; min-width: 0; }
+.sky-directory .sky-event-list { grid-template-columns: repeat(auto-fit, minmax(min(100%, 256px), 1fr)); gap: 10px; }
+.sky-event-card {
+  display: grid;
+  gap: 5px;
+  align-content: start;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-text-dim);
+  padding: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sky-event-card strong { color: var(--color-text); }
+.sky-event-card time { color: var(--color-gold-bright); font-variant-numeric: tabular-nums; }
+.sky-event-card button { justify-self: start; }
+.sky-event-card img { max-width: 100%; }

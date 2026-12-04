@@ -47,55 +47,118 @@ export function tonightAvatarMarkup(kind: TonightObjectKind): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" width="36" height="36" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" style="color:${PALETTE[symbol]}">${SYMBOLS[symbol]}</svg>`;
 }
 
+const directoryPageSize = 48;
+const listStyle = "display:grid;gap:8px;list-style:none;padding:0;margin:6px 0";
+const cardStyle = actionStyle + ";width:100%;display:grid;grid-template-columns:38px minmax(0,1fr);gap:8px;padding:8px;text-align:left;background:var(--color-surface-raised)";
+
+function catalogLabel(id: string): string {
+  return id.replace(/^(NGC|IC)(?=[0-9])/i, "$1 ");
+}
+
+function normalizeQuery(value: string): string {
+  return value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("ca").trim();
+}
+
+function searchText(target: TonightRecommendation): string {
+  return normalizeQuery([target.name, target.id, catalogLabel(target.id), ...(target.aliases ?? [])].join("\n"));
+}
+
 interface TonightPanelOptions {
   onCenter(result: TonightRecommendation): void;
+  onMore?: () => void;
   onManageCatalog?: () => void;
   useTerrain(): boolean;
 }
 
 export class TonightPanel {
   readonly element = element("details", "", "padding:8px 10px;border:1px solid var(--color-border);border-radius:8px;background:var(--color-surface-raised)");
+  readonly directoryElement = element("section", "", "min-width:0");
   private readonly status = element("p", "", "margin:8px 0;font-size:11px");
-  private readonly cards = element("ol", "", "display:grid;gap:6px;list-style:none;padding:0;margin:6px 0");
+  private readonly directoryStatus = element("p", "", "margin:8px 0;font-size:11px");
+  private readonly cards = element("ol", "", listStyle);
+  private readonly directoryCards = element("ol", "", listStyle + ";grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))");
   private readonly direction = element("select", "", actionStyle);
+  private readonly search = element("input", "", actionStyle + ";min-width:0;flex:1");
+  private readonly loadMore = element("button", "Mostra’n més", actionStyle);
+  private readonly matchCount = element("p", "", "font-size:11px");
   private readonly unsubscribe: () => void;
   private readonly unsubscribeState: () => void;
   private activeRequest: string | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private serial = 0;
+  private directoryOpen = false;
+  private indexed: readonly { target: TonightRecommendation; text: string }[] = [];
+  private matches: readonly TonightRecommendation[] = [];
+  private rendered = 0;
 
   constructor(private readonly bridge: WebSocketBridge, private readonly options: TonightPanelOptions) {
     this.element.dataset.panel = "tonight";
-    this.status.setAttribute("role", "status");
-    this.status.setAttribute("aria-live", "polite");
+    this.directoryElement.dataset.tonightDirectory = "";
+    for (const live of [this.status, this.directoryStatus, this.matchCount]) live.setAttribute("role", "status");
+
     const title = element("summary", "El millor d’aquesta nit", "cursor:pointer;font-weight:600;color:var(--color-text-bright)");
-    const tools = element("div", "", "display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px");
-    const label = element("label", "", "display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:11px");
-    label.append("Orientació", this.direction);
+    const more = element("button", "Més…", actionStyle);
+    more.type = "button";
+    more.setAttribute("aria-label", "Més objectes d’aquesta nit");
+    more.onclick = () => this.options.onMore?.();
+    this.element.append(title, this.status, this.cards, more);
+
+    const tools = element("div", "", "display:flex;flex-wrap:wrap;gap:8px;align-items:end");
+    const directionLabel = element("label", "", "display:grid;gap:4px");
+    directionLabel.append("Orientació", this.direction);
     for (const [value, name] of SECTORS) {
       const option = element("option", name);
       option.value = value;
       this.direction.append(option);
     }
+    const searchLabel = element("label", "", "display:grid;gap:4px;flex:2;min-width:min(100%,12em)");
+    this.search.type = "search";
+    this.search.placeholder = "Ex.: NGC 3231, M57, Ring Nebula";
+    this.search.autocomplete = "off";
+    searchLabel.append("Cerca per nom o identificador", this.search);
     const refresh = element("button", "Actualitza", actionStyle);
     refresh.type = "button";
     refresh.onclick = () => this.request();
-    tools.append(label, refresh);
-    this.element.append(title, tools, this.status, this.cards, element("p", "Si et mous o canvies la data, prem Actualitza.", "font-size:10px;margin:6px 0 0"));
+    tools.append(searchLabel, directionLabel, refresh);
+    this.loadMore.type = "button";
+    this.loadMore.hidden = true;
+    this.loadMore.onclick = () => this.appendPage();
+    this.directoryElement.append(tools, this.directoryStatus, this.matchCount, this.directoryCards, this.loadMore);
+    this.search.oninput = () => this.filterDirectory();
     this.direction.onchange = () => this.request();
     this.element.addEventListener("toggle", () => {
-      if (this.element.open) this.request();
-      else this.cancel();
+      if (this.element.open) {
+        if (!this.activeRequest && !this.directoryOpen) this.request();
+      } else if (!this.directoryOpen) {
+        this.cancel();
+      }
     });
     this.unsubscribe = bridge.addMessageListener({ onTonightResult: result => this.receive(result) });
     this.unsubscribeState = bridge.addStateListener({ onBridgeStateChanged: state => {
       if (state !== "connected") {
         this.cancel();
-        if (this.element.open) this.status.textContent = "Connexió no disponible.";
-      } else if (this.element.open) {
+        if (this.element.open || this.directoryOpen) this.setStatus("Connexió no disponible.");
+      } else if (this.element.open || this.directoryOpen) {
         this.request();
       }
     } });
+  }
+
+  showDirectory(): void {
+    this.directoryOpen = true;
+    this.filterDirectory();
+    if (!this.activeRequest && !this.indexed.length) this.request();
+  }
+
+  hideDirectory(): void {
+    this.directoryOpen = false;
+    this.directoryCards.replaceChildren();
+    if (!this.element.open) this.cancel();
+  }
+
+  private setStatus(message: string): void {
+    this.status.textContent = message;
+    this.directoryStatus.textContent = message;
   }
 
   private cancel(notify = true): void {
@@ -106,80 +169,112 @@ export class TonightPanel {
   }
 
   private request(): void {
-    if (!this.element.open) return;
+    if (!this.element.open && !this.directoryOpen) return;
     this.cancel();
     this.cards.replaceChildren();
+    this.indexed = [];
+    this.filterDirectory();
     if (this.bridge.state !== "connected") {
-      this.status.textContent = "Connexió no disponible.";
+      this.setStatus("Connexió no disponible.");
       return;
     }
     const requestId = `nit-${Date.now()}-${++this.serial}`;
     this.activeRequest = requestId;
-    this.status.textContent = "Calculant què es veu aquesta nit…";
+    this.setStatus("Calculant què es veu aquesta nit…");
     this.bridge.requestTonight(requestId, this.direction.value as TonightSector, this.options.useTerrain());
     this.timer = setTimeout(() => {
       if (this.activeRequest !== requestId) return;
       this.cancel();
-      this.status.textContent = "El càlcul ha trigat massa. Pots tornar a actualitzar.";
-    }, 30_000);
+      this.setStatus("El càlcul ha trigat massa. Pots tornar a actualitzar.");
+    }, 60_000);
   }
 
   private receive(result: TonightResult): void {
-    if (!this.element.open || result.requestId !== this.activeRequest) return;
+    if (result.requestId !== this.activeRequest) return;
     this.cancel(false);
     this.cards.replaceChildren();
     if (result.status === "catalog_missing") {
-      this.status.textContent = "Cal instal·lar el catàleg OpenNGC per veure les recomanacions.";
+      this.setStatus("Cal instal·lar el catàleg OpenNGC per veure les recomanacions.");
       if (this.options.onManageCatalog) {
-        const button = element("button", "Obre el catàleg", actionStyle);
-        button.type = "button";
-        button.onclick = this.options.onManageCatalog;
-        this.status.append(" ", button);
+        for (const status of [this.status, this.directoryStatus]) {
+          const button = element("button", "Obre el catàleg", actionStyle);
+          button.type = "button";
+          button.onclick = this.options.onManageCatalog;
+          status.append(" ", button);
+        }
       }
       return;
     }
     if (result.status === "no_night") {
-      this.status.textContent = "No hi ha nit astronòmica en l’interval consultat.";
+      this.setStatus("No hi ha nit astronòmica en l’interval consultat.");
       return;
     }
     if (result.status !== "ok") {
-      this.status.textContent = "No s’han pogut obtenir les recomanacions.";
+      this.setStatus("No s’han pogut obtenir les recomanacions.");
       return;
     }
     const site = result.observer;
     const siteLabel = site ? `${site.latitudeDeg.toFixed(2)}°, ${site.longitudeDeg.toFixed(2)}° · ${number.format(site.elevationM)} m` : "";
     const night = result.nightStartUtc ? date.format(new Date(result.nightStartUtc)) : "";
     if (!result.objects.length) {
-      this.status.textContent = result.hasInsufficientData
+      const notice = result.hasInsufficientData
         ? "No hi ha prou dades de visibilitat per confirmar objectes en aquest sector."
-        : "Cap objecte de la selecció inicial té una franja visible de deu minuts en aquest sector.";
-      if (siteLabel) this.status.append(` ${siteLabel}.`);
+        : "Cap objecte té una franja visible de deu minuts en aquest sector.";
+      this.setStatus([notice, siteLabel].filter(Boolean).join(" "));
       return;
     }
-    this.status.textContent = [night, siteLabel, "horaris UTC"].filter(Boolean).join(" · ");
-    if (result.hasInsufficientData) this.status.append(" · dades parcials");
-    for (const target of result.objects) this.cards.append(this.card(target));
+    this.setStatus([night, siteLabel, "horaris UTC", result.hasInsufficientData ? "dades parcials" : ""].filter(Boolean).join(" · "));
+    this.indexed = result.objects.map(target => ({ target, text: searchText(target) }));
+    this.cards.append(...result.objects.slice(0, 5).map(target => this.card(target)));
+    this.filterDirectory();
+  }
+
+  private filterDirectory(): void {
+    this.directoryCards.replaceChildren();
+    this.rendered = 0;
+    this.loadMore.hidden = true;
+    this.matchCount.textContent = "";
+    if (!this.directoryOpen || !this.indexed.length) return;
+    const query = normalizeQuery(this.search.value);
+    this.matches = this.indexed
+      .filter(row => row.text.includes(query))
+      .map(row => row.target);
+    this.matchCount.textContent = this.matches.length === 0
+      ? "No s’ha trobat cap objecte amb aquesta cerca."
+      : `${number.format(this.matches.length)} ${this.matches.length === 1 ? "objecte visible" : "objectes visibles"} · ordenats per puntuació`;
+    this.appendPage();
+  }
+
+  private appendPage(): void {
+    const next = this.matches.slice(this.rendered, this.rendered + directoryPageSize);
+    this.directoryCards.append(...next.map(target => this.card(target)));
+    this.rendered += next.length;
+    this.loadMore.hidden = this.rendered >= this.matches.length;
   }
 
   private card(target: TonightRecommendation): HTMLLIElement {
-    const row = element("li", "", "display:grid;grid-template-columns:38px minmax(0,1fr);gap:8px;padding:7px;border:1px solid var(--color-border);border-radius:6px");
+    const row = element("li");
+    const action = element("button", "", cardStyle);
+    action.type = "button";
+    action.dataset.tonightCard = target.id;
+    action.setAttribute("aria-label", `Centra la vista a ${target.name}`);
+    action.onclick = () => this.options.onCenter(target);
     const type = Object.hasOwn(TYPES, target.kind) ? TYPES[target.kind] : TYPES.other;
     const avatar = element("span", "", "align-self:start;display:grid;place-items:center;min-height:36px;border-radius:6px;background:#11192b");
     avatar.dataset.tonightAvatar = target.kind;
     avatar.innerHTML = tonightAvatarMarkup(target.kind);
-    const body = element("div", "", "display:grid;min-width:0;gap:4px");
-    const name = element("strong", target.name, "color:var(--color-text-bright);overflow-wrap:anywhere");
+    const body = element("span", "", "display:grid;min-width:0;gap:4px");
+    const display = target.name === target.id ? catalogLabel(target.id) : target.name;
+    const name = element("strong", display, "color:var(--color-text-bright);overflow-wrap:anywhere");
     const magnitude = target.magnitudeV == null ? "" : ` · mag V ${number.format(target.magnitudeV)}`;
     const size = target.majorAxisArcmin == null ? "" : ` · ${number.format(target.majorAxisArcmin)}′`;
-    const facts = element("span", `${type}${magnitude}${size}`, "font-size:10px");
+    const identifier = display === catalogLabel(target.id) ? "" : `${catalogLabel(target.id)} · `;
+    const facts = element("span", `${identifier}${type}${magnitude}${size}`, "font-size:10px");
     const hours = element("span", `${clock.format(new Date(target.startUtc))}–${clock.format(new Date(target.endUtc))} UTC · millor a ${clock.format(new Date(target.peakUtc))} · ${number.format(target.peakAltitudeDeg)}°`, "font-size:11px");
     const horizon = element("span", target.horizon === "real" ? "Horitzó del terreny" : "Horitzó astronòmic", "font-size:10px");
-    const go = element("button", "Centra-hi la vista", actionStyle + ";justify-self:start");
-    go.type = "button";
-    go.setAttribute("aria-label", `Centra la vista a ${target.name}`);
-    go.onclick = () => this.options.onCenter(target);
-    body.append(name, facts, hours, horizon, go);
-    row.append(avatar, body);
+    body.append(name, facts, hours, horizon);
+    action.append(avatar, body);
+    row.append(action);
     return row;
   }
 
@@ -188,5 +283,6 @@ export class TonightPanel {
     this.unsubscribe();
     this.unsubscribeState();
     this.element.remove();
+    this.directoryElement.remove();
   }
 }
