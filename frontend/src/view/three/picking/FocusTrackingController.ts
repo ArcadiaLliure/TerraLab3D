@@ -59,6 +59,13 @@ export class FocusTrackingController {
     }
   }
 
+  /** El seguiment continua, però ja no apunta a l'instant del clic. */
+  public finishSolarSystemAcquisition(): void {
+    if (this.currentTarget?.kind === "solar_system" && this.cameraRig.isAnimating()) {
+      this.cameraRig.setPose(this.cameraRig.pose());
+    }
+  }
+
   public stopTracking(resetRoll = true): void {
     if (this.state !== "inactive") {
         this.state = "inactive";

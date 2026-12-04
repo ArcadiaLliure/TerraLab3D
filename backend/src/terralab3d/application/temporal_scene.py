@@ -22,6 +22,7 @@ class TemporalSceneState:
     astronomical_event: Any
     sidereal_time_deg: float | None = None
     celestial_transform: dict | None = None
+    scrub_final: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         timestamp = self.simulation_time.astimezone(timezone.utc).isoformat().replace(
@@ -41,4 +42,6 @@ class TemporalSceneState:
             payload["siderealTimeDeg"] = self.sidereal_time_deg
         if self.celestial_transform is not None:
             payload["celestialTransform"] = self.celestial_transform
+        if self.scrub_final:
+            payload["scrubFinal"] = True
         return payload

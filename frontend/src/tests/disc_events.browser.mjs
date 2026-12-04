@@ -26,6 +26,21 @@ try {
           if (typeof event.data !== "string") return;
           const state = JSON.parse(event.data);
           if (state.type === "temporal_scene_state") {
+            if (state.authority === "preview") {
+              // Mesura què consumeix el renderer després d'aplicar el missatge i
+              // abans del següent fotograma, no només què envia el servidor.
+              queueMicrotask(() => {
+                const host = window.__getSceneHost?.();
+                const moon = host?.getSolarSystemRenderer().getDisplayedBodyDirection("moon");
+                const target = state.solarSystem.bodies.find(body => body.id === "moon")?.directionENU;
+                if (moon && target) state.visualMoonDot = moon.x * target[0] + moon.y * target[1] - moon.z * target[2];
+                const matrix = host?.celestialTransformState?.equatorialToThree.elements;
+                const expected = state.celestialTransform?.matrix3x3;
+                if (matrix && expected) state.visualSkyError = Math.max(...matrix.map(
+                  (value, i) => Math.abs(value - expected[i % 3 * 3 + Math.floor(i / 3)]),
+                ));
+              });
+            }
             window.scrubSceneStates.push(state);
             if (window.scrubSceneStates.length > 150) window.scrubSceneStates.shift();
           }
@@ -121,13 +136,43 @@ try {
       && ["moon", "mercury"].every(id => vector(a, id) && vector(b, id)
         && JSON.stringify(vector(a, id)) !== JSON.stringify(vector(b, id)));
   }, { timeout: 15_000 });
+  const scrubTo = async hour => {
+    await page.mouse.move(bounds.x + bounds.width * hour / 24, y);
+    const handle = await page.waitForFunction(hour => {
+      const match = window.scrubSceneStates.findLast(state =>
+        state.authority === "preview"
+        && Math.abs(Date.parse(state.simulationTime) % 86_400_000 / 3_600_000 - hour) < 0.06
+        && state.visualMoonDot !== undefined && state.visualSkyError !== undefined);
+      return match || false;
+    }, { timeout: 15_000 }, hour);
+    const sample = await handle.jsonValue();
+    await handle.dispose();
+    assert(sample.visualMoonDot > 0.999999, "el salt gran no interpola la posició lunar");
+    assert(sample.visualSkyError < 1e-6, "les estrelles salten al mateix instant que la Lluna");
+  };
+  await scrubTo(4);
+  await scrubTo(20);
+  await page.waitForFunction(() => {
+    const host = window.__getSceneHost();
+    const moon = host.getSolarSystemRenderer().getDisplayedBodyDirection("moon");
+    return moon && host.camera.getWorldDirection(moon.clone()).dot(moon) > 0.9999;
+  }, { timeout: 10_000 });
+  await scrubTo(8);
   assert.equal(await page.evaluate(() => window.scrubQueries), 0);
-  // Un moviment al marge dret no pot entrar al dia següent.
+  // Amb el rellotge en marxa, el marge dret primer ha d'aplicar l'hora
+  // exacta del mateix dia i només llavors reprendre la reproducció.
+  await page.evaluate(() => window.testSocket.send(JSON.stringify({ type: "set_time_playing", enabled: true })));
   await page.mouse.move(bounds.x + bounds.width + 3, y);
   await page.mouse.up();
   await page.waitForFunction(() => window.scrubSceneStates.some(state =>
     state.authority === "authoritative" && state.simulationTime.startsWith("2024-08-21T23:59:59")
-      && state.siderealTimeDeg !== undefined), { timeout: 20_000 });
+      && state.siderealTimeDeg !== undefined && state.scrubFinal), { timeout: 20_000 });
+  await page.waitForFunction(() => {
+    const final = window.scrubSceneStates.findLastIndex(state => state.scrubFinal);
+    return final >= 0 && window.scrubSceneStates.slice(final + 1).some(state =>
+      state.authority === "authoritative" && Date.parse(state.simulationTime) >
+        Date.parse(window.scrubSceneStates[final].simulationTime));
+  }, { timeout: 15_000 });
   assert(await page.evaluate(() => window.__getSelectionController().getState().selectedTarget?.bodyId === "moon"));
   assert.deepEqual(errors, []);
   console.log("Trànsit, ocultació i desplaçament sincronitzat del cel després de centrar la Lluna: verificats.");

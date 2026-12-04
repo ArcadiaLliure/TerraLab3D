@@ -63,7 +63,7 @@ S'obté un trànsit de Mercuri de referència durant el dia i una ocultació lun
 - [x] Provar dia i nit, dos observadors amb circumstàncies diferents, carena sintètica parcial/total, sector sense DEM i cancel·lació.
 - [x] Verificar amb el backend real i Chromium les targetes, els filtres, l'advertiment solar i el salt a data. Desar resultats, temps de consulta i captures reproduïbles a `docs/evidencies/pas36.2/`.
 
-**Resultats verificats:** [contrast SPICE, comprovació del relleu sintètic i recorregut en Chromium](../../evidencies/pas36.2/validacio-transits-ocultacions.md). El [cas de regressió 51 Piscium](../../evidencies/pas36.2/validacio-transits-ocultacions.md#regressió-51-piscium) valida que una ocultació sota l'horitzó no es recomani. Resta l’homologació amb relleu real.
+**Resultats verificats:** [contrast SPICE, comprovació del relleu sintètic i recorregut en Chromium](../../evidencies/pas36.2/validacio-transits-ocultacions.md). El [cas de regressió 51 Piscium](../../evidencies/pas36.2/validacio-transits-ocultacions.md#regressió-51-piscium) valida que una ocultació sota l'horitzó no es recomani. El [cas de regressió de la línia de temps](../../evidencies/pas36.2/validacio-transits-ocultacions.md#regressió-de-la-línia-de-temps) cobreix els salts llargs de la Lluna després de centrar una ocultació. Resta l’homologació amb relleu real.
 
 ## Fora d'abast
 

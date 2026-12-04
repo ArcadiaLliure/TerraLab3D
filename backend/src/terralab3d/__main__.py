@@ -1273,6 +1273,7 @@ async def run() -> int:
     time_drag_active = False
     drag_revision = 0
     drag_final_time: datetime | None = None
+    drag_final_deadline = 0.0
     temporal_generation = 0
     latest_solar_system: SolarSystemSnapshot | None = None
     latest_event = None
@@ -1331,7 +1332,7 @@ async def run() -> int:
         nonlocal latest_solar_system, latest_event, drag_final_time
         if time_drag_active:
             return 0
-        latest_solar_system = snapshot
+        revision = drag_revision
         observer = snapshot.scientific_observer
         if event_service is not None and observer is not None:
             event = await asyncio.to_thread(
@@ -1357,8 +1358,11 @@ async def run() -> int:
                 observer_generation=snapshot.observer_generation,
                 source_solar_system_generation=snapshot.generation,
             )
-        if time_drag_active:
+        if time_drag_active or revision != drag_revision:
             return 0
+        if drag_final_time is not None and snapshot.timestamp_utc != drag_final_time:
+            return 0
+        latest_solar_system = snapshot
         latest_event = event
         sky = sky_composer.compose(
             snapshot.sun,
@@ -1375,11 +1379,13 @@ async def run() -> int:
         )
         lst = None
         transform = None
-        if drag_final_time == snapshot.timestamp_utc and observer is not None:
+        scrub_final = drag_final_time == snapshot.timestamp_utc
+        if scrub_final:
             drag_final_time = None
-            lst = engine.local_sidereal_angle_deg(snapshot.timestamp_utc, observer.longitude_deg)
+            final_observer = observer or scientific_observer()
+            lst = engine.local_sidereal_angle_deg(snapshot.timestamp_utc, final_observer.longitude_deg)
             transform = star_coordinator.prepare_celestial_transform(
-                observer.latitude_deg, lst, transition_ms=0.0,
+                final_observer.latitude_deg, lst, force_publish=True, transition_ms=0.0,
             )
         temporal_state = TemporalSceneState(
             generation_id=snapshot.generation,
@@ -1392,6 +1398,7 @@ async def run() -> int:
             astronomical_event=event,
             sidereal_time_deg=lst,
             celestial_transform=transform,
+            scrub_final=scrub_final,
         )
         byte_count = await bridge.send_temporal_scene_state(temporal_state)
         return byte_count
@@ -1976,7 +1983,7 @@ async def run() -> int:
                 )
                 lst = engine.local_sidereal_angle_deg(preview.timestamp_utc, observer.longitude_deg)
                 transform = star_coordinator.prepare_celestial_transform(
-                    observer.latitude_deg, lst, transition_ms=40.0,
+                    observer.latitude_deg, lst, force_publish=True,
                 )
                 await bridge.send_temporal_scene_state(
                     TemporalSceneState(
@@ -2091,7 +2098,8 @@ async def run() -> int:
         drag_pending_time = None
 
     async def _handle_timeline_drag_finished(data: dict[str, Any]) -> None:
-        nonlocal time_drag_active, drag_pending_time, is_realtime, sim_time_utc, drag_revision, drag_final_time
+        nonlocal time_drag_active, drag_pending_time, is_realtime, sim_time_utc, drag_revision
+        nonlocal drag_final_time, drag_final_deadline
         is_realtime = False
         iso_str = data.get("currentTimeIso")
         if iso_str:
@@ -2107,6 +2115,7 @@ async def run() -> int:
         time_drag_active = False
         drag_revision += 1
         drag_final_time = sim_time_utc if preview_service is not None else None
+        drag_final_deadline = asyncio.get_running_loop().time() + 5.0
         drag_pending_time = None
         await broadcast_time()
 
@@ -2257,10 +2266,16 @@ async def run() -> int:
 
     async def clock_ticker() -> None:
         """S'encarrega d'avançar el temps si està en temps real i publicar l'estat."""
-        nonlocal sim_time_utc
+        nonlocal sim_time_utc, drag_final_time
         tick_interval = SIMULATION_TICK_INTERVAL_SEC
         while not shutdown_requested.is_set():
             await asyncio.sleep(tick_interval)
+            # El rellotge en marxa no ha d'avançar fins que s'apliqui l'instant
+            # exacte d'alliberament. Un error SPICE tampoc l'ha d'aturar indefinidament.
+            if drag_final_time is not None:
+                if asyncio.get_running_loop().time() < drag_final_deadline:
+                    continue
+                drag_final_time = None
             if not time_drag_active:
                 if is_realtime:
                     sim_time_utc = datetime.now(timezone.utc)

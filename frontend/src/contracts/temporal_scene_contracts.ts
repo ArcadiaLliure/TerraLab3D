@@ -16,6 +16,7 @@ interface TemporalSceneBase {
   readonly lightingEnvironment: LightingEnvironmentSnapshot;
   readonly astronomicalEvent: AstronomicalEventSnapshot;
   readonly siderealTimeDeg?: number;
+  readonly scrubFinal?: boolean;
   readonly celestialTransform?: {
     readonly generation: number;
     readonly matrix3x3: number[];

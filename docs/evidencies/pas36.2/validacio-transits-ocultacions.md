@@ -41,3 +41,11 @@ A la mostra del 21/12/2026 a les 21:12:34 UTC, amb SPK reduïts, el càlcul ràp
 - Ara es conserva el Sol, la Lluna i els cossos disponibles encara que en falti algun d'opcional. El marc d'estrelles i les posicions dels cossos s'apliquen en el mateix estat temporal; el seguiment usa la posició visual interpolada. Les consultes dels resums no competeixen mentre s'arrossega.
 - Verificat amb Chromium i el servidor real: cerca una ocultació de Saturn, centra la Lluna i arrossega la línia. Es comproven diversos instants de previsualització amb canvi del marc sideral i de les direccions de la Lluna i Mercuri, cap nova consulta d'efemèrides durant el gest i el retorn a l'estat definitiu a les 23:59:59 UTC del mateix dia.
 - Verificació: 45 proves dirigides de backend amb SPICE i OpenNGC, compilació i bateria del frontend. La comprovació de tipus només retorna diagnòstics que ja existien a la branca.
+
+### Rebot després de centrar la Lluna
+
+En el diagnòstic del 21/12/2026, a 41,212403° N, 0,807272° E i 378,5 m, entre les 04:00 i les 20:00 UTC l'angle horari lunar avança uns 229°. La interpolació anterior dels vectors locals podia recular uns 131° pel camí curt tot i rebre mostres ordenades. La prova analítica usa posicions topocèntriques SPICE i reprodueix la interpolació anterior; no és una mesura de la captura de l'usuari.
+
+- Els salts llargs, els canvis de sentit i les ràfegues s'apliquen sense transició. Els trams curts de fins a cinc minuts simulats comparteixen una transició visual de 40 ms entre els cossos i el marc estel·lar.
+- La prova unitària comprova que el gest talla l'enquadrament antic sense desactivar el seguiment; també comprova que l'estat definitiu pot acabar la transició del marc estel·lar quan coincideix la generació.
+- A Chromium, després de seleccionar l'ocultació de Saturn, la prova comprova el vector que consumeix el renderitzador i la matriu estel·lar després dels salts a les 04:00, les 20:00 i les 08:00, i l'alineació de la càmera amb la Lluna en seguiment. S'avalua també el lliurament de l'estat definitiu al marge dret i la represa del rellotge.

@@ -38,7 +38,7 @@ Completar aquesta vertical funcional de punta a punta, mantenint la separació d
 
 ## Flux tècnic
 
-Integració domini Python → bridge de missatges/binari → escena Three.js persistent. Quan s'arrossega la línia de temps, el marc sideral i les posicions dels cossos disponibles viatgen junts amb la previsualització. Un planeta o satèl·lit sense SPK no atura el Sol, la Lluna ni la resta de cossos. En deixar anar, la simulació aplica l'instant definitiu sense saltar de dia al marge dret. [Regressió després de centrar una efemèride](../../evidencies/pas36.2/validacio-transits-ocultacions.md#regressió-de-la-línia-de-temps).
+Integració domini Python → bridge de missatges/binari → escena Three.js persistent. Quan s'arrossega la línia de temps, el marc sideral i les posicions dels cossos disponibles viatgen junts amb la previsualització. Un planeta o satèl·lit sense SPK no atura el Sol, la Lluna ni la resta de cossos. Les capes de posició comparteixen l'inici i la durada de la transició. La suavització només s'aplica entre mostres consecutives separades com a màxim per cinc minuts simulats, en el mateix sentit i si no se solapen les transicions. Els salts llargs i els canvis de sentit s'apliquen directament. Si s'estava centrant un astre, el gest interromp l'animació antiga sense desactivar el seguiment. En deixar anar, s'aplica l'instant definitiu abans de reprendre el rellotge; el marge dret pertany encara al dia del gest. [Regressió després de centrar una efemèride](../../evidencies/pas36.2/validacio-transits-ocultacions.md#regressió-de-la-línia-de-temps).
 
 ## Errors, cancel·lació i recursos
 

@@ -237,7 +237,9 @@ export class SolarSystemRenderer {
       + this.satellites.metrics().materialBuildCount;
   }
 
-  updateSnapshot(snapshot: SolarSystemSnapshot, bridgeBytes = 0, nowMs = performance.now()): boolean {
+  updateSnapshot(
+    snapshot: SolarSystemSnapshot, bridgeBytes = 0, nowMs = performance.now(), forceSnap = false,
+  ): boolean {
     if (snapshot.generation <= this.latestGeneration) {
       this._staleSnapshotCount++;
       return false;
@@ -245,7 +247,8 @@ export class SolarSystemRenderer {
     const next = statesById(snapshot);
     const timestampMs = Date.parse(snapshot.timestampUtc);
     const snap = (
-      this.displayed.size === 0
+      forceSnap
+      || this.displayed.size === 0
       || this.previewActive
       || snapshot.observerGeneration !== this.latestObserverGeneration
       || Math.abs(timestampMs - this.latestTimestampMs) > LARGE_TIME_JUMP_SECONDS * 1000
@@ -325,7 +328,7 @@ export class SolarSystemRenderer {
       const start = this.interpolation.from.get(id) ?? target;
       nextDisplayed.set(
         id,
-        this.eventBodySnapEnabled && isEclipseGeometryBody(id)
+        !this.previewActive && this.eventBodySnapEnabled && isEclipseGeometryBody(id)
           ? target
           : interpolateBody(start, target, fraction),
       );

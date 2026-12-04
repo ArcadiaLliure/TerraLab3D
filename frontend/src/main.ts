@@ -16,6 +16,7 @@ import { WebSocketBridge } from "./bridge/WebSocketBridge";
 import type { BackendMessageListener } from "./bridge/WebSocketBridge";
 import { ResourceManager } from "./application/ResourceManager";
 import { TemporalSceneCoordinator } from "./application/TemporalSceneCoordinator";
+import { TimelineScrubPresentation } from "./application/TimelineScrubPresentation";
 import { CameraRigImpl } from "./view/three/CameraRigImpl";
 import { RenderLoopImpl } from "./view/three/RenderLoopImpl";
 import { ThreeSceneHostImpl } from "./view/three/ThreeSceneHostImpl";
@@ -584,8 +585,15 @@ function main(): void {
     sceneHost.renderer,
   );
 
+  const scrubPresentation = new TimelineScrubPresentation();
   const timeBar = new TimeBar(bridge, active => {
-    if (active) pendingEventFocus = null;
+    if (active) {
+      pendingEventFocus = null;
+      scrubPresentation.begin();
+      focusTrackingController.finishSolarSystemAcquisition();
+    } else {
+      scrubPresentation.finish();
+    }
     skyPage.setTimelineScrubbing(active);
   });
   timeBar.mount(shell.getTimelineContainer());
@@ -1334,7 +1342,9 @@ function main(): void {
       trackingResolver.updateSolarSystemSnapshot(snapshot);
     },
     onTemporalSceneState(state) {
-      if (!temporalSceneCoordinator.accept(state)) return;
+      if (!scrubPresentation.accepts(state.authority)
+        || !temporalSceneCoordinator.accept(state)) return;
+      if (state.authority === "authoritative") scrubPresentation.authoritativeAccepted();
 
       const solarRenderer = sceneHost.getSolarSystemRenderer();
       const lighting = sceneHost.getLightingController();
@@ -1352,17 +1362,20 @@ function main(): void {
       lighting.setEclipseAppearance(state.astronomicalEvent.sceneAppearance);
 
       const nowMs = performance.now();
+      const transitionMs = state.authority === "preview" && state.celestialTransform
+        ? scrubPresentation.transitionMs(Date.parse(state.simulationTime), nowMs, state.observerGeneration)
+        : 0;
       if (state.celestialTransform) {
         const transform = state.celestialTransform;
-        celestialTransformState.update(transform.generation, transform.matrix3x3, transform.transitionMs);
+        celestialTransformState.update(
+          transform.generation, transform.matrix3x3, transitionMs, nowMs, transitionMs === 0,
+        );
       }
       if (state.siderealTimeDeg !== undefined) sceneHost.setSiderealTime(state.siderealTimeDeg);
       if (state.authority === "preview") {
-        solarRenderer.updatePreviewSnapshot(
-          state.solarSystem, state.celestialTransform?.transitionMs ?? 40, nowMs,
-        );
+        solarRenderer.updatePreviewSnapshot(state.solarSystem, transitionMs, nowMs);
       } else {
-        solarRenderer.updateSnapshot(state.solarSystem, 0);
+        solarRenderer.updateSnapshot(state.solarSystem, 0, nowMs, state.scrubFinal);
         solarRenderer.updateEventSnapshot(state.astronomicalEvent);
         skyPage.updateSolarSystem(state.solarSystem);
         trackingResolver.updateSolarSystemSnapshot(state.solarSystem);
@@ -1468,6 +1481,7 @@ function main(): void {
         diagnostics.updateSession(bridge.sessionId);
       } else {
         pendingEventFocus = null;
+        scrubPresentation.reset();
       }
     }
   });
