@@ -109,6 +109,7 @@ Els números 18 i 20 queden reservats com a traça històrica: meteorologia s'ha
 | 34 | [Miniatures i animacions d'efemèrides](tasques/pendent/pas34-previsualitzacions-efemerides.md) | `parcial` | 32, 33 |
 | 35 | [Pestanya d'eclipsis](tasques/pendent/pas35-pestanya-eclipsis.md) | `parcial` | 9, 33, 34 opcional |
 | 36 | [Esdeveniments propis de planetes i Lluna](tasques/pendent/pas36-esdeveniments-objectes.md) | `parcial` | 32, 33 |
+| 36.1 | [Trànsits pel meridià de Lluna i planetes](tasques/pendent/pas36.1-transits-meridia.md) | `pendent` (dia i nit) | 22, 32, 33 |
 | 37 | [Nomenclàtor GeoNames empaquetat](tasques/pendent/pas37-geonames-empaquetat.md) | `pendent` | 19, 29 |
 | 38 | [Homologació final, recuperació i rendiment](tasques/pendent/pas38-homologacio-final.md) | `pendent` | 1–17, 19–37 |
 

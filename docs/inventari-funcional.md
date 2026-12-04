@@ -66,6 +66,7 @@ La font de veritat de l'ordre i del tancament és el [pla de millores](README.md
 | Gestor de capes Cel/Terra | Pendent d'implementació | [Pas 25](tasques/pendent/pas25-gestor-capes.md) |
 | Plate solving i comparador foto/simulació | Pendent d'implementació | [Pas 30](tasques/pendent/pas30-plate-solving.md) |
 | “El millor d'aquesta nit” i planificador | Pendent d'implementació | [Pas 31](tasques/pendent/pas31-millor-nit-planificador.md) |
+| Trànsits pel meridià | Pendent. Consulta local de la Lluna i els planetes, de dia i de nit. | [Pas 36.1](tasques/pendent/pas36.1-transits-meridia.md) |
 | Nomenclàtor GeoNames empaquetat | Pendent d'implementació | [Pas 37](tasques/pendent/pas37-geonames-empaquetat.md) |
 | Homologació final, recuperació i rendiment | Pendent d'implementació | [Pas 38](tasques/pendent/pas38-homologacio-final.md) |
 

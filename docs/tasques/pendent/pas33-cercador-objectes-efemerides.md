@@ -31,6 +31,7 @@ Completar la vertical de «cercador d'objectes i efemèrides» de punta a punta,
 - [Pas 32 — Motor general d'efemèrides](pas32-motor-efemerides.md)
 
 **En depenen:**
+- [Pas 36.1 — Trànsits pel meridià de la Lluna i els planetes](pas36.1-transits-meridia.md)
 - [Pas 34 — Miniatures i animacions d'efemèrides](pas34-previsualitzacions-efemerides.md)
 - [Pas 35 — Pestanya d'eclipsis](pas35-pestanya-eclipsis.md)
 - [Pas 36 — Esdeveniments propis de planetes i Lluna](pas36-esdeveniments-objectes.md)
