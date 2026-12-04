@@ -42,7 +42,10 @@ export interface EphemerisRow {
   readonly classification?: string;
   readonly visible?: boolean;
   readonly visibilityBasis?: "terrain-sampled" | "geometric" | "unavailable";
-  readonly contacts?: readonly { readonly name: string; readonly utc: string }[];
+  readonly contacts?: readonly { readonly name: string; readonly utc: string; readonly visible?: boolean | null }[];
+  readonly visibleSpans?: readonly { readonly startUtc: string; readonly endUtc: string }[];
+  readonly daylight?: boolean | null;
+  readonly navigationBody?: string;
 }
 export interface PreviewBody {
   readonly id: string;
@@ -51,6 +54,6 @@ export interface PreviewBody {
   readonly distanceKm: number;
 }
 export type EphemerisQueryResult = { readonly type: "ephemeris_query_result"; readonly requestId: string } & (
-  | { readonly status: "ok"; readonly rows: readonly EphemerisRow[]; readonly nextOffset?: number | null; readonly kernelGeneration: string; readonly reference?: string; readonly catalogAvailable?: boolean; readonly unavailableActors?: readonly string[]; readonly frames?: readonly (readonly PreviewBody[])[] }
+  | { readonly status: "ok"; readonly rows: readonly EphemerisRow[]; readonly nextOffset?: number | null; readonly kernelGeneration: string; readonly reference?: string; readonly catalogAvailable?: boolean; readonly stellarCatalogAvailable?: boolean; readonly unavailableActors?: readonly string[]; readonly frames?: readonly (readonly PreviewBody[])[] }
   | { readonly status: "invalid" | "unavailable" | "stale" | "error"; readonly message: string }
 );

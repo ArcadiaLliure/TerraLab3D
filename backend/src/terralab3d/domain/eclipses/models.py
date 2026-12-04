@@ -85,6 +85,7 @@ class AstronomicalEventEphemeris:
     earth_to_sun_icrf_km: Vector3 | None = None
     earth_to_moon_icrf_km: Vector3 | None = None
     observer_position_icrf_km: Vector3 | None = None
+    icrf_to_enu: tuple[Vector3, Vector3, Vector3] | None = None
 
     def body(self, body_id: str) -> ApparentEventBody | None:
         return next((body for body in self.bodies if body.body_id == body_id), None)

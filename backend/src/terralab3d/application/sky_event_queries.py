@@ -7,6 +7,7 @@ from datetime import timedelta
 
 from terralab3d.application.apparent_trajectory import VisibilityHorizon
 from terralab3d.application.automatic_ephemerides import AutomaticEphemerides
+from terralab3d.application.disc_events import DiscEvents, LUNAR_OCCULTATION, SOLAR_TRANSIT
 from terralab3d.application.eclipse_directory import CATALOG_VERSION, list_eclipses
 from terralab3d.application.ephemeris_events import EphemerisEvents, EventEphemeris, instant
 from terralab3d.domain.eclipses.temporal import _check_cancel
@@ -19,9 +20,11 @@ class EphemerisResourcesUnavailable(RuntimeError):
 
 
 class SkyEventQueries:
-    def __init__(self, provider: EventEphemeris | None, load_catalog) -> None:
+    def __init__(self, provider: EventEphemeris | None, load_catalog, load_stars=None) -> None:
         self.provider = provider
         self.existing = EphemerisEvents(provider) if provider is not None else None
+        self.discs = DiscEvents(provider, load_stars or (lambda: [])) if provider is not None else None
+        self._merge_disc_highlights = load_stars is not None
         self.discovery = AutomaticEphemerides(provider, load_catalog) if provider is not None else None
 
     def query(
@@ -40,7 +43,19 @@ class SkyEventQueries:
             None, geometric_horizon_elevation_deg(observer.elevation_m),
         )
         if mode == "discover" and self.discovery is not None:
-            return self.discovery.query(data, observer, generation, cancel, visibility)
+            kind = data.get("kind", "all")
+            if self.discs is not None and kind in (SOLAR_TRANSIT, LUNAR_OCCULTATION):
+                return self.discs.query(data, observer, cancel, visibility)
+            additional = None
+            if self.discs is not None and kind == "all" and self._merge_disc_highlights:
+                discs = self.discs
+                _check_cancel(cancel)
+                stars = discs.capture_stars()
+                lo, hi = (instant(data[key]).timestamp() for key in ("startUtc", "endUtc"))
+
+                def additional(a: float, b: float, actor: str) -> list[dict]:
+                    return discs.highlights(observer, visibility, a, b, lo, hi, cancel, actor, stars)
+            return self.discovery.query(data, observer, generation, cancel, visibility, additional)
         return self.existing.query(data, observer, generation, cancel, visibility=visibility)
 
     def eclipse_directory(

@@ -14,6 +14,7 @@ const LABELS: Readonly<Record<SkyDirectoryTab, string>> = {
 };
 const DAY_MS = 86_400_000;
 const PAGE_SIZE = 16;
+const SOLAR_DAYS = 7305;
 
 export function discoveryInterval(mode: EventMode, instant: number) {
   return {
@@ -31,6 +32,7 @@ function statusLine(): HTMLParagraphElement {
 function sectionNote(result: Extract<EphemerisQueryResult, { status: "ok" }>): string {
   return [
     result.catalogAvailable === false ? "OpenNGC no està instal·lat: només es mostren parelles de cossos mòbils." : "",
+    result.stellarCatalogAvailable === false ? "Sense el catàleg SIMBAD: no es calculen ocultacions d’estrelles." : "",
     result.unavailableActors?.length ? "Sense dades d’algun cos durant l’interval." : "",
   ].filter(Boolean).join(" ");
 }
@@ -148,7 +150,7 @@ class EventDirectoryPage {
     this.rows.className = "sky-event-list";
     this.more.hidden = true;
     this.type = mode === "discover"
-      ? select([["all", "Tots"], ["conjunction", "Aproximacions destacades"], ["minimum", "Altres mínims"], ["occultation", "Solapaments"]])
+      ? select([["all", "Tots"], ["conjunction", "Aproximacions destacades"], ["minimum", "Altres mínims"], ["occultation", "Solapaments aparents"], ["solar-transit", "Trànsits davant del Sol"], ["lunar-occultation", "Ocultacions lunars"]])
       : select([["all", "Solars i lunars"], ["solar", "Solars"], ["lunar", "Lunars"]]);
 
     const form = document.createElement("form");
@@ -162,12 +164,21 @@ class EventDirectoryPage {
     form.append(field("Des de (UTC)", this.start), field("Fins a (inclòs, UTC)", this.end), field("Tipus", this.type));
     if (mode === "discover") form.append(field("Objecte o cos", this.actor));
     else form.append(field("Classificació", this.classification), field("Només visibles des d’aquí", this.visible));
+    this.type.addEventListener("change", () => {
+      if (this.mode !== "discover" || !this.start.value) return;
+      const start = Date.parse(this.start.value);
+      if (!Number.isFinite(start)) return;
+      const range = this.type.value === "solar-transit" ? SOLAR_DAYS : DAYS.discover;
+      if (this.type.value === "solar-transit" || Date.parse(this.end.value) - start >= DAYS.discover * DAY_MS) {
+        this.end.value = new Date(start + (range - 1) * DAY_MS).toISOString().slice(0, 10);
+      }
+    });
     form.append(submit);
     form.addEventListener("submit", event => { event.preventDefault(); this.customized = true; this.load(); });
 
     const hint = document.createElement("p");
     hint.textContent = mode === "discover"
-      ? "Fins a dos anys. Només s’hi mostren aproximacions en què els dos objectes superen l’horitzó local. Sense dades de relleu s’aplica l’horitzó astronòmic."
+      ? "Fins a dos anys (vint per a trànsits solars). Només es mostren fenòmens visibles des d’aquí. Les ocultacions i els trànsits s’inclouen també de dia. Sense dades de relleu s’aplica l’horitzó astronòmic."
       : "Fins a cinc anys de simulació. El catàleg és mundial; la visibilitat i els contactes depenen del lloc d’observació.";
     this.element.append(hint, form, this.status, this.rows, this.more);
   }
@@ -213,8 +224,9 @@ class EventDirectoryPage {
     const midnight = Date.parse(this.start.value);
     const start = defaultStart ?? midnight;
     const end = Date.parse(this.end.value) + DAY_MS;
-    if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || end - midnight > DAYS[this.mode] * DAY_MS) {
-      this.status.textContent = `Tria una finestra positiva de fins a ${DAYS[this.mode]} dies.`;
+    const days = this.mode === "discover" && this.type.value === "solar-transit" ? SOLAR_DAYS : DAYS[this.mode];
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || end - midnight > days * DAY_MS) {
+      this.status.textContent = `Tria una finestra positiva de fins a ${days} dies.`;
       return;
     }
     const interval = {
@@ -237,7 +249,7 @@ class EventDirectoryPage {
     for (const event of result.rows) {
       const item = eventCard(event, () => this.navigate(event));
       if (!event.kind.startsWith("eclipse-") || event.localUtc) {
-        if (event.kind !== "eclipse-lunar" && event.actors.every(id => Object.hasOwn(eventActorNames, id))) {
+        if (!event.navigationBody && event.kind !== "eclipse-lunar" && event.actors.every(id => Object.hasOwn(eventActorNames, id))) {
           const actions = document.createElement("div");
           const inline = document.createElement("div");
           actions.className = "sky-event-actions";
@@ -304,7 +316,7 @@ export class SkyDiscovery {
     const navigate = (event: EphemerisRow) => {
       const body = event.kind === "eclipse-solar" ? "sun" : event.kind === "eclipse-lunar" ? "moon"
         : event.actors.find(id => Object.hasOwn(eventActorNames, id)) ?? null;
-      goToEvent(event.localUtc ?? event.utc, body);
+      goToEvent(event.localUtc ?? event.utc, event.navigationBody ?? body);
       this.close();
     };
     this.pages = {

@@ -1,0 +1,26 @@
+# Validació dels trànsits solars i les ocultacions lunars
+
+[Pas 36.2](../../tasques/pendent/pas36.2-transits-solars-ocultacions.md) · Proves sobre `best_today` amb recursos SPICE gestionats (DE440s, LSK/PCK i kernels de Mart i Saturn), OpenNGC i una carena sintètica per al relleu.
+
+## Contactes de contrast
+
+| Fenomen | Observació | Contactes d'extrem calculats (UTC) | Referència |
+|---|---|---|---|
+| Trànsit de Mercuri, 11/11/2019 | Dallas; entrada sota l'horitzó | 12:36:12 / 18:04:26 | [Catàleg NASA/GSFC](https://eclipse.gsfc.nasa.gov/transit/catalog/MercuryCatalog.html), contactes geocèntrics 12:35 / 18:04 |
+| Trànsit de Venus, 05–06/06/2012 | Honolulu | 22:10:19 / 04:44:26 | [Catàleg NASA/GSFC](https://eclipse.gsfc.nasa.gov/transit/catalog/VenusCatalog.html), contactes geocèntrics 22:09 / 04:49 |
+| Ocultació lunar de Saturn, 21/08/2024 | Greenwich | 03:28:18 / 04:21:28 | [British Astronomical Association](https://britastro.org/2024/observers-challenge-a-lunar-occultation-of-saturn-on-2024-august-21): desaparició i reaparició 03:28:42 / 04:21:12; es comparen amb els punts mitjans de cada parell de contactes |
+
+En la comparació solar s'admeten 180 s per a Mercuri i 480 s per a Venus pel contrast de referències geocèntriques arrodonides amb contactes topocèntrics. No són toleràncies d'homologació local. A Greenwich s'admeten 120 s amb el limbe lunar circular; no es modelen els anells. A Sydney la mateixa ocultació no surt. La finestra de vint anys retorna Mercuri el 13/11/2032 des del Camp de Tarragona.
+
+## Reproducció
+
+En una execució de la bateria, la cerca SPICE de vint anys va trigar 1,89 s i la del dia de l’ocultació a Greenwich, 0,62 s. Són temps de les proves de backend, no mesures de la interfície ni garanties de rendiment.
+
+- Backend: `python -m pytest -q backend/tests/test_disc_events.py backend/tests/test_automatic_ephemerides.py backend/tests/test_ephemeris_events.py backend/tests/test_eclipse_directory.py`, amb `PYTHONPATH=backend/src` i els recursos indicats.
+- Frontend: `npm run build` i `npm test` a `frontend/`. La comprovació de tipus global encara falla per errors previs als fitxers d'atmosfera i llums de terra.
+- Chromium: `TERRALAB_BROWSER_URL=<URL local> node src/tests/disc_events.browser.mjs` des de `frontend/`, amb els kernels necessaris. Comprova els dos tipus, els contactes i el salt al Sol i la Lluna. També s'han exercitat la pàgina i la navegació del nou filtre amb el servidor real.
+- Relleu: proves de carena parcial i total, absència de dades DEM, jornada diürna i nocturna, i ocultació d'una estrella de prova. Resten pendents el contrast amb DEM real i l'homologació amb un catàleg estel·lar instal·lat.
+
+![Trànsits solars amb Mercuri i el detall dels contactes](transit-mercuri.webp)
+
+![Contactes de l'ocultació de Saturn vista des de Greenwich](ocultacio-saturn.webp)

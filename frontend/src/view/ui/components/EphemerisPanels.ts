@@ -10,6 +10,7 @@ export const eventActorNames: Record<string, string> = {
 };
 const kinds: Record<string, string> = {
   minimum: "Mínim angular", conjunction: "Conjunció per proximitat", occultation: "Solapament aparent",
+  "solar-transit": "Trànsit davant del Sol", "lunar-occultation": "Ocultació lunar",
   "eclipse-solar": "Eclipsi solar", "eclipse-lunar": "Eclipsi lunar",
   opposition: "Oposició", "elongation-east": "Màxima elongació est", "elongation-west": "Màxima elongació oest",
   "new-moon": "Lluna nova", "first-quarter": "Quart creixent", "full-moon": "Lluna plena",
@@ -177,6 +178,7 @@ export function eventCard(event: EphemerisRow, navigate: () => void, compact = f
   const detail = document.createElement("span");
   detail.textContent = [
     (event.actorNames ?? event.actors.map(id => eventActorNames[id] ?? id)).join(" / "),
+    event.daylight == null ? null : event.daylight ? "Diürn (visibilitat geomètrica)" : "Sol sota l’horitzó",
     event.value != null && event.unit ? `${event.value.toLocaleString("ca", { maximumFractionDigits: 3 })} ${event.unit === "deg" ? "°" : "km"}` : null,
     event.visible === undefined ? (event.kind.startsWith("eclipse-") ? "Visibilitat local no calculada" : null) : `${event.visible ? "Visible" : "No visible"} · ${event.visibilityBasis === "terrain-sampled" ? "horitzó del terreny (mostrejat)" : event.kind.startsWith("eclipse-") ? "horitzó geomètric" : "horitzó astronòmic almenys en una direcció"}`,
   ].filter(Boolean).join(" · ");
@@ -188,6 +190,11 @@ export function eventCard(event: EphemerisRow, navigate: () => void, compact = f
   }
   action.append(icon, content);
   item.append(action);
+  if (event.kind === "solar-transit") {
+    const warning = document.createElement("small");
+    warning.textContent = "No miris el Sol sense protecció solar homologada i adequada a l’instrument.";
+    item.append(warning);
+  }
   if (!compact && event.source) {
     const source = document.createElement("a");
     source.href = event.source;
@@ -202,7 +209,16 @@ export function eventCard(event: EphemerisRow, navigate: () => void, compact = f
     summary.textContent = "Contactes";
     const list = document.createElement("ul");
     for (const phase of event.contacts) {
-      const li = document.createElement("li"); li.textContent = `${phase.name} · ${dateLabel(phase.utc)}`; list.append(li);
+      const li = document.createElement("li");
+      const visibility = phase.visible === true ? " · visible" : phase.visible === false ? " · no visible" :
+        phase.visible === null ? " · fora de l’interval" : "";
+      li.textContent = `${phase.name} · ${dateLabel(phase.utc)}${visibility}`;
+      list.append(li);
+    }
+    for (const span of event.visibleSpans ?? []) {
+      const li = document.createElement("li");
+      li.textContent = `Tram visible: ${dateLabel(span.startUtc)} → ${dateLabel(span.endUtc)}`;
+      list.append(li);
     }
     phases.append(summary, list); item.append(phases);
   }

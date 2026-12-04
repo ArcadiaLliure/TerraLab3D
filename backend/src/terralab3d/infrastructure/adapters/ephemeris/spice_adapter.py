@@ -404,6 +404,7 @@ class SpiceEphemerisAdapter:
                     earth_to_sun_icrf_km=earth_to_sun,
                     earth_to_moon_icrf_km=earth_to_moon,
                     observer_position_icrf_km=observer_position_icrf,
+                    icrf_to_enu=icrf_to_enu,
                 )
             except Exception as exc:
                 raise SpiceEphemerisError(

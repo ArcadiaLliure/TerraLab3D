@@ -1,6 +1,6 @@
 # Pas 36.2 — Trànsits davant del Sol i ocultacions lunars
 
-> **Estat:** pendent. **Estat funcional:** parcial (solapaments aparents existents; contactes i trànsits solars pendents). **Origen:** correcció d'abast acordada amb Manel. **Abast vigent:** circumstàncies locals a Efemèrides, també de dia.
+> **Estat:** pendent. **Estat funcional:** observable (nucli i directori); homologació ampliada pendent. **Origen:** correcció d'abast acordada amb Manel. **Abast vigent:** circumstàncies locals a Efemèrides, també de dia.
 
 ## Descripció funcional
 
@@ -16,7 +16,7 @@ El trànsit pel meridià del [pas 36.1](pas36.1-transits-meridia.md) és un feno
 
 ## Objectiu
 
-Predir passos davant d'un disc, no sols aproximacions, des de coordenades i altura concretes. Distingir el fenomen geomètric, la visibilitat amb el relleu i les limitacions de cobertura. Evitar que una finestra curta faci aparentar que no hi haurà cap trànsit solar: el tipus solar permet consultar, en demanda, fins a vint anys dins de la cobertura dels nuclis. Les ocultacions lunars mantenen la finestra normal del directori, amb càlcul paginat i acotat.
+Predir passos davant d'un disc, no sols aproximacions, des de coordenades i altura concretes. Distingir el fenomen geomètric, la visibilitat amb el relleu i les limitacions de cobertura. Evitar que una finestra curta faci aparentar que no hi haurà cap trànsit solar: el tipus solar permet consultar, en demanda, fins a vint anys dins de la cobertura dels nuclis. Les ocultacions lunars mantenen la finestra normal del directori, amb càlcul paginat i acotat. Aquesta primera versió usa el SIMBAD local fins a magnitud V 6,5 i les seves coordenades de catàleg, sense modelar moviments propis, el limbe lunar irregular ni els anells de Saturn.
 
 ## Dependències
 
@@ -47,10 +47,10 @@ Distingir «cap fenomen visible» de cobertura parcial o absent. Cancel·lar per
 
 ## Tasques
 
-- [ ] Detectar trànsits solars i ocultacions lunars; refinar contactes i validar l'ordre de profunditat.
-- [ ] Reutilitzar l'horitzó del pas 22 per etiquetar contactes i trams, inclosos els diürns.
-- [ ] Integrar tipus, targetes, filtres i salt temporal al directori existent.
-- [ ] Documentar cobertura, límits del limbe simplificat i advertiment solar.
+- [x] Detectar trànsits solars i ocultacions lunars; refinar contactes i validar l'ordre de profunditat.
+- [x] Reutilitzar l'horitzó del pas 22 per etiquetar contactes i trams, inclosos els diürns.
+- [x] Integrar tipus, targetes, filtres i salt temporal al directori existent.
+- [x] Documentar cobertura, límits del limbe simplificat i advertiment solar.
 
 ## Criteri de sortida
 
@@ -59,11 +59,11 @@ S'obté un trànsit de Mercuri de referència durant el dia i una ocultació lun
 ## Proves i evidències obligatòries
 
 - [ ] Contrastar contactes de Mercuri (2019), Venus (2012) i l'ocultació de Saturn (2024); anotar observador, font, cobertura, convencions i tolerància justificada. Per als trànsits, provar primer la referència geocèntrica i contrastar separadament les circumstàncies locals.
-- [ ] Provar una ocultació d'estrella, un rasant, una conjunció sense contacte, profunditat invertida, absència de cobertura i deduplicació als límits de lots.
-- [ ] Provar dia i nit, dos observadors amb circumstàncies diferents, carena sintètica parcial/total, sector sense DEM i cancel·lació.
-- [ ] Verificar amb el backend real i Chromium les targetes, els filtres, l'advertiment solar i el salt a data. Desar resultats, temps de consulta i captures reproduïbles a `docs/evidencies/pas36.2/`.
+- [x] Provar una ocultació d'estrella, un rasant, una conjunció sense contacte, profunditat invertida, absència de cobertura i deduplicació als límits de lots.
+- [x] Provar dia i nit, dos observadors amb circumstàncies diferents, carena sintètica parcial/total, sector sense DEM i cancel·lació.
+- [x] Verificar amb el backend real i Chromium les targetes, els filtres, l'advertiment solar i el salt a data. Desar resultats, temps de consulta i captures reproduïbles a `docs/evidencies/pas36.2/`.
 
-**Resultats verificats:** lectura del codi i la documentació de `best_today` a `fe1f905`. No s'han executat proves funcionals d'aquest pas.
+**Resultats verificats:** [contrast SPICE, comprovació del relleu sintètic i recorregut en Chromium](../../evidencies/pas36.2/validacio-transits-ocultacions.md). Els catàlegs i les proves no substitueixen l'homologació amb relleu real.
 
 ## Fora d'abast
 
@@ -75,4 +75,4 @@ Extreu o reutilitza la geometria existent del pas 32 abans d'afegir cap càlcul 
 
 ## Treball pendent
 
-- [ ] Executar la vertical i actualitzar inventari, manual i evidències quan el comportament sigui verificable.
+- [ ] Completar el contrast independent dels contactes solars amb circumstàncies locals i repetir la visibilitat amb DEM real i el catàleg estel·lar instal·lat.

@@ -1430,11 +1430,13 @@ async def run() -> int:
         horizon_profile=lambda: horizon_coordinator.active_profile,
         geometric_horizon=geometric_horizon,
     )
+    from terralab3d.infrastructure.adapters.star_catalog_adapter import FallbackStarCatalogAdapter
+
     ephemeris_queries = EphemerisQueryBridge(
         bridge,
         SkyEventQueries(
             ephemeris_adapter if isinstance(ephemeris_adapter, SpiceEphemerisAdapter) else None,
-            deep_sky_adapter.load_visibility_snapshot,
+            deep_sky_adapter.load_visibility_snapshot, FallbackStarCatalogAdapter.load_simbad,
         ),
         lambda: scientific_observer(),
         lambda: observer_generation,

@@ -124,6 +124,7 @@ class AutomaticEphemerides:
     def query(
         self, data: dict, observer: ScientificObserver, generation: int, cancel: threading.Event,
         visibility: VisibilityHorizon | None = None,
+        additional: Callable[[float, float, str], list[dict]] | None = None,
     ) -> dict:
         start, end = instant(data["startUtc"]), instant(data["endUtc"])
         if not timedelta(0) < end - start <= timedelta(days=_MAX_DAYS):
@@ -168,7 +169,10 @@ class AutomaticEphemerides:
                             self._cache.popitem(last=False)
             unavailable.update(chunk.unavailable)
             any_covered = any_covered or len(chunk.unavailable) < len(_MOVING)
+            window: list[dict] = []
             for event in chunk.events:
+                if additional is not None and event.kind == "occultation" and "moon" in event.actors:
+                    continue
                 if not lo <= event.t < hi or not any(actor_key in name for name in event.keys):
                     continue
                 if (notable_only and event.kind == "minimum") or kind not in ("all", event.kind):
@@ -185,15 +189,16 @@ class AutomaticEphemerides:
                         and "moon" not in event.actors and event.t - previous.t <= 2 * 86400):
                     continue
                 last_per_pair[event.actors] = event
-                if skip:
-                    skip -= 1
-                else:
-                    output = event.to_dict()
-                    if basis is not None:
-                        output.update(visible=True, visibilityBasis=basis)
-                    hits.append(output)
-                if len(hits) > limit:
-                    break
+                output = event.to_dict()
+                if basis is not None:
+                    output.update(visible=True, visibilityBasis=basis)
+                window.append(output)
+            if additional is not None:
+                window.extend(additional(max(lo, base), min(hi, base + _CHUNK), actor_key))
+                window.sort(key=lambda result: (result["utc"], result["actors"]))
+            available = window[skip:]
+            skip = max(0, skip - len(window))
+            hits.extend(available[:limit + 1 - len(hits)])
             if len(hits) > limit:
                 break
             base += _CHUNK
