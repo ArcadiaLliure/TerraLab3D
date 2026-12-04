@@ -24,6 +24,8 @@ La instrucció **«continua amb el pla de millores»** és suficient: Codex ha d
 
 > **Itinerari d'usabilitat del pas 31:** començar pel [Pas 22.1](tasques/pendent/pas22.1-motor-visibilitat.md) per compartir el càlcul existent; continuar amb el [Pas 31.1](tasques/pendent/pas31.1-consulta-espacial-visibilitat.md) per consultar el catàleg, i després amb el [Pas 31](tasques/pendent/pas31-millor-nit-planificador.md). Aquest és el punt de represa d'aquest itinerari, no un tancament ni un canvi d'estat de la subfita 7.1-D.
 
+> **Branca `best_today` (passos 32–36):** vertical d'efemèrides SPICE, cercador amb Objectes/Efemèrides/Eclipsis, previsualització geomètrica i fites de planetes i Lluna operatives. Continuen parcials: no hi ha planificador del pas 31, cens mundial solar, escena completa de miniatures ni homologació amb DEM real i tots els nuclis. [Proves i limitacions](evidencies/pas32/validacio-efemerides.md). No modifica el punt de represa general de `main`.
+
 ## Protocol perquè Codex continuï el pla
 
 1. Llegir aquest README i les [normes d'arquitectura](normes-arquitectura.md).
@@ -104,7 +106,7 @@ Els números 18 i 20 queden reservats com a traça històrica: meteorologia s'ha
 | 31.1 | [Consulta espacial d'objectes visibles](tasques/pendent/pas31.1-consulta-espacial-visibilitat.md) | `pendent` (funcionalment parcial) | 22.1 |
 | 32 | [Motor general d'efemèrides](tasques/pendent/pas32-motor-efemerides.md) | `parcial` | 9, 22 |
 | 33 | [Cercador d'objectes i efemèrides](tasques/pendent/pas33-cercador-objectes-efemerides.md) | `parcial` | 31, 32 |
-| 34 | [Miniatures i animacions d'efemèrides](tasques/pendent/pas34-previsualitzacions-efemerides.md) | `pendent` | 32, 33 |
+| 34 | [Miniatures i animacions d'efemèrides](tasques/pendent/pas34-previsualitzacions-efemerides.md) | `parcial` | 32, 33 |
 | 35 | [Pestanya d'eclipsis](tasques/pendent/pas35-pestanya-eclipsis.md) | `parcial` | 9, 33, 34 opcional |
 | 36 | [Esdeveniments propis de planetes i Lluna](tasques/pendent/pas36-esdeveniments-objectes.md) | `parcial` | 32, 33 |
 | 37 | [Nomenclàtor GeoNames empaquetat](tasques/pendent/pas37-geonames-empaquetat.md) | `pendent` | 19, 29 |

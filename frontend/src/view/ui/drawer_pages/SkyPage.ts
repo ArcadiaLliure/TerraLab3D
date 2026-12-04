@@ -1,3 +1,4 @@
+import { AstronomicalSearchTabs } from "../components/EphemerisPanels";
 import { TonightPanel } from "../components/TonightPanel";
 import type { SkyEnvironmentSnapshot } from "../../../contracts/sky_environment_contracts";
 import { lightPollutionStatus } from "../lightPollutionStatus";
@@ -37,6 +38,7 @@ export interface SkyPageOptions {
   onMilkyWayToggled?: (visible: boolean) => void | Promise<void>;
   onPlanckDustToggled?: (visible: boolean) => void | Promise<void>;
   onNgcToggled?: (visible: boolean) => void;
+  onCenterEphemerisActor?: (bodyId: string) => void;
   onSearchSelected?: (result: AstronomicalSearchResultPayload) => void;
   onTrajectoryConfigurationChanged?: (configuration: TrajectoryConfiguration) => void;
   onTrajectoryPresentationChanged?: (
@@ -91,6 +93,7 @@ export class SkyPage {
   private planckDustRow!: ResourceBackedLayerRow;
   private ngcRow!: ResourceBackedLayerRow;
   private searchWidget!: SearchWidget;
+  private readonly searchTabs: AstronomicalSearchTabs;
   private readonly tonightPanel: TonightPanel;
   private starTrailsPanel!: StarTrailsPanel;
 
@@ -112,12 +115,17 @@ export class SkyPage {
 
     this.searchWidget = new SearchWidget(this.bridge, {
       onSelect: (res) => {
+        if (res.kind !== "body" && res.coordinateSnapshot) {
+          this.searchTabs.setFixed({ id: res.displayName, ...res.coordinateSnapshot });
+        }
         if (this.options.onSearchSelected) {
           this.options.onSearchSelected(res);
         }
       }
     });
-    this.element.appendChild(this.searchWidget.getElement());
+    this.searchTabs = new AstronomicalSearchTabs(this.bridge, this.searchWidget.getElement(),
+      bodyId => this.options.onCenterEphemerisActor?.(bodyId));
+    this.element.appendChild(this.searchTabs.element);
     this.tonightPanel = new TonightPanel(this.bridge, {
       useTerrain: () => this.options.useTerrainForTonight?.() ?? true,
       onManageCatalog: () => this.options.onManageResource?.("sky.ngc"),
@@ -667,8 +675,11 @@ export class SkyPage {
     container.appendChild(this.element);
   }
 
+  public pauseEphemerides(): void { this.searchTabs.pause(); }
+
   public dispose(): void {
     this.tonightPanel.dispose();
+    this.searchTabs.dispose();
     this.starCatalogCombo.dispose();
     this.milkyWayRow.destroy();
     this.planckDustRow.destroy();

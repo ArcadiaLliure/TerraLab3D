@@ -19,6 +19,7 @@ interface PageSpec {
 export interface ShellCallbacks {
   onSetRealtime?: (enabled: boolean) => void;
   onOpenResourceManager?: () => void;
+  onPageHidden?: (pageId: string) => void;
 }
 
 export class Shell {
@@ -209,6 +210,7 @@ export class Shell {
     const spec = this.pages.get(pageId);
     if (!spec) return;
 
+    if (pageId !== this.activePageId) this.callbacks.onPageHidden?.(this.activePageId);
     this.activePageId = pageId;
     this.drawerHeaderTitle.textContent = spec.title;
 
@@ -250,6 +252,7 @@ export class Shell {
   }
 
   public closeDrawer() {
+    this.callbacks.onPageHidden?.(this.activePageId);
     this.isDrawerOpen = false;
     this.drawer.classList.add("collapsed");
   }

@@ -1,3 +1,4 @@
+import type { EphemerisCancelRequest, EphemerisQueryRequest, EphemerisQueryResult } from "./ephemeris_query_contracts";
 import type { TonightRequest, TonightCancelRequest, TonightResult } from "./tonight_contracts";
 /**
  * Typed bridge messages exchanged over the WebSocket between Python and the
@@ -464,6 +465,8 @@ export type FrontendMessage =
   | SetManualMagnitudeLimitMessage
   | FrontendPerformanceMetricsMessage
   | AstronomicalSearchRequestMessage
+  | EphemerisQueryRequest
+  | EphemerisCancelRequest
   | TonightRequest
   | TonightCancelRequest
   | StartStarTrailsMessage
@@ -752,6 +755,7 @@ export type BackendMessage =
   | DownloadJobSnapshotMessage
   | ResourceCatalogSnapshotMessage
   | AstronomicalSearchResultMessage
+  | EphemerisQueryResult
   | TonightResult
   | StarTrailsSnapshotMessage
   | HorizonStatusMessage

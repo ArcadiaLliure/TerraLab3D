@@ -1,3 +1,4 @@
+import { BodyEphemerisCard } from "./view/ui/components/EphemerisPanels";
 import { TerrainPickProvider } from "./view/three/picking/TerrainPickProvider";
 /**
  * Frontend entry point.
@@ -97,7 +98,9 @@ function main(): void {
 
   const resourceManagerModal = new ResourceManagerModal(resourceManager);
 
+  let skyPage: SkyPage;
   const shell = new Shell({
+    onPageHidden: id => { if (id === "sky") skyPage?.pauseEphemerides(); },
     onSetRealtime: (enabled) => {
       timeBar.setRealtimeMode(enabled);
       bridge.sendSetRealtimeMode(enabled);
@@ -149,7 +152,6 @@ function main(): void {
   let lastTrajectoryCenterMs = 0;
   let trajectoryNavigationTimer: ReturnType<typeof setTimeout> | null = null;
   let lastTrajectoryObserver: { lat: number; lon: number; eye: number } | null = null;
-  let skyPage: SkyPage;
   let lastStarCatalogVersion: string | null | undefined;
   let earthPage: EarthPage;
 
@@ -339,6 +341,9 @@ function main(): void {
   if (locContainer) locationPage.mount(locContainer);
 
   skyPage = new SkyPage(bridge, resourceManager, {
+    onCenterEphemerisActor: bodyId => {
+      selectionController.select({ kind: "solar_system", bodyId }, "search");
+    },
     useTerrainForTonight: () => earthPage?.isHorizonEnabled() ?? true,
     onManageResource: resourceId => resourceManagerModal.open(resourceId),
     onSearchSelected: (selection) => {
@@ -605,6 +610,7 @@ function main(): void {
        selectionController.clearSelection();
     },
   });
+  locationHUD.attachEphemerisCard(new BodyEphemerisCard(bridge));
 
 
   // ─── Picking Initialization (Pas 6) ──────────────────────────────

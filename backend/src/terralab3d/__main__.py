@@ -59,6 +59,8 @@ from terralab3d.application.apparent_trajectory import (
     ApparentTrajectorySampler,
     observable_from_message,
 )
+from terralab3d.application.ephemeris_events import EphemerisEvents
+from terralab3d.infrastructure.ephemeris_query_bridge import EphemerisQueryBridge
 from terralab3d.application.astronomical_events import (
     AstronomicalEventSearcher,
     AstronomicalEventService,
@@ -1423,6 +1425,13 @@ async def run() -> int:
             AstronomicalEventSearcher(ephemeris_adapter),
             bridge.send_event_search_result,
         )
+    ephemeris_queries = EphemerisQueryBridge(
+        bridge,
+        EphemerisEvents(ephemeris_adapter) if isinstance(ephemeris_adapter, SpiceEphemerisAdapter) else None,
+        lambda: scientific_observer(),
+        lambda: observer_generation,
+        lambda: horizon_coordinator.active_profile if horizon_enabled else None,
+    )
     visibility_sampler = ApparentTrajectorySampler(
         ephemeris_adapter if isinstance(ephemeris_adapter, SpiceEphemerisAdapter) else None,
         horizon_profile=lambda: horizon_coordinator.active_profile,
@@ -2275,6 +2284,7 @@ async def run() -> int:
         pass
 
     # Demanar al frontend que netegi (si encara està connectat)
+    await ephemeris_queries.close()
     if event_search_coordinator is not None:
         await event_search_coordinator.close()
     if trajectory_coordinator is not None:

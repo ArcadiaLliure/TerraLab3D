@@ -1,3 +1,4 @@
+import type { EphemerisChannel, EphemerisQuery, EphemerisQueryResult } from "../contracts/ephemeris_query_contracts";
 import type { TonightResult, TonightSector } from "../contracts/tonight_contracts";
 /**
  * WebSocket-based bridge connecting the Three.js frontend to the Python backend.
@@ -133,6 +134,7 @@ export interface BackendMessageListener {
   onAngularSeparationResult?(result: AngularSeparationResult): void;
   onResourceCatalogSnapshot?(msg: import("../contracts/bridge_messages").ResourceCatalogSnapshotMessage): void;
   onDownloadJobSnapshot?(msg: import("../contracts/bridge_messages").DownloadJobSnapshotMessage): void;
+  onEphemerisResult?(msg: EphemerisQueryResult): void;
   onTonightResult?(msg: TonightResult): void;
   onAstronomicalSearchResult?(msg: import("../contracts/bridge_messages").AstronomicalSearchResultMessage): void;
   onStarTrailsSnapshot?(snapshot: import("../contracts/bridge_messages").StarTrailsSnapshotMessage): void;
@@ -518,6 +520,9 @@ export class WebSocketBridge {
           l.onDownloadJobSnapshot?.(msg);
         }
         break;
+      case "ephemeris_query_result":
+        for (const listener of this.messageListeners) listener.onEphemerisResult?.(msg);
+        break;
       case "tonight_recommendations_result":
         for (const listener of this.messageListeners) listener.onTonightResult?.(msg);
         break;
@@ -734,6 +739,14 @@ export class WebSocketBridge {
   }
 
   // ─── Astronomical Search (Pas 12) ──────────────────────────────────
+
+  public queryEphemeris(requestId: string, channel: EphemerisChannel, query: EphemerisQuery): void {
+    this.sendMessage({ type: "query_ephemeris_events", requestId, channel, ...query });
+  }
+
+  public cancelEphemeris(requestId: string, channel: EphemerisChannel): void {
+    this.sendMessage({ type: "cancel_ephemeris_query", requestId, channel });
+  }
 
   public requestTonight(requestId: string, sector: TonightSector, useTerrain: boolean): void {
     this.sendMessage({ type: "request_tonight_recommendations", requestId, sector, useTerrain });

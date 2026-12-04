@@ -315,6 +315,24 @@ class SpiceEphemerisAdapter:
                     cause=exc,
                 ) from exc
 
+    def geocentric_event_vectors(
+        self, utc: datetime, body_ids: tuple[str, ...],
+    ) -> dict[str, Vector3]:
+        """Vectors Terra→cos (km), eclíptica J2000, amb l'aberració activa."""
+        if self._closed:
+            raise RuntimeError("Adaptador SPICE tancat")
+        instant = _as_utc(utc)
+        spice = _spice()
+        with self._manager.lock:
+            et = float(spice.str2et(instant.strftime("%Y-%m-%dT%H:%M:%S.%f")))
+            return {
+                body_id: _vector3(spice.spkpos(
+                    str(self._event_body_definition(body_id)[0]), et, "ECLIPJ2000",
+                    self._manager.aberration_policy, "399",
+                )[0])
+                for body_id in body_ids
+            }
+
     def event_ephemeris(
         self,
         utc: datetime,

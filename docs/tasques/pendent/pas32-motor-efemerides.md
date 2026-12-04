@@ -2,6 +2,8 @@
 
 > **Estat:** parcial. **Estat funcional:** parcial. **Origen:** planificat. **Abast vigent:** motor general d'efemèrides, integració observable i persistència associada.
 
+**A `best_today` (parcial verificat):** el backend comparteix mostreig/refinament amb el pas 9. Consultes d'una parella explícita: dos cossos dinàmics o un cos i un punt ICRF del catàleg. El mínim es classifica per proximitat angular i solapament de discos; no és una conjunció en longitud eclíptica. La sortida es pagina de vuit en vuit i conserva generació de nuclis i referència. La consulta és cancel·lable per connexió i canal; els resultats antics no reemplacen els nous. Resten l'homologació completa dels contactes i de casos tangencials, precisió i càrrega amb més actors/satèl·lits. [Validació](../../evidencies/pas32/validacio-efemerides.md).
+
 ## Descripció funcional
 
 L'usuari o qualsevol consumidor demana efemèrides per interval i rep esdeveniments tipats, refinats i ordenats —conjuncions, mínims angulars i ocultacions— amb instant, actors, geometria, qualitat i procedència.
@@ -56,13 +58,12 @@ Consulta validada → resolució d'actors → generació de candidats mostrejats
 
 - [x] El pas 9 implementa posicions SPICE, mostreig/refinament temporal i resultats d'eclipsi.
 - [x] Existeixen models, serveis i ports d'esdeveniments astronòmics.
-- [ ] No hi ha motor únic per conjuncions, mínims de separació i ocultacions entre objectes suportats.
-- [ ] Definir jerarquia/union d'esdeveniments, criteris de consulta i errors de validació.
-- [ ] Extreure del pas 9 primitives comunes de mostreig, bracketing, refinament i separació sense regressar eclipsis.
-- [ ] Implementar conjunció i mínim de separació per parelles admeses.
+- [x] Definir jerarquia/union d'esdeveniments, criteris de consulta i errors de validació.
+- [x] Extreure del pas 9 primitives comunes de mostreig, bracketing, refinament i separació sense regressar eclipsis.
+- [x] Implementar conjunció i mínim de separació per parelles admeses.
 - [ ] Implementar candidat i validació d'ocultació amb radis aparents i observador explícit.
-- [ ] Integrar adaptadors observables estàtics i dinàmics amb caches/versionat.
-- [ ] Exposar API cancel·lable, paginada/streaming i contractes serialitzables estables.
+- [x] Integrar adaptadors observables estàtics i dinàmics amb caches/versionat.
+- [x] Exposar API cancel·lable, paginada/streaming i contractes serialitzables estables.
 
 ## Criteri de sortida
 

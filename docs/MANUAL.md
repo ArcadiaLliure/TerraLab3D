@@ -20,6 +20,7 @@
 - [11. 📐 Eines: Modes d'Observació Instrumental (Òptica i Fotografia)](#11--eines-modes-dobservació-instrumental-òptica-i-fotografia)
 - [12. 📐 Eines: Instruments de Mesura Esfèrica](#12--eines-instruments-de-mesura-esfèrica)
 - [13. 🌌 Constel·lacions de referència i figures pròpies](#13--constellacions-de-referència-i-figures-pròpies)
+- [14. Cel: cercador d'efemèrides i d'eclipsis](#14-cel-cercador-defemèrides-i-declipsis)
 - [Apèndix A — Taula de Dreceres de Teclat i Gestos Ràpids](#apèndix-a--taula-de-draceres-de-teclat-i-gestos-ràpids)
 - [Apèndix B — Oracles de Càlcul Científic, Fonts de Dades i Toleràncies](#apèndix-b--oracles-de-càlcul-científic-fonts-de-dades-i-toleràncies)
 - [Apèndix C — Preguntes Freqüents i Resolució d'Incidències (FAQ)](#apèndix-c--preguntes-freqüents-i-resolució-dincidències-faq)
@@ -611,6 +612,22 @@ El traçat de referència deriva de d3-celestial sota BSD-3-Clause. L'avís comp
 **Pas d'origen:** [Pas 23 — Constel·lacions](tasques/completat/pas23-constellacions.md).
 
 ---
+
+## 14. Cel: cercador d'efemèrides i d'eclipsis
+
+Obre **Cel** i alterna entre **Objectes**, **Efemèrides** i **Eclipsis**. Dins la barra de pestanyes també pots usar ← i →. A **Efemèrides**, tria un interval i dos actors. Si el segon és un objecte fix, selecciona'l primer a **Objectes**. La cerca mostra les aproximacions i els solapaments aparents per a l'observador actiu. **Anar a la data** canvia el rellotge de simulació; **Centrar el primer cos** només n'activa la selecció a l'escena. [Passos 32–33](tasques/pendent/pas33-cercador-objectes-efemerides.md).
+
+**Previsualitzar** o **Reproduir** mostra els discos aparents dels cossos en un enquadrament propi, sense tocar la vista principal ni el rellotge. És una projecció geomètrica, no una fotografia ni el cel complet. [Pas 34](tasques/pendent/pas34-previsualitzacions-efemerides.md).
+
+![Resultat del cercador amb els discos aparents](evidencies/pas34/parella-geometria.webp)
+
+A **Eclipsis**, tria solar, lunar o tots dos, i obre **Contactes** per veure'n els instants UTC. El filtre **Només visibles des d'aquí** fa servir la geometria local i, si hi ha un perfil de terreny aplicable, comprova el limbe a intervals entre contactes. El llistat solar no és mundial. [Pas 35](tasques/pendent/pas35-pestanya-eclipsis.md).
+
+![Resultat d'un eclipsi lunar amb els contactes desplegats](evidencies/pas35/eclipsi-lunar.webp)
+
+Selecciona la Lluna o un planeta i obre **Properes fites** a la fitxa. Mostra fins a vuit esdeveniments dins dels 365 dies posteriors a la data simulada. Les fites són geocèntriques: «oposició», per exemple, no implica que el cos sigui visible des del teu lloc. Aquestes consultes requereixen recursos SPICE. [Pas 36](tasques/pendent/pas36-esdeveniments-objectes.md).
+
+![Fites de la Lluna a la fitxa del cos](evidencies/pas36/fites-lluna.webp)
 
 ## Apèndix A — Taula de Dreceres de Teclat i Gestos Ràpids
 

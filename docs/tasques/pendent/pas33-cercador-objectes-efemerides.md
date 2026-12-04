@@ -2,6 +2,8 @@
 
 > **Estat:** parcial. **Estat funcional:** parcial. **Origen:** planificat. **Abast vigent:** cercador d'objectes i efemèrides, integració observable i persistència associada.
 
+**A `best_today` (parcial verificat):** pestanyes separades amb consulta acotada, resultat, pàgina següent, centrat de cos i salt a una data UTC. Per usar un objecte fix, selecciona'l primer a Objectes i tria «Objecte fix seleccionat» com a segon actor. El cercador no aporta una comanda fictícia «Afegir al pla»: depèn del planificador pendent del pas 31. Resten auditoria de lector de pantalla i llista gran, vídeo i integració amb el pla. [Validació](../../evidencies/pas33/validacio-cercador.md).
+
 ## Descripció funcional
 
 L'usuari obre un únic cercador, alterna entre Objectes i Efemèrides, filtra tipus i interval, inspecciona resultats tipats i pot centrar un objecte, anar a l'instant d'un esdeveniment o afegir-lo al pla.
@@ -56,11 +58,10 @@ Estat de pestanya → consulta validada → coordinador corresponent → lot ver
 
 - [x] Existeixen índex/coordinador de cerca, widget/panell i selecció d'objectes.
 - [x] El pas 32 aporta una API de consulta d'efemèrides.
-- [ ] No hi ha pestanyes Objectes/Efemèrides, filtres temporals ni accions “anar a la data”/“afegir al pla” per a esdeveniments.
-- [ ] Definir estat per pestanya, query DTO, paginació, filtres i union tipada de resultats.
-- [ ] Estendre coordinador/pont per consultar el pas 32 amb revisions i cancel·lació.
-- [ ] Implementar tabs accessibles, presets d'interval, filtres de tipus/actors i validació immediata.
-- [ ] Crear files/cards d'efemèride amb càrrega incremental, buits i errors parcials.
+- [x] Definir estat per pestanya, query DTO, paginació, filtres i union tipada de resultats.
+- [x] Estendre coordinador/pont per consultar el pas 32 amb revisions i cancel·lació.
+- [x] Implementar tabs accessibles, presets d'interval, filtres de tipus/actors i validació immediata.
+- [x] Crear files/cards d'efemèride amb càrrega incremental, buits i errors parcials.
 - [ ] Connectar centrar, anar a la data i afegir al pla amb comandes existents.
 - [ ] Preservar focus, selecció i scroll davant resultats asíncrons.
 
@@ -72,7 +73,7 @@ Objectes i efemèrides es consulten en un únic patró UI sense regressar la cer
 
 - [ ] Estat independent de tabs, teclat, focus, lector de pantalla i scroll.
 - [ ] Debounce/cancel·lació, resposta fora d'ordre, paginació i error parcial.
-- [ ] Validació d'interval, filtres combinats i presets.
+- [x] Validació d'interval, filtres combinats i presets.
 - [ ] Accions de centrar, anar a data i afegir al pla.
 - [ ] Captures de les dues pestanyes amb filtres i resultats.
 - [ ] Prova automatitzada de respostes fora d'ordre.

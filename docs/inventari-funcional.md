@@ -49,10 +49,11 @@ La font de veritat de l'ordre i del tancament és el [pla de millores](README.md
 | Recursos d'espai profund | Catàleg OpenNGC i pols Planck carregats | Carta d'espai profund interactiva i descàrrega progressiva | [27](tasques/pendent/pas27-recursos-espai-profund.md) |
 | DEM multiproveïdor | Carregador DEM local i tiling retingut | Descobriment automàtic de proveïdors i mosaic dinàmic | [28](tasques/pendent/pas28-dem-multiproveidor.md) |
 | Superfície semàntica i TLST | Superfície categòrica base (Pas 17) | TLST, ontologia i arbre de refinament semàntic | [29](tasques/pendent/pas29-superficie-semantica.md) |
-| Motor general d'efemèrides | Càlculs puntuals SPICE i DE440 | Motor generalitzat per a qualsevol cos i rang temporal | [32](tasques/pendent/pas32-motor-efemerides.md) |
-| Cercador d'objectes i efemèrides | Cerca bàsica d'estrelles i cel profund | Cercador multipestanya amb efemèrides integrades | [33](tasques/pendent/pas33-cercador-objectes-efemerides.md) |
-| Pestanya d'eclipsis | Cerca d'eclipsis puntuals SPICE | Pestanya interactiva d'eclipsis amb circumstàncies locals | [35](tasques/pendent/pas35-pestanya-eclipsis.md) |
-| Esdeveniments de planetes i Lluna | Esdeveniments bàsics solars | Esdeveniments propis per cos amb visualització | [36](tasques/pendent/pas36-esdeveniments-objectes.md) |
+| Motor general d'efemèrides | Parelles explícites, mínims i solapaments SPICE, paginats i cancel·lables | Contactes, casos tangencials i homologació ampliada | [32](tasques/pendent/pas32-motor-efemerides.md) |
+| Cercador d'objectes i efemèrides | Cercador multipestanya amb filtres, actors, centrat i salt temporal | Acció «Afegir al pla» pendent del pas 31 | [33](tasques/pendent/pas33-cercador-objectes-efemerides.md) |
+| Miniatures i animacions d'efemèrides | Discos aparents estàtics o animats sota demanda en escena aïllada | Escena científica completa, miniatures automàtiques i homologació ampliada | [34](tasques/pendent/pas34-previsualitzacions-efemerides.md) |
+| Pestanya d'eclipsis | Pestanya solar/lunar, contactes i visibilitat local | Cens mundial solar i homologació amb DEM i tots els nuclis | [35](tasques/pendent/pas35-pestanya-eclipsis.md) |
+| Esdeveniments de planetes i Lluna | Vuit fites geocèntriques per cos aplicable en 365 dies | Homologació ampliada de proves i recursos | [36](tasques/pendent/pas36-esdeveniments-objectes.md) |
 | Skyglow direccional atmosfèric (7.1-C) | Solucionador integrat per raig amb dispersió Rayleigh/Mie i projecció a `DataTexture`. | Falta calibratge absolut (SQM), claror lunar dispersada i l'homologació final. | [7.1-D](tasques/pendent/7.1-d-zenit-sqm.md) |
 | Llums nocturns terrestres procedimentals (7.3) | **Suspès (2026-09-22).** Primer prototip funcional observable: generador procedimental determinista basat en el camp emissiu B, conservació matemàtica del pes visual, capa Three.js (`GroundLightsLayerRenderer`) amb `InstancedMesh`, oclusió de relleu DEM, controls a EarthPage. [Evidències](evidencies/pas7.3/certificacio-prototip-llums-2026-09-20.txt). **Representació ordinària desactivada** per decisió funcional: la distribució procedimental no disposa de base geogràfica real. El codi es conserva íntegre. El camp VIIRS i el skyglow atmosfèric continuen operatius. | Reactivació condicionada a vectorització geogràfica (ciutats, carreteres, elements territorials). | [7.3](tasques/pendent/7.3.md) |
 
@@ -65,7 +66,6 @@ La font de veritat de l'ordre i del tancament és el [pla de millores](README.md
 | Gestor de capes Cel/Terra | Pendent d'implementació | [Pas 25](tasques/pendent/pas25-gestor-capes.md) |
 | Plate solving i comparador foto/simulació | Pendent d'implementació | [Pas 30](tasques/pendent/pas30-plate-solving.md) |
 | “El millor d'aquesta nit” i planificador | Pendent d'implementació | [Pas 31](tasques/pendent/pas31-millor-nit-planificador.md) |
-| Miniatures i animacions d'efemèrides | Pendent d'implementació | [Pas 34](tasques/pendent/pas34-previsualitzacions-efemerides.md) |
 | Nomenclàtor GeoNames empaquetat | Pendent d'implementació | [Pas 37](tasques/pendent/pas37-geonames-empaquetat.md) |
 | Homologació final, recuperació i rendiment | Pendent d'implementació | [Pas 38](tasques/pendent/pas38-homologacio-final.md) |
 
