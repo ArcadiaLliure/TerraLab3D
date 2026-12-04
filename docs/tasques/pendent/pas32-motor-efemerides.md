@@ -31,6 +31,7 @@ Completar la vertical de «motor general d'efemèrides» de punta a punta, mante
 
 **En depenen:**
 - [Pas 36.1 — Trànsits pel meridià de la Lluna i els planetes](pas36.1-transits-meridia.md)
+- [Pas 36.2 — Trànsits davant del Sol i ocultacions lunars](pas36.2-transits-solars-ocultacions.md)
 - [Pas 33 — Cercador d'objectes i efemèrides](pas33-cercador-objectes-efemerides.md)
 - [Pas 34 — Miniatures i animacions d'efemèrides](pas34-previsualitzacions-efemerides.md)
 - [Pas 36 — Esdeveniments propis de planetes i Lluna](pas36-esdeveniments-objectes.md)

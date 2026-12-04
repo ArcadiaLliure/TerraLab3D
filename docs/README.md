@@ -26,6 +26,8 @@ La instrucció **«continua amb el pla de millores»** és suficient: Codex ha d
 
 > **Branca `best_today` (passos 31–36):** resums plegables i finestra compartida **Explora el cel**: rànquing OpenNGC cercable, efemèrides automàtiques visibles des de l’observador i cens solar/lunar mundial amb circumstàncies locals SPICE. Continuen oberts el planificador, l'escena completa de miniatures i l'homologació amb DEM real i tots els nuclis. [Proves de descoberta](evidencies/pas33/validacio-cercador.md). No modifica el punt de represa general de `main`.
 
+> **Prioritat d’efemèrides a `best_today`: [Pas 36.2](tasques/pendent/pas36.2-transits-solars-ocultacions.md).** Trànsits davant del Sol i ocultacions lunars. El trànsit pel meridià (pas 36.1) és independent i no és un prerequisit.
+
 ## Protocol perquè Codex continuï el pla
 
 1. Llegir aquest README i les [normes d'arquitectura](normes-arquitectura.md).
@@ -110,6 +112,7 @@ Els números 18 i 20 queden reservats com a traça històrica: meteorologia s'ha
 | 35 | [Pestanya d'eclipsis](tasques/pendent/pas35-pestanya-eclipsis.md) | `parcial` | 9, 33, 34 opcional |
 | 36 | [Esdeveniments propis de planetes i Lluna](tasques/pendent/pas36-esdeveniments-objectes.md) | `parcial` | 32, 33 |
 | 36.1 | [Trànsits pel meridià de Lluna i planetes](tasques/pendent/pas36.1-transits-meridia.md) | `pendent` (dia i nit) | 22, 32, 33 |
+| 36.2 | [Trànsits davant del Sol i ocultacions lunars](tasques/pendent/pas36.2-transits-solars-ocultacions.md) | `pendent` (dia i nit) | 22, 32, 33 |
 | 37 | [Nomenclàtor GeoNames empaquetat](tasques/pendent/pas37-geonames-empaquetat.md) | `pendent` | 19, 29 |
 | 38 | [Homologació final, recuperació i rendiment](tasques/pendent/pas38-homologacio-final.md) | `pendent` | 1–17, 19–37 |
 

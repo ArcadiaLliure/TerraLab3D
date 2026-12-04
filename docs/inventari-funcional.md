@@ -67,6 +67,7 @@ La font de veritat de l'ordre i del tancament és el [pla de millores](README.md
 | Plate solving i comparador foto/simulació | Pendent d'implementació | [Pas 30](tasques/pendent/pas30-plate-solving.md) |
 | “El millor d'aquesta nit” i planificador | Pendent d'implementació | [Pas 31](tasques/pendent/pas31-millor-nit-planificador.md) |
 | Trànsits pel meridià | Pendent. Consulta local de la Lluna i els planetes, de dia i de nit. | [Pas 36.1](tasques/pendent/pas36.1-transits-meridia.md) |
+| Trànsits davant del Sol i ocultacions lunars | Parcial. Es detecten solapaments aparents; pendents la tipificació solar, els contactes i els trams locals. | [Pas 36.2](tasques/pendent/pas36.2-transits-solars-ocultacions.md) |
 | Nomenclàtor GeoNames empaquetat | Pendent d'implementació | [Pas 37](tasques/pendent/pas37-geonames-empaquetat.md) |
 | Homologació final, recuperació i rendiment | Pendent d'implementació | [Pas 38](tasques/pendent/pas38-homologacio-final.md) |
 

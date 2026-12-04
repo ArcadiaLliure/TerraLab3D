@@ -67,6 +67,7 @@ Completar la vertical de «homologació final, recuperació i rendiment» de pun
 - [Pas 35 — Pestanya d'eclipsis](pas35-pestanya-eclipsis.md)
 - [Pas 36 — Esdeveniments propis de planetes i Lluna](pas36-esdeveniments-objectes.md)
 - [Pas 36.1 — Trànsits pel meridià de la Lluna i els planetes](pas36.1-transits-meridia.md)
+- [Pas 36.2 — Trànsits davant del Sol i ocultacions lunars](pas36.2-transits-solars-ocultacions.md)
 - [Pas 37 — Nomenclàtor GeoNames empaquetat](pas37-geonames-empaquetat.md)
 
 **En depenen:**

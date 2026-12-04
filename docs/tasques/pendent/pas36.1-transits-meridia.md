@@ -6,7 +6,7 @@
 
 A **Cel → Efemèrides → Més…**, el tipus **Trànsit pel meridià** mostra el pas del centre de la Lluna o d'un planeta pel meridià superior de l'observador. Cada targeta indica cos, instant UTC, altura i azimut, si és de dia o de nit, i la base de visibilitat. Els trànsits diürns es poden consultar igual que els nocturns. Clicar una targeta fixa el rellotge a l'instant del trànsit i centra el cos amb el mecanisme existent.
 
-El [pas 31](pas31-millor-nit-planificador.md#descripció-funcional) ja anomena aquest fenomen «trànsit pel meridià». Aquesta és la interpretació del nou pas; no és un pas davant del disc d'un altre astre. La descoberta actual calcula mínims de separació i solapaments aparents, i la fitxa del pas 36 mostra fites geocèntriques: cap dels dos recorreguts ofereix ara trànsits meridians locals.
+El [pas 31](pas31-millor-nit-planificador.md#descripció-funcional) ja anomena aquest fenomen «trànsit pel meridià». Aquest pas és independent de la petició de [trànsits davant del Sol i ocultacions lunars](pas36.2-transits-solars-ocultacions.md). La descoberta actual calcula mínims de separació i solapaments aparents, i la fitxa del pas 36 mostra fites geocèntriques: cap dels dos recorreguts ofereix ara trànsits meridians locals.
 
 ## Fonts a consultar
 
