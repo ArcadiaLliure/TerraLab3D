@@ -2,7 +2,7 @@
 
 > **Estat:** parcial. **Estat funcional:** parcial. **Origen:** planificat. **Abast vigent:** cercador d'objectes i efemèrides, integració observable i persistència associada.
 
-**A `best_today` (parcial):** el cercador ordinari d'objectes es manté. A **Cel** apareixen automàticament les cinc fites destacades següents, sense triar dues parelles ni mostrar filtres. **Més…** obre la mateixa finestra **Explora el cel** del pas 31, a la pestanya **Efemèrides**. El llistat cronològic paginat abasta fins a dos anys de simulació, amb cerca avançada per dates UTC, tipus i fragment del nom d'un actor. La targeta mostra els participants i permet centrar el primer cos o anar a la data. Falta «Afegir al pla» (pas 31), l'auditoria completa d'accessibilitat i el vídeo. [Validació](../../evidencies/pas33/validacio-cercador.md).
+**A `best_today` (parcial):** el cercador ordinari d'objectes es manté. A **Cel**, en desplegar **Properes efemèrides**, apareixen automàticament les cinc fites destacades següents, sense triar dues parelles ni mostrar filtres. **Més…** obre la mateixa finestra **Explora el cel** del pas 31, a la pestanya **Efemèrides**. El llistat cronològic paginat abasta fins a dos anys de simulació, amb cerca avançada per dates UTC, tipus i fragment del nom d'un actor. En clicar la targeta, el simulador va a la data i centra el primer cos mòbil de l'esdeveniment quan ha rebut les posicions d'aquell instant. Falta «Afegir al pla» (pas 31), l'auditoria completa d'accessibilitat i el vídeo. [Validació](../../evidencies/pas33/validacio-cercador.md).
 
 ## Descripció funcional
 
@@ -17,7 +17,7 @@ Decisions tancades de referència:
 - Canviar de pestanya conserva la consulta compatible, però cada pestanya manté filtres i paginació propis.
 - Efemèrides arrenca amb un interval acotat de dos anys i exposa dates, actor i tipus només al directori.
 - Els resultats d'objecte mantenen la selecció actual; els d'esdeveniment exposen actors, instant/interval, tipus, geometria i procedència.
-- “Anar a la data” actualitza el temps i l'escena de forma atòmica. “Afegir al pla” usa la comanda comuna del pas 31.
+- Clicar la targeta demana un únic salt temporal i centra l'astre amb la posició del nou instant. “Afegir al pla” usa la comanda comuna del pas 31.
 
 ## Objectiu
 

@@ -23,6 +23,12 @@ const shot = async (page, file) => {
 };
 const counts = (page, key) => page.$$eval(`[data-panel="${key}"] article`, rows => rows.length);
 
+const timeRequests = page => page.evaluate(() => window.testOutgoing.filter(x => x.type === "set_simulation_time"));
+const centered = (page, bodyId) => page.waitForFunction(body => {
+  const target = window.__getSelectionController().getState().selectedTarget;
+  return target?.kind === "solar_system" && target.bodyId === body;
+}, {timeout: 20_000}, bodyId);
+
 try {
   const page = await browser.newPage();
   await page.setViewport({ width: 1440, height: 900 });
@@ -74,6 +80,17 @@ try {
   await page.waitForFunction(() => !document.querySelector("dialog[data-sky-directory]").open);
   assert.match(await page.evaluate(() => document.activeElement.getAttribute("aria-label")), /^Més objectes/);
 
+  for (const key of ["ephemerides", "eclipses"]) {
+    const overview = `[data-panel="${key}"]`;
+    assert.equal(await page.$eval(overview, el => el.open), false);
+    await page.waitForSelector(`${overview} button[aria-label^="Més"]`, {hidden:true});
+    await page.click(`${overview} summary`);
+    await page.waitForSelector(`${overview} article [data-event-action]`, {timeout: 55_000, visible:true});
+    assert.equal(await page.$eval(overview, el => el.className), "sky-overview");
+    await page.click(`${overview} summary`);
+    await page.waitForSelector(`${overview} article [data-event-action]`, {hidden:true});
+    await page.click(`${overview} summary`);
+  }
   await page.waitForFunction(() => document.querySelectorAll("[data-panel=ephemerides] article").length === 5, {timeout: 55_000});
   assert.equal(await counts(page, "ephemerides"), 5);
   assert.equal(await counts(page, "eclipses"), 5);
@@ -87,6 +104,19 @@ try {
   assert(await page.$(`${panel} input[type=search]`));
   assert.equal(await page.$$eval(`${panel} select`, items => items.length), 1);
   if (await page.$(`${panel} button:not([hidden])`)) await shot(page, "efemerides-automatiques");
+  const firstEvent = `${panel} article:first-child`;
+  const eventTime = await page.$eval(`${firstEvent} time`, el => Date.parse(el.dateTime));
+  const beforeDiscovery = (await timeRequests(page)).length;
+  await page.click(`${firstEvent} [data-event-action] strong`);
+  await page.waitForSelector(`${dialog}[open]`, {hidden:true});
+  await page.waitForFunction(() => window.__getSelectionController().getState().selectedTarget?.kind === "solar_system",
+    {timeout: 20_000});
+  const discoveryRequests = await timeRequests(page);
+  assert.equal(discoveryRequests.length, beforeDiscovery + 1);
+  assert.equal(Date.parse(discoveryRequests.at(-1).currentTimeIso), eventTime);
+
+  await page.click("[data-panel=ephemerides] button[aria-label^='Més']");
+  await page.waitForSelector(`${dialog}[open]`);
   const focus = await page.$(`${dialog} [role=tab][aria-selected=true]`);
   await focus.focus();
   await page.keyboard.press("ArrowRight");
@@ -105,10 +135,24 @@ try {
   }, `${panel} form`);
   await page.waitForFunction(selector => document.querySelector(selector)?.dateTime.startsWith("2024-04-08"), {}, `${panel} article time`);
   await shot(page, "eclipsi-mundial");
-  const before = await page.evaluate(() => window.testOutgoing.filter(x => x.type === "set_simulation_time").length);
-  await click(page, `${panel} article button`, "Anar a la data");
-  assert.equal(await page.evaluate(() => window.testOutgoing.filter(x => x.type === "set_simulation_time").length), before + 1);
+  const before = (await timeRequests(page)).length;
+  assert.equal(await page.$eval(`${panel} article`, el => el.textContent.includes("Anar a la data")), false);
+  await page.click(`${panel} article [data-event-action] strong`);
   await page.waitForFunction(() => !document.querySelector("dialog[data-sky-directory]").open);
+  await centered(page, "sun");
+  let sent = await timeRequests(page);
+  assert.equal(sent.length, before + 1);
+  assert.match(sent.at(-1).currentTimeIso, /^2024-04-08/);
+
+  const lunarCard = "[data-panel=eclipses] article[data-event-kind=eclipse-lunar]";
+  await page.waitForSelector(`${lunarCard} [data-event-action]`, {timeout: 55_000, visible:true});
+  const lunarDate = (await page.$eval(`${lunarCard} time`, el => el.dateTime)).slice(0, 10);
+  await page.focus(`${lunarCard} [data-event-action]`);
+  await page.keyboard.press("Enter");
+  await centered(page, "moon");
+  sent = await timeRequests(page);
+  assert.equal(sent.length, before + 2);
+  assert(sent.at(-1).currentTimeIso.startsWith(lunarDate));
 
   await page.evaluate(() => {
     window.__setSimulationTime("2025-01-01T00:00:00Z");
@@ -118,7 +162,7 @@ try {
   await click(page, "summary", "Properes fites");
   await page.waitForFunction(() => [...document.querySelectorAll("details[open] article")].some(el => /Perigeu|Lluna plena|Quart creixent/.test(el.textContent)), {timeout: 30_000});
   assert.deepEqual(errors, []);
-  console.log("OK: cinc targetes, cerca parcial activa, clic de targeta, finestra única, efemèrides automàtiques i cens/filtres mundials.");
+  console.log("OK: cinc targetes, cerca parcial activa, clic de targeta, finestra única, panells plegables i salt temporal amb focus al Sol o la Lluna.");
 } finally {
   await browser.close();
 }

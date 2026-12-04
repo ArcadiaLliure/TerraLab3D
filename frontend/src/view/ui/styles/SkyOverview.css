@@ -1,0 +1,53 @@
+.sky-overview {
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface-raised);
+}
+
+.sky-overview:not([open]) > :not(summary) { display: none; }
+
+.sky-overview > summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--color-text-bright);
+}
+
+.sky-overview > [role="status"] { margin: 8px 0; font-size: 11px; }
+.sky-overview > .sky-event-list { margin: 6px 0; gap: 8px; }
+
+.sky-overview-more,
+.sky-card-action {
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-md);
+  background: var(--color-surface-raised);
+  color: var(--color-text-bright);
+  cursor: pointer;
+}
+
+.sky-overview-more { padding: 4px 8px; }
+
+.sky-card-action {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  gap: 8px;
+  padding: 8px;
+  text-align: left;
+}
+
+.sky-overview-more:hover,
+.sky-card-action:hover { background: var(--button-hover); }
+.sky-overview-more:focus-visible,
+.sky-card-action:focus-visible { outline: 2px solid var(--color-cyan); outline-offset: 2px; }
+
+.sky-card-avatar {
+  align-self: start;
+  display: grid;
+  place-items: center;
+  min-height: 36px;
+  border-radius: 6px;
+  background: #11192b;
+}
+
+.sky-card-body { display: grid; min-width: 0; gap: 4px; overflow-wrap: anywhere; }

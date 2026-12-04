@@ -1,6 +1,6 @@
 import "../styles/SkyDiscovery.css";
 import type { WebSocketBridge } from "../../../bridge/WebSocketBridge";
-import type { EphemerisQuery, EphemerisQueryResult } from "../../../contracts/ephemeris_query_contracts";
+import type { EphemerisQuery, EphemerisQueryResult, EphemerisRow } from "../../../contracts/ephemeris_query_contracts";
 import { EphemerisRequest, EventPreview, button, eventActorNames, eventCard, uniqueId } from "./EphemerisPanels";
 
 export type SkyDirectoryTab = "tonight" | "discover" | "eclipse";
@@ -36,28 +36,33 @@ function sectionNote(result: Extract<EphemerisQueryResult, { status: "ok" }>): s
 }
 
 class EventOverview {
-  readonly element = document.createElement("section");
+  readonly element = document.createElement("details");
   private readonly status = statusLine();
   private readonly rows = document.createElement("div");
   private readonly request: EphemerisRequest;
   private anchor: number | null = null;
   private loaded = false;
 
-  constructor(private readonly mode: EventMode, private readonly bridge: WebSocketBridge, more: () => void) {
-    this.element.className = "sky-event-overview";
+  constructor(private readonly mode: EventMode, bridge: WebSocketBridge, more: () => void,
+      private readonly navigate: (event: EphemerisRow) => void, refresh: () => void) {
+    this.element.className = "sky-overview";
     this.element.dataset.panel = mode === "discover" ? "ephemerides" : "eclipses";
-    const header = document.createElement("header");
-    const title = document.createElement("strong");
+    const title = document.createElement("summary");
     title.textContent = mode === "discover" ? "Properes efemèrides" : "Propers eclipsis";
     const open = button("Més…", more);
     open.setAttribute("aria-label", `Més: ${LABELS[mode]}`);
-    header.append(title, open);
+    open.className = "sky-overview-more";
     this.rows.className = "sky-event-list";
-    this.element.append(header, this.status, this.rows);
+    this.element.append(title, this.status, this.rows, open);
+    this.element.addEventListener("toggle", () => {
+      if (this.element.open) refresh();
+      else this.pause();
+    });
     this.request = new EphemerisRequest(bridge, mode === "discover" ? "overview-events" : "overview-eclipses", r => this.present(r));
   }
 
   update(instant: number): void {
+    if (!this.element.open) return;
     // Conserva una única consulta mentre el temps simulat avança amb normalitat.
     if (this.anchor !== null && Math.abs(instant - this.anchor) < 60 * 60_000) {
       // Si passa un esdeveniment mentre el rellotge avança, torna a omplir les cinc places.
@@ -92,7 +97,7 @@ class EventOverview {
     const note = sectionNote(result);
     this.status.textContent = result.rows.length ? note : ["Cap esdeveniment en aquest interval.", note].filter(Boolean).join(" ");
     this.rows.replaceChildren(...result.rows.slice(0, 5).map(event =>
-      eventCard(event, utc => this.bridge.sendSetSimulationTime(utc), true)));
+      eventCard(event, () => this.navigate(event), true)));
   }
 }
 
@@ -133,8 +138,8 @@ class EventDirectoryPage {
   private initialized = false;
   private customized = false;
 
-  constructor(private readonly mode: EventMode, private readonly bridge: WebSocketBridge,
-      private readonly centerActor: (body: string) => void, private readonly canNavigate: () => void) {
+  constructor(private readonly mode: EventMode, bridge: WebSocketBridge,
+      private readonly navigate: (event: EphemerisRow) => void) {
     this.element.className = "sky-event-advanced";
     this.request = new EphemerisRequest(bridge, "search", r => this.present(r));
     this.preview = new EventPreview(bridge);
@@ -230,14 +235,7 @@ class EventDirectoryPage {
     const catalogNote = sectionNote(result);
     this.status.textContent = result.rows.length ? catalogNote : ["Cap resultat en aquest interval.", catalogNote].filter(Boolean).join(" ");
     for (const event of result.rows) {
-      const item = eventCard(event, utc => {
-        this.bridge.sendSetSimulationTime(utc);
-        this.canNavigate();
-      });
-      const first = event.actors[0];
-      if (first && Object.hasOwn(eventActorNames, first)) {
-        item.append(button("Centrar el primer cos", () => { this.centerActor(first); this.canNavigate(); }));
-      }
+      const item = eventCard(event, () => this.navigate(event));
       if (!event.kind.startsWith("eclipse-") || event.localUtc) {
         if (event.kind !== "eclipse-lunar" && event.actors.every(id => Object.hasOwn(eventActorNames, id))) {
           const actions = document.createElement("div");
@@ -284,7 +282,7 @@ export class SkyDiscovery {
   private observerTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private readonly bridge: WebSocketBridge, private readonly tonight: TonightDirectory,
-      centerActor: (body: string) => void) {
+      goToEvent: (utc: string, bodyId: string | null) => void) {
     this.overviews.className = "sky-discovery";
     this.dialog.className = "sky-directory";
     this.dialog.dataset.skyDirectory = "";
@@ -302,13 +300,19 @@ export class SkyDiscovery {
     const nav = document.createElement("nav");
     nav.role = "tablist";
     nav.setAttribute("aria-label", "Àmbits d’exploració");
+    const navigate = (event: EphemerisRow) => {
+      const body = event.kind === "eclipse-solar" ? "sun" : event.kind === "eclipse-lunar" ? "moon"
+        : event.actors.find(id => Object.hasOwn(eventActorNames, id)) ?? null;
+      goToEvent(event.localUtc ?? event.utc, body);
+      this.close();
+    };
     this.pages = {
-      discover: new EventDirectoryPage("discover", bridge, centerActor, () => this.close()),
-      eclipse: new EventDirectoryPage("eclipse", bridge, centerActor, () => this.close()),
+      discover: new EventDirectoryPage("discover", bridge, navigate),
+      eclipse: new EventDirectoryPage("eclipse", bridge, navigate),
     };
     this.overview = {
-      discover: new EventOverview("discover", bridge, () => this.open("discover")),
-      eclipse: new EventOverview("eclipse", bridge, () => this.open("eclipse")),
+      discover: new EventOverview("discover", bridge, () => this.open("discover"), navigate, () => this.refresh()),
+      eclipse: new EventOverview("eclipse", bridge, () => this.open("eclipse"), navigate, () => this.refresh()),
     };
     this.overviews.append(this.overview.discover.element, this.overview.eclipse.element);
     const panels = { tonight: tonight.element, discover: this.pages.discover.element, eclipse: this.pages.eclipse.element };

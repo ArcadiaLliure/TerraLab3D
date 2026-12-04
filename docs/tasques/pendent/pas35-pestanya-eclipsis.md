@@ -2,11 +2,11 @@
 
 > **Estat:** parcial. **Estat funcional:** parcial. **Origen:** planificat. **Abast vigent:** pestanya d'eclipsis, integració observable i persistència associada.
 
-**A `best_today` (parcial):** **Cel** mostra automàticament els cinc eclipsis següents. **Més…** obre la tercera pestanya d'**Explora el cel**, amb fins a cinc anys per consulta i filtres de dates, solar/lunar, classificació i visibilitat local. El catàleg és mundial (452 registres NASA/GSFC, 2001–2100) i funciona sense connexió. Amb SPICE, refina la geometria i els contactes locals amb el pas 9; amb perfil de terreny aplicable, comprova el limbe entre contactes. Sense SPICE no s'inventa la visibilitat. Resten l'homologació amb DEM real i el vídeo. [Validació](../../evidencies/pas33/validacio-cercador.md).
+**A `best_today` (parcial):** El panell plegable **Propers eclipsis** mostra automàticament els cinc eclipsis següents. **Més…** obre la tercera pestanya d'**Explora el cel**, amb fins a cinc anys per consulta i filtres de dates, solar/lunar, classificació i visibilitat local. El catàleg és mundial (452 registres NASA/GSFC, 2001–2100) i funciona sense connexió. Amb SPICE, refina la geometria i els contactes locals amb el pas 9; amb perfil de terreny aplicable, comprova el limbe entre contactes. Sense SPICE no s'inventa la visibilitat. Resten l'homologació amb DEM real i el vídeo. [Validació](../../evidencies/pas33/validacio-cercador.md).
 
 ## Descripció funcional
 
-El resum i el directori distingeixen les prediccions mundials de la visibilitat i el màxim locals. **Anar a la data** obre el màxim local disponible o, altrament, el mundial aproximat.
+El resum i el directori distingeixen les prediccions mundials de la visibilitat i el màxim locals. Clicar una targeta obre el màxim local disponible o, altrament, el mundial aproximat, i centra el Sol (eclipsi solar) o la Lluna (eclipsi lunar).
 
 ## Fonts a consultar
 
@@ -18,7 +18,7 @@ Decisions tancades de referència:
 - Aquest pas no reimplementa ni bifurca la geometria del pas 9.
 - La consulta sempre declara rang temporal, observador i filtre “visibles des d'aquí” o “tots”.
 - Cada fila mostra solar/lunar, total/parcial/anular quan apliqui, instant clau, fases disponibles i visibilitat local.
-- “Anar a la data” actualitza el rellotge global una sola vegada i conserva el resultat seleccionat.
+- Una pulsació a la targeta actualitza el rellotge global una sola vegada i centra l'astre corresponent a la data del màxim.
 - La miniatura és opcional i, si s'activa, consumeix el pas 34; la llista funciona sense ella.
 
 ## Objectiu

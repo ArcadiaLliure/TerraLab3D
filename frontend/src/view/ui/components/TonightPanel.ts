@@ -1,3 +1,4 @@
+import "../styles/SkyOverview.css";
 import type { WebSocketBridge } from "../../../bridge/WebSocketBridge";
 import type { TonightObjectKind, TonightRecommendation, TonightResult, TonightSector } from "../../../contracts/tonight_contracts";
 
@@ -49,7 +50,6 @@ export function tonightAvatarMarkup(kind: TonightObjectKind): string {
 
 const directoryPageSize = 48;
 const listStyle = "display:grid;gap:8px;list-style:none;padding:0;margin:6px 0";
-const cardStyle = actionStyle + ";width:100%;display:grid;grid-template-columns:38px minmax(0,1fr);gap:8px;padding:8px;text-align:left;background:var(--color-surface-raised)";
 
 function catalogLabel(id: string): string {
   return id.replace(/^(NGC|IC)(?=[0-9])/i, "$1 ");
@@ -71,7 +71,7 @@ interface TonightPanelOptions {
 }
 
 export class TonightPanel {
-  readonly element = element("details", "", "padding:8px 10px;border:1px solid var(--color-border);border-radius:8px;background:var(--color-surface-raised)");
+  readonly element = element("details");
   readonly directoryElement = element("section", "", "min-width:0");
   private readonly status = element("p", "", "margin:8px 0;font-size:11px");
   private readonly directoryStatus = element("p", "", "margin:8px 0;font-size:11px");
@@ -92,12 +92,14 @@ export class TonightPanel {
   private rendered = 0;
 
   constructor(private readonly bridge: WebSocketBridge, private readonly options: TonightPanelOptions) {
+    this.element.className = "sky-overview";
     this.element.dataset.panel = "tonight";
     this.directoryElement.dataset.tonightDirectory = "";
     for (const live of [this.status, this.directoryStatus, this.matchCount]) live.setAttribute("role", "status");
 
-    const title = element("summary", "El millor d’aquesta nit", "cursor:pointer;font-weight:600;color:var(--color-text-bright)");
-    const more = element("button", "Més…", actionStyle);
+    const title = element("summary", "El millor d’aquesta nit");
+    const more = element("button", "Més…");
+    more.className = "sky-overview-more";
     more.type = "button";
     more.setAttribute("aria-label", "Més objectes d’aquesta nit");
     more.onclick = () => this.options.onMore?.();
@@ -254,16 +256,19 @@ export class TonightPanel {
 
   private card(target: TonightRecommendation): HTMLLIElement {
     const row = element("li");
-    const action = element("button", "", cardStyle);
+    const action = element("button");
+    action.className = "sky-card-action";
     action.type = "button";
     action.dataset.tonightCard = target.id;
     action.setAttribute("aria-label", `Centra la vista a ${target.name}`);
     action.onclick = () => this.options.onCenter(target);
     const type = Object.hasOwn(TYPES, target.kind) ? TYPES[target.kind] : TYPES.other;
-    const avatar = element("span", "", "align-self:start;display:grid;place-items:center;min-height:36px;border-radius:6px;background:#11192b");
+    const avatar = element("span");
+    avatar.className = "sky-card-avatar";
     avatar.dataset.tonightAvatar = target.kind;
     avatar.innerHTML = tonightAvatarMarkup(target.kind);
-    const body = element("span", "", "display:grid;min-width:0;gap:4px");
+    const body = element("span");
+    body.className = "sky-card-body";
     const display = target.name === target.id ? catalogLabel(target.id) : target.name;
     const name = element("strong", display, "color:var(--color-text-bright);overflow-wrap:anywhere");
     const magnitude = target.magnitudeV == null ? "" : ` · mag V ${number.format(target.magnitudeV)}`;

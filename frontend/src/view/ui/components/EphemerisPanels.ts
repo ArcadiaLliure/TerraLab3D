@@ -1,3 +1,4 @@
+import "../styles/SkyOverview.css";
 import type { WebSocketBridge } from "../../../bridge/WebSocketBridge";
 import type {
   EphemerisChannel, EphemerisQuery, EphemerisQueryResult, EphemerisRow,
@@ -153,10 +154,21 @@ export class EventPreview {
   }
 }
 
-export function eventCard(event: EphemerisRow, navigate: (utc: string) => void, compact = false): HTMLElement {
+export function eventCard(event: EphemerisRow, navigate: () => void, compact = false): HTMLElement {
   const item = document.createElement("article");
   item.className = "sky-event-card";
   item.dataset.eventKind = event.kind;
+  const action = button("", navigate);
+  action.className = "sky-card-action";
+  action.dataset.eventAction = "";
+  const icon = document.createElement("span");
+  icon.className = "sky-card-avatar sky-event-avatar";
+  icon.setAttribute("aria-hidden", "true");
+  icon.innerHTML = event.kind.startsWith("eclipse-")
+    ? '<svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor"><circle cx="16" cy="16" r="10"/><path d="M22 8a9 9 0 0 0 0 16"/></svg>'
+    : '<svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor"><circle cx="11" cy="17" r="4"/><circle cx="21" cy="12" r="3"/><path d="M5 24c8 2 17-2 23-10"/></svg>';
+  const content = document.createElement("span");
+  content.className = "sky-card-body";
   const title = document.createElement("strong");
   title.textContent = (kinds[event.kind] ?? event.kind) + (event.classification ? ` · ${kinds[event.classification] ?? event.classification}` : "");
   const time = document.createElement("time");
@@ -168,14 +180,14 @@ export function eventCard(event: EphemerisRow, navigate: (utc: string) => void, 
     event.value != null && event.unit ? `${event.value.toLocaleString("ca", { maximumFractionDigits: 3 })} ${event.unit === "deg" ? "°" : "km"}` : null,
     event.visible === undefined ? (event.kind.startsWith("eclipse-") ? "Visibilitat local no calculada" : null) : `${event.visible ? "Visible" : "No visible"} · ${event.visibilityBasis === "terrain-sampled" ? "horitzó del terreny (mostrejat)" : "horitzó geomètric"}`,
   ].filter(Boolean).join(" · ");
-  item.append(title, time, detail);
-  const eventTime = event.localUtc ?? event.utc;
+  content.append(title, time, detail);
   if (event.localUtc && !compact) {
     const local = document.createElement("small");
     local.textContent = `Màxim local: ${dateLabel(event.localUtc)}${event.localClassification ? ` · ${kinds[event.localClassification] ?? event.localClassification}` : ""}`;
-    item.append(local);
+    content.append(local);
   }
-  item.append(button("Anar a la data", () => navigate(eventTime)));
+  action.append(icon, content);
+  item.append(action);
   if (!compact && event.source) {
     const source = document.createElement("a");
     source.href = event.source;
@@ -216,7 +228,7 @@ export class BodyEphemerisCard {
     this.request = new EphemerisRequest(bridge, "inspection", result => {
       if (result.status !== "ok") { this.status.textContent = result.message; return; }
       this.status.textContent = result.rows.length ? "SPICE · geocèntric" : "Cap fita durant els propers 365 dies de simulació.";
-      this.results.replaceChildren(...result.rows.map(event => eventCard(event, utc => this.bridge.sendSetSimulationTime(utc))));
+      this.results.replaceChildren(...result.rows.map(event => eventCard(event, () => this.bridge.sendSetSimulationTime(event.localUtc ?? event.utc))));
     });
     this.unlink = bridge.addMessageListener({ onSimulationTimeSnapshot: iso => { this.time = iso; } });
     this.setBody(null);

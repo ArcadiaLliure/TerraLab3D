@@ -615,15 +615,15 @@ El traçat de referència deriva de d3-celestial sota BSD-3-Clause. L'avís comp
 
 ## 14. Cel: cercador d'efemèrides i d'eclipsis
 
-Obre **Cel**. A **El millor d'aquesta nit**, prem una targeta per centrar-hi la vista. Clica **Més…** per obrir **Explora el cel**. Hi ha el rànquing complet de la nit: escriu un fragment (per exemple, `iNg Nebula` troba la Ring Nebula), filtra l'orientació o carrega més targetes. En canviar de lloc o de data, fes **Actualitza**. Els horaris són estimacions UTC. [Pas 31](tasques/pendent/pas31-millor-nit-planificador.md).
+Obre **Cel**. Els tres resums es despleguen amb el seu títol i tenen **Més…** sota les targetes. A **El millor d'aquesta nit**, prem una targeta per centrar-hi la vista. Clica **Més…** per obrir **Explora el cel**. Hi ha el rànquing complet de la nit: escriu un fragment (per exemple, `iNg Nebula` troba la Ring Nebula), filtra l'orientació o carrega més targetes. En canviar de lloc o de data, fes **Actualitza**. Els horaris són estimacions UTC. [Pas 31](tasques/pendent/pas31-millor-nit-planificador.md).
 
 ![Cerca per un fragment del nom d'un objecte visible](evidencies/pas31/cerca-ring-nebula.webp)
 
-**Properes efemèrides** mostra les cinc fites destacades següents sense introduir dos objectes. **Més…** obre la pestanya **Efemèrides**, amb fins a dos anys de simulació i filtres de data, tipus i nom d'un actor. La descoberta combina els cossos disponibles als nuclis SPICE amb OpenNGC i entre si. **Previsualitza** o **Reprodueix**, quan està disponible, no toca l'escena principal; mostra els discos aparents, no pas una fotografia. [Passos 32–33](tasques/pendent/pas33-cercador-objectes-efemerides.md) · [Pas 34](tasques/pendent/pas34-previsualitzacions-efemerides.md).
+**Properes efemèrides** mostra les cinc fites destacades següents sense introduir dos objectes. Prem una targeta per fixar la data de la fita i centrar la vista al primer cos mòbil indicat. **Més…** obre la pestanya **Efemèrides**, amb fins a dos anys de simulació i filtres de data, tipus i nom d'un actor. La descoberta combina els cossos disponibles als nuclis SPICE amb OpenNGC i entre si. **Previsualitza** o **Reprodueix**, quan està disponible, no toca l'escena principal; mostra els discos aparents, no pas una fotografia. [Passos 32–33](tasques/pendent/pas33-cercador-objectes-efemerides.md) · [Pas 34](tasques/pendent/pas34-previsualitzacions-efemerides.md).
 
 ![Fites automàtiques al directori](evidencies/pas33/efemerides-automatiques.webp)
 
-**Propers eclipsis** mostra els cinc següents a escala mundial. **Més…** obre **Eclipsis** a la mateixa finestra, amb cinc anys de cerca i filtres. Les prediccions mundials i les circumstàncies locals no són el mateix: la visibilitat i els contactes locals necessiten els nuclis i l'observador; l'horitzó del terreny, si és aplicable, pot canviar el resultat. **Anar a la data** actualitza el rellotge de simulació. Pots alternar pestanyes amb ←/→ i tancar la finestra amb Esc. [Pas 35](tasques/pendent/pas35-pestanya-eclipsis.md).
+**Propers eclipsis** mostra els cinc següents a escala mundial. **Més…** obre **Eclipsis** a la mateixa finestra, amb cinc anys de cerca i filtres. Les prediccions mundials i les circumstàncies locals no són el mateix: la visibilitat i els contactes locals necessiten els nuclis i l'observador; l'horitzó del terreny, si és aplicable, pot canviar el resultat. Prem la targeta per saltar al màxim local disponible (o al mundial, si no n’hi ha) i centrar la vista al Sol o a la Lluna segons el tipus d’eclipsi. Pots alternar pestanyes amb ←/→ i tancar la finestra amb Esc. [Pas 35](tasques/pendent/pas35-pestanya-eclipsis.md).
 
 ![Eclipsi solar mundial amb filtres avançats](evidencies/pas35/eclipsi-mundial.webp)
 

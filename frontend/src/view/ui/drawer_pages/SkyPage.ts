@@ -38,7 +38,7 @@ export interface SkyPageOptions {
   onMilkyWayToggled?: (visible: boolean) => void | Promise<void>;
   onPlanckDustToggled?: (visible: boolean) => void | Promise<void>;
   onNgcToggled?: (visible: boolean) => void;
-  onCenterEphemerisActor?: (bodyId: string) => void;
+  onGoToEphemeris?: (utc: string, bodyId: string | null) => void;
   onSearchSelected?: (result: AstronomicalSearchResultPayload) => void;
   onTrajectoryConfigurationChanged?: (configuration: TrajectoryConfiguration) => void;
   onTrajectoryPresentationChanged?: (
@@ -138,7 +138,7 @@ export class SkyPage {
       element: this.tonightPanel.directoryElement,
       show: () => this.tonightPanel.showDirectory(),
       hide: () => this.tonightPanel.hideDirectory(),
-    }, bodyId => this.options.onCenterEphemerisActor?.(bodyId));
+    }, (utc, bodyId) => this.options.onGoToEphemeris?.(utc, bodyId));
     this.element.append(this.tonightPanel.element, this.discovery.overviews);
 
     this.buildSolarSystemGroup();

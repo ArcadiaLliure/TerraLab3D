@@ -341,9 +341,12 @@ function main(): void {
   const locContainer = shell.getPageContainer("location");
   if (locContainer) locationPage.mount(locContainer);
 
+  let pendingEventFocus: { instant: number; bodyId: string; expires: number } | null = null;
   skyPage = new SkyPage(bridge, resourceManager, {
-    onCenterEphemerisActor: bodyId => {
-      selectionController.select({ kind: "solar_system", bodyId }, "search");
+    onGoToEphemeris: (utc, bodyId) => {
+      if (bridge.state !== "connected") return;
+      pendingEventFocus = bodyId ? { instant: Date.parse(utc), bodyId, expires: performance.now() + 10_000 } : null;
+      bridge.sendSetSimulationTime(utc);
     },
     useTerrainForTonight: () => earthPage?.isHorizonEnabled() ?? true,
     onManageResource: resourceId => resourceManagerModal.open(resourceId),
@@ -1350,6 +1353,13 @@ function main(): void {
         solarRenderer.updateEventSnapshot(state.astronomicalEvent);
         skyPage.updateSolarSystem(state.solarSystem);
         trackingResolver.updateSolarSystemSnapshot(state.solarSystem);
+        // Centra amb les posicions del nou instant, no amb les del cel anterior.
+        const focus = pendingEventFocus;
+        if (focus && performance.now() > focus.expires) pendingEventFocus = null;
+        else if (focus && Date.parse(state.simulationTime) === focus.instant) {
+          pendingEventFocus = null;
+          selectionController.select({ kind: "solar_system", bodyId: focus.bodyId }, "search");
+        }
       }
       const appliedLighting = lighting.applySnapshot(
         state.lightingEnvironment,
@@ -1442,6 +1452,8 @@ function main(): void {
       if (state === "connected") {
         bridge.setSatelliteSystems([...enabledSatelliteSystems]);
         diagnostics.updateSession(bridge.sessionId);
+      } else {
+        pendingEventFocus = null;
       }
     }
   });
