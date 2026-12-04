@@ -12,7 +12,9 @@ from datetime import datetime, timedelta
 from itertools import combinations
 from typing import Protocol
 
-from terralab3d.application.ephemeris_events import BODIES, EventEphemeris, instant, row, utc
+from terralab3d.application.apparent_trajectory import VisibilityHorizon
+from terralab3d.application.ephemeris_events import BODIES, EventEphemeris, event_contact, instant, row, utc
+from terralab3d.application.observable_positions import ObservablePositionService
 from terralab3d.domain.eclipses.calculations import angular_separation_deg
 from terralab3d.domain.eclipses.models import ApparentEventBody, Vector3
 from terralab3d.domain.eclipses.temporal import _check_cancel, _refine_minimum
@@ -53,6 +55,7 @@ class _Highlight:
     keys: tuple[str, ...]
     separation: float
     kind: str
+    horizontal_contacts: tuple[tuple[float, float], tuple[float, float]]
 
     def to_dict(self) -> dict:
         return {
@@ -64,6 +67,7 @@ class _Highlight:
 
 @dataclass(frozen=True, slots=True)
 class _FixedTarget:
+    observable: ObservableObject
     direction: Vector3
     label: str
     search_names: tuple[str, ...]
@@ -111,6 +115,7 @@ class AutomaticEphemerides:
         catalog_snapshot: Callable[[], tuple[FixedCatalogIndex, tuple[CatalogRecord, ...]]],
     ) -> None:
         self.provider = provider
+        self.positions = ObservablePositionService(provider)
         self._catalog_snapshot = catalog_snapshot
         self._lock = threading.Lock()
         self._cache: OrderedDict[tuple, _Chunk] = OrderedDict()
@@ -118,7 +123,7 @@ class AutomaticEphemerides:
 
     def query(
         self, data: dict, observer: ScientificObserver, generation: int, cancel: threading.Event,
-        horizon_at: Callable[[float], float] | None = None,
+        visibility: VisibilityHorizon | None = None,
     ) -> dict:
         start, end = instant(data["startUtc"]), instant(data["endUtc"])
         if not timedelta(0) < end - start <= timedelta(days=_MAX_DAYS):
@@ -137,7 +142,7 @@ class AutomaticEphemerides:
         version = self.provider.kernel_generation
         lo, hi = start.timestamp(), end.timestamp()
         base = math.floor(lo / _CHUNK) * _CHUNK
-        hits: list[_Highlight] = []
+        hits: list[dict] = []
         last_per_pair: dict[tuple[str, str], _Highlight] = {}
         unavailable: set[str] = set()
         actor_key = _fold(actor)
@@ -168,6 +173,11 @@ class AutomaticEphemerides:
                     continue
                 if (notable_only and event.kind == "minimum") or kind not in ("all", event.kind):
                     continue
+                basis = None
+                if visibility is not None:
+                    basis = visibility.simultaneous_basis(event.horizontal_contacts)
+                    if basis is None:
+                        continue
                 previous = last_per_pair.get(event.actors)
                 # Rebutja els mínims diaris gairebé idèntics que pot introduir
                 # la paral·laxi en una mateixa aproximació planetària lenta.
@@ -178,7 +188,10 @@ class AutomaticEphemerides:
                 if skip:
                     skip -= 1
                 else:
-                    hits.append(event)
+                    output = event.to_dict()
+                    if basis is not None:
+                        output.update(visible=True, visibilityBasis=basis)
+                    hits.append(output)
                 if len(hits) > limit:
                     break
             if len(hits) > limit:
@@ -190,7 +203,7 @@ class AutomaticEphemerides:
         if not any_covered:
             raise RuntimeError("Els nuclis actius no cobreixen cap cos mòbil de l'interval.")
         return {
-            "rows": [item.to_dict() for item in hits[:limit]],
+            "rows": hits[:limit],
             "nextOffset": offset + limit if len(hits) > limit else None,
             "kernelGeneration": version,
             "reference": "topocentric",
@@ -223,7 +236,7 @@ class AutomaticEphemerides:
             # Totes les files entren a l'índex, però els objectes menys
             # coneguts només destaquen quan l'aproximació és molt estreta.
             targets[obj.object_id] = _FixedTarget(
-                _direction(obj), label, tuple(map(_fold, (obj.object_id, obj.display_name, alias))),
+                obj, _direction(obj), label, tuple(map(_fold, (obj.object_id, obj.display_name, alias))),
                 _FIXED_LIMIT if named or bright else 0.12,
             )
         with self._lock:
@@ -289,6 +302,7 @@ class AutomaticEphemerides:
                 labels = (_NAMES[first], _NAMES[second])
                 keys = tuple(map(_fold, (first, second, *labels)))
                 kind = "occultation" if separation < radius else "conjunction"
+                other = event_contact(state[second])
             else:
                 if separation > target.limit:
                     return
@@ -296,7 +310,11 @@ class AutomaticEphemerides:
                 keys = (_fold(first), _fold(labels[0]), *target.search_names)
                 # OpenNGC és un punt de referència, no un model de disc.
                 kind = "minimum" if target.limit < _FIXED_LIMIT else "conjunction"
-            events.append(_Highlight(t, (first, second), labels, keys, separation, kind))
+                apparent = self.positions.position_at(target.observable, utc(t), observer)
+                other = (apparent.azimuth_deg, apparent.altitude_deg)
+            events.append(_Highlight(
+                t, (first, second), labels, keys, separation, kind, (event_contact(state[first]), other),
+            ))
 
         for i in range(1, len(times) - 1):
             _check_cancel(cancel)

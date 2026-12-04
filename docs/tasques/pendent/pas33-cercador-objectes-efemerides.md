@@ -2,7 +2,7 @@
 
 > **Estat:** parcial. **Estat funcional:** parcial. **Origen:** planificat. **Abast vigent:** cercador d'objectes i efemèrides, integració observable i persistència associada.
 
-**A `best_today` (parcial):** el cercador ordinari d'objectes es manté. A **Cel**, en desplegar **Properes efemèrides**, apareixen automàticament les cinc fites destacades següents, sense triar dues parelles ni mostrar filtres. **Més…** obre la mateixa finestra **Explora el cel** del pas 31, a la pestanya **Efemèrides**. El llistat cronològic paginat abasta fins a dos anys de simulació, amb cerca avançada per dates UTC, tipus i fragment del nom d'un actor. En clicar la targeta, el simulador va a la data i centra el primer cos mòbil de l'esdeveniment quan ha rebut les posicions d'aquell instant. Falta «Afegir al pla» (pas 31), l'auditoria completa d'accessibilitat i el vídeo. [Validació](../../evidencies/pas33/validacio-cercador.md).
+**A `best_today` (parcial):** el cercador ordinari d'objectes es manté. A **Cel**, en desplegar **Properes efemèrides**, apareixen automàticament les cinc fites destacades següents en què els dos actors superen l'horitzó local, sense triar dues parelles ni mostrar filtres. **Més…** obre la mateixa finestra **Explora el cel** del pas 31, a la pestanya **Efemèrides**. El llistat cronològic paginat abasta fins a dos anys de simulació, amb cerca avançada per dates UTC, tipus i fragment del nom d'un actor. En clicar la targeta, el simulador va a la data i centra el primer cos mòbil de l'esdeveniment quan ha rebut les posicions d'aquell instant. Falta «Afegir al pla» (pas 31), l'auditoria completa d'accessibilitat i el vídeo. [Validació](../../evidencies/pas33/validacio-cercador.md).
 
 ## Descripció funcional
 

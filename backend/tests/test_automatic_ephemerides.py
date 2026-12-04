@@ -4,7 +4,14 @@ import math
 import threading
 from datetime import datetime, timedelta, timezone
 
+import numpy as np
 import pytest
+
+from terralab3d.application.apparent_trajectory import ApparentTrajectorySampler
+from terralab3d.application.observable_positions import ObservablePositionService
+from terralab3d.application.sky_event_queries import SkyEventQueries
+from terralab3d.domain.horizon.models import HorizonProfile, HorizonQuality
+from terralab3d.domain.identifiers import ResourceId
 
 from terralab3d.application.automatic_ephemerides import AutomaticEphemerides, _cone_bounds
 from terralab3d.domain.eclipses.models import ApparentEventBody, AstronomicalEventEphemeris, GeometryQuality
@@ -34,6 +41,7 @@ class SyntheticProvider:
 
     def __init__(self):
         self.calls = 0
+        self.hide_below_horizon = False
 
     def event_ephemeris(self, utc, observer, body_ids, *, include_body_orientation=False):
         self.calls += 1
@@ -51,20 +59,24 @@ class SyntheticProvider:
                 continue
             ra, dec, radius = states[ident]
             direction = vector(ra, dec)
-            bodies.append(ApparentEventBody(ident, 0, direction, direction, 100000, radius, 30, 1))
+            az = math.radians({"moon": 20, "venus": 80, "mars": 140}[ident])
+            alt = -2 if ident == "venus" and self.hide_below_horizon else 30
+            horizontal = math.cos(math.radians(alt))
+            enu = (math.sin(az) * horizontal, math.sin(math.radians(alt)), math.cos(az) * horizontal)
+            bodies.append(ApparentEventBody(ident, 0, direction, enu, 100000, radius, alt, 1))
         return AstronomicalEventEphemeris(
             utc, observer.latitude_deg, observer.longitude_deg, observer.elevation_m,
             self.kernel_generation, "synthetic", GeometryQuality.SCIENTIFIC, tuple(bodies),
         )
 
 
-def run(service, *, days=2, cancel=None, **options):
+def run(service, *, days=2, cancel=None, horizon=None, **options):
     return service.query(
         {
             "mode": "discover", "startUtc": START.isoformat(),
             "endUtc": (START + timedelta(days=days)).isoformat(), **options,
         },
-        OBS, 1, cancel or threading.Event(),
+        OBS, 1, cancel or threading.Event(), horizon,
     )
 
 
@@ -147,6 +159,90 @@ def test_el_panell_compacte_prioritza_les_fites_destacades():
     assert highlights and all(row["kind"] != "minimum" for row in highlights)
 
 
+
+def profile_at(sector: float, *, elevation=89.0, observer_generation=1) -> HorizonProfile:
+    angles = np.arange(360)
+    ridge = (angles - sector + 180) % 360 - 180
+    return HorizonProfile(
+        resource_id=ResourceId("earth.horizon.profile"),
+        version=7,
+        content_key=f"serra:{sector}:{elevation}",
+        source_ids=("relleu-sintetic",), source_fingerprint="relleu-sintetic",
+        observer_generation=observer_generation, latitude_deg=OBS.latitude_deg, longitude_deg=OBS.longitude_deg,
+        terrain_elevation_m=OBS.elevation_m - 1.7, eye_elevation_m=OBS.elevation_m,
+        visible_radius_m=20_000.0, azimuth_start_deg=0.0, angular_step_deg=1.0,
+        horizon_elevation_deg=np.where(np.abs(ridge) < 3, elevation, 0.1).astype(np.float32),
+        occluder_distance_m=np.ones(360, dtype=np.float32), occluder_height_m=np.ones(360, dtype=np.float32),
+        valid_mask=np.ones(360, dtype=np.uint8), quality=HorizonQuality.REAL, resolved_fraction=1.0,
+    )
+
+
+def test_només_es_paginen_les_parelles_visibles_i_canviar_relleu_no_recalcula_spice():
+    provider = SyntheticProvider()
+    index = FixedCatalogIndex([], version="1")
+    service = SkyEventQueries(provider, lambda: (index, ()))
+    geometric = run(service, limit=50)["rows"]
+    assert geometric and all(event["visible"] and event["visibilityBasis"] == "geometric" for event in geometric)
+    assert any("venus" in row["actors"] for row in geometric)
+    calls = provider.calls
+
+    sampler = ApparentTrajectorySampler(None, horizon_profile=lambda: profile_at(80))
+    visibility = sampler.capture_visibility_horizon(OBS, True, observer_generation=1)
+    first = run(service, horizon=visibility, limit=1)
+    assert first["rows"] == [
+        {**event, "visibilityBasis": "terrain-sampled"} for event in geometric if "venus" not in event["actors"]
+    ][:1]
+    assert first["rows"] and first["nextOffset"] is None
+    assert provider.calls == calls
+
+    wrong_observer = sampler.capture_visibility_horizon(OBS, True, observer_generation=2)
+    assert run(service, horizon=wrong_observer, limit=50)["rows"] == geometric
+    assert provider.calls == calls
+
+
+def test_tambe_es_comprova_el_punt_fix_amb_la_transformacio_del_pas22():
+    provider = SyntheticProvider()
+    # Tria l'AR perquè el punt fix sigui alt a l'instant de l'aproximació.
+    from terralab3d.domain.time.engine import AstronomicalEngine
+    ra = AstronomicalEngine().local_sidereal_angle_deg(START + timedelta(hours=9), OBS.longitude_deg)
+    # Conserva la proximitat amb la Lluna sintètica canviant l'angle del seu patró.
+    original = provider.event_ephemeris
+
+    def shifted(*args, **kwargs):
+        from dataclasses import replace
+        sample = original(*args, **kwargs)
+        twist = math.radians(ra - 0.4)
+        return replace(sample, bodies=tuple(
+            replace(body, direction_icrf=(x * math.cos(twist) - y * math.sin(twist),
+                                          x * math.sin(twist) + y * math.cos(twist), z))
+            for body in sample.bodies for x, y, z in (body.direction_icrf,)
+        ))
+
+    provider.event_ephemeris = shifted
+    fixed = target("NGC 6720", ra, 0.55)
+    index = FixedCatalogIndex([fixed], version="fixture-positiu")
+    from types import SimpleNamespace
+    record = SimpleNamespace(name="NGC 6720", common_name="Ring Nebula", messier_nr=57, v_magnitude=8.8)
+    service = SkyEventQueries(provider, lambda: (index, (record,)))
+    event, = run(service, actor="M57")["rows"]
+    at = datetime.fromisoformat(event["utc"])
+    position = ObservablePositionService(None).position_at(fixed, at, OBS)
+    assert position.altitude_deg > 30 and abs(position.azimuth_deg - 20) > 10
+    sampler = ApparentTrajectorySampler(None, horizon_profile=lambda: profile_at(position.azimuth_deg))
+    visibility = sampler.capture_visibility_horizon(OBS, True, observer_generation=1)
+    assert not run(service, actor="M57", horizon=visibility)["rows"]
+    assert visibility.simultaneous_basis(((20, 30),)) == "terrain-sampled"
+    assert visibility.simultaneous_basis(((position.azimuth_deg, position.altitude_deg),)) is None
+
+
+def test_horitzó_astronòmic_exclou_el_cos_tapat_sense_dem():
+    provider = SyntheticProvider()
+    provider.hide_below_horizon = True
+    index = FixedCatalogIndex([], version="1")
+    service = SkyEventQueries(provider, lambda: (index, ()))
+    rows = run(service, limit=50)["rows"]
+    assert rows and all("venus" not in event["actors"] for event in rows)
+
 def test_descoberta_real_lluna_m4_i_reutilitzacio_amb_openngc():
     """Smoke científic reproduïble amb els recursos reals instal·lats."""
     from terralab3d.infrastructure.adapters.ephemeris.spice_adapter import SpiceEphemerisAdapter
@@ -177,3 +273,56 @@ def test_descoberta_real_lluna_m4_i_reutilitzacio_amb_openngc():
         assert provider.event_query_count == before
     finally:
         provider.close()
+
+
+def test_la_cerca_avancada_per_parella_tambe_exclou_el_cos_tapat():
+    provider = SyntheticProvider()
+    index = FixedCatalogIndex([], version="1")
+    service = SkyEventQueries(provider, lambda: (index, ()))
+    request = {
+        "mode": "pair", "startUtc": START.isoformat(), "endUtc": (START + timedelta(days=2)).isoformat(),
+        "bodyA": "moon", "bodyB": "venus", "kind": "all",
+    }
+    event, = service.query(request, OBS, 1, threading.Event())["rows"]
+    assert event["visible"] is True
+    sampler = ApparentTrajectorySampler(None, horizon_profile=lambda: profile_at(80))
+    visibility = sampler.capture_visibility_horizon(OBS, True, observer_generation=1)
+    assert service.query(request, OBS, 1, threading.Event(), visibility)["rows"] == []
+
+
+def test_el_bridge_no_publica_un_resultat_dun_perfil_substituit():
+    import asyncio
+    from terralab3d.infrastructure.ephemeris_query_bridge import EphemerisQueryBridge
+
+    class Bridge:
+        current_client_id = "client"
+        def __init__(self):
+            self.sent = []
+        def on(self, name, handler):
+            pass
+        def on_disconnect(self, handler):
+            pass
+        async def send_view(self, payload):
+            self.sent.append(payload)
+
+    class Service:
+        def query(self, data, observer, generation, cancel, horizon):
+            assert horizon.profile.content_key == profile_at(20).content_key
+            active[0] = profile_at(80)
+            return {"rows": []}
+
+    async def exercise():
+        bridge = Bridge()
+        handler = EphemerisQueryBridge(
+            bridge, Service(), lambda: OBS, lambda: 1, lambda: active[0],
+            lambda observer, generation: sampler.capture_visibility_horizon(
+                observer, True, observer_generation=generation,
+            ),
+        )
+        await handler.request({"requestId": "canvi", "channel": "overview-events", "mode": "discover"})
+        await asyncio.gather(*handler.tasks)
+        assert [msg["status"] for msg in bridge.sent] == ["stale"]
+
+    active = [profile_at(20)]
+    sampler = ApparentTrajectorySampler(None, horizon_profile=lambda: active[0])
+    asyncio.run(exercise())

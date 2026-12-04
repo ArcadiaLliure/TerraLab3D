@@ -167,7 +167,7 @@ class EventDirectoryPage {
 
     const hint = document.createElement("p");
     hint.textContent = mode === "discover"
-      ? "Fins a dos anys de simulació. Aproximacions entre cossos mòbils i amb objectes d’OpenNGC."
+      ? "Fins a dos anys. Només s’hi mostren aproximacions en què els dos objectes superen l’horitzó local. Sense dades de relleu s’aplica l’horitzó astronòmic."
       : "Fins a cinc anys de simulació. El catàleg és mundial; la visibilitat i els contactes depenen del lloc d’observació.";
     this.element.append(hint, form, this.status, this.rows, this.more);
   }
@@ -279,6 +279,7 @@ export class SkyDiscovery {
   private opener: HTMLElement | null = null;
   private currentUtc: number | null = null;
   private observerKey = "";
+  private horizonKey = "";
   private observerTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private readonly bridge: WebSocketBridge, private readonly tonight: TonightDirectory,
@@ -384,6 +385,16 @@ export class SkyDiscovery {
       },
       onObserverLocationChanged: (lat, lon, _, __, effectiveHeight) => onObserver(lat, lon, effectiveHeight),
       onNavigationCoordinatesChanged: onObserver,
+      onBinaryResourceReady: metadata => {
+        if (metadata.role !== "horizon_profile") return;
+        const key = `${metadata.observerGeneration}/${metadata.version}/${metadata.quality}`;
+        if (key === this.horizonKey) return;
+        this.horizonKey = key;
+        this.overview.discover.invalidate();
+        this.pages.discover.invalidate();
+        this.refresh();
+        if (this.dialog.open && this.selected === "discover") this.activate("discover");
+      },
     });
     this.unsubscribeState = bridge.addStateListener({ onBridgeStateChanged: state => {
       this.overview.discover.invalidate();

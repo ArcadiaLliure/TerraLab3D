@@ -8,6 +8,7 @@ import threading
 from collections.abc import Callable
 from typing import Protocol
 
+from terralab3d.application.apparent_trajectory import VisibilityHorizon
 from terralab3d.application.sky_event_queries import EphemerisResourcesUnavailable
 from terralab3d.domain.eclipses.temporal import EventSearchCancelled
 from terralab3d.domain.horizon.models import HorizonProfile
@@ -20,7 +21,7 @@ log = logging.getLogger(__name__)
 class EphemerisQueryPort(Protocol):
     def query(
         self, data: dict, observer: ScientificObserver, generation: int, cancel: threading.Event,
-        horizon_at: Callable[[float], float] | None,
+        horizon_at: Callable[[float], float] | VisibilityHorizon | None,
     ) -> dict: ...
 
 
@@ -29,9 +30,11 @@ class EphemerisQueryBridge:
         self, bridge: WebSocketBridge, service: EphemerisQueryPort,
         observer: Callable[[], ScientificObserver], generation: Callable[[], int],
         horizon: Callable[[], HorizonProfile | None],
+        visibility_horizon: Callable[[ScientificObserver, int], VisibilityHorizon] | None = None,
     ) -> None:
         self.bridge, self.service = bridge, service
         self.observer, self.generation, self.horizon = observer, generation, horizon
+        self.visibility_horizon = visibility_horizon
         self.active: dict[tuple[str, str], tuple[str, threading.Event]] = {}
         self.tasks: set[asyncio.Task] = set()
         self.slots = asyncio.Semaphore(2)
@@ -59,7 +62,11 @@ class EphemerisQueryBridge:
             or (profile.eye_elevation_m is not None and abs(profile.eye_elevation_m - observer.elevation_m) >= 5)
         ):
             profile = None
-        task = asyncio.create_task(self.run(data, key, request, cancel, observer, generation, profile))
+        visibility = (
+            self.visibility_horizon(observer, generation)
+            if self.visibility_horizon is not None and data.get("mode") in ("discover", "pair") else None
+        )
+        task = asyncio.create_task(self.run(data, key, request, cancel, observer, generation, profile, visibility))
         self.tasks.add(task)
         task.add_done_callback(self.tasks.discard)
 
@@ -85,7 +92,7 @@ class EphemerisQueryBridge:
         if self.tasks:
             await asyncio.gather(*tuple(self.tasks), return_exceptions=True)
 
-    async def run(self, data, key, request, cancel, observer, generation, profile) -> None:
+    async def run(self, data, key, request, cancel, observer, generation, profile, visibility=None) -> None:
         async def send(status, **extra):
             if not cancel.is_set():
                 await self.bridge.send_view({
@@ -99,10 +106,13 @@ class EphemerisQueryBridge:
                     return
                 result = await asyncio.to_thread(
                     self.service.query, data, observer, generation, cancel,
-                    profile.elevation_at_azimuth if profile else None,
+                    visibility if visibility is not None else (profile.elevation_at_azimuth if profile else None),
                 )
             if data.get("mode") != "body" and (generation != self.generation() or observer != self.observer()):
                 await send("stale", message="Ha canviat el lloc d'observació. Torna a fer la consulta.")
+            elif (visibility is not None and self.visibility_horizon is not None
+                  and visibility.revision != self.visibility_horizon(observer, generation).revision):
+                await send("stale", message="Ha canviat l'horitzó. Torna a fer la consulta.")
             else:
                 log.debug("Efemèrides consulta=%s files=%s ms=%.1f", request, len(result["rows"]), (time.perf_counter()-started)*1000)
                 await send("ok", **result)

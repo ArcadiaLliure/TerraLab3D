@@ -8,6 +8,12 @@ A `best_today`, amb Chromium, l'aplicació en marxa, OpenNGC real i un conjunt d
 - **Eclipsis**: cinc primeres prediccions mundials. La cerca avançada retorna el total del 8 d'abril de 2024 amb el filtre solar/total, encara que el lloc no en vegi totes les fases. Clicar la targeta solar pel títol o activar una targeta lunar amb Retorn envia un únic canvi de temps i centra el Sol o la Lluna, respectivament. [Captura](../pas35/eclipsi-mundial.webp).
 - Les fletxes mouen el focus entre pestanyes i **Esc** tanca el diàleg des del camp de cerca retornant el focus al botó d'origen. **Properes fites** de la Lluna continua operativa.
 
+## Visibilitat local (regressió)
+
+En la descoberta i la consulta per parelles es comprova el limbe dels cossos mòbils i el punt fix d'OpenNGC a l'instant refinat. Calen els dos actors visibles per entrar al resultat, abans de deduplicar, comptar o paginar. L'horitzó usa la lectura del pas 22, amb alternativa astronòmica explícita per a les direccions sense DEM. La memòria cau només conserva la geometria i els contactes horitzontals; els canvis de perfil reavaluen els contactes i no tornen a calcular els candidats amb SPICE. No es mou el mínim a l'hora de sortida o posta.
+
+Les proves inclouen una carena sintètica que tapa només un dels participants (mòbil i punt OpenNGC en casos separats), un cos sota l'horitzó astronòmic, paginació, i el descart d'un resultat quan el perfil canvia durant la consulta. La ruta del navegador sense DEM comprova l'etiqueta de l'horitzó astronòmic al resum i la finestra, i que el salt a una targeta atura el rellotge al nou instant per centrar-hi l'astre. El catàleg mundial d'eclipsis manté el seu abast independent.
+
 ## Reproducció
 
 - Regressió dels panells plegables i la navegació: prova Chromium del directori amb OpenNGC i els quatre nuclis NAIF, 11 proves dirigides d'efemèrides i eclipsis, suite del frontend i compilació.

@@ -83,11 +83,7 @@ export class TimeBar {
       font-size: 16px;
     `;
     this.playPauseBtn.innerHTML = "⏸";
-    this.playPauseBtn.addEventListener("click", () => {
-      this.isTimePlaying = !this.isTimePlaying;
-      this.bridge.sendSetTimePlaying(this.isTimePlaying);
-      this.updatePlayPauseIcon();
-    });
+    this.playPauseBtn.addEventListener("click", () => this.setTimePlaying(!this.isTimePlaying));
 
     this.element = document.createElement("div");
     this.element.style.cssText = `
@@ -170,6 +166,12 @@ export class TimeBar {
     }
     this.draw();
     return true;
+  }
+
+  public setTimePlaying(enabled: boolean): void {
+    this.isTimePlaying = enabled;
+    this.bridge.sendSetTimePlaying(enabled);
+    this.updatePlayPauseIcon();
   }
 
   public setRealtimeMode(realtime: boolean): void {

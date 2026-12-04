@@ -9,14 +9,18 @@ from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from typing import Protocol
 
+from terralab3d.application.apparent_trajectory import VisibilityHorizon
+from terralab3d.application.observable_positions import ObservablePositionService
 from terralab3d.application.astronomical_events import AstronomicalEventSearcher
 from terralab3d.application.ports.astronomical_events import AstronomicalEventEphemerisPort
 from terralab3d.domain.eclipses.calculations import angular_separation_deg
-from terralab3d.domain.eclipses.models import Vector3
+from terralab3d.domain.eclipses.models import ApparentEventBody, Vector3
 from terralab3d.domain.eclipses.temporal import (
     _check_cancel, _coarse_times, angular_crossings, sampled_extrema,
 )
 from terralab3d.domain.solar_system.models import ScientificObserver
+
+from terralab3d.domain.visibility.models import ObservableFamily, ObservableObject
 
 BODIES = ("sun", "moon", "mercury", "venus", "mars", "jupiter", "saturn", "uranus", "neptune", "pluto")
 INNER = ("mercury", "venus")
@@ -51,9 +55,15 @@ def row(kind: str, t: float, bodies: tuple[str, ...], value: float | None = None
     }
 
 
+def event_contact(body: ApparentEventBody) -> tuple[float, float]:
+    east, _, north = body.direction_enu
+    return math.degrees(math.atan2(east, north)) % 360, body.altitude_deg + body.angular_radius_deg
+
+
 class EphemerisEvents:
     def __init__(self, provider: EventEphemeris) -> None:
         self.provider = provider
+        self.positions = ObservablePositionService(provider)
         self.eclipse_search = AstronomicalEventSearcher(provider)
         self._body_cache: OrderedDict[tuple[str, datetime, datetime, str], list[dict]] = OrderedDict()
         self._cache_lock = threading.Lock()
@@ -62,6 +72,7 @@ class EphemerisEvents:
     def query(
         self, data: dict, observer: ScientificObserver, generation: int, cancel: threading.Event,
         horizon_at: Callable[[float], float] | None = None,
+        *, visibility: VisibilityHorizon | None = None,
     ) -> dict:
         start, end = instant(data["startUtc"]), instant(data["endUtc"])
         mode = data["mode"]
@@ -82,7 +93,7 @@ class EphemerisEvents:
                 raise RuntimeError("Els nuclis han canviat durant la consulta.")
             return {"rows": [], "frames": frames, "kernelGeneration": version}
         if mode == "pair":
-            events = self.pair(data, start, end, observer, cancel)
+            events = self.pair(data, start, end, observer, cancel, visibility)
             reference = "topocentric"
         elif mode == "body":
             body = data.get("body")
@@ -121,13 +132,14 @@ class EphemerisEvents:
                     self._body_cache.popitem(last=False)
         return result
 
-    def pair(self, data, start, end, observer, cancel):
+    def pair(self, data, start, end, observer, cancel, visibility: VisibilityHorizon | None = None):
         body_a, body_b = data.get("bodyA"), data.get("bodyB")
         fixed = data.get("fixed")
         if body_a not in BODIES or (fixed is None and (body_b not in BODIES or body_a == body_b)):
             raise ValueError("Escull dos actors diferents i almenys un cos dinàmic.")
         bodies = (body_a, body_b) if fixed is None else (body_a,)
         static = None
+        fixed_observable = None
         if fixed is not None:
             ra, dec = float(fixed["raDeg"]), float(fixed["decDeg"])
             ref = fixed["id"]
@@ -135,6 +147,9 @@ class EphemerisEvents:
                 raise ValueError("Coordenades o identificador de l'actor fix no vàlids.")
             r, d = math.radians(ra), math.radians(dec)
             static = (math.cos(d) * math.cos(r), math.cos(d) * math.sin(r), math.sin(d))
+            fixed_observable = ObservableObject(
+                ref, ObservableFamily.COORDINATE, ref, right_ascension_deg=ra, declination_deg=dec,
+            )
         actors = (body_a, body_b if static is None else ref)
         type_filter = data.get("kind", "all")
         if type_filter not in (*PAIR_TYPES, "all"):
@@ -150,7 +165,7 @@ class EphemerisEvents:
             first, last = sample.bodies[0], sample.bodies[-1]
             other = last.direction_icrf if static is None else static
             radius = first.angular_radius_deg + (last.angular_radius_deg if static is None else 0)
-            return angular_separation_deg(first.direction_icrf, other), radius
+            return angular_separation_deg(first.direction_icrf, other), radius, first, last
 
         # Halo de mostreig: conserva mínims a les vores sense inventar mínims
         # als extrems de la finestra. Si falta cobertura, es retorna un error.
@@ -161,10 +176,21 @@ class EphemerisEvents:
         for t in sampled_extrema(lambda t: angles(t)[0], times, TOLERANCE_SECONDS, cancel):
             if not lo <= t < hi:
                 continue
-            separation, radius = angles(t)
+            separation, radius, first, last = angles(t)
             kind = "occultation" if separation <= radius else "conjunction" if separation <= threshold else "minimum"
             if type_filter == "minimum" or type_filter in ("all", kind):
-                result.append(row("minimum" if type_filter == "minimum" else kind, t, actors, separation, "deg"))
+                event = row("minimum" if type_filter == "minimum" else kind, t, actors, separation, "deg")
+                if visibility is not None:
+                    if fixed_observable is None:
+                        other = event_contact(last)
+                    else:
+                        apparent = self.positions.position_at(fixed_observable, utc(t), observer)
+                        other = (apparent.azimuth_deg, apparent.altitude_deg)
+                    basis = visibility.simultaneous_basis((event_contact(first), other))
+                    if basis is None:
+                        continue
+                    event.update(visible=True, visibilityBasis=basis)
+                result.append(event)
         return result
 
     def body(self, body, start, end, cancel):

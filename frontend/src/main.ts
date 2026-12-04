@@ -345,7 +345,9 @@ function main(): void {
   skyPage = new SkyPage(bridge, resourceManager, {
     onGoToEphemeris: (utc, bodyId) => {
       if (bridge.state !== "connected") return;
-      pendingEventFocus = bodyId ? { instant: Date.parse(utc), bodyId, expires: performance.now() + 10_000 } : null;
+      pendingEventFocus = bodyId ? { instant: Date.parse(utc), bodyId, expires: performance.now() + 20_000 } : null;
+      // Conserva l'instant de l'esdeveniment fins que l'usuari reprengui el rellotge.
+      timeBar.setTimePlaying(false);
       bridge.sendSetSimulationTime(utc);
     },
     useTerrainForTonight: () => earthPage?.isHorizonEnabled() ?? true,

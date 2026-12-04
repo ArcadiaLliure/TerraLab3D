@@ -178,7 +178,7 @@ export function eventCard(event: EphemerisRow, navigate: () => void, compact = f
   detail.textContent = [
     (event.actorNames ?? event.actors.map(id => eventActorNames[id] ?? id)).join(" / "),
     event.value != null && event.unit ? `${event.value.toLocaleString("ca", { maximumFractionDigits: 3 })} ${event.unit === "deg" ? "°" : "km"}` : null,
-    event.visible === undefined ? (event.kind.startsWith("eclipse-") ? "Visibilitat local no calculada" : null) : `${event.visible ? "Visible" : "No visible"} · ${event.visibilityBasis === "terrain-sampled" ? "horitzó del terreny (mostrejat)" : "horitzó geomètric"}`,
+    event.visible === undefined ? (event.kind.startsWith("eclipse-") ? "Visibilitat local no calculada" : null) : `${event.visible ? "Visible" : "No visible"} · ${event.visibilityBasis === "terrain-sampled" ? "horitzó del terreny (mostrejat)" : event.kind.startsWith("eclipse-") ? "horitzó geomètric" : "horitzó astronòmic almenys en una direcció"}`,
   ].filter(Boolean).join(" · ");
   content.append(title, time, detail);
   if (event.localUtc && !compact) {

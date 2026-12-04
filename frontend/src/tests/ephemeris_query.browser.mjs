@@ -97,12 +97,17 @@ try {
   assert(await page.evaluate(() => window.testOutgoing.some(x => x.type === "query_ephemeris_events" && x.mode === "discover" && !x.bodyA && !x.bodyB)));
   const compact = await page.$$eval("[data-panel=ephemerides] article time", items => items.map(item => Date.parse(item.dateTime)));
   assert.deepEqual(compact, [...compact].sort((a,b) => a-b));
+  assert(await page.$$eval("[data-panel=ephemerides] article", items =>
+    items.every(item => /Visible · horitzó astronòmic/.test(item.textContent))));
 
   await page.click("[data-panel=ephemerides] button[aria-label^='Més']");
   await page.waitForSelector(`${panel} article time`, {timeout: 55_000});
   assert.equal(await page.$eval(`${dialog} [role=tab][aria-selected=true]`, el => el.textContent), "Efemèrides");
   assert(await page.$(`${panel} input[type=search]`));
   assert.equal(await page.$$eval(`${panel} select`, items => items.length), 1);
+  assert(await page.$$eval(`${panel} article`, items =>
+    items.every(item => /Visible · horitzó astronòmic/.test(item.textContent))));
+
   if (await page.$(`${panel} button:not([hidden])`)) await shot(page, "efemerides-automatiques");
   const firstEvent = `${panel} article:first-child`;
   const eventTime = await page.$eval(`${firstEvent} time`, el => Date.parse(el.dateTime));
@@ -114,6 +119,10 @@ try {
   const discoveryRequests = await timeRequests(page);
   assert.equal(discoveryRequests.length, beforeDiscovery + 1);
   assert.equal(Date.parse(discoveryRequests.at(-1).currentTimeIso), eventTime);
+  assert(await page.evaluate(() => window.testOutgoing.at(
+    window.testOutgoing.findLastIndex(msg => msg.type === "set_simulation_time") - 1
+  )?.type === "set_time_playing"));
+
 
   await page.click("[data-panel=ephemerides] button[aria-label^='Més']");
   await page.waitForSelector(`${dialog}[open]`);

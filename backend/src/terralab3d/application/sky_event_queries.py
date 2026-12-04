@@ -5,10 +5,12 @@ import threading
 from collections.abc import Callable
 from datetime import timedelta
 
+from terralab3d.application.apparent_trajectory import VisibilityHorizon
 from terralab3d.application.automatic_ephemerides import AutomaticEphemerides
 from terralab3d.application.eclipse_directory import CATALOG_VERSION, list_eclipses
 from terralab3d.application.ephemeris_events import EphemerisEvents, EventEphemeris, instant
 from terralab3d.domain.eclipses.temporal import _check_cancel
+from terralab3d.domain.horizon.calculations import geometric_horizon_elevation_deg
 from terralab3d.domain.solar_system.models import ScientificObserver
 
 
@@ -24,18 +26,22 @@ class SkyEventQueries:
 
     def query(
         self, data: dict, observer: ScientificObserver, generation: int, cancel: threading.Event,
-        horizon_at: Callable[[float], float] | None = None,
+        horizon_at: Callable[[float], float] | VisibilityHorizon | None = None,
     ) -> dict:
         mode = data.get("mode")
         if mode == "eclipse":
-            return self.eclipse_directory(data, observer, generation, cancel, horizon_at)
+            eclipse_horizon = None if isinstance(horizon_at, VisibilityHorizon) else horizon_at
+            return self.eclipse_directory(data, observer, generation, cancel, eclipse_horizon)
         if self.existing is None:
             raise EphemerisResourcesUnavailable(
                 "Instal·la els nuclis SPICE del Sistema Solar per calcular les efemèrides."
             )
+        visibility = horizon_at if isinstance(horizon_at, VisibilityHorizon) else VisibilityHorizon(
+            None, geometric_horizon_elevation_deg(observer.elevation_m),
+        )
         if mode == "discover" and self.discovery is not None:
-            return self.discovery.query(data, observer, generation, cancel, horizon_at)
-        return self.existing.query(data, observer, generation, cancel, horizon_at)
+            return self.discovery.query(data, observer, generation, cancel, visibility)
+        return self.existing.query(data, observer, generation, cancel, visibility=visibility)
 
     def eclipse_directory(
         self, data: dict, observer: ScientificObserver, generation: int,

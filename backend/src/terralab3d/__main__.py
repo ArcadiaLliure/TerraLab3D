@@ -1425,6 +1425,11 @@ async def run() -> int:
             AstronomicalEventSearcher(ephemeris_adapter),
             bridge.send_event_search_result,
         )
+    visibility_sampler = ApparentTrajectorySampler(
+        ephemeris_adapter if isinstance(ephemeris_adapter, SpiceEphemerisAdapter) else None,
+        horizon_profile=lambda: horizon_coordinator.active_profile,
+        geometric_horizon=geometric_horizon,
+    )
     ephemeris_queries = EphemerisQueryBridge(
         bridge,
         SkyEventQueries(
@@ -1434,11 +1439,10 @@ async def run() -> int:
         lambda: scientific_observer(),
         lambda: observer_generation,
         lambda: horizon_coordinator.active_profile if horizon_enabled else None,
-    )
-    visibility_sampler = ApparentTrajectorySampler(
-        ephemeris_adapter if isinstance(ephemeris_adapter, SpiceEphemerisAdapter) else None,
-        horizon_profile=lambda: horizon_coordinator.active_profile,
-        geometric_horizon=geometric_horizon,
+        lambda observer, generation: visibility_sampler.capture_visibility_horizon(
+            observer, horizon_enabled,
+            observer_generation=terrain_horizon_generation if terrain_horizon_view is not None else generation,
+        ),
     )
     trajectory_coordinator = ApparentTrajectoryCoordinator(visibility_sampler, bridge.send_apparent_trajectory)
     tonight = TonightRecommendations(

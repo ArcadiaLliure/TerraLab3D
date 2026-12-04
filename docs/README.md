@@ -24,7 +24,7 @@ La instrucció **«continua amb el pla de millores»** és suficient: Codex ha d
 
 > **Itinerari d'usabilitat del pas 31:** començar pel [Pas 22.1](tasques/pendent/pas22.1-motor-visibilitat.md) per compartir el càlcul existent; continuar amb el [Pas 31.1](tasques/pendent/pas31.1-consulta-espacial-visibilitat.md) per consultar el catàleg, i després amb el [Pas 31](tasques/pendent/pas31-millor-nit-planificador.md). Aquest és el punt de represa d'aquest itinerari, no un tancament ni un canvi d'estat de la subfita 7.1-D.
 
-> **Branca `best_today` (passos 31–36):** resums plegables i finestra compartida **Explora el cel**: rànquing OpenNGC cercable, efemèrides automàtiques i cens solar/lunar mundial amb circumstàncies locals SPICE. Continuen oberts el planificador, l'escena completa de miniatures i l'homologació amb DEM real i tots els nuclis. [Proves de descoberta](evidencies/pas33/validacio-cercador.md). No modifica el punt de represa general de `main`.
+> **Branca `best_today` (passos 31–36):** resums plegables i finestra compartida **Explora el cel**: rànquing OpenNGC cercable, efemèrides automàtiques visibles des de l’observador i cens solar/lunar mundial amb circumstàncies locals SPICE. Continuen oberts el planificador, l'escena completa de miniatures i l'homologació amb DEM real i tots els nuclis. [Proves de descoberta](evidencies/pas33/validacio-cercador.md). No modifica el punt de represa general de `main`.
 
 ## Protocol perquè Codex continuï el pla
 
