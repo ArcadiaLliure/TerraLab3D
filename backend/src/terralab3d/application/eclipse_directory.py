@@ -11,9 +11,12 @@ from functools import cache
 from typing import Literal
 
 from terralab3d.application._nasa_eclipse_catalog import LUNAR_RECORDS, SOLAR_RECORDS
+from terralab3d.application.apparent_trajectory import VisibilityHorizon
 from terralab3d.application.astronomical_events import AstronomicalEventSearcher
 from terralab3d.application.ports.astronomical_events import AstronomicalEventEphemerisPort
 from terralab3d.domain.eclipses.temporal import EventSearchCancelled, _check_cancel, _coarse_times
+from terralab3d.domain.eclipses.visibility import solar_overlap_points
+from terralab3d.domain.horizon.calculations import geometric_horizon_elevation_deg
 from terralab3d.domain.solar_system.models import ScientificObserver
 
 
@@ -22,6 +25,8 @@ LUNAR_SOURCE = "https://eclipse.gsfc.nasa.gov/LEcat5/LE2001-2100.html"
 CATALOG_VERSION = "NASA-GSFC-2001-2100"
 _CATALOG_START = datetime(2001, 1, 1, tzinfo=timezone.utc)
 _CATALOG_END = datetime(2101, 1, 1, tzinfo=timezone.utc)
+_SEARCH_MARGIN = timedelta(hours=5)
+_VISIBILITY_STEP_SECONDS = 30.0
 _CLASS = {"A": "annular", "H": "hybrid", "N": "penumbral", "P": "partial", "T": "total"}
 
 
@@ -77,7 +82,7 @@ def list_eclipses(
     observer: ScientificObserver,
     generation: int,
     cancel: threading.Event,
-    horizon_at: Callable[[float], float] | None = None,
+    horizon_at: VisibilityHorizon | Callable[[float], float] | None = None,
 ) -> list[dict]:
     """Filtra per màxim mundial; només refina la pàgina si no es filtra per visibilitat."""
     _check_cancel(cancel)
@@ -93,10 +98,12 @@ def list_eclipses(
     if only_visible and (searcher is None or provider is None):
         raise RuntimeError("Calen nuclis SPICE per aplicar el filtre de visibilitat local.")
 
+    catalog_start = start - _SEARCH_MARGIN if only_visible else start
+    catalog_end = end + _SEARCH_MARGIN if only_visible else end
     entries = [
         item for item in eclipse_catalog()
-        if start <= item.maximum_ut1 < end and kind in ("all", item.kind)
-        and classification in ("all", item.classification)
+        if catalog_start <= item.maximum_ut1 < catalog_end and kind in ("all", item.kind)
+        and (only_visible or classification in ("all", item.classification))
     ]
     rows = [item.to_row() for item in entries]
     if searcher is None or provider is None:
@@ -115,7 +122,10 @@ def list_eclipses(
         if not only_visible and not offset <= index < offset + limit:
             continue
         try:
-            row.update(_local_details(searcher, provider, entry, observer, generation, cancel, horizon_at))
+            row.update(_local_details(
+                searcher, provider, entry, observer, generation, cancel, horizon_at,
+                (start, end) if only_visible else None,
+            ))
         except EventSearchCancelled:
             raise
         except RuntimeError as error:
@@ -123,7 +133,7 @@ def list_eclipses(
                 raise RuntimeError("No s'ha pogut verificar la visibilitat local amb els nuclis SPICE.") from error
             # Una falta de cobertura local no elimina un eclipsi del catàleg mundial.
             row["visibilityBasis"] = "unavailable"
-        if row.get("visible") is True:
+        if row.get("visible") is True and classification in ("all", row.get("visibleClassification")):
             visible_rows.append(row)
     return visible_rows if only_visible else rows
 
@@ -135,46 +145,153 @@ def _local_details(
     observer: ScientificObserver,
     generation: int,
     cancel: threading.Event,
-    horizon_at: Callable[[float], float] | None,
+    horizon_at: VisibilityHorizon | Callable[[float], float] | None,
+    interval: tuple[datetime, datetime] | None,
 ) -> dict:
     search = searcher.search_solar if entry.kind == "solar" else searcher.search_lunar
-    margin = timedelta(hours=5)
     event = search(
-        "eclipse-directory", observer, generation, entry.maximum_ut1 - margin,
-        entry.maximum_ut1 + margin, coarse_step_seconds=300, cancel=cancel,
+        "eclipse-directory", observer, generation, entry.maximum_ut1 - _SEARCH_MARGIN,
+        entry.maximum_ut1 + _SEARCH_MARGIN, coarse_step_seconds=300, cancel=cancel,
     )
-    visible = event.event_exists and event.locally_visible
-    details = {
-        "visible": visible,
-        "visibilityBasis": "terrain-sampled" if horizon_at is not None else "geometric",
-    }
     topocentric = event.greatest_utc
     if not event.event_exists or topocentric is None:
-        return details
-    if visible and horizon_at is not None:
-        dates = [c.instant_utc for c in event.contacts]
-        steps = _coarse_times(dates[0].timestamp(), dates[-1].timestamp(), 300) if len(dates) >= 2 else []
-        samples = [topocentric, *dates, *(datetime.fromtimestamp(t, timezone.utc) for t in steps)]
-        target = "sun" if entry.kind == "solar" else "moon"
-        visible = False
-        for at in samples:
-            _check_cancel(cancel)
-            sample = provider.event_ephemeris(at, observer, (target,), include_body_orientation=False)
-            body = sample.body(target)
-            if body is None:
-                raise RuntimeError(f"No hi ha efemèride disponible per a {target} en l'instant {at}.")
-            east, _, north = body.direction_enu
-            if body.altitude_deg + body.angular_radius_deg >= horizon_at(math.degrees(math.atan2(east, north)) % 360):
-                visible = True
-                break
-        details["visible"] = visible
-    if event.locally_visible:
-        at = topocentric.isoformat()
-        details.update({
-            "utc": at,
-            "localUtc": at,
-            "localClassification": event.classification,
-            "resolutionSeconds": event.temporal_tolerance_seconds,
-            "contacts": [{"name": c.name, "utc": c.instant_utc.isoformat()} for c in event.contacts],
-        })
-    return details
+        return {"visible": False, "localVisibility": "not-local"}
+    dates = {c.name: c.instant_utc.timestamp() for c in event.contacts}
+    greatest = topocentric.timestamp()
+    low, high = (("C1", "C4") if entry.kind == "solar" else ("P1", "P4"))
+    if low not in dates or high not in dates:
+        return {"localClassification": event.classification, "visibilityBasis": "unavailable",
+                "localVisibility": "unavailable"}
+    start, end = dates[low], dates[high]
+    if interval is not None:
+        start = max(start, interval[0].timestamp())
+        end = min(end, interval[1].timestamp() - 0.000001)
+    if start >= end:
+        return {"visible": False, "localVisibility": "outside-range"}
+    horizon = horizon_at
+    if horizon is None:
+        horizon = VisibilityHorizon(None, geometric_horizon_elevation_deg(observer.elevation_m))
+    missing_sector = False
+
+    @cache
+    def visibility_at(timestamp: float) -> str | None:
+        nonlocal missing_sector
+        _check_cancel(cancel)
+        at = datetime.fromtimestamp(timestamp, timezone.utc)
+        solar = entry.kind == "solar"
+        target = "sun" if solar else "moon"
+        sample = provider.event_ephemeris(
+            at, observer, ("sun", "moon") if solar else ("moon",), include_body_orientation=False,
+        )
+        body, moon = sample.body(target), sample.body("moon")
+        if body is None or moon is None:
+            raise RuntimeError(f"No hi ha efemèride disponible per a l'eclipsi en l'instant {at}.")
+        if solar:
+            points = solar_overlap_points(body, moon)
+        else:
+            east, _, north = moon.direction_enu
+            points = ((math.degrees(math.atan2(east, north)) % 360, moon.altitude_deg + moon.angular_radius_deg),)
+        best = None
+        for azimuth, altitude in points:
+            if isinstance(horizon, VisibilityHorizon):
+                if horizon.require_terrain and not horizon.read(azimuth).terrain_covered:
+                    missing_sector = True
+                    continue
+                basis = horizon.simultaneous_basis(((azimuth, altitude),))
+            else:
+                basis = "terrain-sampled" if altitude > horizon(azimuth) else None
+            if basis == "terrain-sampled":
+                return basis
+            best = basis or best
+        return best
+
+    cuts = sorted({start, end, *(t for t in dates.values() if start < t < end)})
+    samples = sorted({
+        *cuts, *([greatest] if start < greatest < end else []),
+        *(t for first, last in zip(cuts, cuts[1:])
+          for t in (*_coarse_times(first, last, _VISIBILITY_STEP_SECONDS), (first + last) / 2)),
+    })
+    spans = _visible_spans(samples, visibility_at, event.temporal_tolerance_seconds)
+    def contact_visible(name: str, t: float) -> bool:
+        # L'arrel refinada pot quedar unes dècimes fora del solapament exacte.
+        # Mostregem just a dins del contacte extern per trobar el punt afectat.
+        if entry.kind == "solar" and name in (low, high):
+            inset = 2 * event.temporal_tolerance_seconds
+            t += min(inset, (dates[high] - dates[low]) / 2) * (1 if name == low else -1)
+        return visibility_at(t) is not None
+
+    details: dict = {
+        "localUtc": topocentric.isoformat(),
+        "localClassification": event.classification,
+        "resolutionSeconds": event.temporal_tolerance_seconds,
+        "contacts": [{"name": c.name, "utc": c.instant_utc.isoformat(),
+                      "visible": contact_visible(c.name, c.instant_utc.timestamp())} for c in event.contacts],
+    }
+    if not spans:
+        if missing_sector:
+            return {**details, "visibilityBasis": "unavailable", "localVisibility": "unavailable"}
+        return {**details, "visible": False, "localVisibility": "below-horizon"}
+    def phase_spans(first: str, last: str) -> list[tuple[float, float]]:
+        if first not in dates or last not in dates:
+            return []
+        return [
+            (max(lo, dates[first]), min(hi, dates[last])) for lo, hi in spans
+            if max(lo, dates[first]) < min(hi, dates[last])
+        ]
+
+    if entry.kind == "solar":
+        strongest = phase_spans("C2", "C3")
+        visible_class = event.classification if strongest else "partial"
+    else:
+        strongest = phase_spans("U2", "U3")
+        visible_class = "total"
+        if not strongest:
+            strongest = phase_spans("U1", "U4")
+            visible_class = "partial" if strongest else "penumbral"
+    navigation = min(
+        (max(lo, min(greatest, hi)) for lo, hi in strongest or spans),
+        key=lambda t: abs(t - greatest),
+    )
+    return {
+        **details,
+        "visible": True,
+        "localVisibility": "visible",
+        "visibilityBasis": visibility_at(navigation),
+        "utc": _iso(navigation),
+        "navigationUtc": _iso(navigation),
+        "visibleClassification": visible_class,
+        "visibleSpans": [{"startUtc": _iso(lo), "endUtc": _iso(hi)} for lo, hi in spans],
+    }
+
+
+def _visible_spans(
+    samples: list[float], visibility_at: Callable[[float], str | None], tolerance: float,
+) -> list[tuple[float, float]]:
+    """Refina els canvis mostrejats i conserva l'extrem del costat visible."""
+    spans = []
+    previous_visible = visibility_at(samples[0]) is not None
+    opened = samples[0] if previous_visible else None
+    for previous, following in zip(samples, samples[1:]):
+        visible = visibility_at(following) is not None
+        if visible != previous_visible:
+            lo, hi = previous, following
+            while hi - lo > tolerance:
+                mid = (lo + hi) / 2
+                if (visibility_at(mid) is not None) == previous_visible:
+                    lo = mid
+                else:
+                    hi = mid
+            if visible:
+                opened = hi
+            elif opened is not None:
+                if lo > opened:
+                    spans.append((opened, lo))
+                opened = None
+        previous_visible = visible
+    if opened is not None and samples[-1] > opened:
+        spans.append((opened, samples[-1]))
+    return spans
+
+
+def _iso(timestamp: float) -> str:
+    return datetime.fromtimestamp(timestamp, timezone.utc).isoformat()

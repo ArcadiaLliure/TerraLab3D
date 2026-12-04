@@ -35,6 +35,9 @@ export interface EphemerisRow {
   readonly localUtc?: string;
   readonly globalUtc?: string;
   readonly localClassification?: string;
+  readonly visibleClassification?: string;
+  readonly navigationUtc?: string;
+  readonly localVisibility?: "visible" | "not-local" | "below-horizon" | "outside-range" | "unavailable";
   readonly source?: string;
   readonly value: number | null;
   readonly unit: "deg" | "km" | null;

@@ -30,6 +30,7 @@ Connectar l'objecte observable seleccionat amb el mostreig d'altura/azimut, el p
 - [Pas 15 — Elevació real, perfil d'horitzó i oclusió](pas15.md)
 
 **En depenen:**
+- [Pas 35 — Pestanya d'eclipsis](../pendent/pas35-pestanya-eclipsis.md)
 - [Pas 36.1 — Trànsits pel meridià de la Lluna i els planetes](../pendent/pas36.1-transits-meridia.md)
 - [Pas 36.2 — Trànsits davant del Sol i ocultacions lunars](../pendent/pas36.2-transits-solars-ocultacions.md)
 - [Pas 22.1 — Motor compartit de franges de visibilitat](../pendent/pas22.1-motor-visibilitat.md)

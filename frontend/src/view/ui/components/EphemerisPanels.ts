@@ -171,26 +171,48 @@ export function eventCard(event: EphemerisRow, navigate: () => void, compact = f
   const content = document.createElement("span");
   content.className = "sky-card-body";
   const title = document.createElement("strong");
-  title.textContent = (kinds[event.kind] ?? event.kind) + (event.classification ? ` · ${kinds[event.classification] ?? event.classification}` : "");
+  const eclipse = event.kind.startsWith("eclipse-");
+  const local = eclipse && event.navigationUtc !== undefined;
+  const classification = local ? event.visibleClassification : event.classification;
+  title.textContent = (kinds[event.kind] ?? event.kind) + (classification ? ` · ${kinds[classification] ?? classification}` : "");
   const time = document.createElement("time");
-  time.dateTime = event.globalUtc ?? event.utc;
-  time.textContent = dateLabel(event.globalUtc ?? event.utc) + (event.globalUtc ? " · màxim mundial" : "");
+  time.dateTime = event.navigationUtc ?? event.globalUtc ?? event.utc;
+  time.textContent = dateLabel(time.dateTime) + (local ? " · instant visible" : event.globalUtc ? " · màxim mundial" : "");
+  const lastSpan = event.visibleSpans?.at(-1);
+  if (local && lastSpan) time.dataset.visibleUntil = lastSpan.endUtc;
   const detail = document.createElement("span");
+  const localStatus = event.localVisibility === "not-local" ? "No hi ha eclipsi des d’aquí"
+    : event.localVisibility === "below-horizon" ? "Eclipsi sota l’horitzó local"
+    : event.localVisibility === "outside-range" ? "Fora de l’interval local"
+    : event.visible === undefined ? (eclipse ? "Visibilitat local no verificada" : null)
+    : `${event.visible ? "Visible" : "No visible"} · ${event.visibilityBasis === "terrain-sampled" ? "horitzó del terreny (mostrejat)" : eclipse ? "horitzó geomètric" : "horitzó astronòmic almenys en una direcció"}`;
   detail.textContent = [
     (event.actorNames ?? event.actors.map(id => eventActorNames[id] ?? id)).join(" / "),
     event.daylight == null ? null : event.daylight ? "Diürn (visibilitat geomètrica)" : "Sol sota l’horitzó",
     event.value != null && event.unit ? `${event.value.toLocaleString("ca", { maximumFractionDigits: 3 })} ${event.unit === "deg" ? "°" : "km"}` : null,
-    event.visible === undefined ? (event.kind.startsWith("eclipse-") ? "Visibilitat local no calculada" : null) : `${event.visible ? "Visible" : "No visible"} · ${event.visibilityBasis === "terrain-sampled" ? "horitzó del terreny (mostrejat)" : event.kind.startsWith("eclipse-") ? "horitzó geomètric" : "horitzó astronòmic almenys en una direcció"}`,
+    localStatus,
   ].filter(Boolean).join(" · ");
   content.append(title, time, detail);
-  if (event.localUtc && !compact) {
-    const local = document.createElement("small");
-    local.textContent = `Màxim local: ${dateLabel(event.localUtc)}${event.localClassification ? ` · ${kinds[event.localClassification] ?? event.localClassification}` : ""}`;
-    content.append(local);
+  if (!compact && event.globalUtc && local) {
+    const global = document.createElement("small");
+    global.textContent = `Màxim mundial: ${dateLabel(event.globalUtc)}${event.classification ? ` · ${kinds[event.classification] ?? event.classification}` : ""}`;
+    content.append(global);
   }
-  action.append(icon, content);
-  item.append(action);
-  if (event.kind === "solar-transit") {
+  if (!compact && event.localUtc && event.localUtc !== event.navigationUtc) {
+    const maximum = document.createElement("small");
+    maximum.textContent = `Màxim geomètric local: ${dateLabel(event.localUtc)}${event.localClassification ? ` · ${kinds[event.localClassification] ?? event.localClassification}` : ""}`;
+    content.append(maximum);
+  }
+  if (eclipse && !local) {
+    const staticCard = document.createElement("div");
+    staticCard.className = "sky-card-action";
+    staticCard.append(icon, content);
+    item.append(staticCard);
+  } else {
+    action.append(icon, content);
+    item.append(action);
+  }
+  if (event.kind === "solar-transit" || (event.kind === "eclipse-solar" && local)) {
     const warning = document.createElement("small");
     warning.textContent = "No miris el Sol sense protecció solar homologada i adequada a l’instrument.";
     item.append(warning);

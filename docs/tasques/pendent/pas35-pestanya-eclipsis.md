@@ -2,11 +2,11 @@
 
 > **Estat:** parcial. **Estat funcional:** parcial. **Origen:** planificat. **Abast vigent:** pestanya d'eclipsis, integració observable i persistència associada.
 
-**A `best_today` (parcial):** El panell plegable **Propers eclipsis** mostra automàticament els cinc eclipsis següents. **Més…** obre la tercera pestanya d'**Explora el cel**, amb fins a cinc anys per consulta i filtres de dates, solar/lunar, classificació i visibilitat local. El catàleg és mundial (452 registres NASA/GSFC, 2001–2100) i funciona sense connexió. Amb SPICE, refina la geometria i els contactes locals amb el pas 9; amb perfil de terreny aplicable, comprova el limbe entre contactes. Sense SPICE no s'inventa la visibilitat. Resten l'homologació amb DEM real i el vídeo. [Validació](../../evidencies/pas33/validacio-cercador.md).
+**A `best_today` (parcial):** **Propers eclipsis** mostra fins a cinc eclipsis verificats des del lloc d'observació. **Més…** obre la pestanya **Eclipsis** d'**Explora el cel**, amb fins a cinc anys per consulta i filtres de dates, solar/lunar i classificació. Cal desmarcar **Només visibles des d'aquí** per consultar totes les prediccions mundials de NASA/GSFC (452 registres, 2001–2100, disponibles sense connexió). Sense els recursos necessaris no s'inventa la visibilitat. L'homologació amb DEM real i el vídeo continuen pendents.
 
 ## Descripció funcional
 
-El resum i el directori distingeixen les prediccions mundials de la visibilitat i el màxim locals. Clicar una targeta obre el màxim local disponible o, altrament, el mundial aproximat, i centra el Sol (eclipsi solar) o la Lluna (eclipsi lunar).
+El resum i el directori local no recomanen aproximacions sense un eclipsi real ni fases tapades. Les targetes indiquen el tipus més intens que es veu localment i porten al tram visible, centrant el Sol o la Lluna. El directori mundial conserva el màxim i el tipus mundials com a referència, distingeix «no hi ha eclipsi des d'aquí», «sota l'horitzó» i «visibilitat no verificada» i no permet saltar des d'una targeta sense tram visible.
 
 ## Fonts a consultar
 
@@ -14,11 +14,13 @@ El resum i el directori distingeixen les prediccions mundials de la visibilitat 
 
 - [Catàleg solar de NASA/GSFC](https://eclipse.gsfc.nasa.gov/SEcat5/SE2001-2100.html) i [catàleg lunar de NASA/GSFC](https://eclipse.gsfc.nasa.gov/LEcat5/LE2001-2100.html): consultats i incorporats amb atribució a [THIRD-PARTY](../../../THIRD-PARTY.md).
 
+- [ServiAstro (UB): eclipsi del 12 d'agost de 2026](https://serviastro.ub.edu/fenomens/eclipsi-de-sol/eclipsi-total-de-sol-12-dagost-de-2026): consultat i contrastat amb la predicció local i els contactes de Tarragona.
+
 Decisions tancades de referència:
 - Aquest pas no reimplementa ni bifurca la geometria del pas 9.
 - La consulta sempre declara rang temporal, observador i filtre “visibles des d'aquí” o “tots”.
 - Cada fila mostra solar/lunar, total/parcial/anular quan apliqui, instant clau, fases disponibles i visibilitat local.
-- Una pulsació a la targeta actualitza el rellotge global una sola vegada i centra l'astre corresponent a la data del màxim.
+- Una pulsació a la targeta actualitza el rellotge global una sola vegada i centra l'astre corresponent a la data de la millor fase visible, no al màxim mundial.
 - La miniatura és opcional i, si s'activa, consumeix el pas 34; la llista funciona sense ella.
 
 ## Objectiu
@@ -29,6 +31,7 @@ Completar la vertical de «pestanya d'eclipsis» de punta a punta, mantenint la 
 
 **Depèn de:**
 - [Pas 9 — Eclipsis, ocultacions, separacions i trajectòries](../completat/pas9.md)
+- [Pas 22 — Trajectòries i visibilitat](../completat/pas22-trajectories-visibilitat.md)
 - [Pas 33 — Cercador d'objectes i efemèrides](pas33-cercador-objectes-efemerides.md)
 - [Pas 34 — Miniatures i animacions d'efemèrides](pas34-previsualitzacions-efemerides.md)
 
@@ -45,7 +48,7 @@ Completar la vertical de «pestanya d'eclipsis» de punta a punta, mantenint la 
 
 ## Flux tècnic
 
-Catàleg mundial → interval i filtres → SPICE local opcional del pas 9 → files tipades → salt al rellotge global.
+Catàleg mundial → candidats → geometria local i contactes refinats del pas 9 → verificació de l'horitzó del pas 22 abans de paginar → tram visible → salt al rellotge global. Es comprova la part solapada dels discos en un eclipsi solar i el limbe de la Lluna en un eclipsi lunar. El mostreig del relleu es fa cada 30 s com a màxim, inclosos contactes i punts intermedis de cada fase, i es refinen les transicions detectades. Les obertures de menys de 30 s que no coincideixen amb cap mostra poden passar desapercebudes.
 
 ## Errors, cancel·lació i recursos
 
@@ -59,7 +62,7 @@ Catàleg mundial → interval i filtres → SPICE local opcional del pas 9 → f
 - [x] El pas 33 defineix el contenidor multipestanya i l'acció atòmica “anar a la data”.
 - [x] Afegir tab, estat propi, presets de rang i filtres solar/lunar/visibilitat.
 - [x] Adaptar els resultats del pas 9 al view-model del cercador sense perdre fases ni procedència.
-- [ ] Calcular l'indicador de visibilitat local reutilitzant observador i horitzó existents.
+- [x] Calcular l'indicador de visibilitat local reutilitzant observador i horitzó existents.
 - [x] Connectar consulta paginada/cancel·lable i acció “anar a la data”.
 - [x] Incorporar miniatura només si el pas 34 és disponible, amb placeholder estable en cas contrari.
 - [x] Afegir buits, errors de kernel i rang sense resultats com a estats diferenciats.
@@ -70,12 +73,13 @@ La pestanya llista i filtra eclipsis verificats pel motor existent, diferencia a
 
 ## Proves i evidències obligatòries
 
-- [ ] Eclipsi solar i lunar coneguts, visible i no visible des de dues ubicacions.
+- [x] Regressions SPICE amb els casos de Tarragona, Barcelona i el Priorat, incloent-hi una carena sintètica i un sector sense cobertura.
+- [ ] Homologar els casos amb DEM real i tots els nuclis.
 - [ ] Rang buit, rang invàlid, canvi ràpid d'observador i error de kernel.
-- [ ] Exactitud d'“anar a la data” i preservació de selecció/tab.
+- [x] A Chromium, clicar l’eclipsi local fixa l’hora indicada i centra el Sol. El registre no visible no permet navegar.
 - [ ] Regressió de les proves científiques del pas 9.
 - [x] Llista d'un període conegut contrastada amb fixtures/font autoritativa.
-- [ ] Captures dels filtres visible/tots i d'un eclipsi lunar/solar.
+- [x] Captures a Chromium dels filtres visible/tots i dels casos solar i lunar. [Evidència i reproducció](../../evidencies/pas35/validacio-local.md).
 - [ ] Vídeo d'“anar a la data”.
 - [ ] Resultat sense regressions de la suite del pas 9.
 

@@ -64,7 +64,7 @@ class EphemerisQueryBridge:
             profile = None
         visibility = (
             self.visibility_horizon(observer, generation)
-            if self.visibility_horizon is not None and data.get("mode") in ("discover", "pair") else None
+            if self.visibility_horizon is not None and data.get("mode") in ("discover", "pair", "eclipse") else None
         )
         task = asyncio.create_task(self.run(data, key, request, cancel, observer, generation, profile, visibility))
         self.tasks.add(task)

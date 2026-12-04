@@ -70,3 +70,7 @@
 .sky-event-card > :not(.sky-card-action) { margin-inline: 8px; }
 .sky-event-avatar { color: var(--color-gold-bright); }
 .sky-event-card img { max-width: 100%; }
+
+.sky-event-card div.sky-card-action {
+  cursor: default;
+}

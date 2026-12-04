@@ -95,3 +95,111 @@ def test_dallas_local_solar_contacts_and_delhi_retains_global_event(science):
     assert elsewhere["classification"] == "total" and elsewhere["visible"] is False
     assert elsewhere["utc"] == elsewhere["globalUtc"]
     assert listing("2024-04-01", "2024-04-30", **common, observer=DELHI, visibleOnly=True) == []
+
+
+def test_solar_overlap_uses_the_occulted_part_not_the_whole_sun():
+    import math
+    from terralab3d.domain.eclipses.visibility import solar_overlap_points
+
+    def body(alt, radius):
+        alt = math.radians(alt)
+        return SimpleNamespace(direction_enu=(0, math.sin(alt), math.cos(alt)), angular_radius_deg=radius)
+
+    sun = body(0.10, 0.25)
+    moon = body(-0.25, 0.25)
+    # El Sol surt però la intersecció de tots dos discos queda completament tapada.
+    assert max(alt for _, alt in solar_overlap_points(sun, moon)) < 0.02
+    assert solar_overlap_points(sun, body(-0.41, 0.25)) == ()
+
+
+TARRAGONA = ScientificObserver(41.1189, 1.2445, 50)
+BARCELONA = ScientificObserver(41.3870, 2.1700, 20)
+PRIORAT = ScientificObserver(41.212403, 0.807272, 378.5)
+
+
+def terrain(observer, elevation, *, mask=lambda _: True):
+    import numpy as np
+    from terralab3d.application.apparent_trajectory import VisibilityHorizon
+    from terralab3d.domain.horizon.models import HorizonProfile, HorizonQuality
+    from terralab3d.domain.identifiers import ResourceId
+
+    valid = np.array([mask(az) for az in range(360)], dtype=np.uint8)
+    zeros = np.zeros(360, dtype=np.float32)
+    return VisibilityHorizon(HorizonProfile(
+        resource_id=ResourceId("horizon.eclipsi"), version=1, content_key="eclipsi-test",
+        source_ids=("relleu-sintetic",), source_fingerprint="eclipsi-test", observer_generation=1,
+        latitude_deg=observer.latitude_deg, longitude_deg=observer.longitude_deg,
+        terrain_elevation_m=observer.elevation_m, eye_elevation_m=observer.elevation_m,
+        visible_radius_m=25000, azimuth_start_deg=0, angular_step_deg=1,
+        horizon_elevation_deg=np.array([elevation(az) for az in range(360)], dtype=np.float32),
+        occluder_distance_m=zeros, occluder_height_m=zeros, valid_mask=valid,
+        quality=HorizonQuality.REAL if valid.all() else HorizonQuality.PARTIAL_DEM,
+        resolved_fraction=float(valid.mean()),
+    ), 0, require_terrain=True)
+
+
+def directory(science, observer, start, end, horizon=None, **options):
+    from terralab3d.application.sky_event_queries import SkyEventQueries
+
+    return SkyEventQueries(science, lambda: []).query(
+        {"mode": "eclipse", "startUtc": utc(start).isoformat(), "endUtc": utc(end).isoformat(),
+         "visibleOnly": True, **options}, observer, 1, Event(), horizon,
+    )
+
+
+def test_2026_totality_last_one_minute_and_local_classification(science):
+    dates = ("2026-08-12", "2026-08-13")
+    row, = directory(science, TARRAGONA, *dates)["rows"]
+    assert row["visibleClassification"] == "total"
+    c1, c2, c3, c4 = row["contacts"]
+    assert [c["name"] for c in (c1, c2, c3, c4)] == ["C1", "C2", "C3", "C4"]
+    # ServiAstro (UB): 20:29:25 i 20:30:25 CEST. El conjunt mínim SPICE
+    # no incorpora el marc terrestre d'alta precisió ni correcció del limbe.
+    for contact, published in [(c2, "2026-08-12T18:29:25"), (c3, "2026-08-12T18:30:25")]:
+        assert abs((datetime.fromisoformat(contact["utc"]) - utc(published)).total_seconds()) < 20
+    assert row["navigationUtc"] == row["localUtc"] != row["globalUtc"]
+
+    partial, = directory(science, BARCELONA, *dates, classification="partial")["rows"]
+    assert partial["classification"] == "total"  # tipus mundial, no el que veu Barcelona
+    assert partial["visibleClassification"] == "partial"
+    assert directory(science, BARCELONA, *dates, classification="total")["rows"] == []
+
+
+def test_ridge_hides_totality_but_navigation_lands_in_visible_partial_phase(science):
+    def ridge(az):
+        return 5 if 280 <= az <= 300 else 0
+
+    dates = ("2026-08-12", "2026-08-13")
+    horizon = terrain(TARRAGONA, ridge)
+    row, = directory(science, TARRAGONA, *dates, horizon)["rows"]
+    assert row["localClassification"] == "total" and row["visibleClassification"] == "partial"
+    assert row["visibilityBasis"] == "terrain-sampled"
+    assert row["navigationUtc"] < row["localUtc"]
+    assert any(span["startUtc"] <= row["navigationUtc"] <= span["endUtc"] for span in row["visibleSpans"])
+    contacts = {contact["name"]: contact["visible"] for contact in row["contacts"]}
+    assert contacts == {"C1": True, "C2": False, "C3": False, "C4": False}
+    assert directory(science, TARRAGONA, *dates, horizon, classification="total")["rows"] == []
+
+    masked = terrain(TARRAGONA, lambda _: 0, mask=lambda az: not 240 <= az <= 320)
+    assert directory(science, TARRAGONA, *dates, masked)["rows"] == []
+    unknown, = directory(science, TARRAGONA, *dates, masked, visibleOnly=False)["rows"]
+    assert unknown["localVisibility"] == "unavailable" and "navigationUtc" not in unknown
+
+
+def test_priorat_global_lunar_below_horizon_and_solar_only_partial(science):
+    terrain_closed = terrain(PRIORAT, lambda _: 90)
+    dates = ("2027-07-18", "2027-07-19")
+    geom, = directory(science, PRIORAT, *dates, visibleOnly=False)["rows"]
+    assert geom["localVisibility"] == "below-horizon"
+    assert "navigationUtc" not in geom
+    assert directory(science, PRIORAT, *dates)["rows"] == []
+    partial, = directory(science, PRIORAT, "2027-08-02", "2027-08-03")["rows"]
+    assert partial["classification"] == "total" and partial["visibleClassification"] == "partial"
+    assert partial["navigationUtc"].startswith("2027-08-02T08:56")
+    assert directory(science, PRIORAT, "2027-08-02", "2027-08-03", terrain_closed)["rows"] == []
+
+
+def test_include_ongoing_local_event_after_its_world_maximum(science):
+    row, = directory(science, TARRAGONA, "2026-08-12T18:40:00", "2026-08-13")["rows"]
+    assert row["localClassification"] == "total" and row["visibleClassification"] == "partial"
+    assert row["navigationUtc"] == "2026-08-12T18:40:00+00:00"

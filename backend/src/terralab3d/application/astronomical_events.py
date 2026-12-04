@@ -235,39 +235,26 @@ class AstronomicalEventSearcher:
         )
         maximum = state_at(greatest_timestamp)
 
-        external_values = [
-            state.center_separation_deg
-            - state.sun_angular_radius_deg
-            - state.moon_angular_radius_deg
-            for state in states
-        ]
-        external_roots = self._refine_roots(
-            times,
-            external_values,
-            lambda value: (
-                state_at(value).center_separation_deg
-                - state_at(value).sun_angular_radius_deg
-                - state_at(value).moon_angular_radius_deg
-            ),
-            cancel,
-        )
-        internal_values = [
-            state.center_separation_deg
-            - abs(state.sun_angular_radius_deg - state.moon_angular_radius_deg)
-            for state in states
-        ]
-        internal_roots = self._refine_roots(
-            times,
-            internal_values,
-            lambda value: (
-                state_at(value).center_separation_deg
-                - abs(
-                    state_at(value).sun_angular_radius_deg
-                    - state_at(value).moon_angular_radius_deg
-                )
-            ),
-            cancel,
-        )
+        def external_gap(value: float) -> float:
+            state = state_at(value)
+            return state.center_separation_deg - state.sun_angular_radius_deg - state.moon_angular_radius_deg
+
+        def internal_gap(value: float) -> float:
+            state = state_at(value)
+            return state.center_separation_deg - abs(state.sun_angular_radius_deg - state.moon_angular_radius_deg)
+
+        external_times = self._include_contact_minimum(times, greatest_timestamp, external_gap, cancel)
+        external_roots = self._refine_roots(external_times, [external_gap(t) for t in external_times], external_gap, cancel)
+        internal_times = self._include_contact_minimum(times, greatest_timestamp, internal_gap, cancel)
+        internal_roots = self._refine_roots(internal_times, [internal_gap(t) for t in internal_times], internal_gap, cancel)
+        # Una tangència amb radis variables pot caure fora del mínim de separació.
+        if maximum.classification is SolarEclipseClassification.NONE:
+            greatest_timestamp = min(external_times, key=external_gap)
+            maximum = state_at(greatest_timestamp)
+        if (maximum.classification is SolarEclipseClassification.PARTIAL
+                and len(internal_roots) >= 2):
+            greatest_timestamp = min(internal_times, key=internal_gap)
+            maximum = state_at(greatest_timestamp)
         contacts: list[EclipseContact] = []
         if len(external_roots) >= 2:
             contacts.extend(
@@ -356,12 +343,11 @@ class AstronomicalEventSearcher:
         )
         contacts: list[EclipseContact] = []
         for ingress_name, egress_name, equation in equations:
-            roots = self._refine_roots(
-                times,
-                [equation(state) for state in states],
-                lambda value, fn=equation: fn(state_at(value)),
-                cancel,
-            )
+            def gap(value: float, fn=equation) -> float:
+                return fn(state_at(value))
+
+            contact_times = self._include_contact_minimum(times, greatest_timestamp, gap, cancel)
+            roots = self._refine_roots(contact_times, [gap(t) for t in contact_times], gap, cancel)
             if len(roots) >= 2:
                 contacts.extend(
                     (
@@ -393,6 +379,22 @@ class AstronomicalEventSearcher:
             temporal_tolerance_seconds=self.temporal_tolerance_seconds,
             angular_tolerance_deg=self.angular_tolerance_deg,
         )
+
+    def _include_contact_minimum(
+        self, times: list[float], greatest: float, equation: Callable[[float], float],
+        cancel: threading.Event | None,
+    ) -> list[float]:
+        # C2 i C3 poden caure dins el mateix pas gros encara que tots els
+        # mostrejos originals tinguin el mateix signe (p. ex., Tarragona 2026).
+        augmented = sorted({*times, greatest})
+        index = min(range(len(augmented)), key=lambda i: equation(augmented[i]))
+        if equation(augmented[index]) < 0:
+            return augmented
+        minimum = _refine_minimum(
+            equation, augmented[max(0, index - 1)], augmented[min(len(augmented) - 1, index + 1)],
+            self.temporal_tolerance_seconds, cancel,
+        )
+        return sorted({*augmented, minimum})
 
     def _refine_roots(
         self,

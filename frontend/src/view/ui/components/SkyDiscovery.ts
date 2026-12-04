@@ -69,8 +69,8 @@ class EventOverview {
     // Conserva una única consulta mentre el temps simulat avança amb normalitat.
     if (this.anchor !== null && Math.abs(instant - this.anchor) < 60 * 60_000) {
       // Si passa un esdeveniment mentre el rellotge avança, torna a omplir les cinc places.
-      const first = this.rows.querySelector("time")?.dateTime;
-      if (!first || Date.parse(first) >= instant) return;
+      const first = this.rows.querySelector("time");
+      if (!first || Date.parse(first.dataset.visibleUntil ?? first.dateTime) >= instant) return;
     }
     this.anchor = instant;
     this.loaded = false;
@@ -79,7 +79,7 @@ class EventOverview {
     const interval = { ...discoveryInterval(this.mode, instant), limit: 5 };
     this.request.load(this.mode === "discover"
       ? { ...interval, mode: "discover", kind: "all", notableOnly: true }
-      : { ...interval, mode: "eclipse", kind: "all", visibleOnly: false });
+      : { ...interval, mode: "eclipse", kind: "all", visibleOnly: true });
   }
 
   pause(): void {
@@ -160,6 +160,7 @@ class EventDirectoryPage {
     this.actor.maxLength = 100;
     this.actor.placeholder = "Lluna, Venus, M42…";
     this.visible.type = this.includeDaytimeLunar.type = "checkbox";
+    this.visible.checked = mode === "eclipse";
     this.includeDaytimeLunar.name = "includeDaytimeLunarOccultations";
     const submit = document.createElement("button");
     submit.type = "submit";
@@ -184,7 +185,7 @@ class EventDirectoryPage {
     const hint = document.createElement("p");
     hint.textContent = mode === "discover"
       ? "Fins a dos anys (vint per a trànsits solars). Només es mostren fenòmens visibles des d’aquí. Els trànsits solars s’hi inclouen de dia. Per defecte, les ocultacions lunars només s’hi mostren si es veu algun tram amb el Sol sota l’horitzó. Si es mostra relleu, només es recomanen fenòmens amb perfil verificat en aquella direcció."
-      : "Fins a cinc anys de simulació. El catàleg és mundial; la visibilitat i els contactes depenen del lloc d’observació.";
+      : "Fins a cinc anys de simulació. Es mostren els eclipsis verificats des del teu lloc. Desmarca «Només visibles des d’aquí» per consultar el catàleg mundial.";
     this.element.append(hint, form, this.status, this.rows, this.more);
   }
 
@@ -254,7 +255,7 @@ class EventDirectoryPage {
     this.status.textContent = result.rows.length ? catalogNote : ["Cap resultat en aquest interval.", catalogNote].filter(Boolean).join(" ");
     for (const event of result.rows) {
       const item = eventCard(event, () => this.navigate(event));
-      if (!event.kind.startsWith("eclipse-") || event.localUtc) {
+      if (!event.kind.startsWith("eclipse-") || event.navigationUtc) {
         if (!event.navigationBody && event.kind !== "eclipse-lunar" && event.actors.every(id => Object.hasOwn(eventActorNames, id))) {
           const actions = document.createElement("div");
           const inline = document.createElement("div");
@@ -324,7 +325,8 @@ export class SkyDiscovery {
     const navigate = (event: EphemerisRow) => {
       const body = event.kind === "eclipse-solar" ? "sun" : event.kind === "eclipse-lunar" ? "moon"
         : event.actors.find(id => Object.hasOwn(eventActorNames, id)) ?? null;
-      goToEvent(event.localUtc ?? event.utc, event.navigationBody ?? body);
+      if (event.kind.startsWith("eclipse-") && !event.navigationUtc) return;
+      goToEvent(event.navigationUtc ?? event.localUtc ?? event.utc, event.navigationBody ?? body);
       this.close();
     };
     this.pages = {
@@ -388,10 +390,10 @@ export class SkyDiscovery {
       }, 400);
     };
     const invalidateEventVisibility = () => {
-      this.overview.discover.invalidate();
-      this.pages.discover.invalidate();
+      this.overview.discover.invalidate(); this.overview.eclipse.invalidate();
+      this.pages.discover.invalidate(); this.pages.eclipse.invalidate();
       this.refresh();
-      if (this.dialog.open && this.selected === "discover") this.activate("discover");
+      if (this.dialog.open && this.selected !== "tonight") this.activate(this.selected);
     };
     this.unsubscribe = bridge.addMessageListener({
       onSimulationTimeSnapshot: utc => {

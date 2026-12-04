@@ -635,9 +635,11 @@ Obre **Cel**. Els tres resums es despleguen amb el seu títol i tenen **Més…*
 
 ![Fites automàtiques al directori](evidencies/pas33/efemerides-automatiques.webp)
 
-**Propers eclipsis** mostra els cinc següents a escala mundial. **Més…** obre **Eclipsis** a la mateixa finestra, amb cinc anys de cerca i filtres. Les prediccions mundials i les circumstàncies locals no són el mateix: la visibilitat i els contactes locals necessiten els nuclis i l'observador; l'horitzó del terreny, si és aplicable, pot canviar el resultat. Prem la targeta per saltar al màxim local disponible (o al mundial, si no n’hi ha) i centrar la vista al Sol o a la Lluna segons el tipus d’eclipsi. Pots alternar pestanyes amb ←/→ i tancar la finestra amb Esc. [Pas 35](tasques/pendent/pas35-pestanya-eclipsis.md).
+**Propers eclipsis** mostra fins a cinc eclipsis que es veuen des de la ubicació actual. Si la totalitat queda darrere una muntanya però es veu la fase parcial, la targeta indica **Parcial** i hi salta. Les targetes centren el Sol o la Lluna, segons el tipus d'eclipsi. **Més…** obre la pestanya **Eclipsis** amb cinc anys de cerca. Obre **Contactes** per veure les fases i els trams visibles. Desmarca **Només visibles des d'aquí** i prem **Cerca** si vols consultar el catàleg mundial. Les prediccions que no es veuen localment només s'hi mostren com a referència i no mouen el rellotge. Pots alternar pestanyes amb ←/→ i tancar la finestra amb Esc. [Pas 35](tasques/pendent/pas35-pestanya-eclipsis.md).
 
-![Eclipsi solar mundial amb filtres avançats](evidencies/pas35/eclipsi-mundial.webp)
+![Eclipsi solar visible des de Tarragona el 12 d’agost de 2026](evidencies/pas35/eclipsi-local-tarragona.webp)
+
+![Eclipsi sota l’horitzó, consultable només al catàleg mundial](evidencies/pas35/cataleg-mundial-eclipsi-no-visible.webp)
 
 Selecciona la Lluna o un planeta i obre **Properes fites** a la fitxa. Mostra fins a vuit esdeveniments dins dels 365 dies posteriors a la data simulada. Les fites són geocèntriques: «oposició», per exemple, no implica que el cos sigui visible des del teu lloc. Aquestes consultes requereixen recursos SPICE. [Pas 36](tasques/pendent/pas36-esdeveniments-objectes.md).
 

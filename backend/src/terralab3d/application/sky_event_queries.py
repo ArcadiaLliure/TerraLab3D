@@ -33,17 +33,15 @@ class SkyEventQueries:
         horizon_at: Callable[[float], float] | VisibilityHorizon | None = None,
     ) -> dict:
         mode = data.get("mode")
-        if mode == "eclipse":
-            eclipse_horizon = None if isinstance(horizon_at, VisibilityHorizon) else horizon_at
-            return self.eclipse_directory(data, observer, generation, cancel, eclipse_horizon)
-        if self.existing is None:
+        if mode != "eclipse" and self.existing is None:
             raise EphemerisResourcesUnavailable(
                 "Instal·la els nuclis SPICE del Sistema Solar per calcular les efemèrides."
             )
         visibility = horizon_at if isinstance(horizon_at, VisibilityHorizon) else VisibilityHorizon(
             None, geometric_horizon_elevation_deg(observer.elevation_m),
         )
-        if mode in ("discover", "pair") and visibility.require_terrain and (
+        local_eclipses = mode == "eclipse" and data.get("visibleOnly") is True
+        if (mode in ("discover", "pair") or local_eclipses) and visibility.require_terrain and (
             visibility.profile is None
             or visibility.profile.quality not in (HorizonQuality.REAL, HorizonQuality.PARTIAL_DEM)
             or not visibility.profile.valid_mask.any()
@@ -52,6 +50,10 @@ class SkyEventQueries:
                 "El perfil de relleu d’aquest lloc encara no està disponible. "
                 "No es mostren efemèrides locals fins que se’n pugui verificar la visibilitat."
             )
+        if mode == "eclipse":
+            result = self.eclipse_directory(data, observer, generation, cancel, horizon_at or visibility)
+            return self._with_terrain_coverage(result, visibility)
+        assert self.existing is not None
         if mode == "discover" and self.discovery is not None:
             kind = data.get("kind", "all")
             if self.discs is not None and kind in (SOLAR_TRANSIT, LUNAR_OCCULTATION):
@@ -87,7 +89,7 @@ class SkyEventQueries:
 
     def eclipse_directory(
         self, data: dict, observer: ScientificObserver, generation: int,
-        cancel: threading.Event, horizon_at: Callable[[float], float] | None,
+        cancel: threading.Event, horizon_at: Callable[[float], float] | VisibilityHorizon,
     ) -> dict:
         start, end = instant(data["startUtc"]), instant(data["endUtc"])
         if not timedelta(0) < end - start <= timedelta(days=1827):
