@@ -1,3 +1,4 @@
+import { createBrandDialog } from "./components/BrandAbout";
 import "./styles/Shell.css";
 import "./styles/design_tokens.css";
 
@@ -47,9 +48,20 @@ export class Shell {
     const topbar = document.createElement("div");
     topbar.className = "shell-topbar";
     
-    const title = document.createElement("div");
+    const about = createBrandDialog();
+    const title = document.createElement("button");
     title.className = "shell-topbar-title";
-    title.textContent = "TERRALAB";
+    title.type = "button";
+    title.title = "Quant a TerraLab3D";
+    title.setAttribute("aria-label", title.title);
+    title.setAttribute("aria-haspopup", "dialog");
+    const mark = document.createElement("img");
+    mark.src = "/brand/isotipo.svg";
+    mark.alt = "";
+    mark.width = 24;
+    mark.height = 15;
+    title.append(mark, "TERRALAB");
+    title.addEventListener("click", () => about.showModal());
     topbar.appendChild(title);
     
     // Quick Toolbar items
@@ -156,7 +168,7 @@ export class Shell {
 
     this.root.appendChild(topbar);
     this.root.appendChild(viewport);
-    this.root.appendChild(this.timeline);
+    this.root.append(this.timeline, about);
 
     this.updateRealtimeUI(true);
   }

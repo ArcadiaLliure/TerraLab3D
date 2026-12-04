@@ -50,6 +50,7 @@ Estats admesos:
 | Pas | Capacitat | Estat |
 |---:|---|---|
 | 1 | [Entorn 3D executable, càmera 360° i bridge Python ↔ Three.js](tasques/completat/pas1.md) | `completat` |
+| 1.1 | [Identitat visual i captures de l’escena](tasques/completat/pas1.1-identitat-visual-captures.md) | `completat` a `best_today` |
 | 2 | [Ubicació geogràfica de l'observador i orientació local](tasques/completat/pas2.md) | `completat` |
 | 3 | [Rellotge de simulació, temps sideral i moviment visible](tasques/completat/pas3.md) | `completat` |
 | 3.5 | [Càmera translacional, mode caminar i mode avió](tasques/completat/pas3.5.md) | `completat` |

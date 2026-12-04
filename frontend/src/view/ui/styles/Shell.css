@@ -24,6 +24,47 @@
   font-weight: 700;
   font-size: var(--font-size-title);
   letter-spacing: 1px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  padding: 3px 4px;
+  border: 0;
+  border-radius: var(--border-radius-sm);
+  background: transparent;
+  cursor: pointer;
+}
+
+.shell-topbar-title:hover {
+  background: var(--button-hover);
+}
+
+.shell-topbar-title:focus-visible {
+  outline: 1px solid var(--color-gold);
+}
+
+.brand-about {
+  box-sizing: border-box;
+  width: min(460px, calc(100vw - 32px));
+  padding: 22px;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-md);
+}
+
+.brand-about::backdrop { background: rgba(2,4,10,0.72); }
+.brand-about h2 { margin: 0 0 14px; font-size: 15px; }
+.brand-about img { display: block; width: min(100%, 340px); height: auto; }
+.brand-about small { color: var(--color-text-dim); }
+.brand-about form { display: flex; justify-content: flex-end; margin-top: 16px; }
+.brand-about button {
+  padding: 6px 12px;
+  color: var(--button-text);
+  background: var(--button-bg);
+  border: 1px solid var(--button-border);
+  border-radius: var(--border-radius-sm);
+  cursor: pointer;
 }
 
 .shell-viewport {

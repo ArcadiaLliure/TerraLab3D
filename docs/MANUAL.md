@@ -50,6 +50,12 @@ La interfície s'organitza en quatre àrees funcionals interconnectades en temps
 3. **HUD d'Inspecció i Estat (Inferior Esquerre):** Targeta telemètrica amb coordenades de l'observador, orientació de càmera (Az, Alt, FOV) i detall científic de l'astre seleccionat amb botons d'acció ràpida (*Centrar*, *Seguir*, *Alliberar*, *Netejar*).
 4. **Línia Temporal de Simulació (Barra Inferior):** Control del rellotge astronòmic, temps universal (UTC), temps sideral local (LST), alçades solars, crepuscles i velocitat de reproducció.
 
+A `best_today`, premeu el símbol **TerraLab** de la barra superior per obrir **Quant a TerraLab3D**. El podeu tancar amb **Esc** o amb **Tanca**.
+
+![Diàleg Quant a TerraLab3D amb el logotip horitzontal](evidencies/pas1.1/finestra-quant-a.webp)
+
+Per compartir la vista, aneu a **Eines → Captura de l’escena → Desa la captura PNG**. El fitxer conté l’escena 3D sense panells ni HUD. Marqueu **Afegeix la marca d’aigua de TerraLab3D** si voleu el logotip a la cantonada inferior dreta. Aquesta opció no modifica la vista ni la resta d’exportacions. [Pas 1.1](tasques/completat/pas1.1-identitat-visual-captures.md).
+
 ### 1.3. Com funciona per dins
 
 TerraLab3D implementa una arquitectura desacoblada:

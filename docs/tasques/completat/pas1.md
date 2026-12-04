@@ -26,6 +26,7 @@ Completar aquesta vertical funcional de punta a punta, mantenint la separació d
 - Cap pas previ.
 
 **En depenen:**
+- [Pas 1.1 — Identitat visual i captures de l’escena](pas1.1-identitat-visual-captures.md)
 - [Pas 2 — Ubicació geogràfica de l'observador i orientació local](pas2.md)
 - [Pas 3.5 — Càmera translacional, mode caminar i mode avió](pas3.5.md)
 - [Pas 4 — Grid celeste, brúixola, etiquetes i HUD](pas4.md)

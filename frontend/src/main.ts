@@ -1,3 +1,4 @@
+import { downloadSceneCapture } from "./view/ui/components/SceneCapture";
 import { BodyEphemerisCard } from "./view/ui/components/EphemerisPanels";
 import { TerrainPickProvider } from "./view/three/picking/TerrainPickProvider";
 /**
@@ -550,6 +551,9 @@ function main(): void {
   if (earthContainer) earthPage.mount(earthContainer);
 
   const toolsPage = new ToolsPage({
+    onCapture: watermark => downloadSceneCapture(
+      sceneHost.renderer.domElement, () => sceneHost.renderFrame(), watermark,
+    ),
     onOpenResourceManager: () => resourceManagerModal.open(),
     onMeasurementTool: (kind) => {
       if (kind) constellationController?.setEditing(false);
