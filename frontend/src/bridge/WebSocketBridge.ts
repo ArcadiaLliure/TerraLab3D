@@ -1,3 +1,4 @@
+import type { TonightResult, TonightSector } from "../contracts/tonight_contracts";
 /**
  * WebSocket-based bridge connecting the Three.js frontend to the Python backend.
  *
@@ -132,6 +133,7 @@ export interface BackendMessageListener {
   onAngularSeparationResult?(result: AngularSeparationResult): void;
   onResourceCatalogSnapshot?(msg: import("../contracts/bridge_messages").ResourceCatalogSnapshotMessage): void;
   onDownloadJobSnapshot?(msg: import("../contracts/bridge_messages").DownloadJobSnapshotMessage): void;
+  onTonightResult?(msg: TonightResult): void;
   onAstronomicalSearchResult?(msg: import("../contracts/bridge_messages").AstronomicalSearchResultMessage): void;
   onStarTrailsSnapshot?(snapshot: import("../contracts/bridge_messages").StarTrailsSnapshotMessage): void;
   onHorizonStatus?(status: HorizonStatusMessage): void;
@@ -516,6 +518,9 @@ export class WebSocketBridge {
           l.onDownloadJobSnapshot?.(msg);
         }
         break;
+      case "tonight_recommendations_result":
+        for (const listener of this.messageListeners) listener.onTonightResult?.(msg);
+        break;
       case "astronomical_search_result":
         for (const l of this.messageListeners) {
           l.onAstronomicalSearchResult?.(msg);
@@ -729,6 +734,14 @@ export class WebSocketBridge {
   }
 
   // ─── Astronomical Search (Pas 12) ──────────────────────────────────
+
+  public requestTonight(requestId: string, sector: TonightSector, useTerrain: boolean): void {
+    this.sendMessage({ type: "request_tonight_recommendations", requestId, sector, useTerrain });
+  }
+
+  public cancelTonight(): void {
+    this.sendMessage({ type: "cancel_tonight_recommendations" });
+  }
 
   public requestAstronomicalSearch(requestId: string, generation: number, query: string, limit = 20): void {
     this.sendMessage({

@@ -1,10 +1,13 @@
 # Pas 31 — “El millor d'aquesta nit” i planificador
 
-> **Estat:** pendent. **Estat funcional:** no implementat. **Origen:** planificat. **Abast vigent:** “el millor d'aquesta nit” i planificador, integració observable i persistència associada.
+> **Estat:** pendent. **Estat funcional:** parcial. **Origen:** planificat. **Abast vigent:** “el millor d'aquesta nit” i planificador, integració observable i persistència associada.
 
 ## Descripció funcional
 
 L'usuari consulta objectes recomanats per a la ubicació i nit actuals, els filtra i afegeix a un pla integrat a la barra temporal; allí mou i redimensiona blocs, veu qualitat, solapaments i trànsits de meridià, desfà eliminacions i pot generar una proposta automàtica editable.
+
+
+**Primera iteració disponible a `best_today`:** panell lateral a la pestanya Cel, separat del quadre de cerca. Presenta fins a cinc objectes OpenNGC, amb filtre de direcció, miniatures vectorials SVG locals per tipus i una acció que centra la vista sense canviar l'hora simulada. Fa servir la posició i l'hora capturades en fer la consulta. En moure's o canviar la data, es pot refrescar explícitament.
 
 ## Fonts a consultar
 
@@ -49,6 +52,8 @@ Completar la vertical de «“el millor d'aquesta nit” i planificador» de pun
 
 Observador + nit + sectors → consulta de catàleg del pas 31.1 → franges confirmades pel motor del pas 22.1 → puntuació i filtres → rànquing del panell o planificació sobre totes les franges → pla persistent → deltes de blocs → banda temporal.
 
+La primera iteració consulta una nit de referència limitada pel Sol a −18° amb el càlcul solar aproximat existent. Preselecciona els Messier i els objectes de cel profund amb magnitud V coneguda fins a 10,5. Només presenta franges de deu minuts o més. El rànquing combina altura màxima mostrejada (50 %), durada fins a 120 minuts (30 %) i magnitud V (20 %); no s'inventa cap magnitud desconeguda. Aquesta puntuació és una priorització inicial, no una estimació fotomètrica. L'horitzó astronòmic de reserva es mostra quan no es disposa de terreny aplicable.
+
 ## Errors, cancel·lació i recursos
 
 - Canviar nit, ubicació o filtres cancel·la càlculs obsolets; el pla no canvia fins que una revisió nova és vàlida.
@@ -60,7 +65,8 @@ Observador + nit + sectors → consulta de catàleg del pas 31.1 → franges con
 
 - [x] La UI ja disposa de barra temporal, picking, fitxa/selecció i cerca.
 - [x] El pas 22 defineix la visibilitat comuna contra l'horitzó real.
-- [ ] No hi ha score 0–100, recomanacions, blocs temporals, detecció de conflictes ni persistència de plans.
+- [x] Connectar el panell inicial amb recomanacions NGC/IC, filtre d'orientació, SVG per tipus i acció de centrar.
+- [ ] Completar el gràfic d'altura, els filtres multiselecció, la detecció de conflictes i la persistència de plans.
 - [ ] Definir nit astronòmica, candidat, score explicable i model versionat de pla/bloc.
 - [ ] Calcular candidats i sèries d'altura des del pas 22 amb límits de catàleg, cache i cancel·lació.
 - [ ] Implementar panell, targeta compacta, gràfic en V invertida i filtres multiselecció combinables.
@@ -74,6 +80,8 @@ Observador + nit + sectors → consulta de catàleg del pas 31.1 → franges con
 El panell ofereix recomanacions coherents i filtrables i permet construir o suggerir una nit completa a la banda temporal; totes les operacions són editables, persistents i mantenen feedback fluid.
 
 ## Proves i evidències obligatòries
+
+- [x] [Panell inicial amb OpenNGC, canvi de sector i centrat a Chromium](../../evidencies/pas31/README.md).
 
 - [ ] Score a llindars 35/80, objectes circumpolars/invisibles i camps desconeguts.
 - [ ] Filtres combinats, ordenació estable i rànquing determinista.

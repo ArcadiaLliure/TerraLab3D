@@ -1,0 +1,58 @@
+{
+  "all": [
+    {
+      "name": "M31 · Andromeda Galaxy",
+      "hasSvg": true,
+      "kind": "galaxy"
+    },
+    {
+      "name": "NGC752",
+      "hasSvg": true,
+      "kind": "open_cluster"
+    },
+    {
+      "name": "NGC2281",
+      "hasSvg": true,
+      "kind": "open_cluster"
+    },
+    {
+      "name": "M34 · NGC1039",
+      "hasSvg": true,
+      "kind": "open_cluster"
+    },
+    {
+      "name": "NGC1342",
+      "hasSvg": true,
+      "kind": "open_cluster"
+    }
+  ],
+  "northwest": [
+    {
+      "name": "NGC7686",
+      "hasSvg": true,
+      "kind": "open_cluster"
+    },
+    {
+      "name": "h Persei Cluster",
+      "hasSvg": true,
+      "kind": "open_cluster"
+    },
+    {
+      "name": "chi Persei Cluster",
+      "hasSvg": true,
+      "kind": "open_cluster"
+    },
+    {
+      "name": "NGC1545",
+      "hasSvg": true,
+      "kind": "open_cluster"
+    },
+    {
+      "name": "NGC1528",
+      "hasSvg": true,
+      "kind": "open_cluster"
+    }
+  ],
+  "centerMovesCamera": true,
+  "errors": []
+}

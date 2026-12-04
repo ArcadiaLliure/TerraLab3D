@@ -417,6 +417,15 @@ Quan es detecta un canvi de signe $f(t_1) \cdot f(t_2) < 0$, el coordinador Pyth
 
 **Passos d'origen:** [Pas 9 — Trajectòries](tasques/completat/pas9.md), [Pas 15 — Perfil d'horitzó](tasques/completat/pas15.md), [Pas 22 — Trajectòries i visibilitat sobre l'horitzó real](tasques/completat/pas22-trajectories-visibilitat.md).
 
+### El millor d'aquesta nit
+
+A la branca `best_today`, obre **Cel → El millor d'aquesta nit**. Amb OpenNGC instal·lat, hi veuràs fins a cinc objectes de cel profund, amb icona del tipus i franja visible en UTC. El filtre d'**Orientació** restringeix els resultats al sector triat. **Centra-hi la vista** orienta la càmera sense alterar l'hora simulada. Si et mous o canvies de data, prem **Actualitza**. La indicació «Horitzó astronòmic» vol dir que aquella franja no està validada contra el relleu.
+
+![El millor d'aquesta nit amb icones per tipus](evidencies/pas31/panell-recomanacions.webp)
+
+**Pas d'origen:** [Pas 31 — Recomanacions i planificador](tasques/pendent/pas31-millor-nit-planificador.md).
+
+
 ---
 
 ## 9. 🌌 El Cel: Traces Estel·lars i Exposició Temporal (Star Trails)

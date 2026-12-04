@@ -339,6 +339,7 @@ function main(): void {
   if (locContainer) locationPage.mount(locContainer);
 
   skyPage = new SkyPage(bridge, resourceManager, {
+    useTerrainForTonight: () => earthPage?.isHorizonEnabled() ?? true,
     onManageResource: resourceId => resourceManagerModal.open(resourceId),
     onSearchSelected: (selection) => {
       console.log("MGP: [main.ts] [onSearchSelected]", selection);

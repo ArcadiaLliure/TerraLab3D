@@ -1,3 +1,4 @@
+import type { TonightRequest, TonightCancelRequest, TonightResult } from "./tonight_contracts";
 /**
  * Typed bridge messages exchanged over the WebSocket between Python and the
  * Three.js frontend.  Every message carries a `type` discriminant so both
@@ -463,6 +464,8 @@ export type FrontendMessage =
   | SetManualMagnitudeLimitMessage
   | FrontendPerformanceMetricsMessage
   | AstronomicalSearchRequestMessage
+  | TonightRequest
+  | TonightCancelRequest
   | StartStarTrailsMessage
   | PauseStarTrailsMessage
   | ResumeStarTrailsMessage
@@ -749,6 +752,7 @@ export type BackendMessage =
   | DownloadJobSnapshotMessage
   | ResourceCatalogSnapshotMessage
   | AstronomicalSearchResultMessage
+  | TonightResult
   | StarTrailsSnapshotMessage
   | HorizonStatusMessage
   | TerrainStreamStatusMessage

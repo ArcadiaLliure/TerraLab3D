@@ -22,6 +22,7 @@ import math
 import os
 import signal
 import sys
+import threading
 import uuid
 import webbrowser
 from dataclasses import replace
@@ -64,6 +65,9 @@ from terralab3d.application.astronomical_events import (
     EventSearchCoordinator,
 )
 from terralab3d.application.search_coordinator import AstronomicalSearchCoordinator
+from terralab3d.application.fixed_sky_visibility import FixedSkyVisibilityQuery
+from terralab3d.application.tonight_recommendations import TonightRecommendations, SECTORS
+
 from terralab3d.domain.eclipses.models import (
     AstronomicalEventEphemeris,
     EclipseKind,
@@ -1419,14 +1423,78 @@ async def run() -> int:
             AstronomicalEventSearcher(ephemeris_adapter),
             bridge.send_event_search_result,
         )
-    trajectory_coordinator = ApparentTrajectoryCoordinator(
-        ApparentTrajectorySampler(
-            ephemeris_adapter if isinstance(ephemeris_adapter, SpiceEphemerisAdapter) else None,
-            horizon_profile=lambda: horizon_coordinator.active_profile,
-            geometric_horizon=geometric_horizon,
-        ),
-        bridge.send_apparent_trajectory,
+    visibility_sampler = ApparentTrajectorySampler(
+        ephemeris_adapter if isinstance(ephemeris_adapter, SpiceEphemerisAdapter) else None,
+        horizon_profile=lambda: horizon_coordinator.active_profile,
+        geometric_horizon=geometric_horizon,
     )
+    trajectory_coordinator = ApparentTrajectoryCoordinator(visibility_sampler, bridge.send_apparent_trajectory)
+    tonight = TonightRecommendations(
+        deep_sky_adapter.load_visibility_snapshot, FixedSkyVisibilityQuery(visibility_sampler, engine), engine,
+    )
+    tonight_tasks: dict[str, tuple[asyncio.Task, threading.Event]] = {}
+
+    def cancel_tonight(client_id: str) -> None:
+        running = tonight_tasks.pop(client_id, None)
+        if running is not None:
+            task, cancel = running
+            cancel.set()
+            task.cancel()
+
+    async def cancel_tonight_disconnect(client_id: str) -> None:
+        cancel_tonight(client_id)
+
+    async def _handle_request_tonight(data: dict[str, Any]) -> None:
+        client_id = bridge.current_client_id
+        request_id = data.get("requestId")
+        sector = data.get("sector", "all")
+        if not client_id or not isinstance(request_id, str) or not 1 <= len(request_id) <= 80:
+            return
+        if not isinstance(sector, str) or (sector != "all" and sector not in SECTORS):
+            await bridge.send_view({
+                "type": "tonight_recommendations_result", "requestId": request_id,
+                "status": "error", "objects": [],
+            })
+            return
+        cancel_tonight(client_id)
+        observer, generation, instant = scientific_observer(), observer_generation, sim_time_utc
+        use_terrain = data.get("useTerrain") is not False
+        cancel = threading.Event()
+
+        async def run_tonight() -> None:
+            try:
+                payload = await asyncio.to_thread(
+                    tonight.recommend, observer, generation, instant, sector,
+                    use_terrain=use_terrain, cancel=cancel,
+                )
+            except asyncio.CancelledError:
+                return
+            except FileNotFoundError:
+                payload = {"status": "catalog_missing", "objects": []}
+            except Exception:
+                if cancel.is_set():
+                    return
+                log.exception("Error del panell de recomanacions req=%s", request_id)
+                payload = {"status": "error", "objects": []}
+            try:
+                if not cancel.is_set():
+                    await bridge.send_view({
+                        "type": "tonight_recommendations_result",
+                        "requestId": request_id, **payload,
+                    })
+            finally:
+                active = tonight_tasks.get(client_id)
+                if active is not None and active[1] is cancel:
+                    tonight_tasks.pop(client_id, None)
+
+        tonight_tasks[client_id] = (asyncio.create_task(run_tonight()), cancel)
+
+    async def _handle_cancel_tonight(_data: dict[str, Any]) -> None:
+        cancel_tonight(bridge.current_client_id)
+
+    bridge.on("request_tonight_recommendations", _handle_request_tonight)
+    bridge.on("cancel_tonight_recommendations", _handle_cancel_tonight)
+    bridge.on_disconnect(cancel_tonight_disconnect)
     metadata = ephemeris_adapter.metadata
     log.debug(
         "Efemèride: provider=%s kernel=%s generation=%s sha256=%s",
@@ -2242,6 +2310,8 @@ async def run() -> int:
         log.debug("Mètriques Pas 9 trajectòries: %s", trajectory_coordinator.metrics())
         
     await light_pollution.close()
+    for client_id in tuple(tonight_tasks):
+        cancel_tonight(client_id)
     await deep_sky_coordinator.shutdown()
     for task in deep_query_tasks.values():task.cancel()
     if deep_query_tasks:await asyncio.gather(*deep_query_tasks.values(),return_exceptions=True)

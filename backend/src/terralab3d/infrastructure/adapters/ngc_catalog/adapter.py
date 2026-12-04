@@ -120,6 +120,14 @@ def _normalize_obj_name(name: str) -> str:
     if not match: return text
     return f"{match.group(1).upper()}{match.group(2).upper()}"
 
+def _search_major_arcmin(mapped: dict) -> float | None:
+    key, raw = _pick_key_value(mapped, "maj_ax_deg", "majaxdeg", "majax")
+    if to_opt_float(raw) is None:
+        return None
+    degrees, _ = parse_axis_dimensions(raw, None, key, None)
+    return degrees * 60
+
+
 class NgcCatalogPostProcessor(ResourcePostProcessor):
 
     """Processa el CSV d'OpenNGC cap a un payload binari compacte i persistent."""
@@ -347,13 +355,17 @@ class NgcCatalogPostProcessor(ResourcePostProcessor):
         return ProcessedResource(bin_path, metadata)
 
 
-@dataclass
+@dataclass(frozen=True, slots=True)
 class NgcSearchItem:
     name: str
     common_name: str | None
     messier_nr: int | None
     ra_deg: float
     dec_deg: float
+
+    kind: DeepSkyKind = DeepSkyKind.OTHER
+    v_magnitude: float | None = None
+    major_axis_arcmin: float | None = None
 
 
 class NgcCatalogAdapter(DeepSkyCatalogPort):
@@ -364,6 +376,7 @@ class NgcCatalogAdapter(DeepSkyCatalogPort):
         self._visibility_lock = threading.Lock()
         self._visibility_key: tuple[Path, int, int, int] | None = None
         self._visibility_index: FixedCatalogIndex | None = None
+        self._visibility_rows: tuple[NgcSearchItem, ...] = ()
 
     def _resolve_csv_source(self) -> Path | None:
         data_root = resolve_data_root()
@@ -384,7 +397,10 @@ class NgcCatalogAdapter(DeepSkyCatalogPort):
         return self._read_search_objects(source_path, strict=False)
 
     def load_fixed_visibility_catalog(self) -> FixedCatalogIndex:
-        """Obté l'índex immutable de la versió local de NGC/IC."""
+        return self.load_visibility_snapshot()[0]
+
+    def load_visibility_snapshot(self) -> tuple[FixedCatalogIndex, tuple[NgcSearchItem, ...]]:
+        """Retorna l'índex i les metadades de la mateixa versió d'OpenNGC."""
         with self._visibility_lock:
             source = self._resolve_csv_source()
             if source is None:
@@ -392,7 +408,7 @@ class NgcCatalogAdapter(DeepSkyCatalogPort):
             stat = source.stat()
             key = (source, stat.st_mtime_ns, stat.st_ctime_ns, stat.st_size)
             if self._visibility_key == key and self._visibility_index is not None:
-                return self._visibility_index
+                return self._visibility_index, self._visibility_rows
             digest = hashlib.sha256(source.read_bytes()).hexdigest()
             rows = self._read_search_objects(source, strict=True)
             after = source.stat()
@@ -413,7 +429,8 @@ class NgcCatalogAdapter(DeepSkyCatalogPort):
                 raise ValueError("El catàleg OpenNGC no conté objectes consultables")
             self._visibility_key = key
             self._visibility_index = index
-            return index
+            self._visibility_rows = tuple(rows)
+            return index, self._visibility_rows
 
     def _read_search_objects(self, source_path: Path, *, strict: bool) -> list[NgcSearchItem]:
         items: list[NgcSearchItem] = []
@@ -464,6 +481,9 @@ class NgcCatalogAdapter(DeepSkyCatalogPort):
                             messier_nr=messier,
                             ra_deg=ra_deg,
                             dec_deg=dec_deg,
+                            kind=_map_type(kind)[0],
+                            v_magnitude=to_opt_float(_pick_value(mapped, "mag_v", "vmag")) if strict else None,
+                            major_axis_arcmin=_search_major_arcmin(mapped) if strict else None,
                         ))
         except Exception as e:
             if strict:

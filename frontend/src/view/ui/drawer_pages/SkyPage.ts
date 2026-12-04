@@ -1,3 +1,4 @@
+import { TonightPanel } from "../components/TonightPanel";
 import type { SkyEnvironmentSnapshot } from "../../../contracts/sky_environment_contracts";
 import { lightPollutionStatus } from "../lightPollutionStatus";
 import type {
@@ -13,6 +14,7 @@ import type {
 import type { WebSocketBridge } from "../../../bridge/WebSocketBridge";
 
 export interface SkyPageOptions {
+  useTerrainForTonight?: () => boolean;
   onManageResource?: (resourceId: string) => void;
   onStarLayerToggled?: (visible: boolean) => void;
   onAtmosphereToggled?: (enabled: boolean) => void;
@@ -89,6 +91,7 @@ export class SkyPage {
   private planckDustRow!: ResourceBackedLayerRow;
   private ngcRow!: ResourceBackedLayerRow;
   private searchWidget!: SearchWidget;
+  private readonly tonightPanel: TonightPanel;
   private starTrailsPanel!: StarTrailsPanel;
 
   constructor(private bridge: WebSocketBridge, private resourceManager: ResourceManager, options: SkyPageOptions = {}) {
@@ -115,6 +118,16 @@ export class SkyPage {
       }
     });
     this.element.appendChild(this.searchWidget.getElement());
+    this.tonightPanel = new TonightPanel(this.bridge, {
+      useTerrain: () => this.options.useTerrainForTonight?.() ?? true,
+      onManageCatalog: () => this.options.onManageResource?.("sky.ngc"),
+      onCenter: target => this.options.onSearchSelected?.({
+        targetRef: target.id, kind: "deep_sky", displayName: target.name,
+        score: target.score, availability: "available",
+        coordinateSnapshot: { raDeg: target.raDeg, decDeg: target.decDeg },
+      }),
+    });
+    this.element.append(this.tonightPanel.element);
 
     this.buildSolarSystemGroup();
     this.buildAtmoGroup();
@@ -655,6 +668,7 @@ export class SkyPage {
   }
 
   public dispose(): void {
+    this.tonightPanel.dispose();
     this.starCatalogCombo.dispose();
     this.milkyWayRow.destroy();
     this.planckDustRow.destroy();
