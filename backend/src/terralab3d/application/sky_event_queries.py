@@ -65,7 +65,13 @@ class SkyEventQueries:
                 lo, hi = (instant(data[key]).timestamp() for key in ("startUtc", "endUtc"))
 
                 def additional(a: float, b: float, actor: str) -> list[dict]:
-                    return discs.highlights(observer, visibility, a, b, lo, hi, cancel, actor, stars)
+                    return discs.highlights(
+                        observer, visibility, a, b, lo, hi, cancel, actor, stars,
+                        include_daytime_lunar_occultations=(
+                            data.get("includeDaytimeLunarOccultations") is True
+                            and data.get("channel") != "overview-events"
+                        ),
+                    )
             result = self.discovery.query(data, observer, generation, cancel, visibility, additional)
             return self._with_terrain_coverage(result, visibility)
         return self.existing.query(data, observer, generation, cancel, visibility=visibility)

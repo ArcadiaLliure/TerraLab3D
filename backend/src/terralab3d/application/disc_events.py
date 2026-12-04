@@ -188,7 +188,10 @@ class DiscEvents:
                 if actor and not any(_fold(actor) in _fold(key) for key in
                                      (*labels, event.pair.foreground, event.pair.background)):
                     continue
-                result = self._visible(event, observer, lo, hi, horizon, cancel)
+                result = self._visible(
+                    event, observer, lo, hi, horizon, cancel,
+                    include_daytime_lunar_occultations=data.get("includeDaytimeLunarOccultations") is True,
+                )
                 if result is not None:
                     hits.append(result)
 
@@ -222,7 +225,8 @@ class DiscEvents:
     def capture_stars(self) -> FixedCatalogIndex | None:
         return self._stars()
 
-    def highlights(self, observer, horizon, start, end, lo, hi, cancel, actor, stars):
+    def highlights(self, observer, horizon, start, end, lo, hi, cancel, actor, stars, *,
+                   include_daytime_lunar_occultations: bool = False):
         """Adaptador del resum compartit; retorna només fenòmens del seu finestral."""
         base = math.floor(start / _WINDOW) * _WINDOW
         lunar = tuple(event for origin in (base - _WINDOW, base, base + _WINDOW)
@@ -234,7 +238,10 @@ class DiscEvents:
             labels = (_NAMES[event.pair.foreground], event.pair.label)
             if actor and not any(actor in _fold(key) for key in (*labels, event.pair.foreground, event.pair.background)):
                 continue
-            result = self._visible(event, observer, lo, hi, horizon, cancel)
+            result = self._visible(
+                event, observer, lo, hi, horizon, cancel,
+                include_daytime_lunar_occultations=include_daytime_lunar_occultations,
+            )
             if result is not None and start <= instant(result["utc"]).timestamp() < end:
                 rows.append(result)
         return rows
@@ -349,8 +356,20 @@ class DiscEvents:
                         events.append(event)
         return tuple(sorted(events, key=lambda event: event.peak)), frozenset(missing), covered
 
-    def _visible(self, event, observer, lo, hi, horizon, cancel):
+    def _visible(self, event, observer, lo, hi, horizon, cancel, *,
+                 include_daytime_lunar_occultations: bool = False):
         poses = self._poses(event.pair, observer)
+        require_sun_below_horizon = (
+            event.pair.kind == LUNAR_OCCULTATION and not include_daytime_lunar_occultations
+        )
+
+        @lru_cache(maxsize=512)
+        def daylight_at(t):
+            try:
+                sun = self._load(t, observer, ("sun",)).get("sun")
+            except RuntimeError:
+                return None
+            return None if sun is None else sun.horizontal[1] >= 0
 
         def at(t, internal=None):
             _check_cancel(cancel)
@@ -374,7 +393,10 @@ class DiscEvents:
             if any(_horizontal(disc.horizontal)[1] + disc.radius < horizon.geometric_elevation_deg
                    for disc in (foreground, background)):
                 return None
-            return horizon.simultaneous_basis((at(t, internal),))
+            visibility = horizon.simultaneous_basis((at(t, internal),))
+            if visibility and require_sun_below_horizon and daylight_at(t) is not False:
+                return None
+            return visibility
 
         start = max(event.contacts[0][1], lo)
         end = min(event.contacts[-1][1], hi)
@@ -404,16 +426,12 @@ class DiscEvents:
                           next((t for t, b in zip(sample_times, visible_samples, strict=True) if b and t < hi), None))
         if navigation is None:
             return None
-        try:
-            sun = self._load(navigation, observer, ("sun",)).get("sun")
-        except RuntimeError:
-            sun = None
         return {
             **row(event.pair.kind, navigation, (event.pair.foreground, event.pair.background), event.separation, "deg"),
             "actorNames": (_NAMES[event.pair.foreground], event.pair.label),
             "visible": True,
             "visibilityBasis": "geometric" if "geometric" in visible_samples or "geometric" in phase_bases else "terrain-sampled",
-            "daylight": None if sun is None else sun.horizontal[1] >= 0,
+            "daylight": daylight_at(navigation),
             "navigationBody": event.pair.background if event.pair.kind == SOLAR_TRANSIT else "moon",
             "contacts": [{"name": name, "utc": utc(t).isoformat(), "visible": bool(visible) if lo <= t < hi else None,
                           "visibilityBasis": visible} for (name, t, _), visible in zip(event.contacts, phase_bases, strict=True)],

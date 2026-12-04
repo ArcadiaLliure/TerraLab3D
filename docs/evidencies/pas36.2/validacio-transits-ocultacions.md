@@ -49,3 +49,8 @@ En el diagnòstic del 21/12/2026, a 41,212403° N, 0,807272° E i 378,5 m, entre
 - Els salts llargs, els canvis de sentit i les ràfegues s'apliquen sense transició. Els trams curts de fins a cinc minuts simulats comparteixen una transició visual de 40 ms entre els cossos i el marc estel·lar.
 - La prova unitària comprova que el gest talla l'enquadrament antic sense desactivar el seguiment; també comprova que l'estat definitiu pot acabar la transició del marc estel·lar quan coincideix la generació.
 - A Chromium, després de seleccionar l'ocultació de Saturn, la prova comprova el vector que consumeix el renderitzador i la matriu estel·lar després dels salts a les 04:00, les 20:00 i les 08:00, i l'alineació de la càmera amb la Lluna en seguiment. S'avalua també el lliurament de l'estat definitiu al marge dret i la represa del rellotge.
+
+## Regressió 44 Cap i filtre de llum
+
+- [44 Cap (SIMBAD, HIP 107232)](https://simbad.idia.ac.za/simbad/sim-id?Ident=HIP+107232): prova SPICE amb l'observador de la incidència (41,212403° N, 0,807272° E; 378,5 m). Sense el DEM de l’usuari, l’ocultació del 14/12/2026 entra a les 15:38 UTC amb el Sol amunt i té un tram posterior a la posta. El resum i el directori per defecte ja no hi salten de dia: la navegació del cas de prova passa a les 16:55 UTC. El filtre diürn recupera l’entrada original.
+- En la prova amb una posta sintètica, el tram per defecte queda retallat al moment en què el Sol baixa de 0°. Si una carena tapa tot el tram posterior, no es recomana l’ocultació. Una ocultació íntegrament diürna no ocupa cap plaça del resum; els controls dels trànsits diürns de Venus i Mercuri continuen vigents.

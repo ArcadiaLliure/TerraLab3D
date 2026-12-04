@@ -122,6 +122,7 @@ class EventDirectoryPage {
   private readonly end = document.createElement("input");
   private readonly actor = document.createElement("input");
   private readonly visible = document.createElement("input");
+  private readonly includeDaytimeLunar = document.createElement("input");
   private readonly classification = select([
     ["all", "Totes"], ["total", "Total"], ["partial", "Parcial"], ["annular", "Anular"],
     ["hybrid", "Híbrid"], ["penumbral", "Penombral"],
@@ -158,12 +159,15 @@ class EventDirectoryPage {
     this.actor.type = "search";
     this.actor.maxLength = 100;
     this.actor.placeholder = "Lluna, Venus, M42…";
-    this.visible.type = "checkbox";
+    this.visible.type = this.includeDaytimeLunar.type = "checkbox";
+    this.includeDaytimeLunar.name = "includeDaytimeLunarOccultations";
     const submit = document.createElement("button");
     submit.type = "submit";
     submit.textContent = "Cerca";
     form.append(field("Des de (UTC)", this.start), field("Fins a (inclòs, UTC)", this.end), field("Tipus", this.type));
-    if (mode === "discover") form.append(field("Objecte o cos", this.actor));
+    if (mode === "discover") form.append(
+      field("Objecte o cos", this.actor), field("Inclou ocultacions lunars diürnes", this.includeDaytimeLunar),
+    );
     else form.append(field("Classificació", this.classification), field("Només visibles des d’aquí", this.visible));
     this.type.addEventListener("change", () => {
       if (this.mode !== "discover" || !this.start.value) return;
@@ -179,7 +183,7 @@ class EventDirectoryPage {
 
     const hint = document.createElement("p");
     hint.textContent = mode === "discover"
-      ? "Fins a dos anys (vint per a trànsits solars). Només es mostren fenòmens visibles des d’aquí. Les ocultacions i els trànsits s’inclouen també de dia. Si es mostra relleu, només es recomanen fenòmens amb perfil verificat en aquella direcció."
+      ? "Fins a dos anys (vint per a trànsits solars). Només es mostren fenòmens visibles des d’aquí. Els trànsits solars s’hi inclouen de dia. Per defecte, les ocultacions lunars només s’hi mostren si es veu algun tram amb el Sol sota l’horitzó. Si es mostra relleu, només es recomanen fenòmens amb perfil verificat en aquella direcció."
       : "Fins a cinc anys de simulació. El catàleg és mundial; la visibilitat i els contactes depenen del lloc d’observació.";
     this.element.append(hint, form, this.status, this.rows, this.more);
   }
@@ -234,7 +238,8 @@ class EventDirectoryPage {
       startUtc: new Date(start).toISOString(), endUtc: new Date(end).toISOString(), limit: PAGE_SIZE,
     };
     this.query = this.mode === "discover"
-      ? { ...interval, mode: "discover", kind: this.type.value, actor: this.actor.value.trim() }
+      ? { ...interval, mode: "discover", kind: this.type.value, actor: this.actor.value.trim(),
+          includeDaytimeLunarOccultations: this.includeDaytimeLunar.checked }
       : { ...interval, mode: "eclipse", kind: this.type.value, visibleOnly: this.visible.checked, classification: this.classification.value };
     this.status.textContent = "Cercant…";
     this.request.load(this.query);

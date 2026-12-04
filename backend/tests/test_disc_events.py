@@ -38,19 +38,22 @@ def enu(az, alt):
 class SyntheticSky:
     kernel_generation = "synthetic-1"
 
-    def __init__(self, *, night=False, moon_back=False, epoch=START):
+    def __init__(self, *, night=False, moon_back=False, epoch=START, sunset_hour=None):
         self.epoch = epoch
         self.night = night
         self.moon_back = moon_back
+        self.sunset_hour = sunset_hour
 
     def event_ephemeris(self, t, observer, ids, *, include_body_orientation=False):
         hours = (t - self.epoch).total_seconds() / 3600
         alt = 25.0
         az = 180.0 + (hours - 12) * 10
+        sun_alt = (self.sunset_hour - hours if self.sunset_hour is not None
+                   else -10 if self.night else alt)
         directions = {"moon": (355 + hours * 0.6, 0.05, 0.25, 1e5 if not self.moon_back else 3e8),
                       "venus": (2.2, 0, 0.01, 4e7), "sun": (0, 25, 0.26, 1.5e8)}
         bodies = tuple(
-            ApparentEventBody(key, 0, vector(ra, dec), enu(az, -10 if key == "sun" and self.night else alt),
+            ApparentEventBody(key, 0, vector(ra, dec), enu(az, max(-89.0, min(89.0, sun_alt)) if key == "sun" else alt),
                               dist, rad, alt, 1)
             for key, (ra, dec, rad, dist) in directions.items() if key in ids
         )
@@ -102,7 +105,9 @@ def ridge(elevations):
 
 def test_partial_local_horizon_preserves_lunar_occultation_by_day():
     service = SkyEventQueries(SyntheticSky(), lambda: None)
-    all_open = request(service, LUNAR_OCCULTATION)
+    daytime = {"includeDaytimeLunarOccultations": True}
+    assert not request(service, LUNAR_OCCULTATION)["rows"]
+    all_open = request(service, LUNAR_OCCULTATION, **daytime)
     event, = all_open["rows"]
     assert event["actors"] == ("moon", "venus")
     assert event["daylight"] is True
@@ -111,17 +116,17 @@ def test_partial_local_horizon_preserves_lunar_occultation_by_day():
     assert all_open["stellarCatalogAvailable"] is False
     elevations = np.zeros(360, dtype=np.float32)
     elevations[170:181] = 45
-    visible, = request(service, LUNAR_OCCULTATION, horizon=ridge(elevations))["rows"]
+    visible, = request(service, LUNAR_OCCULTATION, horizon=ridge(elevations), **daytime)["rows"]
     assert [c["visible"] for c in visible["contacts"]] == [False, False, True, True]
     assert visible["utc"] == visible["contacts"][2]["utc"]
     assert len(visible["visibleSpans"]) == 1
     partial = ridge(elevations)
     no_dem = VisibilityHorizon(replace(partial.profile, valid_mask=np.zeros(360, dtype=np.uint8)), 0)
-    recovered, = request(service, LUNAR_OCCULTATION, horizon=no_dem)["rows"]
+    recovered, = request(service, LUNAR_OCCULTATION, horizon=no_dem, **daytime)["rows"]
     assert recovered["visibilityBasis"] == "geometric"
     assert all(c["visible"] for c in recovered["contacts"])
-    assert not request(service, LUNAR_OCCULTATION, horizon=ridge(np.full(360, 45, np.float32)))["rows"]
-    assert not request(SkyEventQueries(SyntheticSky(moon_back=True), lambda: None), LUNAR_OCCULTATION)["rows"]
+    assert not request(service, LUNAR_OCCULTATION, horizon=ridge(np.full(360, 45, np.float32)), **daytime)["rows"]
+    assert not request(SkyEventQueries(SyntheticSky(moon_back=True), lambda: None), LUNAR_OCCULTATION, **daytime)["rows"]
 
 
 def test_stellar_catalog_dark_and_pagination():
@@ -214,7 +219,7 @@ def test_window_boundary_returns_lunar_event_once():
 
     # L'esdeveniment cavalca una frontera de dos finestrals de 14 dies.
     boundary = datetime.fromtimestamp((int(START.timestamp()) // _WINDOW) * _WINDOW, timezone.utc)
-    service = SkyEventQueries(SyntheticSky(epoch=boundary - timedelta(hours=12)), lambda: None)
+    service = SkyEventQueries(SyntheticSky(night=True, epoch=boundary - timedelta(hours=12)), lambda: None)
     hour = boundary.isoformat()
     start, end = ((boundary + timedelta(days=delta)).isoformat() for delta in (-1, 1))
     horizon = VisibilityHorizon(None, 0)
@@ -236,7 +241,7 @@ def test_summary_merges_lunar_event_without_duplicate():
     def no_ngc():
         raise FileNotFoundError()
 
-    service = SkyEventQueries(SyntheticSky(), no_ngc, lambda: [])
+    service = SkyEventQueries(SyntheticSky(night=True), no_ngc, lambda: [])
     rows = request(service, "all", notableOnly=True)["rows"]
     assert sum(row["kind"] == LUNAR_OCCULTATION for row in rows) == 1
     assert not any(row["actors"] == ("moon", "venus") and row["kind"] == "occultation" for row in rows)
@@ -263,12 +268,13 @@ def test_51_piscium_rejected_at_reported_observer(science):
     assert projected == pytest.approx(moon.direction_enu, abs=1e-10)
     service = SkyEventQueries(science.provider, no_ngc, lambda: stars)
     for kind in (LUNAR_OCCULTATION, "all"):
-        result = request(service, kind, "2026-12-18", "2026-12-19", observer, actor="51 Psc")
+        result = request(service, kind, "2026-12-18", "2026-12-19", observer, actor="51 Psc",
+                         includeDaytimeLunarOccultations=True)
         assert result["rows"] == []
 
 
 def test_resident_terrain_requires_confirmed_sector_without_rejecting_flat_dem():
-    service = SkyEventQueries(SyntheticSky(), lambda: None)
+    service = SkyEventQueries(SyntheticSky(night=True), lambda: None)
     no_profile = VisibilityHorizon(None, 0, require_terrain=True)
     with pytest.raises(EphemerisResourcesUnavailable, match="perfil de relleu"):
         request(service, LUNAR_OCCULTATION, horizon=no_profile)
@@ -286,3 +292,58 @@ def test_resident_terrain_requires_confirmed_sector_without_rejecting_flat_dem()
     result = request(service, LUNAR_OCCULTATION, horizon=partial)
     assert result["rows"] == []
     assert result["terrainCoverage"] == "partial"
+
+
+def test_sunset_preserves_only_the_visible_part_after_sunset():
+    service = SkyEventQueries(SyntheticSky(sunset_hour=12), lambda: None)
+    sunset = START + timedelta(hours=12)
+    full, = request(service, LUNAR_OCCULTATION, includeDaytimeLunarOccultations=True)["rows"]
+    filtered, = request(service, LUNAR_OCCULTATION)["rows"]
+    assert full["daylight"] is True and instant(full["utc"]) < sunset
+    assert filtered["daylight"] is False and instant(filtered["utc"]) > sunset
+    assert abs((instant(filtered["visibleSpans"][0]["startUtc"]) - sunset).total_seconds()) < 2
+    assert [c["visible"] for c in filtered["contacts"]] == [False, False, True, True]
+    # Si el relleu tapa només la part nocturna, l'ocultació no es recomana.
+    elevations = np.zeros(360, dtype=np.float32)
+    elevations[180:] = 45
+    assert not request(service, LUNAR_OCCULTATION, horizon=ridge(elevations))["rows"]
+
+
+def test_overview_never_includes_daytime_lunar_occultations():
+    def no_ngc():
+        raise FileNotFoundError()
+
+    service = SkyEventQueries(SyntheticSky(), no_ngc, lambda: [])
+    assert not any(row["kind"] == LUNAR_OCCULTATION for row in
+                   request(service, "all", channel="overview-events", notableOnly=True)["rows"])
+    assert not any(row["kind"] == LUNAR_OCCULTATION for row in
+                   request(service, "all", channel="search")["rows"])
+    assert not any(row["kind"] == LUNAR_OCCULTATION for row in
+                   request(service, "all", channel="overview-events", includeDaytimeLunarOccultations=True)["rows"])
+    event, = (row for row in request(service, "all", channel="search", includeDaytimeLunarOccultations=True)["rows"]
+              if row["kind"] == LUNAR_OCCULTATION)
+    assert event["daylight"] is True
+
+
+def test_44_cap_defaults_to_the_part_after_sunset(science):
+    observer = ScientificObserver(41.212403, 0.807272, 378.5)
+    # SIMBAD, HIP 107232 (ICRS J2000), https://simbad.idia.ac.za/simbad/sim-id?Ident=HIP+107232
+    star = {"key": "44-cap", "main_id": "* 44 Cap",
+            "ra": 15 * (21 + 43/60 + 4.3970602416/3600),
+            "dec": -(14 + 23/60 + 58.957012860/3600), "v": 5.879}
+
+    def no_ngc():
+        raise FileNotFoundError()
+
+    assert science.provider is not None
+    service = SkyEventQueries(science.provider, no_ngc, lambda: [star])
+    kwargs = {"start": "2026-12-14", "end": "2026-12-15", "observer": observer, "actor": "44 Cap"}
+    summary, = request(service, "all", channel="overview-events", **kwargs)["rows"]
+    for kind in ("all", LUNAR_OCCULTATION):
+        night, = request(service, kind, **kwargs)["rows"]
+        assert night["utc"] == summary["utc"]
+        assert night["daylight"] is False
+        assert night["utc"].startswith("2026-12-14T16:55")
+        event, = request(service, kind, includeDaytimeLunarOccultations=True, **kwargs)["rows"]
+        assert event["daylight"] is True
+        assert abs((instant(event["utc"]) - instant("2026-12-14T15:38:25Z")).total_seconds()) < 2

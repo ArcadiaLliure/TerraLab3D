@@ -1,10 +1,10 @@
 # Pas 36.2 — Trànsits davant del Sol i ocultacions lunars
 
-> **Estat:** pendent. **Estat funcional:** observable (nucli i directori); homologació ampliada pendent. **Origen:** correcció d'abast acordada amb Manel. **Abast vigent:** circumstàncies locals a Efemèrides, també de dia.
+> **Estat:** pendent. **Estat funcional:** observable (nucli i directori); homologació ampliada pendent. **Origen:** correcció d'abast acordada amb Manel. **Abast vigent:** circumstàncies locals a Efemèrides, amb filtre de llum específic per a les ocultacions.
 
 ## Descripció funcional
 
-A **Cel → Efemèrides → Més…**, afegeix els tipus **Trànsit solar** (Mercuri o Venus davant del disc solar) i **Ocultació lunar** (la Lluna davant d'un planeta o d'una estrella brillant del catàleg disponible). Mostra els contactes calculats, si cadascun és visible des de la ubicació triada i els trams no tapats pel relleu del pas 22. Una ocultació pot tenir només la desaparició o la reaparició visible. El dia no descarta cap resultat: s'indica el context de llum sense garantir que sigui detectable. Les targetes porten al primer contacte visible o, si no n'hi ha cap, a un instant dins del tram visible, i centren l'esdeveniment.
+A **Cel → Efemèrides → Més…**, afegeix els tipus **Trànsit solar** (Mercuri o Venus davant del disc solar) i **Ocultació lunar** (la Lluna davant d'un planeta o d'una estrella brillant del catàleg disponible). Mostra els contactes calculats, si cadascun és visible des de la ubicació triada i els trams no tapats pel relleu del pas 22. Una ocultació pot tenir només la desaparició o la reaparició visible. El dia no descarta els trànsits solars. Les ocultacions lunars només es recomanen si es veu algun tram amb el centre del Sol sota l'horitzó astronòmic local (altura inferior a 0°). El filtre «Inclou ocultacions lunars diürnes», només a **Més…**, permet consultar-ne els trams diürns. L'altura solar no garanteix la detectabilitat de l'astre ocultat. Les targetes porten al primer contacte visible o, si no n'hi ha cap, a un instant dins del tram visible, i centren l'esdeveniment.
 
 El trànsit pel meridià del [pas 36.1](pas36.1-transits-meridia.md) és un fenomen diferent. Els eclipsis solars (Lluna davant del Sol) es mantenen al [pas 35](pas35-pestanya-eclipsis.md).
 
@@ -38,7 +38,7 @@ Predir passos davant d'un disc, no sols aproximacions, des de coordenades i altu
 
 1. Rebre observador, perfil i revisió, interval UTC, tipus i filtres del directori. Per al Sol, cercar finestres candidates al voltant de les conjuncions inferiors dins de la cobertura, sense mostrejar vint anys a alta freqüència. Per a la Lluna, creuar planetes i cercar estrelles candidates amb un índex angular al llarg de la trajectòria, no tot el catàleg per mostra.
 2. Amb geometria aparent topocèntrica, comprovar l'ordre davant/darrere i refinar els instants en què la separació creua la suma dels radis aparents i, quan correspongui, el valor absolut de la diferència. Una estrella puntual té desaparició i reaparició; un planeta estès pot tenir contactes externs i interns. Projectar l’estrella i la Lluna en el mateix ordre d’eixos locals (est, amunt, nord), i usar directament el raig de l’estrella puntual al comprovar l’horitzó. Modelar el limbe lunar circular en aquesta fase i marcar com a aproximats els rasant; no etiquetar una aproximació sense contacte com a ocultació.
-3. Retallar la finestra geomètrica amb el perfil d'horitzó del pas 22 i classificar els contactes segons la direcció aparent del punt de contacte, sense substituir-la per l'altura del centre. No descartar un esdeveniment amb màxim tapat si encara té un tram visible. Si el relleu és actiu, excloure direccions sense perfil DEM verificable i indicar aquesta limitació. Fora de la vista amb relleu, identificar el recurs alternatiu astronòmic. No aplicar límit nocturn.
+3. Retallar la finestra geomètrica amb el perfil d'horitzó del pas 22 i classificar els contactes segons la direcció aparent del punt de contacte, sense substituir-la per l'altura del centre. No descartar un esdeveniment amb màxim tapat si encara té un tram visible. Si el relleu és actiu, excloure direccions sense perfil DEM verificable i indicar aquesta limitació. Fora de la vista amb relleu, identificar el recurs alternatiu astronòmic. Per defecte, intersectar els trams visibles de les ocultacions lunars amb els instants amb el Sol sota 0° abans d'ordenar o paginar. A **Més…**, el filtre explícit recupera també els trams diürns; no afecta els trànsits solars.
 4. Retornar tipus, protagonistes, contactes etiquetats en UTC, trams visibles, context de llum, procedència i cobertura. Mantenir l'ordre cronològic i deduplicar amb les aproximacions ja detectades. Destacar els pròxims esdeveniments visibles dins la finestra ordinària i mantenir els filtres només a **Més…**. En targetes solars, advertir que mirar el Sol requereix protecció solar homologada adequada a l'instrument.
 
 ## Errors, cancel·lació i recursos
@@ -71,7 +71,7 @@ Trànsits pel meridià, ISS i satèl·lits artificials, trànsits de satèl·lit
 
 ## Instrucció per a Codex
 
-Extreu o reutilitza la geometria existent del pas 32 abans d'afegir cap càlcul nou. Implementa primer candidats i contactes amb proves de referència, després reutilitza l'horitzó del pas 22 i integra els nous tipus al directori del pas 33. No afegeixis un filtre nocturn ni un camí de render paral·lel. No marquis la fita com a completada fins que la ruta real i les proves obligatòries estiguin verificades.
+Extreu o reutilitza la geometria existent del pas 32 abans d'afegir cap càlcul nou. Implementa primer candidats i contactes amb proves de referència, després reutilitza l'horitzó del pas 22 i integra els nous tipus al directori del pas 33. No apliquis el filtre de llum als trànsits solars ni afegeixis un camí de render paral·lel. No marquis la fita com a completada fins que la ruta real i les proves obligatòries estiguin verificades.
 
 ## Treball pendent
 

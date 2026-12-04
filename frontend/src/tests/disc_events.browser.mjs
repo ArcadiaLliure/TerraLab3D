@@ -72,6 +72,21 @@ try {
     node.requestSubmit();
   }, [kind, start, end, actor]);
   assert(await page.$eval(`${form} select`, node => [...node.options].some(o => o.value === "lunar-occultation")));
+  if (process.env.TERRALAB_TEST_DAYTIME_STAR === "1") {
+    const checkbox = `${form} input[name=includeDaytimeLunarOccultations]`;
+    const lunar = `${panel} [data-event-kind="lunar-occultation"]`;
+    assert.equal(await page.$eval(checkbox, el => el.checked), false);
+    await search("lunar-occultation", "2026-12-14", "2026-12-14", "44 Cap");
+    await page.waitForSelector(lunar);
+    assert.match(await page.$eval(lunar, el => el.innerText), /44 Cap.*Sol sota l’horitzó/);
+    assert.doesNotMatch(await page.$eval(lunar, el => el.innerText), /15:38/);
+    await page.click(checkbox);
+    await search("lunar-occultation", "2026-12-14", "2026-12-14", "44 Cap");
+    await page.waitForSelector(lunar);
+    assert.match(await page.$eval(lunar, el => el.innerText), /44 Cap.*Diürn/);
+    assert.match(await page.$eval(lunar, el => el.innerText), /15:38/);
+    await page.click(checkbox);
+  }
   await search("solar-transit", "2026-12-04", "2046-12-03", "Mercuri");
   const solar = `${panel} [data-event-kind="solar-transit"]`;
   await page.waitForSelector(solar, { timeout: 60_000 });
