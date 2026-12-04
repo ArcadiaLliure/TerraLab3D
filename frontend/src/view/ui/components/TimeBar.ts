@@ -38,6 +38,11 @@ export function acceptsTimelineSnapshot(
 }
 
 
+export function timelineTimeAtFraction(dayStartUtcMs: number, fraction: number): number {
+  const msPerDay = 86_400_000;
+  return dayStartUtcMs + Math.min(msPerDay - 1, Math.max(0, Math.round(fraction * msPerDay)));
+}
+
 export class TimeBar {
   private container: HTMLDivElement;
   private playPauseBtn: HTMLButtonElement;
@@ -52,12 +57,13 @@ export class TimeBar {
   private isTimePlaying = true;
 
   private isDragging = false;
+  private dragDayStartMs = 0;
   private pendingFinalTimeMs: number | null = null;
   private pendingFinalReleaseAtMs = 0;
   private bridge: WebSocketBridge;
 
 
-  constructor(bridge: WebSocketBridge) {
+  constructor(bridge: WebSocketBridge, private readonly onDragChange?: (active: boolean) => void) {
     this.bridge = bridge;
 
     this.container = document.createElement("div");
@@ -96,6 +102,7 @@ export class TimeBar {
     `;
 
     this.canvas = document.createElement("canvas");
+    this.canvas.dataset.timelineScrubber = "";
     this.canvas.style.cssText = `
       position: absolute;
       top: 0; left: 0;
@@ -168,6 +175,16 @@ export class TimeBar {
     return true;
   }
 
+  public showJumpTime(iso: string): void {
+    const next = new Date(iso);
+    if (!Number.isFinite(next.getTime())) return;
+    this.pendingFinalTimeMs = null;
+    this.pendingFinalReleaseAtMs = 0;
+    this.currentTime = next;
+    this.isRealtime = false;
+    this.draw();
+  }
+
   public setTimePlaying(enabled: boolean): void {
     this.isTimePlaying = enabled;
     this.bridge.sendSetTimePlaying(enabled);
@@ -186,7 +203,12 @@ export class TimeBar {
   }
 
   private onMouseDown(e: MouseEvent) {
+    if (e.button !== 0) return;
+    this.onDragChange?.(true);
     this.isDragging = true;
+    const day = new Date(this.currentTime);
+    day.setUTCHours(0, 0, 0, 0);
+    this.dragDayStartMs = day.getTime();
     this.pendingFinalTimeMs = null;
     this.pendingFinalReleaseAtMs = 0;
     this.bridge.sendTimelineDragStarted();
@@ -207,6 +229,7 @@ export class TimeBar {
     this.pendingFinalTimeMs = this.currentTime.getTime();
     this.pendingFinalReleaseAtMs = performance.now();
     this.bridge.sendTimelineDragFinished(this.currentTime.toISOString());
+    this.onDragChange?.(false);
   }
 
   private lastSentTimeMs = 0;
@@ -216,13 +239,8 @@ export class TimeBar {
     const x = Math.max(0, Math.min(e.clientX - rect.left, rect.width));
     const fraction = x / rect.width;
 
-    // Fraction represents hour of day 0..24
-    const totalMs = Math.round(fraction * 24 * 3600 * 1000);
-
-    // Set current time (UTC) for this fraction
-    const d = new Date(this.currentTime);
-    d.setUTCHours(0, 0, 0, 0);
-    this.currentTime = new Date(d.getTime() + totalMs);
+    // Un gest sempre pertany al dia UTC en què ha començat.
+    this.currentTime = new Date(timelineTimeAtFraction(this.dragDayStartMs, fraction));
     this.isRealtime = false;
 
     this.draw();

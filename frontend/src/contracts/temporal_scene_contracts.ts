@@ -15,6 +15,12 @@ interface TemporalSceneBase {
   readonly skyEnvironment: SkyEnvironmentSnapshot;
   readonly lightingEnvironment: LightingEnvironmentSnapshot;
   readonly astronomicalEvent: AstronomicalEventSnapshot;
+  readonly siderealTimeDeg?: number;
+  readonly celestialTransform?: {
+    readonly generation: number;
+    readonly matrix3x3: number[];
+    readonly transitionMs: number;
+  };
 }
 
 interface TemporalPreviewSceneState extends TemporalSceneBase {

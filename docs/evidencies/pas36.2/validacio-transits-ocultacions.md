@@ -32,3 +32,12 @@ En una execució de la bateria, la cerca SPICE de vint anys va trigar 1,89 s i l
 - El 18/12/2026 a les 09:26:07 UTC, SPICE dona −29,07° d'altura al centre lunar. A `328f896`, la consulta produïa la targeta de «visible» encara que tots dos contactes fossin marcats com a no visibles. L'estrella usava els eixos nord i amunt intercanviats respecte de la Lluna.
 - Amb els eixos unificats, el resultat no apareix ni en «Tots» ni en «Ocultacions lunars». Una prova, amb els mateixos recursos SPICE, comprova també que projectar la direcció de la Lluna amb la matriu dona el vector local del mateix adaptador.
 - Proves addicionals amb relleu sintètic: perfil absent o sector sense DEM no es tracten com a verificats si la vista mostra relleu, però un perfil pla cobreix correctament la direcció. Es continuen mostrant els trànsits i les ocultacions que tenen contactes o trams visibles. La comprovació de la carena exacta amb el DEM de la captura continua pendent.
+
+
+## Regressió de la línia de temps
+
+A la mostra del 21/12/2026 a les 21:12:34 UTC, amb SPK reduïts, el càlcul ràpid anterior fallava amb `SPKINSUFFDATA` si no podia calcular tots els cossos. La volta d'estrelles rebia el marc sideral per separat, mentre la posició dels planetes i de la Lluna podia quedar congelada.
+
+- Ara es conserva el Sol, la Lluna i els cossos disponibles encara que en falti algun d'opcional. El marc d'estrelles i les posicions dels cossos s'apliquen en el mateix estat temporal; el seguiment usa la posició visual interpolada. Les consultes dels resums no competeixen mentre s'arrossega.
+- Verificat amb Chromium i el servidor real: cerca una ocultació de Saturn, centra la Lluna i arrossega la línia. Es comproven diversos instants de previsualització amb canvi del marc sideral i de les direccions de la Lluna i Mercuri, cap nova consulta d'efemèrides durant el gest i el retorn a l'estat definitiu a les 23:59:59 UTC del mateix dia.
+- Verificació: 45 proves dirigides de backend amb SPICE i OpenNGC, compilació i bateria del frontend. La comprovació de tipus només retorna diagnòstics que ja existien a la branca.

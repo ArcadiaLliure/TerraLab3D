@@ -127,6 +127,7 @@ export interface PickableSolarSystemBody {
 
 interface Interpolation {
   readonly startedMs: number;
+  readonly durationMs: number;
   readonly from: ReadonlyMap<SolarSystemBodyId, SolarSystemBodyState>;
   readonly to: ReadonlyMap<SolarSystemBodyId, SolarSystemBodyState>;
 }
@@ -265,12 +266,12 @@ export class SolarSystemRenderer {
       this.interpolation = null;
       this.applyDisplayed();
     } else {
-      this.interpolation = { startedMs: nowMs, from: new Map(this.displayed), to: next };
+      this.interpolation = { startedMs: nowMs, durationMs: INTERPOLATION_MS, from: new Map(this.displayed), to: next };
     }
     return true;
   }
 
-  updatePreviewSnapshot(snapshot: SolarSystemPreviewSnapshot): boolean {
+  updatePreviewSnapshot(snapshot: SolarSystemPreviewSnapshot, transitionMs = 0, nowMs = performance.now()): boolean {
     if (
       this.disposed
       || this.displayed.size === 0
@@ -279,7 +280,7 @@ export class SolarSystemRenderer {
     ) {
       return false;
     }
-    const preview = new Map(this.displayed);
+    const preview = new Map<SolarSystemBodyId, SolarSystemBodyState>();
     for (const body of snapshot.bodies) {
       const current = this.target.get(body.id) ?? this.displayed.get(body.id);
       if (current === undefined) continue;
@@ -303,16 +304,22 @@ export class SolarSystemRenderer {
     }
     this.latestPreviewGeneration = snapshot.generation;
     this.previewActive = true;
-    this.interpolation = null;
-    this.displayed = preview;
+    this.hideUnavailable(preview);
     this.totality.setPreviewActive(true);
-    this.applyDisplayed();
+    if (transitionMs > 0) {
+      this.interpolation = { startedMs: nowMs, durationMs: transitionMs, from: this.displayed, to: preview };
+      this.update(nowMs);
+    } else {
+      this.interpolation = null;
+      this.displayed = preview;
+      this.applyDisplayed();
+    }
     return true;
   }
 
   update(timestampMs: number): void {
     if (this.disposed || this.interpolation === null) return;
-    const fraction = clamp01((timestampMs - this.interpolation.startedMs) / INTERPOLATION_MS);
+    const fraction = clamp01((timestampMs - this.interpolation.startedMs) / this.interpolation.durationMs);
     const nextDisplayed = new Map<SolarSystemBodyId, SolarSystemBodyState>();
     for (const [id, target] of this.interpolation.to) {
       const start = this.interpolation.from.get(id) ?? target;

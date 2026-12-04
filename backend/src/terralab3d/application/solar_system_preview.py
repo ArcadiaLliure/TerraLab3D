@@ -104,7 +104,8 @@ class SolarSystemPreviewService:
         ephemeris = self._ephemeris.event_ephemeris(
             utc,
             observer,
-            PREVIEW_BODY_IDS + additional_body_ids,
+            PREVIEW_BODY_IDS[:2],
+            optional_body_ids=PREVIEW_BODY_IDS[2:] + additional_body_ids,
             include_lunar_shadow_geometry=True,
             include_body_orientation=False,
             allow_unknown_radius=True,

@@ -29,13 +29,15 @@ def test_preview_uses_lightweight_topocentric_positions() -> None:
             include_lunar_shadow_geometry: bool = False,
             include_body_orientation: bool = True,
             allow_unknown_radius: bool = False,
+            optional_body_ids: tuple[str, ...] = (),
         ) -> AstronomicalEventEphemeris:
             assert utc == instant
             assert observer.latitude_deg == 41.2
             assert include_lunar_shadow_geometry
             assert not include_body_orientation
             assert allow_unknown_radius
-            self.requested_body_ids = body_ids
+            assert body_ids == ("sun", "moon")
+            self.requested_body_ids = (*body_ids, *optional_body_ids)
             return AstronomicalEventEphemeris(
                 timestamp_utc=utc,
                 observer_latitude_deg=observer.latitude_deg,
@@ -101,3 +103,29 @@ def test_preview_uses_lightweight_topocentric_positions() -> None:
     assert preview.bodies[2].body_id == "naif-501"
     assert preview.bodies[2].direction_enu == (-1.0, 0.0, 0.0)
     assert preview.to_dict()["bodies"][0]["directionENU"] == [1.0, 0.0, 0.0]
+
+
+def test_preview_preserves_moon_and_planets_when_optional_spk_is_missing():
+    from terralab3d.infrastructure.adapters.ephemeris.spice_adapter import SpiceEphemerisAdapter
+    from terralab3d.infrastructure.adapters.file_assets.solar_system import ManagedSolarSystemAssets
+
+    assets = ManagedSolarSystemAssets()
+    if not assets.kernel_manifest_path or assets.satellite_catalog is None:
+        pytest.skip("Recursos SPICE gestionats no disponibles")
+    adapter = SpiceEphemerisAdapter(assets.kernel_manifest_path, assets.satellite_catalog)
+    try:
+        service = SolarSystemPreviewService(adapter)
+        observer = ScientificObserver(41.212403, 0.807272, 378.5)
+        first = datetime(2026, 12, 21, 21, 12, 34, tzinfo=timezone.utc)
+        second = first.replace(hour=22)
+        def preview_at(t, generation):
+            return {body.body_id: body.direction_enu for body in service.calculate(
+                t, observer, generation=generation, observer_generation=1,
+                additional_body_ids=("naif-999999999",),
+            ).bodies}
+        a, b = preview_at(first, 1), preview_at(second, 2)
+        assert "naif-999999999" not in a
+        for ident in ("sun", "moon", "mercury", "venus"):
+            assert a[ident] != b[ident]
+    finally:
+        adapter.close()

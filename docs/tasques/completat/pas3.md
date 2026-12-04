@@ -38,7 +38,7 @@ Completar aquesta vertical funcional de punta a punta, mantenint la separació d
 
 ## Flux tècnic
 
-Integració domini Python → bridge de missatges/binari → escena Three.js persistent.
+Integració domini Python → bridge de missatges/binari → escena Three.js persistent. Quan s'arrossega la línia de temps, el marc sideral i les posicions dels cossos disponibles viatgen junts amb la previsualització. Un planeta o satèl·lit sense SPK no atura el Sol, la Lluna ni la resta de cossos. En deixar anar, la simulació aplica l'instant definitiu sense saltar de dia al marge dret. [Regressió després de centrar una efemèride](../../evidencies/pas36.2/validacio-transits-ocultacions.md#regressió-de-la-línia-de-temps).
 
 ## Errors, cancel·lació i recursos
 

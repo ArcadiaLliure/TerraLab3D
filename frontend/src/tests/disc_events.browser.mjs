@@ -19,7 +19,22 @@ try {
   await page.evaluateOnNewDocument(() => {
     const send = WebSocket.prototype.send;
     WebSocket.prototype.send = function (...args) {
-      window.testSocket = this;
+      if (window.testSocket !== this) {
+        window.testSocket = this;
+        window.scrubSceneStates = [];
+        this.addEventListener("message", event => {
+          if (typeof event.data !== "string") return;
+          const state = JSON.parse(event.data);
+          if (state.type === "temporal_scene_state") {
+            window.scrubSceneStates.push(state);
+            if (window.scrubSceneStates.length > 150) window.scrubSceneStates.shift();
+          }
+        });
+      }
+      if (window.scrubQueries !== undefined && typeof args[0] === "string") {
+        const message = JSON.parse(args[0]);
+        if (message.type === "query_ephemeris_events") window.scrubQueries++;
+      }
       return send.apply(this, args);
     };
   });
@@ -82,8 +97,40 @@ try {
   await page.click(`${lunar} [data-event-action]`);
   await page.waitForFunction(() =>
     window.__getSelectionController().getState().selectedTarget?.bodyId === "moon", { timeout: 20_000 });
+  // L'escena sencera i la càmera han de seguir les mateixes hores després del salt.
+  const canvas = await page.$("[data-timeline-scrubber]");
+  assert(canvas);
+  const bounds = await canvas.boundingBox();
+  assert(bounds);
+  await page.evaluate(() => { window.scrubSceneStates = []; window.scrubQueries = 0; });
+  const y = bounds.y + bounds.height / 2;
+  await page.mouse.move(bounds.x + bounds.width * 0.3, y);
+  await page.mouse.down();
+  const states = await page.waitForFunction(() => window.scrubSceneStates.some(
+    state => state.authority === "preview" && state.celestialTransform), { timeout: 15_000 });
+  await states.dispose();
+  await page.mouse.move(bounds.x + bounds.width * 0.6, y, { steps: 8 });
+  await page.waitForFunction(() => {
+    const previews = window.scrubSceneStates.filter(state => state.authority === "preview");
+    if (previews.length < 2) return false;
+    const a = previews[0], b = previews.at(-1);
+    const vector = (state, id) => state.solarSystem.bodies.find(body => body.id === id)?.directionENU;
+    return a.simulationTime !== b.simulationTime
+      && a.celestialTransform && b.celestialTransform
+      && JSON.stringify(a.celestialTransform.matrix3x3) !== JSON.stringify(b.celestialTransform.matrix3x3)
+      && ["moon", "mercury"].every(id => vector(a, id) && vector(b, id)
+        && JSON.stringify(vector(a, id)) !== JSON.stringify(vector(b, id)));
+  }, { timeout: 15_000 });
+  assert.equal(await page.evaluate(() => window.scrubQueries), 0);
+  // Un moviment al marge dret no pot entrar al dia següent.
+  await page.mouse.move(bounds.x + bounds.width + 3, y);
+  await page.mouse.up();
+  await page.waitForFunction(() => window.scrubSceneStates.some(state =>
+    state.authority === "authoritative" && state.simulationTime.startsWith("2024-08-21T23:59:59")
+      && state.siderealTimeDeg !== undefined), { timeout: 20_000 });
+  assert(await page.evaluate(() => window.__getSelectionController().getState().selectedTarget?.bodyId === "moon"));
   assert.deepEqual(errors, []);
-  console.log("Trànsit de Mercuri i ocultació de Saturn, contactes i salt al Sol i la Lluna: verificats.");
+  console.log("Trànsit, ocultació i desplaçament sincronitzat del cel després de centrar la Lluna: verificats.");
 } finally {
   await browser.close();
 }

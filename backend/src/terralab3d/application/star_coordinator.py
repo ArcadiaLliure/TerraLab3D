@@ -322,8 +322,22 @@ class StarCoordinator:
         crear una generació científica falsa. Això evita que una reconnexió
         mostri cap capa celeste amb la matriu identitat.
         """
-        if self._disposed:
+        payload = self.prepare_celestial_transform(
+            latitude_deg, lst_deg, force_publish=force_publish, transition_ms=transition_ms,
+        )
+        if payload is None:
             return False
+        if self._transform_publisher:
+            await self._transform_publisher({"type": "celestial_frame_transform", **payload})
+        return True
+
+    def prepare_celestial_transform(
+        self, latitude_deg: float, lst_deg: float, *, force_publish: bool = False,
+        transition_ms: float = 1000.0,
+    ) -> dict | None:
+        """Prepara el mateix marc, també per lliurar-lo amb la resta del cel."""
+        if self._disposed:
+            return None
 
         changed = not (
             self._last_lat_deg is not None
@@ -332,7 +346,7 @@ class StarCoordinator:
             and abs(lst_deg - self._last_lst_deg) < 1e-4
         )
         if not changed and not force_publish:
-            return False
+            return None
 
         if changed:
             self._last_lat_deg = latitude_deg
@@ -345,14 +359,11 @@ class StarCoordinator:
             matrix_3x3=matrix,
         )
 
-        if self._transform_publisher:
-            await self._transform_publisher({
-                "type": "celestial_frame_transform",
-                "generation": transform.generation,
-                "matrix3x3": list(transform.matrix_3x3),
-                "transitionMs": max(0.0, float(transition_ms)),
-            })
-        return True
+        return {
+            "generation": transform.generation,
+            "matrix3x3": list(transform.matrix_3x3),
+            "transitionMs": max(0.0, float(transition_ms)),
+        }
 
     def get_status(self) -> StarCatalogStatus:
         """Retorna l'estat actual del catàleg."""

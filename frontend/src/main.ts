@@ -348,6 +348,7 @@ function main(): void {
       pendingEventFocus = bodyId ? { instant: Date.parse(utc), bodyId, expires: performance.now() + 20_000 } : null;
       // Conserva l'instant de l'esdeveniment fins que l'usuari reprengui el rellotge.
       timeBar.setTimePlaying(false);
+      timeBar.showJumpTime(utc);
       bridge.sendSetSimulationTime(utc);
     },
     useTerrainForTonight: () => earthPage?.isHorizonEnabled() ?? true,
@@ -583,7 +584,10 @@ function main(): void {
     sceneHost.renderer,
   );
 
-  const timeBar = new TimeBar(bridge);
+  const timeBar = new TimeBar(bridge, active => {
+    if (active) pendingEventFocus = null;
+    skyPage.setTimelineScrubbing(active);
+  });
   timeBar.mount(shell.getTimelineContainer());
 
   const locationHUD = new LocationHUD({
@@ -1348,8 +1352,15 @@ function main(): void {
       lighting.setEclipseAppearance(state.astronomicalEvent.sceneAppearance);
 
       const nowMs = performance.now();
+      if (state.celestialTransform) {
+        const transform = state.celestialTransform;
+        celestialTransformState.update(transform.generation, transform.matrix3x3, transform.transitionMs);
+      }
+      if (state.siderealTimeDeg !== undefined) sceneHost.setSiderealTime(state.siderealTimeDeg);
       if (state.authority === "preview") {
-        solarRenderer.updatePreviewSnapshot(state.solarSystem);
+        solarRenderer.updatePreviewSnapshot(
+          state.solarSystem, state.celestialTransform?.transitionMs ?? 40, nowMs,
+        );
       } else {
         solarRenderer.updateSnapshot(state.solarSystem, 0);
         solarRenderer.updateEventSnapshot(state.astronomicalEvent);
@@ -1371,6 +1382,7 @@ function main(): void {
       );
       if (appliedLighting) diagnostics.updateLighting(state.lightingEnvironment, lighting.metrics());
 
+      if (state.celestialTransform) observationController?.onScientificPointingChanged(cameraRig.pose());
       // Sincronitzar la UI des de la transacció atòmica sense esperar snapshots legacy
       skyPage.updateSkyEnvironment(sky);
       locationHUD.updateAstronomicalEvent(state.astronomicalEvent);

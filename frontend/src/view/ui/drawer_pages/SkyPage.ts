@@ -675,6 +675,10 @@ export class SkyPage {
       : "Fonts carregades als recursos residents; el catàleg complet es consulta per camp.";
   }
 
+  public setTimelineScrubbing(active: boolean): void {
+    this.discovery.setTimelineScrubbing(active);
+  }
+
   public mount(container: HTMLElement): void {
     container.appendChild(this.element);
     this.discovery.mount(document.body);

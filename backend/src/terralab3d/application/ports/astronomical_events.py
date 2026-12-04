@@ -22,4 +22,5 @@ class AstronomicalEventEphemerisPort(Protocol):
         include_lunar_shadow_geometry: bool = False,
         include_body_orientation: bool = True,
         allow_unknown_radius: bool = False,
+        optional_body_ids: tuple[str, ...] = (),
     ) -> AstronomicalEventEphemeris: ...

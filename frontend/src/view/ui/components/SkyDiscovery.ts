@@ -288,6 +288,7 @@ export class SkyDiscovery {
   private readonly unsubscribe: () => void;
   private readonly unsubscribeState: () => void;
   private active = false;
+  private timelineScrubbing = false;
   private selected: SkyDirectoryTab = "tonight";
   private opener: HTMLElement | null = null;
   private currentUtc: number | null = null;
@@ -389,6 +390,7 @@ export class SkyDiscovery {
     };
     this.unsubscribe = bridge.addMessageListener({
       onSimulationTimeSnapshot: utc => {
+        if (this.timelineScrubbing) return;
         const next = Date.parse(utc);
         if (!Number.isFinite(next)) return;
         const prior = this.currentUtc;
@@ -438,6 +440,15 @@ export class SkyDiscovery {
 
   close(): void { if (this.dialog.open) this.dialog.close(); }
 
+  setTimelineScrubbing(active: boolean): void {
+    this.timelineScrubbing = active;
+    if (active) {
+      this.overview.discover.pause();
+      this.overview.eclipse.pause();
+    }
+    // En acabar, la propera hora rebuda refà el resum amb la posició final.
+  }
+
   resume(): void { this.active = true; this.refresh(); }
   pause(): void {
     this.active = false;
@@ -456,7 +467,7 @@ export class SkyDiscovery {
   }
 
   private refresh(): void {
-    if (!this.active || this.currentUtc === null || this.bridge.state !== "connected") return;
+    if (!this.active || this.timelineScrubbing || this.currentUtc === null || this.bridge.state !== "connected") return;
     this.overview.discover.update(this.currentUtc);
     this.overview.eclipse.update(this.currentUtc);
   }

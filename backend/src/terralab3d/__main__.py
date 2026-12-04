@@ -1271,6 +1271,8 @@ async def run() -> int:
     is_time_playing = True
     time_rate = 1.0
     time_drag_active = False
+    drag_revision = 0
+    drag_final_time: datetime | None = None
     temporal_generation = 0
     latest_solar_system: SolarSystemSnapshot | None = None
     latest_event = None
@@ -1326,7 +1328,7 @@ async def run() -> int:
 
     async def publish_solar_system(snapshot: SolarSystemSnapshot) -> int:
         """Publish one coherent science state to bodies, sky and local lighting."""
-        nonlocal latest_solar_system, latest_event
+        nonlocal latest_solar_system, latest_event, drag_final_time
         if time_drag_active:
             return 0
         latest_solar_system = snapshot
@@ -1355,6 +1357,8 @@ async def run() -> int:
                 observer_generation=snapshot.observer_generation,
                 source_solar_system_generation=snapshot.generation,
             )
+        if time_drag_active:
+            return 0
         latest_event = event
         sky = sky_composer.compose(
             snapshot.sun,
@@ -1369,6 +1373,14 @@ async def run() -> int:
             lunar_direct_visibility_factor=event.lunar.mean_lunar_light_transmission,
             generation=snapshot.generation,
         )
+        lst = None
+        transform = None
+        if drag_final_time == snapshot.timestamp_utc and observer is not None:
+            drag_final_time = None
+            lst = engine.local_sidereal_angle_deg(snapshot.timestamp_utc, observer.longitude_deg)
+            transform = star_coordinator.prepare_celestial_transform(
+                observer.latitude_deg, lst, transition_ms=0.0,
+            )
         temporal_state = TemporalSceneState(
             generation_id=snapshot.generation,
             simulation_time=snapshot.timestamp_utc,
@@ -1378,6 +1390,8 @@ async def run() -> int:
             sky_environment=sky,
             lighting_environment=lighting,
             astronomical_event=event,
+            sidereal_time_deg=lst,
+            celestial_transform=transform,
         )
         byte_count = await bridge.send_temporal_scene_state(temporal_state)
         return byte_count
@@ -1913,6 +1927,8 @@ async def run() -> int:
             calc_time = sim_time_utc if drag_pending_time is None else drag_pending_time
             drag_pending_time = None
             observer = scientific_observer()
+            revision = drag_revision
+            captured_observer_generation = observer_generation
             temporal_generation += 1
             gen_id = temporal_generation
             try:
@@ -1921,7 +1937,7 @@ async def run() -> int:
                     calc_time,
                     observer,
                     generation=gen_id,
-                    observer_generation=observer_generation,
+                    observer_generation=captured_observer_generation,
                     additional_body_ids=(
                         tuple(str(body.body_id) for body in latest_solar_system.satellites)
                         if latest_solar_system is not None
@@ -1930,9 +1946,16 @@ async def run() -> int:
                 )
             except Exception as e:
                 log.warning("Preview calculation error: %s", e)
+                if drag_pending_time is not None:
+                    continue
                 break
 
             if not time_drag_active:
+                break
+            if (revision != drag_revision or captured_observer_generation != observer_generation
+                    or observer != scientific_observer()):
+                if drag_pending_time is not None:
+                    continue
                 break
 
             preview_model = preview_solar_system(preview)
@@ -1951,6 +1974,10 @@ async def run() -> int:
                     lunar_direct_visibility_factor=event.lunar.mean_lunar_light_transmission,
                     generation=gen_id,
                 )
+                lst = engine.local_sidereal_angle_deg(preview.timestamp_utc, observer.longitude_deg)
+                transform = star_coordinator.prepare_celestial_transform(
+                    observer.latitude_deg, lst, transition_ms=40.0,
+                )
                 await bridge.send_temporal_scene_state(
                     TemporalSceneState(
                         generation_id=gen_id,
@@ -1961,13 +1988,15 @@ async def run() -> int:
                         sky_environment=sky,
                         lighting_environment=lighting,
                         astronomical_event=event,
+                        sidereal_time_deg=lst,
+                        celestial_transform=transform,
                     )
                 )
             if drag_pending_time is None:
                 break
 
     async def broadcast_time(*, force_celestial_transform: bool = False) -> None:
-        nonlocal temporal_generation, drag_preview_task, drag_pending_time
+        nonlocal temporal_generation, drag_preview_task, drag_pending_time, drag_final_time
         if not bridge.connected:
             return
         # Calculate Astro parameters
@@ -1991,12 +2020,15 @@ async def run() -> int:
         
         # Generar i enviar l'estat del cel (Pas 7)
         # Enviar actualització de transformació d'estrelles (LST o latitud han pogut canviar)
-        await star_coordinator.update_celestial_transform(
-            latitude_deg=live_location.latitude_deg,
-            lst_deg=lst_deg,
-            force_publish=force_celestial_transform,
-            transition_ms=40.0 if time_drag_active else 1000.0,
-        )
+        if drag_final_time is not None and drag_final_time != sim_time_utc:
+            drag_final_time = None
+        if not (time_drag_active and preview_service is not None) and drag_final_time is None:
+            await star_coordinator.update_celestial_transform(
+                latitude_deg=live_location.latitude_deg,
+                lst_deg=lst_deg,
+                force_publish=force_celestial_transform,
+                transition_ms=40.0 if time_drag_active else 1000.0,
+            )
         observer = scientific_observer()
         temporal_generation += 1
         generation_id = temporal_generation
@@ -2051,13 +2083,15 @@ async def run() -> int:
         await broadcast_time()
 
     async def _handle_timeline_drag_started(data: dict[str, Any]) -> None:
-        nonlocal time_drag_active, is_realtime, drag_pending_time
+        nonlocal time_drag_active, is_realtime, drag_pending_time, drag_revision, drag_final_time
+        drag_revision += 1
+        drag_final_time = None
         time_drag_active = True
         is_realtime = False
         drag_pending_time = None
 
     async def _handle_timeline_drag_finished(data: dict[str, Any]) -> None:
-        nonlocal time_drag_active, drag_pending_time, is_realtime, sim_time_utc
+        nonlocal time_drag_active, drag_pending_time, is_realtime, sim_time_utc, drag_revision, drag_final_time
         is_realtime = False
         iso_str = data.get("currentTimeIso")
         if iso_str:
@@ -2071,6 +2105,8 @@ async def run() -> int:
             except Exception:
                 pass
         time_drag_active = False
+        drag_revision += 1
+        drag_final_time = sim_time_utc if preview_service is not None else None
         drag_pending_time = None
         await broadcast_time()
 
