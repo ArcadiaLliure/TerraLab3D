@@ -1,4 +1,7 @@
 import * as THREE from "three";
+import { LunarSkyUniforms } from "./LunarSkyUniforms";
+import { naturalNightLinearExposure } from "../../domain/naturalNightDisplay";
+import type { LunarSkyVisualState } from "../../domain/lunarSkyVisual";
 
 import type { SkyEnvironmentSnapshot } from "../../contracts/sky_environment_contracts";
 import type { ObservationSnapshotMessage } from "../../contracts/observation_contracts";
@@ -12,15 +15,19 @@ import { skyFragmentShader, skyVertexShader } from "./shaders/skyShader";
 export const ATMOSPHERE_RENDER_ORDER = -2_000;
 
 export class AtmosphereRenderer {
+  private readonly lunarSky = new LunarSkyUniforms();
+  private readonly eyeSky = { value: true };
+  private readonly naturalNightExposure = { value: naturalNightLinearExposure(0) };
   private readonly material: THREE.ShaderMaterial;
   private readonly mesh: THREE.Mesh;
   private readonly sunDirection = { value: new THREE.Vector3(0, -1, 0) };
   private readonly sunAltitude = { value: -90.0 };
+  private readonly skyInverseProjection = { value: new THREE.Matrix4() };
+  private readonly skyCameraToWorld = { value: new THREE.Matrix4() };
   private readonly solarDiscTransmission = { value: 1.0 };
   private readonly skyEclipseDimmingFactor = { value: 1.0 };
   private readonly twilight = { value: 1.0 };
   private readonly turbidity = { value: 2.5 };
-  private readonly bortle = { value: 4.0 };
   private readonly artificialBrightness = { value: 0.15 };
   private readonly atmosphereEnabled = { value: true };
   private readonly lightPollutionEnabled = { value: true };
@@ -44,13 +51,18 @@ export class AtmosphereRenderer {
       vertexShader: skyVertexShader,
       fragmentShader: skyFragmentShader,
       uniforms: {
+        ...this.lunarSky.uniforms,
+        u_eyeSky: this.eyeSky,
+        u_naturalNightExposure: this.naturalNightExposure,
+        u_skyInverseProjection: this.skyInverseProjection,
+        u_skyCameraToWorld: this.skyCameraToWorld,
+        u_solarGlowVisible: { value: true },
         u_sunDirectionENU: this.sunDirection,
         u_sunAltitudeDeg: this.sunAltitude,
         u_solarDiscTransmission: this.solarDiscTransmission,
         u_skyEclipseDimmingFactor: this.skyEclipseDimmingFactor,
         u_twilightFactor: this.twilight,
         u_turbidity: this.turbidity,
-        u_bortleClass: this.bortle,
         u_artificialBrightness: this.artificialBrightness,
         u_atmosphereEnabled: this.atmosphereEnabled,
         u_lightPollutionEnabled: this.lightPollutionEnabled,
@@ -69,13 +81,26 @@ export class AtmosphereRenderer {
       },
       depthWrite: false,
       depthTest: false,
-      side: THREE.BackSide,
     });
-    this.mesh = new THREE.Mesh(new THREE.BoxGeometry(2000, 2000, 2000), this.material);
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute([
+      -1, -1, 0, 3, -1, 0, -1, 3, 0,
+    ], 3));
+    this.mesh = new THREE.Mesh(geometry, this.material);
+    this.mesh.onBeforeRender = (_renderer, _scene, camera) => {
+      this.skyInverseProjection.value = camera.projectionMatrixInverse;
+      this.skyCameraToWorld.value = camera.matrixWorld;
+      this.material.uniformsNeedUpdate = true;
+    };
     this.mesh.name = "atmosphere";
     this.mesh.renderOrder = ATMOSPHERE_RENDER_ORDER;
     this.mesh.frustumCulled = false;
     this.parent.add(this.mesh);
+  }
+
+  /** Referències persistents: el cel és el propietari de les textures i de l'estat. */
+  getDirectionalSkyUniforms(): Readonly<Record<string, THREE.IUniform>> {
+    return this.material.uniforms;
   }
 
   setGeometricHorizon(elevationDeg: number): void {
@@ -83,6 +108,7 @@ export class AtmosphereRenderer {
   }
 
   setObservation(snapshot: ObservationSnapshotMessage): void {
+    this.eyeSky.value = snapshot.mode === "eye";
     const p=snapshot.photographicPreview;
     this.material.uniforms.u_photoSkyLevel!.value=activeCapture(snapshot) && p?.referenceDetector
       ? p.skyElectronsPerPixel!*p.digitalGain!/p.fullWellElectrons! : -1;
@@ -96,11 +122,9 @@ export class AtmosphereRenderer {
     this.solarDiscTransmission.value = snapshot.solarDiscTransmission;
     this.skyEclipseDimmingFactor.value = snapshot.skyEclipseDimmingFactor;
     if (snapshot.lightPollutionEnabled && snapshot.bortleClass !== null) {
-      this.bortle.value = snapshot.bortleClass;
       const linear = (snapshot.bortleClass - 1.0) / 8.0;
       this.artificialBrightness.value = snapshot.artificialBrightnessNormalized ?? linear * linear * (3.0 - 2.0 * linear);
     } else {
-      this.bortle.value = 1.0;
       this.artificialBrightness.value = 0.0;
     }
     this.lightPollutionEnabled.value = snapshot.lightPollutionEnabled;
@@ -109,6 +133,15 @@ export class AtmosphereRenderer {
     this.horizonColor.value.setRGB(...snapshot.horizonColorLinear);
     this.groundColor.value.setRGB(...snapshot.groundColorLinear);
 
+  }
+
+  setSolarGlowVisible(visible: boolean): void {
+    this.material.uniforms.u_solarGlowVisible!.value = visible;
+  }
+
+  setLunarSky(state: LunarSkyVisualState | null): void {
+    this.lunarSky.update(state);
+    this.naturalNightExposure.value = naturalNightLinearExposure(state?.adaptationZenithNanoLamberts ?? 0);
   }
 
   setPureColors(enabled: boolean): void {
@@ -178,6 +211,7 @@ export class AtmosphereRenderer {
     this.parent.remove(this.mesh);
     this.mesh.geometry.dispose();
     this.material.dispose();
+    this.lunarSky.dispose();
     if (this.u_skyglowTexture.value) {
       this.u_skyglowTexture.value.dispose();
       this.u_skyglowTexture.value = null;

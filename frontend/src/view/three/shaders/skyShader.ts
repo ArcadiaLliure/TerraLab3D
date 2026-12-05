@@ -1,32 +1,38 @@
+import { LUNAR_SKY_GLSL } from "./lunarSkyShader";
+
 export const skyVertexShader = `
+uniform mat4 u_skyInverseProjection;
+uniform mat4 u_skyCameraToWorld;
 varying vec3 vViewRay;
 
 void main() {
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-    
-    // Atès que aquest mesh es fixa a la càmera, position ja és el vector de vista correcte.
-    vViewRay = position;
+    // Triangle de pantalla: el raig ENU no depèn de cares ni costures d'un cub.
+    vec4 cameraRay = u_skyInverseProjection * vec4(position.xy, 0.0, 1.0);
+    vViewRay = mat3(u_skyCameraToWorld) * cameraRay.xyz;
+    gl_Position = vec4(position.xy, 1.0, 1.0);
 }
 `;
 
-export const skyFragmentShader = `
+export const SKY_RADIANCE_GLSL = `
 uniform vec3 u_sunDirectionENU;
+uniform bool u_solarGlowVisible;
 uniform float u_sunAltitudeDeg;
 uniform float u_solarDiscTransmission;
 uniform float u_skyEclipseDimmingFactor;
 uniform float u_twilightFactor;
 uniform float u_turbidity;
-uniform float u_bortleClass;
 uniform float u_artificialBrightness;
 uniform bool u_atmosphereEnabled;
 uniform bool u_lightPollutionEnabled;
 uniform bool u_pureColors;
+uniform bool u_eyeSky;
+uniform float u_naturalNightExposure;
 uniform int u_diagnosticMode;
 uniform vec3 u_zenithColorLinear;
 uniform vec3 u_horizonColorLinear;
 uniform vec3 u_groundColorLinear;
 uniform float u_geometricHorizonDeg;
-uniform float u_photoSkyLevel;
+${LUNAR_SKY_GLSL}
 
 uniform sampler2D u_skyglowTexture;
 uniform int u_skyglowAzimuths;
@@ -34,26 +40,23 @@ uniform int u_skyglowElevations;
 uniform float u_skyglowElevationStart;
 uniform float u_skyglowElevationStep;
 
-varying vec3 vViewRay;
-
-const float PI = 3.14159265359;
+const float SKY_PI = 3.14159265359;
 
 // sRGB (0.55, 0.51, 0.43) decoded once to linear-sRGB.
 const vec3 COLOR_LP_GLOW = vec3(0.2633, 0.2232, 0.1559);
 
-void main() {
-    vec3 viewDir = normalize(vViewRay);
+// Direcció normalitzada Three/ENU i resultat en RGB lineal de la vista.
+vec3 skyRadianceLinear(vec3 viewDir) {
     
     // Altitud de vista (ENU Y és amunt)
     float viewAlt = asin(clamp(viewDir.y, -1.0, 1.0));
-    float viewAltDeg = viewAlt * 180.0 / PI;
+    float viewAltDeg = viewAlt * 180.0 / SKY_PI;
     
 
     
     if (!u_atmosphereEnabled) {
         // Sense atmosfera: fons negre
-        gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
-        return;
+        return vec3(0.0);
     }
     
     // 1. PALETA COMPARTIDA — resolta una vegada al snapshot del Pas 7.
@@ -66,62 +69,53 @@ void main() {
     vec3 skyColor = mix(horizonColor, zenithColor, zenithBlend);
     if (viewAltDeg < u_geometricHorizonDeg && u_diagnosticMode != 2) {
         // Referència angular del backend. Les malles DEM es dibuixen al davant.
-        vec3 unmappedGround = max(vec3(0.004, 0.006, 0.009), mix(u_groundColorLinear, horizonColor, 0.18));
-        gl_FragColor = vec4(unmappedGround, 1.0);
-        #include <colorspace_fragment>
-        return;
+        return max(vec3(0.004, 0.006, 0.009), mix(u_groundColorLinear, horizonColor, 0.18));
     }
 
-    // Exposició única: fons mitjà del detector de referència, sense l'estirament
-    // visual del cel a ull nu ni el panorama que ja conté estrelles febles.
-    if(u_photoSkyLevel >= 0.0 && u_sunAltitudeDeg < -18.0 && u_diagnosticMode == 0){
-        gl_FragColor=vec4(vec3(u_photoSkyLevel),1.0);
-        #include <colorspace_fragment>
-        return;
-    }
-    
-    // 3. GLOW SOLAR (Scattering)
-    float gamma = acos(clamp(dot(viewDir, u_sunDirectionENU), -1.0, 1.0));
-    
-    if (u_sunAltitudeDeg > -18.0) {
-        // Intensitat base depèn de l'altitud solar
-        float sunIntensity = smoothstep(-18.0, 10.0, u_sunAltitudeDeg);
-        
-        // El glow es concentra al voltant del sol: cos^4(gamma)
-        float glowFactor = pow(max(0.0, cos(gamma)), 4.0);
-        // Ampliat per terbolesa
-        glowFactor *= min(1.0, u_turbidity * 0.5);
-        
-        // Constants are linear-sRGB equivalents of the established sRGB
-        // scattering colours, so output encoding does not brighten them twice.
-        vec3 glowColor = mix(
-            vec3(1.0, 0.6038, 0.1329),
-            vec3(1.0, 1.0, 0.7874),
-            sunIntensity
+    if (u_solarGlowVisible) {
+        // 3. GLOW SOLAR (Scattering)
+        float gamma = acos(clamp(dot(viewDir, u_sunDirectionENU), -1.0, 1.0));
+
+        if (u_sunAltitudeDeg > -18.0) {
+            // Intensitat base depèn de l'altitud solar
+            float sunIntensity = smoothstep(-18.0, 10.0, u_sunAltitudeDeg);
+
+            // El glow es concentra al voltant del sol: cos^4(gamma)
+            float glowFactor = pow(max(0.0, cos(gamma)), 4.0);
+            // Ampliat per terbolesa
+            glowFactor *= min(1.0, u_turbidity * 0.5);
+
+            // Constants are linear-sRGB equivalents of the established sRGB
+            // scattering colours, so output encoding does not brighten them twice.
+            vec3 glowColor = mix(
+                vec3(1.0, 0.6038, 0.1329),
+                vec3(1.0, 1.0, 0.7874),
+                sunIntensity
+            );
+            skyColor += glowColor * glowFactor * sunIntensity * 0.5 * u_solarDiscTransmission;
+        }
+
+        // 3b. AURÈOLA SOLAR ATMOSFÈRICA (Mie, sense lens flare)
+        // Dues escales angulars donen un nucli compacte i una dispersió exterior
+        // suau. La terbolesa amplia l'aurèola; el Sol sota l'horitzó no la dibuixa.
+        float sunAboveHorizon = smoothstep(-0.833, 1.5, u_sunAltitudeDeg);
+        float haze = clamp((u_turbidity - 1.0) / 9.0, 0.0, 1.0);
+        float innerWidthRad = mix(0.018, 0.040, haze);
+        float outerWidthRad = mix(0.055, 0.120, haze);
+        float innerAureole = exp(-gamma / innerWidthRad);
+        float outerAureole = exp(-gamma / outerWidthRad);
+        float lowSunWarmth = 1.0 - smoothstep(3.0, 25.0, u_sunAltitudeDeg);
+        vec3 solarHaloColor = mix(
+            vec3(1.0, 0.6383, 0.2957),
+            vec3(1.0, 0.1195, 0.0072),
+            lowSunWarmth
         );
-        skyColor += glowColor * glowFactor * sunIntensity * 0.5 * u_solarDiscTransmission;
+        float solarHalo = sunAboveHorizon
+            * (innerAureole * mix(0.72, 0.92, haze)
+                + outerAureole * mix(0.10, 0.22, haze));
+        skyColor += solarHaloColor * solarHalo * u_solarDiscTransmission;
     }
 
-    // 3b. AURÈOLA SOLAR ATMOSFÈRICA (Mie, sense lens flare)
-    // Dues escales angulars donen un nucli compacte i una dispersió exterior
-    // suau. La terbolesa amplia l'aurèola; el Sol sota l'horitzó no la dibuixa.
-    float sunAboveHorizon = smoothstep(-0.833, 1.5, u_sunAltitudeDeg);
-    float haze = clamp((u_turbidity - 1.0) / 9.0, 0.0, 1.0);
-    float innerWidthRad = mix(0.018, 0.040, haze);
-    float outerWidthRad = mix(0.055, 0.120, haze);
-    float innerAureole = exp(-gamma / innerWidthRad);
-    float outerAureole = exp(-gamma / outerWidthRad);
-    float lowSunWarmth = 1.0 - smoothstep(3.0, 25.0, u_sunAltitudeDeg);
-    vec3 solarHaloColor = mix(
-        vec3(1.0, 0.6383, 0.2957),
-        vec3(1.0, 0.1195, 0.0072),
-        lowSunWarmth
-    );
-    float solarHalo = sunAboveHorizon
-        * (innerAureole * mix(0.72, 0.92, haze)
-            + outerAureole * mix(0.10, 0.22, haze));
-    skyColor += solarHaloColor * solarHalo * u_solarDiscTransmission;
-    
     // The backend palette already carries the eclipse dimming.  Keep only a
     // modest local contrast response here: applying the full factor twice made
     // totality look like an ordinary black night instead of deep twilight.
@@ -136,7 +130,7 @@ void main() {
         // artificial_only: descartem fons natural i no respectem el commutador ordinari.
         if (hasDirectional) {
             float az = atan(viewDir.x, -viewDir.z);
-            float u = fract(az / (2.0 * PI) + 1.0) + 0.5 / float(u_skyglowAzimuths);
+            float u = fract(az / (2.0 * SKY_PI) + 1.0) + 0.5 / float(u_skyglowAzimuths);
             float elIndex = (viewAltDeg - u_skyglowElevationStart) / u_skyglowElevationStep;
             float v = clamp((elIndex + 0.5) / float(u_skyglowElevations), 0.0, 1.0);
             float lpRadiance = texture2D(u_skyglowTexture, vec2(u, v)).r;
@@ -157,7 +151,7 @@ void main() {
             // (rang 0.0 - 1.5). Podem re-activar la direccionalitat.
             if (hasDirectional) {
                 float az = atan(viewDir.x, -viewDir.z);
-                float u = fract(az / (2.0 * PI) + 1.0) + 0.5 / float(u_skyglowAzimuths);
+                float u = fract(az / (2.0 * SKY_PI) + 1.0) + 0.5 / float(u_skyglowAzimuths);
                 float elIndex = (viewAltDeg - u_skyglowElevationStart) / u_skyglowElevationStep;
                 float v = clamp((elIndex + 0.5) / float(u_skyglowElevations), 0.0, 1.0);
                 
@@ -179,10 +173,37 @@ void main() {
     }
     
     // Clamp final i alpha 1.0
-    gl_FragColor = vec4(clamp(skyColor, 0.0, 1.0), 1.0);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
+    if (u_eyeSky && u_diagnosticMode != 2) {
+        // Mateixa referència en banda V: fons natural + claror lunar, una sola exposició.
+        // La capa artificial anterior és visual i no es tracta com a radiància mesurada.
+        float natural = u_twilightFactor + lunarRelativeBrightness(viewDir);
+        skyColor += vec3(u_naturalNightExposure * natural);
+    }
+    return clamp(skyColor, 0.0, 1.0);
+}
+`;
 
+export const skyFragmentShader = `
+${SKY_RADIANCE_GLSL}
+uniform float u_photoSkyLevel;
+varying vec3 vViewRay;
+
+void main() {
+    vec3 viewDir = normalize(vViewRay);
+    float viewAltDeg = degrees(asin(clamp(viewDir.y, -1.0, 1.0)));
+    bool belowHorizon = viewAltDeg < u_geometricHorizonDeg && u_diagnosticMode != 2;
+    // Exposició única: fons mitjà del detector de referència, sense l'estirament visual.
+    if (u_atmosphereEnabled && !belowHorizon && u_photoSkyLevel >= 0.0
+        && u_sunAltitudeDeg < -18.0 && u_diagnosticMode == 0) {
+        gl_FragColor = vec4(vec3(u_photoSkyLevel), 1.0);
+        #include <colorspace_fragment>
+        return;
+    }
+    gl_FragColor = vec4(skyRadianceLinear(viewDir), 1.0);
+    if (!belowHorizon && u_atmosphereEnabled) {
+        #include <tonemapping_fragment>
+    }
+    #include <colorspace_fragment>
 }
 `;
 

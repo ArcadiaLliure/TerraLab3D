@@ -13,6 +13,7 @@ En canviar la data, l’hora o la ubicació de l’observador:
 - la Lluna manté la posició topocèntrica del Pas 8;
 - varia la cara visible segons la libració;
 - el nord lunar adopta l’orientació aparent correcta;
+- la previsualització del rellotge conserva l’orientació de l’instant quan es deixa anar la barra ([prova de continuïtat en Chromium](../../evidencies/pas8/fase-durant-arrossegament.md#salt-dorientació-en-deixar-anar-la-barra));
 - la rotació respecte de l’horitzó local és correcta;
 - el terminador manté l’orientació física correcta;
 - quart creixent i quart minvant no són simples màscares invertides;

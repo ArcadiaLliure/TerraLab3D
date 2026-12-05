@@ -36,6 +36,11 @@ interface StreamingMeshEntry extends DemTerrainNavigationLayer {
 const DEFAULT_STREAMING_MESH_COUNT = 12;
 const DEFAULT_STREAMING_GPU_BYTES = 256 * 1024 * 1024;
 
+// Les tessel·les de fins al nivell 3 tenen una malla prou fina per a les ombres
+// locals (80–240 m). El frustum del mapa d'ombres acaba de seleccionar les
+// tessel·les properes; les de l’horitzó no participen en cap passada d’ombres.
+const MAX_SHADOW_TILE_SPAN_M = 2_560;
+
 /**
  * Persistent Three.js presentation of the observer-relative DEM mesh.
  *
@@ -137,6 +142,18 @@ export class DemTerrainLayerRenderer {
       mesh.name = `demTerrainTile/${tileKey}`;
       mesh.renderOrder = DEM_TERRAIN_RENDER_ORDER;
       mesh.receiveShadow = true;
+      if (spanM <= MAX_SHADOW_TILE_SPAN_M) {
+        mesh.castShadow = true;
+        // Els faldons de costura no són relleu físic. No els dibuixem al mapa
+        // d’ombres, però es mantenen a la passada de color.
+        let previousStart = 0;
+        let previousCount = Infinity;
+        mesh.onBeforeShadow = () => {
+          ({ start: previousStart, count: previousCount } = geometry.drawRange);
+          geometry.setDrawRange(0, surfaceIndexCount);
+        };
+        mesh.onAfterShadow = () => geometry.setDrawRange(previousStart, previousCount);
+      }
       mesh.visible = former?.mesh.visible ?? false;
       mesh.userData.surfaceFaces = surfaceIndexCount / 3;
       const sampling: TerrainNavigationSampling = {
@@ -176,6 +193,11 @@ export class DemTerrainLayerRenderer {
     this.surfaceUniforms.terrainClip.value.set(layout.eastM, -layout.northM, layout.radiusM);
     this.surfaceUniforms.terrainRadiusM.value = layout.radiusM;
     return true;
+  }
+
+  isActiveShadowTile(tileKey: string): boolean {
+    const mesh = this.terrainTiles.get(tileKey)?.mesh;
+    return mesh?.visible === true && mesh.castShadow;
   }
 
   getResidentTiles(): readonly DemTerrainNavigationLayer[] {
@@ -279,7 +301,9 @@ export class DemTerrainLayerRenderer {
       replacement.name = isStreamingChunk ? "demTerrainStreamChunk" : "demTerrainMeshV3";
       replacement.frustumCulled = false;
       replacement.receiveShadow = true;
-      replacement.castShadow = false;
+      // El detall resident té cost delimitat i no és un fragment panoràmic.
+      // El DEM llunyà i la malla de cobertura continuen només com a receptors.
+      replacement.castShadow = isDetail;
       replacement.renderOrder = DEM_TERRAIN_RENDER_ORDER + Number(isStreamingChunk);
       replacement.visible = !isDetail || this.showLocalDetail;
 
@@ -437,6 +461,9 @@ export class DemTerrainLayerRenderer {
       emissive: new THREE.Color(0x07111a),
       emissiveIntensity: 0.055,
       side: THREE.FrontSide,
+      // El DEM és una superfície, no un volum tancat. La cara superior és
+      // la que veu el llum elevat i ha d’escriure profunditat al mapa d’ombres.
+      shadowSide: THREE.FrontSide,
       polygonOffset: streaming,
       polygonOffsetFactor: streaming ? -1 : 0,
       polygonOffsetUnits: streaming ? -1 : 0,

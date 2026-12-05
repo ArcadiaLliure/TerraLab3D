@@ -1,3 +1,5 @@
+import type { LunarSkyVisualState } from "../domain/lunarSkyVisual";
+
 /**
  * Contractes tipats per a l'estat complet de l'entorn del cel,
  * atmosfera, contaminació lumínica i visibilitat.
@@ -7,11 +9,13 @@
 
 export interface SkyVisibilityState {
   readonly zenithMagnitudeLimit: number;
+  /** Extinció fotomètrica de banda V, en mag/massa d’aire. */
   readonly extinctionCoefficient: number;
   readonly twilightSuppression: number;
   readonly fadeWidthMag: number;
   readonly skyBrightnessNormalized: number;
   readonly useVisualMagnitude?: boolean;
+  readonly lunarContrast?: LunarSkyVisualState;
   readonly displayReferenceMagnitude?: number;
 }
 
@@ -29,6 +33,15 @@ export interface AutomaticLightPollutionEstimate {
   readonly sampledCoverage: number | null;
 }
 
+export interface LunarSkySnapshot {
+  readonly model: string;
+  readonly directionENU: readonly [number, number, number];
+  readonly extinction: number;
+  readonly scaleNanoLamberts: number;
+  readonly zenithNanoLamberts: number;
+  readonly adaptationZenithNanoLamberts: number;
+}
+
 export interface SkyEnvironmentSnapshot {
   readonly generation: number;
   readonly solarSystemGeneration: number;
@@ -42,8 +55,12 @@ export interface SkyEnvironmentSnapshot {
   
   // Atmosphere
   readonly atmosphereEnabled: boolean;
+  /** Terbolesa visual (2 clar, 10 boirós); independent de Bortle. */
   readonly turbidity: number;
   readonly horizonHaze: number;
+  /** Profunditat òptica zenital RGB. El canal verd aproxima V per al disc directe, no per a la dispersió del cel. */
+  readonly lunarOpticalDepthRGB?: readonly [number, number, number];
+  readonly lunarSky?: LunarSkySnapshot | null;
   
   // Light Pollution
   readonly lightPollutionEnabled: boolean;

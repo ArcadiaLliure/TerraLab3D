@@ -167,6 +167,8 @@ export interface SolarSystemPreviewBodyState {
   readonly illuminationFraction: number;
   readonly phaseAngleDeg: number;
   readonly apparentMagnitude: number | null;
+  /** Només Lluna: MOON_ME_DE421 → est, nord, amunt, com a l’estat definitiu. */
+  readonly lunarBodyToENUQuaternion?: readonly [number, number, number, number];
 }
 
 export interface SolarSystemPreviewSnapshot {

@@ -341,6 +341,7 @@ class SpiceEphemerisAdapter:
         *,
         include_lunar_shadow_geometry: bool = False,
         include_body_orientation: bool = True,
+        include_lunar_orientation: bool = False,
         allow_unknown_radius: bool = False,
         optional_body_ids: tuple[str, ...] = (),
     ) -> AstronomicalEventEphemeris:
@@ -377,7 +378,9 @@ class SpiceEphemerisAdapter:
                     try:
                         bodies.append(self._event_body(
                             spice, body_id, et, observer_position, earth_frame, icrf_to_enu,
-                            include_body_orientation=include_body_orientation,
+                            include_body_orientation=include_body_orientation or (
+                                include_lunar_orientation and body_id == "moon"
+                            ),
                             allow_unknown_radius=allow_unknown_radius,
                         ))
                     except (ValueError, spice.utils.exceptions.SpiceyError):
@@ -505,10 +508,15 @@ class SpiceEphemerisAdapter:
         )
         body_to_icrf_quaternion = None
         north_position_angle = None
+        lunar_body_to_enu_quaternion = None
         if include_body_orientation and body_frame is not None:
             try:
                 body_to_icrf = _matrix3(spice.pxform(body_frame, "J2000", et))
                 body_to_icrf_quaternion = rotation_matrix_to_quaternion(body_to_icrf)
+                if body_id == "moon":
+                    lunar_body_to_enu_quaternion = rotation_matrix_to_quaternion(
+                        matrix3_multiply(icrf_to_enu, body_to_icrf)
+                    )
                 pole_icrf = normalize_vector(
                     matrix3_apply(body_to_icrf, (0.0, 0.0, 1.0))
                 )
@@ -519,6 +527,7 @@ class SpiceEphemerisAdapter:
             except Exception:
                 body_to_icrf_quaternion = None
                 north_position_angle = None
+                lunar_body_to_enu_quaternion = None
         return ApparentEventBody(
             body_id=body_id,
             naif_id=naif_id,
@@ -530,6 +539,7 @@ class SpiceEphemerisAdapter:
             physical_radius_km=radius_km,
             body_to_icrf_quaternion=body_to_icrf_quaternion,
             north_pole_position_angle_deg=north_position_angle,
+            lunar_body_to_enu_quaternion=lunar_body_to_enu_quaternion,
         )
 
     def _event_body_definition(

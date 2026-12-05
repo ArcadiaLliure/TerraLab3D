@@ -52,6 +52,8 @@ export class SceneLightingController {
   private _snapshotApplyCount = 0;
   private _staleSnapshotCount = 0;
   private _lastBridgeBytes = 0;
+  private sunVisible = true;
+  private moonVisible = true;
   private eclipseAppearance: EclipseSceneAppearance | null = null;
 
   constructor(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
@@ -143,6 +145,14 @@ export class SceneLightingController {
     this.shadowController.updateCamera(cameraPosition, timestampMs);
   }
 
+  setDirectSourcesVisible(sun: boolean, moon: boolean): void {
+    if (sun === this.sunVisible && moon === this.moonVisible) return;
+    this.sunVisible = sun;
+    this.moonVisible = moon;
+    this.shadowController.setSourcesVisible(sun, moon);
+    if (this.displayed !== null) this.applyState(this.displayed);
+  }
+
   setShadowQuality(quality: ShadowQuality): void {
     this.shadowController.setQuality(quality);
   }
@@ -181,19 +191,19 @@ export class SceneLightingController {
   }
 
   private applyState(snapshot: LightingEnvironmentSnapshot): void {
-    applyDirectLight(this.sunLight, snapshot.sun);
-    applyDirectLight(this.moonLight, snapshot.moon);
+    applyDirectLight(this.sunLight, snapshot.sun, this.sunVisible);
+    applyDirectLight(this.moonLight, snapshot.moon, this.moonVisible);
     const sunDirection = threeFromEnu(snapshot.sun.directionToSourceENU).normalize();
     const moonDirection = threeFromEnu(snapshot.moon.directionToSourceENU).normalize();
     this.shadowController.applySunDirection(
       sunDirection,
-      snapshot.sun.enabled && snapshot.sun.intensity > 0,
-      snapshot.sun.intensity,
+      this.sunLight.intensity > 0,
+      this.sunLight.intensity,
     );
     this.shadowController.applyMoonDirection(
       moonDirection,
-      snapshot.moon.enabled && snapshot.moon.intensity > 0,
-      snapshot.moon.intensity,
+      this.moonLight.intensity > 0,
+      this.moonLight.intensity,
     );
     applyDiffuseLight(this.diffuseSkyLight, snapshot.skyDiffuse);
     if (this.eclipseAppearance !== null) {
@@ -229,9 +239,9 @@ function applyVisualEclipseAppearance(
   diffuse.intensity *= exposure / contrast;
 }
 
-function applyDirectLight(light: THREE.DirectionalLight, state: DirectLightState): void {
+function applyDirectLight(light: THREE.DirectionalLight, state: DirectLightState, visible: boolean): void {
   light.color.setRGB(...state.colorLinear);
-  light.intensity = state.enabled ? state.intensity : 0;
+  light.intensity = visible && state.enabled ? state.intensity : 0;
 }
 
 function applyDiffuseLight(light: THREE.HemisphereLight, state: DiffuseSkyLightState): void {

@@ -247,6 +247,7 @@ trajectory.dispose();
 
 const moonParent = new THREE.Group();
 const moon = new MoonSurfaceRenderer(moonParent, () => undefined as never);
+moon.connectDirectionalSky({});
 const beforeMaterials = moon.metrics().materialBuildCount;
 moon.updateEclipse(lunarState("total"));
 moon.setPresentationScale(100);
@@ -273,7 +274,7 @@ moon.mesh.material.onBeforeCompile(shader as never, {} as never);
 assert(shader.fragmentShader.includes("uMoonEclipseShadowOffset"), "Moon shader receives a spatial shadow offset");
 assert(shader.fragmentShader.includes("moonShadowDistance"), "Moon shadow boundary is per fragment");
 assert(shader.fragmentShader.includes("moonFragmentToSun"), "solar overlap is evaluated independently for each lunar fragment");
-assert(shader.fragmentShader.includes("mix(moonAtmosphericOpacity, 1.0, moonOverSolarDisc)"), "only Moon pixels over the Sun become opaque");
+assert(shader.fragmentShader.includes("diffuseColor.a = terrainDisc"), "the eye Moon occludes the Sun regardless of phase");
 assert(shader.fragmentShader.includes("sampleMoonTerrainLimb"), "LOLA limb profile shapes the occulting edge in the Moon shader");
 assert(shader.fragmentShader.includes("terrainDisc * mix"), "terrain valleys reveal the real solar disc below");
 assert("uMoonSolarOccultationEnabled" in shader.uniforms, "solar occultation is a persistent Moon uniform");

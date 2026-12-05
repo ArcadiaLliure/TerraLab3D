@@ -457,6 +457,7 @@ alta eixampla l'aurèola a `5°`.
 - Les qualitats d'ombra són `off`, `low=512`, `medium=1024` i `high=2048`.
 - Les ombres solars tenen prioritat; les lunars queden opcionals/desactivades
   sense desactivar la llum lunar.
+- El relleu DEM proper pot projectar i rebre ombres amb els llums direccionals existents. No es modifica l'escala visual de llum lunar per fer visible l'ombra. Tessel·les de fins a 2.560 m i detall resident, dins del frustum local; la malla panoràmica i els faldons entre tessel·les no projecten ombres. [Validació de les ombres sobre DEM](../../evidencies/pas8/ombres-dem-llum-lunar.md).
 - La shadow camera local es recentra per texels i només s'invalida per direcció,
   canvi de regió, geometria o qualitat.
 
@@ -538,3 +539,7 @@ sessió WebGL real per completar aquesta part de l'evidència obligatòria.
 - Sense shadow maps o amb pressupost insuficient: qualitat `off`, PBR disponible.
 - `HemisphereLight` és una aproximació substituïble, no una dada científica.
 - No hi ha autoexposure, HDR fotogràfic, scattering volumètric nou ni eclipsis.
+
+### Controls de presentació de les fonts
+
+En aquesta vista, amagar el Sol o la Lluna al panell **Cel → Sistema solar** emmascara la llum directa i les ombres locals de la font escollida. El control mestre aplica la mateixa màscara a tots dos sense perdre els controls individuals. Cap canvi de visibilitat modifica l'instant de simulació, la fase lunar o els snapshots científics. El fons diürn/crepuscular i l'hemisferi de llum difusa es mantenen. El control **Llum lunar del cel** del [pas 7.1-E](../pendent/7.1-e-lluna.md) només ajusta la contribució atmosfèrica, no la llum sobre el terreny.

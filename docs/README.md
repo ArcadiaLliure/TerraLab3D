@@ -18,7 +18,7 @@ La [millora del realisme estel·lar](evidencies/pas19.1/realisme-estellar/README
 
 > **Punt de represa general: [Subfita 7.1-D — SQM zenital i Bortle de referència](tasques/pendent/7.1-d-zenit-sqm.md).** La [subfita 7.1-C](tasques/completat/7.1-c-dispersio.md) ha verificat la dispersió artificial de punt fix (pendent calibratge zenital). La pròxima tasca executable de la seqüència general és la Subfita 7.1-D per calibrar la dispersió contra mesures SQM zenitals i establir el Bortle de referència. El [Pas 24](tasques/pendent/pas24-cataleg-recursos-descarregues.md) continua parcial.
 
-> **Itinerari de claror lunar:** la [Subfita 7.1-E](tasques/pendent/7.1-e-lluna.md) defineix un primer lliurament a ull nu amb fons i contrast estel·lar compartits. Desenvolupament a `moon_glow`, sense substituir el punt de represa general.
+> **Itinerari de claror lunar:** la [Subfita 7.1-E](tasques/pendent/7.1-e-lluna.md) defineix un primer lliurament a ull nu amb fons i contrast estel·lar compartits, amb [aurèola local](evidencies/pas7.1-e/validacio-aureola.md) i cua ampla. Prototip optatiu a `moon_glow` (**Cel → Atmosfera Visual → Llum lunar del cel**) i composició atmosfèrica compartida del disc a ull nu. La llum direccional i les [ombres locals del relleu](evidencies/pas8/ombres-dem-llum-lunar.md) són independents d’aquest control. No es modifica el punt de represa general.
 
 > **Fita transversal oberta — [Pas 5.1, catàleg estel·lar SIMBAD](tasques/pendent/pas5.1-cataleg-estellar-simbad.md) (`parcial`):** selector SIMBAD/Gaia/Combinat integrat a `main`; resten obertes l'homologació astromètrica/fotomètrica ampliada (`V > 8`, deu constel·lacions pendents, dobletes) i la revisió de drets individuals de redistribució comercial. [Arrencada i evidències](evidencies/pas5.1/README.md).
 
@@ -95,7 +95,7 @@ Els números 18 i 20 queden reservats com a traça històrica: meteorologia s'ha
 | 5.1 | [Catàleg estel·lar SIMBAD](tasques/pendent/pas5.1-cataleg-estellar-simbad.md) | `parcial` | 5, 6, 7, 7.4, 12, 13, 19, 23 |
 | 7.1 | [Nova vertical científica de llum nocturna](tasques/pendent/7.1.md) | `parcial` | Pas 7, font VIIRS 2024 |
 | 7.1-D | [SQM zenital i Bortle de referència](tasques/pendent/7.1-d-zenit-sqm.md) | `pendent` | 7.1-C i calibratge |
-| 7.1-E | [Claror lunar dispersada](tasques/pendent/7.1-e-lluna.md) | `pendent` | Contracte de composició |
+| 7.1-E | [Claror lunar dispersada](tasques/pendent/7.1-e-lluna.md) | `pendent` (prototip parcial) | Contracte de composició |
 | 7.1-F | [Integració de punt fix](tasques/pendent/7.1-f-integracio.md) | `pendent` | 7.1-C, D i E |
 | 7.2 | [Continuïtat en navegació 3D](tasques/pendent/7.2.md) | `pendent` | 7.1-C/F |
 | 7.3 | [Llums nocturns terrestres procedimentals](tasques/pendent/7.3.md) | `suspès` | 7.1-B; vectorització geogràfica |

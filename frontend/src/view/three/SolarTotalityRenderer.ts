@@ -65,6 +65,7 @@ export class SolarTotalityRenderer {
   private presentationRadius = 900_000;
   private disposed = false;
   private previewActive = false;
+  private sourceVisible = true;
   readonly geometryBuildCount = 2;
   readonly materialBuildCount = 2;
 
@@ -109,6 +110,12 @@ export class SolarTotalityRenderer {
     }
   }
 
+  setSourceVisible(visible: boolean): void {
+    if (visible === this.sourceVisible) return;
+    this.sourceVisible = visible;
+    this.apply();
+  }
+
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
@@ -120,7 +127,7 @@ export class SolarTotalityRenderer {
   }
 
   private apply(): void {
-    if (this.previewActive) {
+    if (this.previewActive || !this.sourceVisible) {
       this.root.visible = false;
       return;
     }

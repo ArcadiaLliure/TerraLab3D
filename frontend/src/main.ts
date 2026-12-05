@@ -55,6 +55,7 @@ import type {
 } from "./contracts/astronomical_event_contracts";
 import type { TrajectoryConfiguration } from "./view/ui/components/TrajectoryVisibilityPanel";
 import type { SkyEnvironmentSnapshot } from "./contracts/sky_environment_contracts";
+import { lunarSkyVisualState } from "./domain/lunarSkyVisual";
 import type { NavigationMode } from "./contracts/navigation";
 
 // ─── Picking (Pas 6) ─────────────────────────────────────────────────
@@ -115,6 +116,7 @@ function main(): void {
 
   // 1.5. Sky environment
   const atmosphereRenderer = new AtmosphereRenderer(sceneHost.getCelestialRoot());
+  sceneHost.getSolarSystemRenderer().connectDirectionalSky(atmosphereRenderer.getDirectionalSkyUniforms());
   // El fons de l'atmosfera ja pinta el límit geomètric sense inventar una superfície.
   sceneHost.getHorizonLayerRenderer().setVisible(false);
   // Default to true, SkyPage will manage this later
@@ -162,6 +164,17 @@ function main(): void {
   let lastSkyglowMetadata: any = null;
   let lastSkyglowBuffer: Float32Array | null = null;
   let lastSkyEnvironment: SkyEnvironmentSnapshot | null = null;
+  let lunarSkyEnabled = false;
+  let lunarSkyEyeMode = true;
+  let artificialOnlySky = false;
+  function refreshLunarSky(): void {
+    const sky = lastSkyEnvironment;
+    const lunar = lunarSkyEnabled && lunarSkyEyeMode && !artificialOnlySky && sky?.atmosphereEnabled
+      && sceneHost.getSolarSystemRenderer().isSourceShown("moon")
+      ? lunarSkyVisualState(sky.lunarSky, sky.twilightFactor) : null;
+    atmosphereRenderer.setLunarSky(lunar);
+    sceneHost.getStarFieldRenderer().setLunarSky(lunar);
+  }
 
   const selectedTrajectoryTarget = (): ObservableTrajectoryTarget | null => {
     const state = selectionController.getState();
@@ -367,10 +380,16 @@ function main(): void {
     onStarLayerToggled: (visible) => sceneHost.getStarFieldRenderer().setVisible(visible),
     onNgcToggled: (visible) => sceneHost.getDeepSkyRenderer().setVisible(visible),
     onAtmosphereToggled: (enabled) => bridge.sendSetAtmosphereEnabled(enabled),
+    onLunarSkyToggled: (enabled) => {
+      lunarSkyEnabled = enabled;
+      refreshLunarSky();
+    },
     onLightPollutionToggled: (enabled) => bridge.sendSetLightPollutionEnabled(enabled),
     onLightPollutionModeChanged: (mode) => bridge.sendSetLightPollutionMode(mode),
     onDiagnosticModeChanged: (mode) => {
       atmosphereRenderer.setDiagnosticMode(mode);
+      artificialOnlySky = mode === 2;
+      refreshLunarSky();
       if (mode === 2 && terrainWorldAnchor) {
         bridge.requestSkyglowSnapshot(terrainWorldAnchor.latitudeDeg, terrainWorldAnchor.longitudeDeg, currentObserverElevationM ?? undefined);
       }
@@ -454,7 +473,15 @@ function main(): void {
     onMagnitudeLimitChanged: (mag) => bridge.sendSetManualMagnitudeLimit(mag),
     onPureColorsToggled: (pure) => atmosphereRenderer.setPureColors(pure),
     onSolarSystemVisibilityChanged: (part, visible) => {
-      sceneHost.getSolarSystemRenderer().setVisibility(part, visible);
+      const solarRenderer = sceneHost.getSolarSystemRenderer();
+      solarRenderer.setVisibility(part, visible);
+      if (part === "system" || part === "sun" || part === "moon") {
+        const sun = solarRenderer.isSourceShown("sun");
+        const moon = solarRenderer.isSourceShown("moon");
+        atmosphereRenderer.setSolarGlowVisible(sun);
+        refreshLunarSky();
+        sceneHost.getLightingController().setDirectSourcesVisible(sun, moon);
+      }
       if (part === "orbits") {
         satelliteOrbitsVisible = visible;
         requestRepresentativeOrbits();
@@ -1168,7 +1195,10 @@ function main(): void {
     },
     onBinaryResourceReady(metadata, bufferPayload) {
       if (metadata.role === "terrain_tile") {
-        sceneHost.getDemTerrainLayerRenderer().applyTileResource(metadata, bufferPayload);
+        const terrain = sceneHost.getDemTerrainLayerRenderer();
+        if (terrain.applyTileResource(metadata, bufferPayload) && terrain.isActiveShadowTile(metadata.tileKey)) {
+          sceneHost.getLightingController().invalidateShadowGeometry();
+        }
         return;
       }
       if (metadata.role === "horizon_profile") {
@@ -1285,6 +1315,9 @@ function main(): void {
     onObservationSnapshot(snapshot) {
       observationController?.present(snapshot);
       atmosphereRenderer.setObservation(snapshot);
+      lunarSkyEyeMode = snapshot.mode === "eye";
+      sceneHost.getSolarSystemRenderer().setMoonEyeMode(lunarSkyEyeMode);
+      refreshLunarSky();
       skyPage.presentObservationMode(snapshot.mode);
     },
     onObservationError(error) {
@@ -1332,6 +1365,7 @@ function main(): void {
       lastSkyEnvironment = snapshot;
       currentSkyVisibilityState = snapshot.visibility;
       atmosphereRenderer.updateEnvironment(snapshot);
+      refreshLunarSky();
       sceneHost.getSolarSystemRenderer().updateEnvironment(snapshot);
       sceneHost.getStarFieldRenderer().updateVisibilityUniforms(snapshot.visibility);
       sceneHost.getDeepSkyRenderer().updateVisibilityUniforms(snapshot.visibility);
@@ -1361,6 +1395,7 @@ function main(): void {
       lastSkyEnvironment = sky;
       currentSkyVisibilityState = sky.visibility;
       atmosphereRenderer.updateEnvironment(sky);
+      refreshLunarSky();
       solarRenderer.updateEnvironment(sky);
       sceneHost.getStarFieldRenderer().updateVisibilityUniforms(sky.visibility);
       sceneHost.getDeepSkyRenderer().updateVisibilityUniforms(sky.visibility);
@@ -1466,6 +1501,7 @@ function main(): void {
       observationController?.dispose();
       observationHUD.dispose();
       opticsPanel.dispose();
+      atmosphereRenderer.dispose();
       sceneHost.dispose();
       diagnostics.dispose();
       locationPage.dispose();

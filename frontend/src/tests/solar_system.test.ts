@@ -312,12 +312,14 @@ phaseRenderer.updateSnapshot({
   moon: { ...baseMoon, bodyToSunDirectionENU: [0, 1, 0], orientation: moonOrientation },
   planets: [{ ...baseVenus, bodyToSunDirectionENU: [0, 1, 0] }],
 });
+const newLunarRotation = [Math.SQRT1_2, 0, 0, Math.SQRT1_2] as const;
 const phasePreview = {
   generation: 1, observerGeneration: 1,
   // El Sol no ha d'arribar necessàriament el primer del paquet.
   bodies: [baseVenus, baseMoon, phaseBase.sun].map((value, i) => ({
     ...value, directionENU: (i === 0 ? [0, 1, 0] : i === 1 ? [0, 0, 1] : [1, 0, 0]) as [number, number, number],
     distanceKm: i === 0 ? 2 : i === 1 ? 1 : 10,
+    ...(i === 1 ? { lunarBodyToENUQuaternion: newLunarRotation } : {}),
   })),
 };
 assert(phaseRenderer.updatePreviewSnapshot(phasePreview), "phase preview accepts reversed body order");
@@ -329,8 +331,15 @@ near(newMoonLight.distanceTo(new THREE.Vector3(10, 0, 1).normalize()), 0, 1e-12,
   "lunar phase material receives the current preview vector, not its old orientation light");
 near(phaseLightDirectionThree(renderedVenus, renderedSun).distanceTo(new THREE.Vector3(10, -2, 0).normalize()),
   0, 1e-12, "planet phase uses current preview distances and directions");
-assert(renderedMoon.orientation?.bodyToENUQuaternion === moonOrientation.bodyToENUQuaternion,
-  "lunar texture quaternion is not recalculated during preview");
+assert(renderedMoon.orientation?.bodyToENUQuaternion === newLunarRotation,
+  "lunar texture uses the quaternion of the preview instant");
+assert(phaseRenderer.updatePreviewSnapshot({
+  ...phasePreview, generation: 2,
+  bodies: phasePreview.bodies.map(({ lunarBodyToENUQuaternion: _rotation, ...value }) => value),
+}), "preview without optional orientation data is accepted");
+const fallbackMoon = phaseRenderer.getBodyObject("moon")!.userData.apparentState as SolarSystemBodyState;
+assert(fallbackMoon.orientation?.bodyToENUQuaternion === moonOrientation.bodyToENUQuaternion,
+  "missing preview orientation preserves the authoritative fallback");
 assert(moonOrientation.moonToSunDirectionENU[1] === 1, "lunar authoritative orientation is not mutated");
 phaseRenderer.dispose();
 
@@ -414,8 +423,8 @@ assert(
     && !activeMoonMaterial.depthWrite
     && activeMoonMaterial.emissive.getHex() === 0x000000
     && activeMoonMaterial.color.getHex() === 0xffffff
-    && activeMoonMaterial.customProgramCacheKey() === LUNAR_INDEPENDENT_LIGHTING_CACHE_KEY,
-  "the LRO material restores the Pas 8 atmospheric phase transparency without fill light",
+    && activeMoonMaterial.customProgramCacheKey() === `${LUNAR_INDEPENDENT_LIGHTING_CACHE_KEY}-legacy`,
+  "the standalone optical fallback preserves the original Pas 8 material",
 );
 near(
   lunarAtmosphericOpacity(0),

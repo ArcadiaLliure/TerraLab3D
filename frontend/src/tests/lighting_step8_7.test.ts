@@ -4,10 +4,10 @@ import type { LightingEnvironmentSnapshot } from "../contracts/lighting_environm
 import type { SolarSystemBodyState } from "../contracts/solar_system_contracts";
 import {
   LUNAR_INDEPENDENT_LIGHTING_CACHE_KEY,
-  LUNAR_NIGHT_SIDE_VISIBILITY,
   MoonSurfaceRenderer,
-  lunarAtmosphericOpacity,
 } from "../view/three/MoonSurfaceRenderer";
+import { lunarDiscAirMass, lunarDiscTransmission } from "../domain/lunarDiscAtmosphere";
+import { AtmosphereRenderer } from "../view/three/AtmosphereRenderer";
 import { threeFromEnu } from "../view/three/celestialCoordinates";
 import { SceneLightingController } from "../view/three/lighting/SceneLightingController";
 import { pbrDiffuseResponse } from "../view/three/materials/PBRMaterialPolicy";
@@ -250,6 +250,22 @@ assert(
   "the budgeted scheduler eventually refreshes both active shadow maps",
 );
 
+const diffuseBeforeVisibilityToggle = lighting.diffuseSkyLight.intensity;
+lighting.setDirectSourcesVisible(true, false);
+assert(lighting.sunLight.intensity > 0 && lighting.sunLight.castShadow, "hiding the Moon preserves the solar source");
+assert(lighting.moonLight.intensity === 0 && !lighting.moonLight.castShadow, "hidden Moon has no direct light or shadow map");
+const lunarShadowsWhileHidden = lighting.metrics().shadow.moonShadowUpdateCount;
+lighting.setShadowQuality("medium");
+lighting.applySnapshot({ ...exactLighting, generation: 103 }, 0, 105_000, "preview");
+lighting.update(106_000, new THREE.Vector3(100, 2, -20));
+assert(lighting.moonLight.intensity === 0 && !lighting.moonLight.castShadow, "timeline and quality changes cannot revive the hidden Moon");
+assert(lighting.metrics().shadow.moonShadowUpdateCount === lunarShadowsWhileHidden, "hidden source never schedules a shadow");
+lighting.setDirectSourcesVisible(false, true);
+assert(lighting.sunLight.intensity === 0 && !lighting.sunLight.castShadow, "hidden Sun has no direct light or shadow map");
+assert(lighting.moonLight.intensity === exactLighting.moon.intensity && lighting.moonLight.castShadow, "shown Moon restores the current measured source state");
+assert(lighting.diffuseSkyLight.intensity === diffuseBeforeVisibilityToggle, "UI visibility does not change diffuse daylight");
+lighting.setDirectSourcesVisible(true, true);
+
 const worldRoot = new THREE.Group();
 const navigation = new NavigationWorld();
 navigation.prepare(worldRoot);
@@ -294,7 +310,10 @@ assert(
 );
 
 const lunarParent = new THREE.Group();
+const atmosphere = new AtmosphereRenderer(lunarParent);
 const moon = new MoonSurfaceRenderer(lunarParent);
+const sharedSkyUniforms = atmosphere.getDirectionalSkyUniforms();
+moon.connectDirectionalSky(sharedSkyUniforms);
 moon.updateState(moonState([1, 0, 0]), threeFromEnu([1, 0, 0]), true);
 assert(moon.root.getObjectByProperty("isLight", true) === undefined, "Moon subtree contains no scene light");
 const lunarMaterial = moon.mesh.material;
@@ -335,12 +354,39 @@ assert(
     && !shaderProbe.fragmentShader.includes("<lights_fragment_begin>"),
   "lunar shader consumes no global light accumulation",
 );
-near(
-  lunarAtmosphericOpacity(0),
-  LUNAR_NIGHT_SIDE_VISIBILITY,
-  1e-12,
-  "non-illuminated lunar terrain remains atmosphere-integrated, never an opaque black ball",
-);
+assert(lunarUniforms.u_zenithColorLinear === sharedSkyUniforms.u_zenithColorLinear,
+  "the lunar material uses the live sky radiance uniforms, not a copied palette");
+assert(lunarUniforms.u_lunarSkyScale === sharedSkyUniforms.u_lunarSkyScale,
+  "the shared background includes scattered lunar light when enabled");
+assert(shaderProbe.fragmentShader.includes("outgoingLight * uMoonTransmissionRGB + skyRadianceLinear"),
+  "linear transmission acts on the result of lunar surface and eclipse lighting");
+assert(shaderProbe.fragmentShader.includes("diffuseColor.a = terrainDisc;"),
+  "the eye-mode silhouette is independent of phase");
+moon.setEyeMode(false);
+assert(lunarUniforms.uMoonEyeAtmosphere?.value === false, "camera and telescope retain their prior presentation");
+moon.setEyeMode(true);
+assert(lunarUniforms.uMoonEyeAtmosphere?.value === true, "returning to eye mode restores composition without recompilation");
+
+// Fixacions del contracte Python: kV=.25, terbolesa 2,5 i 8.
+const opticalDepth = [0.15696984564227617, 0.23025850929940458, 0.3663451893657769] as const;
+const denseOpticalDepth = [0.392909948406742, 0.5234272297580946, 0.7361767300069927] as const;
+const [high, medium, low] = [45, 10, 2].map(h => lunarDiscTransmission(opticalDepth, h));
+near(lunarDiscAirMass(90), 1, 1e-12, "one air mass at zenith");
+near(lunarDiscAirMass(2), 19.433245107572002, 1e-8, "Kasten–Young at two degrees");
+near(high![1], 10 ** (-0.4 * 0.25 * lunarDiscAirMass(45)), 1e-12, "V-band total attenuation is applied once");
+for (const channel of [0, 1, 2] as const) {
+  assert(high![channel] > medium![channel] && medium![channel] > low![channel] && low![channel] > 0,
+    "transmission falls continuously in each channel toward the horizon");
+}
+for (const h of [45, 10, 2]) {
+  const clean = lunarDiscTransmission(opticalDepth, h);
+  const hazy = lunarDiscTransmission(denseOpticalDepth, h);
+  assert(clean[0] > clean[1] && clean[1] > clean[2], "short wavelengths disperse more");
+  assert(hazy[0] < clean[0] && hazy[2] / hazy[0] < clean[2] / clean[0],
+    "more aerosols attenuate and warm the same line of sight");
+}
+const disabled = lunarDiscTransmission([0, 0, 0], 2);
+assert(disabled.every(t => t === 1), "no atmosphere means unit transmission");
 
 const terrainColorBefore = terrainMaterial.color.clone();
 const worldSunIntensityBefore = lighting.sunLight.intensity;
@@ -352,6 +398,7 @@ assert(
 );
 
 moon.dispose();
+atmosphere.dispose();
 navigation.dispose();
 lighting.dispose();
 lighting.dispose();
