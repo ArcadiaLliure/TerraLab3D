@@ -319,7 +319,7 @@ const phasePreview = {
   bodies: [baseVenus, baseMoon, phaseBase.sun].map((value, i) => ({
     ...value, directionENU: (i === 0 ? [0, 1, 0] : i === 1 ? [0, 0, 1] : [1, 0, 0]) as [number, number, number],
     distanceKm: i === 0 ? 2 : i === 1 ? 1 : 10,
-    lunarBodyToENUQuaternion: i === 1 ? newLunarRotation : undefined,
+    ...(i === 1 ? { lunarBodyToENUQuaternion: newLunarRotation } : {}),
   })),
 };
 assert(phaseRenderer.updatePreviewSnapshot(phasePreview), "phase preview accepts reversed body order");
@@ -335,7 +335,7 @@ assert(renderedMoon.orientation?.bodyToENUQuaternion === newLunarRotation,
   "lunar texture uses the quaternion of the preview instant");
 assert(phaseRenderer.updatePreviewSnapshot({
   ...phasePreview, generation: 2,
-  bodies: phasePreview.bodies.map(value => ({ ...value, lunarBodyToENUQuaternion: undefined })),
+  bodies: phasePreview.bodies.map(({ lunarBodyToENUQuaternion: _rotation, ...value }) => value),
 }), "preview without optional orientation data is accepted");
 const fallbackMoon = phaseRenderer.getBodyObject("moon")!.userData.apparentState as SolarSystemBodyState;
 assert(fallbackMoon.orientation?.bodyToENUQuaternion === moonOrientation.bodyToENUQuaternion,
