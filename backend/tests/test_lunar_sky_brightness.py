@@ -23,11 +23,6 @@ def direction(altitude, azimuth=0.0):
     return sun_direction_enu(altitude, azimuth)
 
 
-def estimate(direction_enu, mag, k, eclipse, turbidity=2.5):
-    depth = lunar_optical_depth_rgb(k, turbidity)
-    return estimate_lunar_sky(direction_enu, mag, k, eclipse, source_optical_depth_v=depth[1])
-
-
 def azimuth_at_separation(lunar_alt, sky_alt, separation):
     h_moon, h_sky, rho = map(math.radians, (lunar_alt, sky_alt, separation))
     return math.degrees(math.acos(
@@ -38,33 +33,28 @@ def azimuth_at_separation(lunar_alt, sky_alt, separation):
 
 @pytest.mark.parametrize("phase,altitude,expected", [(0, 60, 28.75), (90, 60, 2.62), (120, 60, 0.76), (0, 8, 16.59)])
 def test_independent_examples(phase, altitude, expected):
-    lunar = estimate(direction(altitude), magnitude(phase), 0.20, 1)
+    lunar = estimate_lunar_sky(direction(altitude), magnitude(phase), 0.20, 1)
     assert lunar is not None
     azimuth = azimuth_at_separation(altitude, 45, 45)
-    # La referència KS conserva exactament l'altra massa d'aire per a la dispersió.
-    up = direction(altitude)[1]
-    correction = 10 ** (-0.4 * 0.20 * (airmass_from_altitude_deg(altitude) - airmass(up)))
-    assert lunar.brightness_nl(direction(45, azimuth)) / REFERENCE_SKY_NL == pytest.approx(
-        expected * correction, abs=0.018,
-    )
+    assert lunar.brightness_nl(direction(45, azimuth)) / REFERENCE_SKY_NL == pytest.approx(expected, abs=0.018)
 
 
 def test_limb_horizon_and_eclipse():
-    full = estimate(direction(45), magnitude(0), .25, 1)
-    eclipse = estimate(direction(45), magnitude(0), .25, .2)
+    full = estimate_lunar_sky(direction(45), magnitude(0), .25, 1)
+    eclipse = estimate_lunar_sky(direction(45), magnitude(0), .25, .2)
     assert eclipse and full
     same_direction = direction(45)
     assert math.isfinite(full.brightness_nl(same_direction))
     assert full.brightness_nl(same_direction) > full.brightness_nl(direction(45, 60)) > 0
     assert eclipse.brightness_nl(same_direction) == pytest.approx(full.brightness_nl(same_direction) * .2)
     assert full.brightness_nl(direction(-5)) == 0
-    assert estimate(direction(0), magnitude(0), .25, 1) is None
-    assert estimate(direction(50), float("nan"), .25, 1) is None
-    assert estimate(direction(50), None, .25, 1) is None
-    assert estimate(direction(50), magnitude(0), 0, 1) is None
-    assert estimate(direction(50), magnitude(0), .25, 0) is None
-    low = estimate(direction(.01), magnitude(0), .25, 1)
-    above = estimate(direction(2), magnitude(0), .25, 1)
+    assert estimate_lunar_sky(direction(0), magnitude(0), .25, 1) is None
+    assert estimate_lunar_sky(direction(50), float("nan"), .25, 1) is None
+    assert estimate_lunar_sky(direction(50), None, .25, 1) is None
+    assert estimate_lunar_sky(direction(50), magnitude(0), 0, 1) is None
+    assert estimate_lunar_sky(direction(50), magnitude(0), .25, 0) is None
+    low = estimate_lunar_sky(direction(.01), magnitude(0), .25, 1)
+    above = estimate_lunar_sky(direction(2), magnitude(0), .25, 1)
     assert low and above and low.scale_nl < above.scale_nl * .001
 
 
@@ -81,7 +71,7 @@ def test_composer_preserves_moonless_metrics_and_does_not_use_ridge_as_switch():
     assert active.lunar_sky is not None
     assert active.lunar_sky.scale_nl == pytest.approx(
         SCATTERING_SCALE * 10 ** (-0.4 * (moon.apparent_magnitude + 16.57))
-        * math.exp(-depth[1] * airmass_from_altitude_deg(8)),
+        * 10 ** (-0.4 * .25 * airmass(moon.direction_enu[1])),
     )
     assert active.visibility == base.visibility
     assert (active.bortle_class, active.sqm_zenith) == (base.bortle_class, base.sqm_zenith)
@@ -94,16 +84,36 @@ def test_composer_preserves_moonless_metrics_and_does_not_use_ridge_as_switch():
 def test_same_lunar_flux_reduces_glow_as_the_moon_goes_down():
     altitude = 4.57
     mag = -12.31
-    high = estimate(direction(45), mag, .25, 1)
-    low = estimate(direction(altitude), mag, .25, 1)
-    dust = estimate(direction(altitude), mag, .25, 1, turbidity=6)
-    quarter = estimate(direction(altitude), magnitude(90), .25, 1)
-    assert high and low and dust and quarter
-    depth = lunar_optical_depth_rgb(.25, 2.5)
+    high = estimate_lunar_sky(direction(45), mag, .25, 1)
+    low = estimate_lunar_sky(direction(altitude), mag, .25, 1)
+    quarter = estimate_lunar_sky(direction(altitude), magnitude(90), .25, 1)
+    assert high and low and quarter
     assert low.scale_nl / high.scale_nl == pytest.approx(
-        math.exp(-depth[1] * (airmass_from_altitude_deg(altitude) - airmass_from_altitude_deg(45)))
+        10 ** (-0.4 * .25 * (airmass(direction(altitude)[1]) - airmass(direction(45)[1])))
     )
-    old = SCATTERING_SCALE * 10 ** (-0.4 * (mag + 16.57)) * math.exp(-depth[1] * airmass(direction(altitude)[1]))
-    assert 0.22 < low.scale_nl / old < 0.24
-    assert dust.scale_nl < low.scale_nl
+    direct_depth = lunar_optical_depth_rgb(.25, 2.5)[1]
+    direct_transmission = math.exp(-direct_depth * airmass_from_altitude_deg(altitude))
+    scattering_transmission = 10 ** (-0.4 * .25 * airmass(direction(altitude)[1]))
+    assert scattering_transmission > 4 * direct_transmission
     assert quarter.scale_nl / low.scale_nl == pytest.approx(10 ** (-0.4 * (magnitude(90) - mag)))
+
+
+@pytest.mark.parametrize("moon_alt,sky_alt,separation,phase,measured", [
+    (8, 73, 68, 48, 206),
+    (10, 52, 45, 48, 380),
+    (16, 29, 16, 49, 1255),
+])
+def test_published_mauna_kea_photometry(moon_alt, sky_alt, separation, phase, measured):
+    # Taula 1 KS91, 4 gener 1991. Mateixes condicions que el model empíric,
+    # no una validació independent de la seva generalització al Priorat.
+    k = .116
+    azimuth = azimuth_at_separation(moon_alt, sky_alt, separation)
+    los = direction(sky_alt, azimuth)
+    lunar = estimate_lunar_sky(direction(moon_alt), magnitude(phase), k, 1)
+    assert lunar
+    predicted = lunar.brightness_nl(los)
+    erroneous_direct_ratio = (
+        10 ** (-0.4 * k * (airmass_from_altitude_deg(moon_alt) - airmass(direction(moon_alt)[1])))
+    )
+    assert abs(predicted - measured) < abs(predicted * erroneous_direct_ratio - measured)
+    assert predicted == pytest.approx(measured, rel=.12)

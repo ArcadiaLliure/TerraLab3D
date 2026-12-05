@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { LunarSkyUniforms } from "./LunarSkyUniforms";
+import { naturalNightLinearExposure } from "../../domain/naturalNightDisplay";
 import type { LunarSkyVisualState } from "../../domain/lunarSkyVisual";
 
 import type { SkyEnvironmentSnapshot } from "../../contracts/sky_environment_contracts";
@@ -15,6 +16,8 @@ export const ATMOSPHERE_RENDER_ORDER = -2_000;
 
 export class AtmosphereRenderer {
   private readonly lunarSky = new LunarSkyUniforms();
+  private readonly eyeSky = { value: true };
+  private readonly naturalNightExposure = { value: naturalNightLinearExposure(0) };
   private readonly material: THREE.ShaderMaterial;
   private readonly mesh: THREE.Mesh;
   private readonly sunDirection = { value: new THREE.Vector3(0, -1, 0) };
@@ -49,6 +52,8 @@ export class AtmosphereRenderer {
       fragmentShader: skyFragmentShader,
       uniforms: {
         ...this.lunarSky.uniforms,
+        u_eyeSky: this.eyeSky,
+        u_naturalNightExposure: this.naturalNightExposure,
         u_skyInverseProjection: this.skyInverseProjection,
         u_skyCameraToWorld: this.skyCameraToWorld,
         u_solarGlowVisible: { value: true },
@@ -103,6 +108,7 @@ export class AtmosphereRenderer {
   }
 
   setObservation(snapshot: ObservationSnapshotMessage): void {
+    this.eyeSky.value = snapshot.mode === "eye";
     const p=snapshot.photographicPreview;
     this.material.uniforms.u_photoSkyLevel!.value=activeCapture(snapshot) && p?.referenceDetector
       ? p.skyElectronsPerPixel!*p.digitalGain!/p.fullWellElectrons! : -1;
@@ -133,7 +139,10 @@ export class AtmosphereRenderer {
     this.material.uniforms.u_solarGlowVisible!.value = visible;
   }
 
-  setLunarSky(state: LunarSkyVisualState | null): void { this.lunarSky.update(state); }
+  setLunarSky(state: LunarSkyVisualState | null): void {
+    this.lunarSky.update(state);
+    this.naturalNightExposure.value = naturalNightLinearExposure(state?.zenithNanoLamberts ?? 0);
+  }
 
   setPureColors(enabled: boolean): void {
     this.pureColors.value = enabled;

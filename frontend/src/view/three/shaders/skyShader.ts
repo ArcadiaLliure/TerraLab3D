@@ -25,6 +25,8 @@ uniform float u_artificialBrightness;
 uniform bool u_atmosphereEnabled;
 uniform bool u_lightPollutionEnabled;
 uniform bool u_pureColors;
+uniform bool u_eyeSky;
+uniform float u_naturalNightExposure;
 uniform int u_diagnosticMode;
 uniform vec3 u_zenithColorLinear;
 uniform vec3 u_horizonColorLinear;
@@ -171,10 +173,11 @@ vec3 skyRadianceLinear(vec3 viewDir) {
     }
     
     // Clamp final i alpha 1.0
-    if (u_diagnosticMode != 2) {
-        // Transferència visual acotada; no suma VIIRS amb unitats fotomètriques.
-        float lunar = lunarRelativeBrightness(viewDir);
-        skyColor += vec3(0.82, 0.89, 1.0) * (0.0014 * lunar / (1.0 + 0.012 * lunar));
+    if (u_eyeSky && u_diagnosticMode != 2) {
+        // Mateixa referència en banda V: fons natural + claror lunar, una sola exposició.
+        // La capa artificial anterior és visual i no es tracta com a radiància mesurada.
+        float natural = u_twilightFactor + lunarRelativeBrightness(viewDir);
+        skyColor += vec3(u_naturalNightExposure * natural);
     }
     return clamp(skyColor, 0.0, 1.0);
 }

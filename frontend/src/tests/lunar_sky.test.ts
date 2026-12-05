@@ -1,5 +1,6 @@
 import { Group, Mesh, ShaderMaterial } from "three";
 import { lunarContrastPenalty, lunarRelativeBrightness, lunarSkyVisualState } from "../domain/lunarSkyVisual";
+import { naturalNightLinearExposure } from "../domain/naturalNightDisplay";
 import { AtmosphereRenderer } from "../view/three/AtmosphereRenderer";
 import { StarFieldRenderer } from "../view/three/StarFieldRenderer";
 import { StarVisibilityEvaluator } from "../view/three/picking/StarVisibilityEvaluator";
@@ -17,6 +18,13 @@ const snapshot = {
 const state = lunarSkyVisualState(snapshot, 1);
 assert(state);
 assert(!lunarSkyVisualState(snapshot, 0));
+assert(!lunarSkyVisualState({ ...snapshot, zenithNanoLamberts: NaN }, 1));
+assert(lunarSkyVisualState(snapshot, .5)?.zenithNanoLamberts === 500);
+const moonlessExposure = naturalNightLinearExposure(0);
+assert(moonlessExposure > 0 && moonlessExposure < .001, "el cel natural fosc no és negre");
+assert(naturalNightLinearExposure(NaN) === moonlessExposure);
+const skyExposure = naturalNightLinearExposure(snapshot.zenithNanoLamberts);
+assert(skyExposure < moonlessExposure, "l’adaptació no augmenta l’exposició quan el zenit s’aclareix");
 assert(!lunarSkyVisualState({ ...snapshot, extinction: 0.2 }, 1));
 assert(lunarRelativeBrightness(state, 0, up, up) > lunarRelativeBrightness(state, 0, up, -up));
 assert(lunarRelativeBrightness(state, 0, -up, up) === 0);
@@ -28,10 +36,12 @@ const texture = uniforms.u_lunarSkyLut!.value;
 const revision = texture.version;
 atmosphere.setLunarSky(state);
 assert(uniforms.u_lunarSkyScale!.value > 0);
+assert(uniforms.u_naturalNightExposure!.value === skyExposure);
 assert(uniforms.u_lunarSkyDirection!.value.equals({ x: 0, y: up, z: -up }));
 assert(texture.version === revision);
 atmosphere.setLunarSky(null);
 assert(Number(uniforms.u_lunarSkyScale!.value) === 0);
+assert(uniforms.u_naturalNightExposure!.value === moonlessExposure);
 
 const field = new StarFieldRenderer();
 field.updateVisibilityUniforms(DEFAULT_SKY_VISIBILITY);

@@ -9,6 +9,7 @@ export const LUNAR_VISUAL_CONTRAST_COEFFICIENT = 1.25;
 export interface LunarSkyVisualState {
   readonly directionENU: readonly [number, number, number];
   readonly scaleRelative: number;
+  readonly zenithNanoLamberts: number;
 }
 
 export function lunarSkyVisualState(
@@ -17,9 +18,14 @@ export function lunarSkyVisualState(
   if (!snapshot || snapshot.model !== LUNAR_SKY_MODEL
       || Math.abs(snapshot.extinction - LUNAR_SKY_EXTINCTION) > 1e-8
       || !Number.isFinite(snapshot.scaleNanoLamberts) || snapshot.scaleNanoLamberts <= 0
-      || nightFactor <= 0) return null;
-  return { directionENU: snapshot.directionENU, scaleRelative:
-    snapshot.scaleNanoLamberts * Math.min(1, nightFactor) / LUNAR_REFERENCE_SKY_NL };
+      || !Number.isFinite(snapshot.zenithNanoLamberts) || snapshot.zenithNanoLamberts < 0
+      || !Number.isFinite(nightFactor) || nightFactor <= 0) return null;
+  const weight = Math.min(1, nightFactor);
+  return {
+    directionENU: snapshot.directionENU,
+    scaleRelative: snapshot.scaleNanoLamberts * weight / LUNAR_REFERENCE_SKY_NL,
+    zenithNanoLamberts: snapshot.zenithNanoLamberts * weight,
+  };
 }
 
 export function lunarRelativeBrightness(

@@ -165,7 +165,6 @@ class SkyEnvironmentComposer:
             estimate_lunar_sky(
                 moon.direction_enu, moon.apparent_magnitude,
                 atmosphere.extinction_coefficient, lunar_transmission,
-                source_optical_depth_v=lunar_depth[1],
             )
             if self.atmosphere_enabled and moon is not None else None
         )

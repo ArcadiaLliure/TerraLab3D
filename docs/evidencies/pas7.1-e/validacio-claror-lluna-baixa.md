@@ -1,4 +1,6 @@
-# La claror de la Lluna baixa segueix l’extinció del disc
+# Comparativa històrica: claror de la Lluna baixa
+
+> El model híbrid d’aquesta comparativa s’ha substituït després de contrastar-lo amb la fotometria publicada. Vegeu [dispersió i exposició actuals](validacio-dispersio-exposicio.md).
 
 ![Mateixa zona de cel amb la claror anterior i la corregida, i amb el control desactivat](claror-lluna-baixa.webp)
 
