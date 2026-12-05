@@ -55,7 +55,7 @@ import type {
 } from "./contracts/astronomical_event_contracts";
 import type { TrajectoryConfiguration } from "./view/ui/components/TrajectoryVisibilityPanel";
 import type { SkyEnvironmentSnapshot } from "./contracts/sky_environment_contracts";
-import { DEFAULT_LUNAR_SKY_ENABLED, lunarSkyVisualState } from "./domain/lunarSkyVisual";
+import { DEFAULT_LUNAR_SKY_ENABLED, lunarBackgroundZenithReference, lunarSkyVisualState } from "./domain/lunarSkyVisual";
 import type { NavigationMode } from "./contracts/navigation";
 
 // ─── Picking (Pas 6) ─────────────────────────────────────────────────
@@ -171,7 +171,7 @@ function main(): void {
     const sky = lastSkyEnvironment;
     const lunar = lunarSkyEnabled && lunarSkyEyeMode && !artificialOnlySky && sky?.atmosphereEnabled
       && sceneHost.getSolarSystemRenderer().isSourceShown("moon")
-      ? lunarSkyVisualState(sky.lunarSky, sky.twilightFactor) : null;
+      ? lunarSkyVisualState(sky.lunarSky, sky.twilightFactor, lunarBackgroundZenithReference(sky)) : null;
     atmosphereRenderer.setLunarSky(lunar);
     sceneHost.getStarFieldRenderer().setLunarSky(lunar);
   }

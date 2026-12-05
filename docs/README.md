@@ -20,7 +20,7 @@ La [millora del realisme estel·lar](evidencies/pas19.1/realisme-estellar/README
 
 > **Punt de represa general: [Subfita 7.1-D — SQM zenital i Bortle de referència](tasques/pendent/7.1-d-zenit-sqm.md).** La [subfita 7.1-C](tasques/completat/7.1-c-dispersio.md) ha verificat la dispersió artificial de punt fix (pendent calibratge zenital). La pròxima tasca executable de la seqüència general és la Subfita 7.1-D per calibrar la dispersió contra mesures SQM zenitals i establir el Bortle de referència. El [Pas 24](tasques/pendent/pas24-cataleg-recursos-descarregues.md) continua parcial.
 
-> **Claror lunar:** [7.1-E](tasques/completat/7.1-e-lluna.md) lliurada a ull nu, activa per defecte amb control independent del disc i la llum directa. [Comparativa cromàtica amb cel serè i bruma](evidencies/pas7.1-e/validacio-dispersio-cromatica.md).
+> **Claror lunar:** [7.1-E](tasques/completat/7.1-e-lluna.md) lliurada a ull nu, activa per defecte amb control independent del disc i la llum directa. [Dispersió cromàtica](evidencies/pas7.1-e/validacio-dispersio-cromatica.md) i [prova fotomètrica del disc baix](evidencies/pas7.1-e/validacio-fotometria-disc.md).
 
 > **Catàlegs estel·lars:** el [Pas 5.1](tasques/completat/pas5.1-cataleg-estellar-simbad.md) tanca l’ús de la biblioteca local SIMBAD/Gaia/Combinat; no autoritza la redistribució del snapshot. Les comprovacions ampliades segueixen al Pas 38.
 

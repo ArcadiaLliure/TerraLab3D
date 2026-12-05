@@ -70,7 +70,7 @@ export const STAR_VERTEX_SHADER = /* glsl */ `
     float effectiveLimit = u_zenithMagnitudeLimit
       - extinction
       - u_twilightSuppression
-      - ((!u_photographic && !u_telescopeVisualMode) ? lunarContrastPenalty(directionWorld) : 0.0);
+      - ((!u_photographic && !u_telescopeVisualMode) ? lunarContrastPenalty(directionWorld, u_extinctionCoefficient) : 0.0);
     float contrastMagnitude = vMagnitude;
     vAlpha = 1.0 - smoothstep(
       effectiveLimit - u_fadeWidthMag,

@@ -1,4 +1,4 @@
-import type { LunarSkySnapshot } from "../contracts/sky_environment_contracts";
+import type { LunarSkySnapshot, SkyEnvironmentSnapshot } from "../contracts/sky_environment_contracts";
 import {
   LUNAR_AEROSOL_ALBEDO, LUNAR_AEROSOL_G, LUNAR_ISOTROPIC_PHASE,
   LUNAR_SKY_AIRMASS, LUNAR_SKY_MODEL, LUNAR_SKY_SAMPLES,
@@ -6,11 +6,26 @@ import {
 
 export const DEFAULT_LUNAR_SKY_ENABLED = true;
 export const LUNAR_VISUAL_CONTRAST_COEFFICIENT = 1.25;
+// Geometria de capa emissora de referència (Van Rhijn, altura efectiva de 90 km).
+export const AIRGLOW_EARTH_RADIUS_RATIO_SQUARED = (6371 / (6371 + 90)) ** 2;
+
+export function lunarBackgroundZenithReference(sky: SkyEnvironmentSnapshot): number {
+  if (!sky.lightPollutionEnabled) return 1;
+  let sqm = sky.sqmZenith;
+  if (sqm === null && (sky.lightPollutionSource === "manual_bortle" ||
+      sky.lightPollutionSource === "manual_magnitude")) {
+    // Inversa de la relació NELM–SQM d'Unihedron ja documentada al backend.
+    const limit = Math.max(3, Math.min(7.6, sky.visibility.zenithMagnitudeLimit));
+    sqm = 5 * (4.316 - Math.log10(10 ** ((7.93 - limit) / 5) - 1));
+  }
+  return sqm === null || !Number.isFinite(sqm) ? 1 : 10 ** (.4 * Math.max(0, Math.min(10, 21.5 - sqm)));
+}
 
 export interface LunarSkyVisualState {
   readonly directionENU: readonly [number, number, number];
   readonly scaleRelative: number;
   readonly moonAirmass: number;
+  readonly backgroundZenithRelative: number;
   readonly molecularDepthRGB: readonly [number, number, number];
   readonly aerosolDepthRGB: readonly [number, number, number];
   readonly zenithNanoLamberts: number;
@@ -18,7 +33,7 @@ export interface LunarSkyVisualState {
 }
 
 export function lunarSkyVisualState(
-  snapshot: LunarSkySnapshot | null | undefined, nightFactor: number,
+  snapshot: LunarSkySnapshot | null | undefined, nightFactor: number, backgroundZenithRelative = 1,
 ): LunarSkyVisualState | null {
   if (!snapshot || snapshot.model !== LUNAR_SKY_MODEL
       || !Number.isFinite(snapshot.incidentRatio) || snapshot.incidentRatio <= 0
@@ -34,6 +49,7 @@ export function lunarSkyVisualState(
     directionENU: snapshot.directionENU,
     scaleRelative: snapshot.incidentRatio * weight,
     moonAirmass: snapshot.moonAirmass,
+    backgroundZenithRelative,
     molecularDepthRGB: snapshot.molecularDepthRGB,
     aerosolDepthRGB: snapshot.aerosolDepthRGB,
     zenithNanoLamberts: snapshot.zenithNanoLamberts * weight,
@@ -62,10 +78,17 @@ export function lunarRelativeBrightness(
 
 export function lunarContrastPenalty(
   state: LunarSkyVisualState, east: number, up: number, north: number,
+  extinctionCoefficient = 0,
 ): number {
-  // Resposta relativa inicial (arrel del fons), no fotometria de detecció calibrada.
+  if (up < 0) return 0;
+  const u = Math.min(1, up);
+  const airglowProjection = 1 / Math.sqrt(1 - AIRGLOW_EARTH_RADIUS_RATIO_SQUARED * (1 - u * u));
+  const relativeTransmission = 10 ** (-.4 * extinctionCoefficient * (sightlineAirmass(u) - 1));
+  const natural = Math.max(1, airglowProjection * relativeTransmission);
+  const background = natural + Math.max(0, state.backgroundZenithRelative - 1);
+  // Penalització incremental respecte del fons sense Lluna, no una segona extinció de l'estrella.
   return LUNAR_VISUAL_CONTRAST_COEFFICIENT
-    * Math.log10(1 + lunarRelativeBrightness(state, east, up, north));
+    * Math.log10(1 + lunarRelativeBrightness(state, east, up, north) / background);
 }
 
 function sightlineAirmass(up: number): number {

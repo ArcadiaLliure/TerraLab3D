@@ -1,6 +1,10 @@
 import * as THREE from "three";
 
 import { lunarDiscTransmission } from "../../domain/lunarDiscAtmosphere";
+import {
+  LROC_REFERENCE_ALBEDO_V, LUNAR_DISPLAY_MEAN_CEILING, LUNAR_DISPLAY_SHOULDER, LUNAR_DISPLAY_WHITE_CDM2,
+  LUNAR_HIGHLIGHT_KNEE, LUNAR_HIGHLIGHT_SPAN, lunarDiscPhotometricGain,
+} from "../../domain/lunarDiscPhotometry";
 import { SKY_RADIANCE_GLSL } from "./shaders/skyShader";
 
 import type { SkyEnvironmentSnapshot } from "../../contracts/sky_environment_contracts";
@@ -25,7 +29,7 @@ const MIP_FACTOR = 4 / 3;
 const MAX_TERRAIN_LIMB_SAMPLES = 1024;
 /** Terme de compatibilitat de la càmera i el telescopi (pas 8). */
 export const LUNAR_NIGHT_SIDE_VISIBILITY = 0.015;
-export const LUNAR_INDEPENDENT_LIGHTING_CACHE_KEY = "moon-disc-directional-atmosphere-v1";
+export const LUNAR_INDEPENDENT_LIGHTING_CACHE_KEY = "moon-disc-directional-photometry-v2";
 
 export type MoonTextureLoad = (
   url: string,
@@ -71,6 +75,10 @@ export class MoonSurfaceRenderer {
   private skyUniforms: Readonly<Record<string, THREE.IUniform>> | null = null;
   private readonly eyeMode = { value: true };
   private discOpticalDepth: readonly [number, number, number] = NO_LUNAR_OPTICAL_DEPTH;
+  private readonly photometricScale = {value: 0};
+  private readonly photometricMean = {value: 0};
+  private readonly photometricWeight = {value: 0};
+  private readonly photometricNight = {value: 0};
   private readonly transmissionRGB: [number, number, number] = [1, 1, 1];
   private readonly transmission = { value: new THREE.Vector3(1, 1, 1) };
   private atmosphericAltitudeDeg = NaN;
@@ -136,6 +144,8 @@ export class MoonSurfaceRenderer {
       this.daylightNeutral,
       this.eyeMode,
       this.transmission,
+      this.photometricScale, this.photometricMean, this.photometricWeight, this.photometricNight,
+      FALLBACK_COLOR.g,
       () => this.skyUniforms,
       this.eclipseShadowOffset,
       this.eclipseShadowRadii,
@@ -158,6 +168,8 @@ export class MoonSurfaceRenderer {
       this.daylightNeutral,
       this.eyeMode,
       this.transmission,
+      this.photometricScale, this.photometricMean, this.photometricWeight, this.photometricNight,
+      LROC_REFERENCE_ALBEDO_V,
       () => this.skyUniforms,
       this.eclipseShadowOffset,
       this.eclipseShadowRadii,
@@ -300,6 +312,10 @@ export class MoonSurfaceRenderer {
     }
     this.phaseLightDirection.value.copy(lightDirectionThree).normalize();
     this.updateAtmosphericPath(moon.altitudeDeg);
+    const photometry = lunarDiscPhotometricGain(moon.apparentMagnitude, moon.angularRadiusDeg, moon.phaseAngleDeg);
+    this.photometricScale.value = photometry.scale;
+    this.photometricMean.value = photometry.mean;
+    this.photometricWeight.value = photometry.weight;
     this.bodyVisible = visible;
     this.mesh.userData.apparentState = moon;
     this.surfaceMesh.userData.apparentState = moon;
@@ -324,6 +340,7 @@ export class MoonSurfaceRenderer {
 
   updateEnvironment(snapshot: SkyEnvironmentSnapshot): void {
     this.daylightVeil.value = lunarDaylightVeil(snapshot);
+    this.photometricNight.value = THREE.MathUtils.smoothstep(snapshot.twilightFactor, .65, .98);
     this.discOpticalDepth = snapshot.atmosphereEnabled
       ? snapshot.lunarOpticalDepthRGB ?? NO_LUNAR_OPTICAL_DEPTH
       : NO_LUNAR_OPTICAL_DEPTH;
@@ -480,6 +497,11 @@ function installLunarSurfaceShader(
   daylightNeutral: THREE.IUniform<THREE.Color>,
   eyeMode: THREE.IUniform<boolean>,
   transmission: THREE.IUniform<THREE.Vector3>,
+  photometricScale: THREE.IUniform<number>,
+  photometricMean: THREE.IUniform<number>,
+  photometricWeight: THREE.IUniform<number>,
+  photometricNight: THREE.IUniform<number>,
+  referenceAlbedo: number,
   getSkyUniforms: () => Readonly<Record<string, THREE.IUniform>> | null,
   eclipseShadowOffset: THREE.IUniform<THREE.Vector2>,
   eclipseShadowRadii: THREE.IUniform<THREE.Vector2>,
@@ -502,6 +524,11 @@ function installLunarSurfaceShader(
     if (skyUniforms !== null) Object.assign(shader.uniforms, skyUniforms);
     shader.uniforms.uMoonEyeAtmosphere = eyeMode;
     shader.uniforms.uMoonTransmissionRGB = transmission;
+    shader.uniforms.uMoonPhotometricScale = photometricScale;
+    shader.uniforms.uMoonPhotometricMean = photometricMean;
+    shader.uniforms.uMoonPhotometricWeight = photometricWeight;
+    shader.uniforms.uMoonPhotometricNight = photometricNight;
+    shader.uniforms.uMoonReferenceAlbedo = {value: referenceAlbedo};
     shader.uniforms.uMoonLightDirectionThree = lightDirection;
     shader.uniforms.uMoonDaylightVeil = daylightVeil;
     shader.uniforms.uMoonDaylightNeutral = daylightNeutral;
@@ -539,6 +566,11 @@ function installLunarSurfaceShader(
           skyUniforms !== null ? SKY_RADIANCE_GLSL : "",
           "uniform bool uMoonEyeAtmosphere;",
           "uniform vec3 uMoonTransmissionRGB;",
+          "uniform float uMoonPhotometricScale;",
+          "uniform float uMoonPhotometricMean;",
+          "uniform float uMoonPhotometricWeight;",
+          "uniform float uMoonPhotometricNight;",
+          "uniform float uMoonReferenceAlbedo;",
           "uniform vec3 uMoonLightDirectionThree;",
           "uniform float uMoonDaylightVeil;",
           "uniform vec3 uMoonDaylightNeutral;",
@@ -621,7 +653,25 @@ function installLunarSurfaceShader(
           "float terrainDisc = mix(1.0, 1.0 - smoothstep(terrainLimbRadiusScale - terrainEdgeWidth, terrainLimbRadiusScale + terrainEdgeWidth, normalizedMoonRadius), uMoonTerrainLimbEnabled);",
           "if (unifiedMoonDisc) {",
           skyUniforms !== null
-            ? "  outgoingLight = outgoingLight * uMoonTransmissionRGB + skyRadianceLinear(moonFragmentDirection);"
+            ? [
+              "  vec3 reflected = outgoingLight * uMoonTransmissionRGB;",
+              "  vec3 luminance = reflected * (uMoonPhotometricScale / uMoonReferenceAlbedo);",
+              "  float maxTransmission = max(uMoonTransmissionRGB.r, max(uMoonTransmissionRGB.g, uMoonTransmissionRGB.b));",
+              "  float meanPeak = uMoonPhotometricMean * maxTransmission;",
+              `  float whiteRelative = meanPeak / ${LUNAR_DISPLAY_WHITE_CDM2.toFixed(1)};`,
+              "  float shoulder = log(whiteRelative + sqrt(1.0 + whiteRelative * whiteRelative));",
+              `  float mappedMean = ${LUNAR_DISPLAY_MEAN_CEILING} * shoulder / (shoulder + ${LUNAR_DISPLAY_SHOULDER});`,
+              // El mateix guany per a tot el disc preserva els detalls; només es comprimeixen les llums altes.
+              "  vec3 exposed = luminance * (mappedMean / max(meanPeak, 1e-6));",
+              "  float peak = max(exposed.r, max(exposed.g, exposed.b));",
+              `  float knee = ${LUNAR_HIGHLIGHT_KNEE};`,
+              `  float span = ${LUNAR_HIGHLIGHT_SPAN.toFixed(2)};`,
+              "  float mapped = peak <= knee ? peak : knee + span * (1.0 - exp(-(peak - knee) / span));",
+              // Preservem l'ombra d'eclipsi tal com era, amb transició local pel perfil d'ombra.
+              "  float weight = uMoonPhotometricNight * uMoonPhotometricWeight * (1.0 - clamp(moonUmbra + moonPenumbra, 0.0, 1.0));",
+              "  vec3 disc = mix(reflected, exposed * (mapped / max(peak, 1e-6)), weight);",
+              "  outgoingLight = disc + skyRadianceLinear(moonFragmentDirection);",
+            ].join("\n")
             : "",
           "  diffuseColor.a = terrainDisc;",
           "} else {",

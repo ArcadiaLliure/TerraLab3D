@@ -1,4 +1,7 @@
 import { Group, Mesh, ShaderMaterial } from "three";
+import { lunarDiscMeanLuminance, lunarDiscPhotometricGain } from "../domain/lunarDiscPhotometry";
+import { lunarBackgroundZenithReference } from "../domain/lunarSkyVisual";
+import type { SkyEnvironmentSnapshot } from "../contracts/sky_environment_contracts";
 import { lunarContrastPenalty, lunarRelativeBrightness, lunarSkyVisualState } from "../domain/lunarSkyVisual";
 import { naturalNightLinearExposure } from "../domain/naturalNightDisplay";
 import { AtmosphereRenderer } from "../view/three/AtmosphereRenderer";
@@ -9,6 +12,18 @@ import { DEFAULT_SKY_VISIBILITY } from "../contracts/sky_visibility_defaults";
 function assert(condition: unknown, message = "regressió del model lunar"): asserts condition {
   if (!condition) throw new Error(message);
 }
+
+const full = lunarDiscMeanLuminance(-12.5, .25);
+const fullGain = lunarDiscPhotometricGain(-12.5, .25, 0);
+const quadratureGain = lunarDiscPhotometricGain(-12.5, .25, 90);
+assert(full !== null && full > 2800 && full < 4500);
+assert(Math.abs(fullGain.scale * 2/3 - full) < 1e-8);
+assert(Math.abs(quadratureGain.scale / fullGain.scale - Math.PI) < 1e-8);
+assert(Math.abs(lunarDiscMeanLuminance(-13.5, .25)! / full - 10 ** .4) < 1e-10);
+assert(Math.abs(lunarDiscMeanLuminance(-12.5, .5)! / full - .25) < 1e-5);
+assert(lunarDiscPhotometricGain(null, .25, 0).weight === 0);
+assert(lunarDiscPhotometricGain(-5, .25, 180).weight === 0);
+assert(lunarDiscPhotometricGain(-6, .25, 170).weight === .5);
 
 const up = Math.SQRT1_2;
 const snapshot = {
@@ -42,6 +57,21 @@ assert(at(0) / at(.6) < 1.002 && at(5) > at(25), "gradient continu, sense nucli 
 assert(Math.abs(close - 80.805) < .15, "mateixa integració de la columna que al backend");
 const hazy = {...state, aerosolDepthRGB: [.24, .32, .40] as const};
 
+const back = (lightPollutionEnabled: boolean, sqmZenith: number | null,
+  lightPollutionSource: SkyEnvironmentSnapshot["lightPollutionSource"]) =>
+  lunarBackgroundZenithReference({lightPollutionEnabled, sqmZenith, lightPollutionSource,
+    visibility: {...DEFAULT_SKY_VISIBILITY, zenithMagnitudeLimit: 6.1}} as SkyEnvironmentSnapshot);
+assert(back(false, 19, "dataset") === 1);
+assert(Math.abs(back(true, 19, "dataset") - 10) < 1e-10);
+assert(back(true, null, "manual_bortle") > 1.5);
+assert(back(true, null, "fallback") === 1);
+const brightBackground = {...state, backgroundZenithRelative: 10};
+const brightPenalty = lunarContrastPenalty(brightBackground, 0, up, up, .25);
+const clearPenalty = lunarContrastPenalty(state, 0, up, up, .25);
+assert(brightPenalty < clearPenalty && brightPenalty > 0);
+assert(lunarRelativeBrightness(brightBackground, 0, up, up) === close);
+assert(lunarContrastPenalty(brightBackground, 0, up, -up, .25) < brightPenalty);
+
 const skyRoot = new Group();
 const atmosphere = new AtmosphereRenderer(skyRoot);
 const uniforms = ((skyRoot.children[0] as Mesh).material as ShaderMaterial).uniforms;
@@ -65,7 +95,7 @@ const direction = {x: 0, y: up, z: -up};
 const base = StarVisibilityEvaluator.evaluate(1, 45, DEFAULT_SKY_VISIBILITY, true, direction);
 const withMoon = StarVisibilityEvaluator.evaluate(1, 45, field.getVisibilityState()!, true, direction);
 assert(withMoon.visible);
-assert(Math.abs(base.effectiveLimit - withMoon.effectiveLimit - lunarContrastPenalty(state, 0, up, up)) < 1e-10);
+assert(Math.abs(base.effectiveLimit - withMoon.effectiveLimit - lunarContrastPenalty(state, 0, up, up, DEFAULT_SKY_VISIBILITY.extinctionCoefficient)) < 1e-10);
 const faintMag = Math.min(withMoon.effectiveLimit + 0.05, base.effectiveLimit - .1);
 assert(StarVisibilityEvaluator.evaluate(faintMag, 45, DEFAULT_SKY_VISIBILITY, true, direction).visible);
 assert(!StarVisibilityEvaluator.evaluate(faintMag, 45, field.getVisibilityState()!, true, direction).visible);

@@ -358,7 +358,7 @@ assert(lunarUniforms.u_zenithColorLinear === sharedSkyUniforms.u_zenithColorLine
   "the lunar material uses the live sky radiance uniforms, not a copied palette");
 assert(lunarUniforms.u_lunarSkyScale === sharedSkyUniforms.u_lunarSkyScale,
   "the shared background includes scattered lunar light when enabled");
-assert(shaderProbe.fragmentShader.includes("outgoingLight * uMoonTransmissionRGB + skyRadianceLinear"),
+assert(shaderProbe.fragmentShader.includes("outgoingLight = disc + skyRadianceLinear"),
   "linear transmission acts on the result of lunar surface and eclipse lighting");
 assert(shaderProbe.fragmentShader.includes("diffuseColor.a = terrainDisc;"),
   "the eye-mode silhouette is independent of phase");

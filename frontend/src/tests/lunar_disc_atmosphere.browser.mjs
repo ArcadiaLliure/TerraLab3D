@@ -43,21 +43,27 @@ const { outputFiles } = await build({ bundle: true, write: false, stdin: {
       blocker.renderOrder = -205;
       scene.add(blocker);
       const gl = renderer.getContext();
-      const probe = (x, y) => {
-        const sample = new Uint8Array(10 * 10 * 4);
-        gl.readPixels(x - 5, y - 5, 10, 10, gl.RGBA, gl.UNSIGNED_BYTE, sample);
+      const probe = (x, y, side=10) => {
+        const sample = new Uint8Array(side * side * 4);
+        gl.readPixels(Math.round(x - side / 2), Math.round(y - side / 2), side, side, gl.RGBA, gl.UNSIGNED_BYTE, sample);
         const rgb = [0, 0, 0];
         for (let i = 0; i < sample.length; i += 4) {
-          for (let c = 0; c < 3; c++) rgb[c] += sample[i + c] / 100;
+          for (let c = 0; c < 3; c++) rgb[c] += sample[i + c] / (side * side);
         }
         return rgb;
       };
       window.discReady = () => moon.metrics().surfaceStatus === 'ready';
       window.renderFixture = ({ altitude = 45, period = 'night', turbidity = 2.5,
-        atmosphereEnabled = true, eclipse = 'none', eye = true, hidden = false }) => {
+        atmosphereEnabled = true, eclipse = 'none', eye = true, hidden = false,
+        full = false, magnitude = null, wide = false }) => {
+        const w = wide ? 1806 : size, h = wide ? 960 : size;
+        renderer.setSize(w, h);
+        camera.aspect = w / h;
+        camera.fov = wide ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(Math.PI / 3) / camera.aspect)) : 1.25;
+        camera.updateProjectionMatrix();
         const aim = setThreeFromAzimuthAltitude(new THREE.Vector3(), 0, altitude);
         const phaseLight = new THREE.Vector3(1, 0, 0);
-        if (eclipse === 'lunar') phaseLight.copy(aim).negate();
+        if (full || eclipse === 'lunar') phaseLight.copy(aim).negate();
         if (eclipse === 'solar') phaseLight.copy(aim);
         const solarAltitude = period === 'day' ? 28 : period === 'dusk' ? -5 : -30;
         const sun = eclipse === 'solar' ? aim
@@ -90,6 +96,7 @@ const { outputFiles } = await build({ bundle: true, write: false, stdin: {
         moon.setPresentationScale(100_000 * Math.sin(0.25 * Math.PI / 180));
         moon.updateState({
           id: 'moon', altitudeDeg: altitude, directionENU: toEnu(aim),
+          apparentMagnitude: magnitude, angularRadiusDeg: .25, phaseAngleDeg: full ? 0 : 90,
           orientation: { quality: 'precise', bodyToENUQuaternion: [0, 0, 0, 1] },
         }, phaseLight, true);
         moon.updateEclipse({
@@ -109,15 +116,17 @@ const { outputFiles } = await build({ bundle: true, write: false, stdin: {
         renderer.render(scene, camera);
         const lit = probe(194, 169);
         const dark = probe(127, 169);
-        const centre = probe(160, 160);
+        const centre = probe(w/2, h/2, wide ? 3 : 10);
+        const fluxPatch = probe(w/2, h/2, 14);
         const skyPixel = probe(242, 169);
         const png = renderer.domElement.toDataURL();
         moon.root.visible = false;
         renderer.render(scene, camera);
         const behindDark = probe(127, 169);
         const behindLit = probe(194, 169);
-        const behindCentre = probe(160, 160);
-        return { png, lit, dark, skyPixel, centre, behindDark, behindLit, behindCentre,
+        const behindCentre = probe(w/2, h/2, wide ? 3 : 10);
+        const behindPatch = probe(w/2, h/2, 14);
+        return { png, lit, dark, skyPixel, centre, fluxPatch, behindPatch, behindDark, behindLit, behindCentre,
           textured: moon.metrics().surfaceApplied, materials: moon.metrics().materialBuildCount };
       };
     };
@@ -127,7 +136,17 @@ const browser = await puppeteer.launch({
   executablePath: process.env.CHROME_BIN || "/usr/bin/chromium",
   args: ["--no-sandbox", "--disable-dev-shm-usage", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
 });
+const photometryCases = Object.fromEntries([2, 5, 15, 30, 60].flatMap(altitude => [
+  ["fotometria-" + altitude, {altitude, full: true, magnitude: -12.5}],
+  ["referencia-" + altitude, {altitude, full: true}],
+]));
 const scenarios = {
+  ...photometryCases,
+  "fotometria-camp-ample": {altitude: 5, full: true, magnitude: -12.5, wide: true},
+  "referencia-camp-ample": {altitude: 5, full: true, wide: true},
+  "fotometria-magnitud-mes-feble": {altitude: 15, full: true, magnitude: -11.5},
+  "fotometria-eclipsi": {eclipse: "lunar", full: true, magnitude: -12.5},
+  "referencia-eclipsi": {eclipse: "lunar", full: true},
   "nit-45": {}, "nit-10": { altitude: 10 }, "nit-02": { altitude: 2 },
   "boira-10": { altitude: 10, turbidity: 6 }, "calitja-02": { altitude: 2, turbidity: 4 },
   "dia-45": { period: "day" }, "crepuscle-45": { period: "dusk" },
@@ -157,6 +176,17 @@ try {
   console.log(JSON.stringify(samples, null, 2));
   if (!baseline) {
     const approxRGB = (a, b) => a.every((channel, i) => Math.abs(channel - b[i]) < 2);
+    for (const altitude of [2, 5, 15, 30, 60]) {
+      const current = samples["fotometria-" + altitude];
+      const reference = samples["referencia-" + altitude];
+      assert(current.centre[1] > reference.centre[1], "El disc calibrat és més llegible.");
+      assert(approxRGB(current.behindCentre, reference.behindCentre), "El fons no depèn de l'escala del disc.");
+      assert(current.centre.every(v => v < 254), "El disc no es crema amb aquesta exposició de referència.");
+    }
+    assert(samples["fotometria-magnitud-mes-feble"].centre[1] < samples["fotometria-15"].centre[1]);
+    const currentWide = samples["fotometria-camp-ample"], referenceWide = samples["referencia-camp-ample"];
+    assert(currentWide.fluxPatch[1] > referenceWide.fluxPatch[1] + 1, "Més contrast també amb FOV horitzontal de 120°.");
+    assert(approxRGB(samples["fotometria-eclipsi"].centre, samples["referencia-eclipsi"].centre), "Umbra preservada.");
     const day = samples["dia-45"];
     const dusk = samples["crepuscle-45"];
     const night = samples["nit-45"];
