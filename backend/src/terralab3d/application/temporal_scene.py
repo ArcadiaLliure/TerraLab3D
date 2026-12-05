@@ -20,12 +20,15 @@ class TemporalSceneState:
     sky_environment: Any
     lighting_environment: Any
     astronomical_event: Any
+    sidereal_time_deg: float | None = None
+    celestial_transform: dict | None = None
+    scrub_final: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         timestamp = self.simulation_time.astimezone(timezone.utc).isoformat().replace(
             "+00:00", "Z"
         )
-        return {
+        payload = {
             "generationId": self.generation_id,
             "simulationTime": timestamp,
             "observerGeneration": self.observer_generation,
@@ -35,3 +38,10 @@ class TemporalSceneState:
             "lightingEnvironment": self.lighting_environment.to_dict(),
             "astronomicalEvent": self.astronomical_event.to_dict(),
         }
+        if self.sidereal_time_deg is not None:
+            payload["siderealTimeDeg"] = self.sidereal_time_deg
+        if self.celestial_transform is not None:
+            payload["celestialTransform"] = self.celestial_transform
+        if self.scrub_final:
+            payload["scrubFinal"] = True
+        return payload

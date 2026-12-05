@@ -1,6 +1,6 @@
 # Pas 31.1 — Consulta espacial d'objectes visibles
 
-> **Estat:** pendent. **Estat funcional:** no implementat. **Origen:** planificat. **Abast vigent:** recuperar candidats fixos de NGC/IC per una regió de cel escombrada i confirmar totes les seves franges sobre l'horitzó real.
+> **Estat:** pendent. **Estat funcional:** parcial. **Origen:** planificat. **Abast vigent:** recuperar candidats fixos de NGC/IC per una regió de cel escombrada i confirmar totes les seves franges sobre l'horitzó real.
 
 ## Descripció funcional
 
@@ -41,10 +41,10 @@ L'índex identifica la versió i el referencial del catàleg. Si no es pot garan
 
 ## Tasques
 
-- [ ] Construir una consulta espacial conservadora per a NGC/IC amb un contracte de cobertura verificable.
-- [ ] Connectar el lot de candidats al motor del pas 22.1 i retornar la intersecció de les franges de visibilitat i sector.
-- [ ] Definir el tractament dels resultats incomplets, la invalidació, la cancel·lació i la deduplicació.
-- [ ] Comparar rendiment i cobertura amb la consulta exhaustiva, i documentar quan convé cada camí.
+- [x] Construir una consulta espacial conservadora per a NGC/IC amb un contracte de cobertura verificable.
+- [x] Connectar el lot de candidats al motor del pas 22.1 i retornar la intersecció de les franges de visibilitat i sector.
+- [x] Definir el tractament dels resultats incomplets, la invalidació, la cancel·lació i la deduplicació.
+- [x] Comparar rendiment i cobertura amb la consulta exhaustiva, i documentar quan convé cada camí.
 
 ## Criteri de sortida
 
@@ -52,11 +52,11 @@ El punt d'entrada d'aplicació retorna identificadors i totes les franges confir
 
 ## Proves i evidències obligatòries
 
-- [ ] Comparar índex i exhaustiva sobre NGC/IC real per a sectors estrets i cobertura ampla. Registrar candidats, franges, falsos negatius, temps per fase i memòria en fred i en calent.
-- [ ] Verificar costura d'RA i nord, cotes diferents, zenit/pols, perfil incomplet, visibilitat sense coincidència temporal amb el sector i aparició breu entre dos instants de referència. Fer servir resultats geomètrics coneguts per detectar errors compartits amb l'exhaustiva.
-- [ ] Mesurar fins a 500.000 registres amb una càrrega identificada com a sintètica si escau. Desar ordres i resultats a `docs/evidencies/pas31.1/`.
+- [x] Comparar índex i exhaustiva sobre NGC/IC real per a sectors estrets i cobertura ampla. Registrar candidats, franges, falsos negatius, temps per fase i memòria en fred i en calent.
+- [x] Verificar costura d'RA i nord, cotes diferents, zenit/pols, perfil incomplet, visibilitat sense coincidència temporal amb el sector i aparició breu entre dos instants de referència. Fer servir resultats geomètrics coneguts per detectar errors compartits amb l'exhaustiva.
+- [x] Mesurar fins a 500.000 registres amb una càrrega identificada com a sintètica si escau. Desar ordres i resultats a `docs/evidencies/pas31.1/`.
 
-**Resultats verificats:** documentació i punts d'integració consultats a `6b46a56`; índex, proves i mesures de la fita encara pendents.
+**Resultats verificats:** [consulta OpenNGC i càrrega sintètica](../../evidencies/pas31.1/README.md). Paritat amb l'exhaustiva en els escenaris mesurats amb horitzó astronòmic; manca contrast amb DEM real i l'homologació completa del pas 22.1.
 
 ## Fora d'abast
 
@@ -69,5 +69,7 @@ El punt d'entrada d'aplicació retorna identificadors i totes les franges confir
 Comença només amb el pas 22.1 verificat. Traça el catàleg NGC/IC i la transformació sideral existent; construeix el filtre conservador abans de pensar en rànquing. Demostra la cobertura amb una exhaustiva de referència i casos geomètrics independents. Connecta i mesura la consulta real d'aplicació. Atura't si no pots garantir la cobertura o demostrar una reducció útil de candidats; deixa el límit documentat, sense modificar la interfície ni implementar el pas 31 complet.
 
 ## Treball pendent
+
+- [ ] Repetir comparativa i proves de cobertura amb un DEM real representatiu quan es disposi de les dades.
 
 - [ ] El pas 31 consumirà les franges completes per recomanar i planificar; decidir aleshores detall de filtres, puntuació i presentació.

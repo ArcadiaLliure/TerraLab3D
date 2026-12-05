@@ -30,3 +30,12 @@ def test_bundle_freshness_requires_both_esbuild_outputs(tmp_path: Path) -> None:
     touch(frontend / "src" / "main.ts", 10)
     touch(frontend / "dist" / "bundle.js", 20)
     assert not _bundle_is_fresh(frontend, frontend / "dist")
+
+
+def test_brand_distribution_contains_only_runtime_assets(tmp_path: Path) -> None:
+    from terralab3d.infrastructure.bundler import _BRAND_DIR, _BRAND_PUBLIC_FILES, _copy_brand_assets
+
+    _copy_brand_assets(_BRAND_DIR, tmp_path)
+    assert {path.name for path in (tmp_path / "brand").iterdir()} == set(_BRAND_PUBLIC_FILES)
+    for name in _BRAND_PUBLIC_FILES:
+        assert (tmp_path / "brand" / name).read_bytes() == (_BRAND_DIR / name).read_bytes()

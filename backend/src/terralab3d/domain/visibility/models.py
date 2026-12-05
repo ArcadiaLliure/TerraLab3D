@@ -65,6 +65,7 @@ class ObservableObject:
     right_ascension_deg: float | None = None
     declination_deg: float | None = None
     frame: str = "ICRS"
+    visual_magnitude_v: float | None = None
 
     @property
     def has_apparent_position(self) -> bool:
@@ -88,6 +89,7 @@ class ApparentPosition:
 class HorizonReading:
     elevation_deg: float
     provenance: HorizonProvenance
+    terrain_covered: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -142,3 +144,21 @@ class VisibleTrajectory:
     temporal_tolerance_seconds: float
     angular_tolerance_deg: float
     compute_ms: float
+
+
+@dataclass(frozen=True, slots=True)
+class VisibilityWindow:
+    start_utc: datetime
+    end_utc: datetime
+    state: TrajectoryVisibilityState
+    horizon_provenance: HorizonProvenance
+
+
+@dataclass(frozen=True, slots=True)
+class ObjectVisibilityWindows:
+    object_id: str
+    windows: tuple[VisibilityWindow, ...]
+    classification: VisibilityIntervalClassification
+    horizon_quality: str
+    horizon_version: int
+    temporal_tolerance_seconds: float

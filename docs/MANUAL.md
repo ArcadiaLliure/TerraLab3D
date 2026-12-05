@@ -20,6 +20,7 @@
 - [11. 📐 Eines: Modes d'Observació Instrumental (Òptica i Fotografia)](#11--eines-modes-dobservació-instrumental-òptica-i-fotografia)
 - [12. 📐 Eines: Instruments de Mesura Esfèrica](#12--eines-instruments-de-mesura-esfèrica)
 - [13. 🌌 Constel·lacions de referència i figures pròpies](#13--constellacions-de-referència-i-figures-pròpies)
+- [14. Cel: cercador d'efemèrides i d'eclipsis](#14-cel-cercador-defemèrides-i-declipsis)
 - [Apèndix A — Taula de Dreceres de Teclat i Gestos Ràpids](#apèndix-a--taula-de-draceres-de-teclat-i-gestos-ràpids)
 - [Apèndix B — Oracles de Càlcul Científic, Fonts de Dades i Toleràncies](#apèndix-b--oracles-de-càlcul-científic-fonts-de-dades-i-toleràncies)
 - [Apèndix C — Preguntes Freqüents i Resolució d'Incidències (FAQ)](#apèndix-c--preguntes-freqüents-i-resolució-dincidències-faq)
@@ -48,6 +49,12 @@ La interfície s'organitza en quatre àrees funcionals interconnectades en temps
    - **📐 Eines:** Simulació de sensors i òptiques (Ull nu, Càmera, Telescopi) i instruments de mesura esfèrica.
 3. **HUD d'Inspecció i Estat (Inferior Esquerre):** Targeta telemètrica amb coordenades de l'observador, orientació de càmera (Az, Alt, FOV) i detall científic de l'astre seleccionat amb botons d'acció ràpida (*Centrar*, *Seguir*, *Alliberar*, *Netejar*).
 4. **Línia Temporal de Simulació (Barra Inferior):** Control del rellotge astronòmic, temps universal (UTC), temps sideral local (LST), alçades solars, crepuscles i velocitat de reproducció.
+
+A `best_today`, premeu el símbol **TerraLab** de la barra superior per obrir **Quant a TerraLab3D**. El podeu tancar amb **Esc** o amb **Tanca**.
+
+![Diàleg Quant a TerraLab3D amb el logotip horitzontal](evidencies/pas1.1/finestra-quant-a.webp)
+
+Per compartir la vista, aneu a **Eines → Captura de l’escena → Desa la captura PNG**. El fitxer conté l’escena 3D sense panells ni HUD. Marqueu **Afegeix la marca d’aigua de TerraLab3D** si voleu el logotip a la cantonada inferior dreta. Aquesta opció no modifica la vista ni la resta d’exportacions. [Pas 1.1](tasques/completat/pas1.1-identitat-visual-captures.md).
 
 ### 1.3. Com funciona per dins
 
@@ -330,6 +337,8 @@ $$
 \sin B = \hat{n}_{\text{Saturn}} \cdot \frac{\vec{r}_{\text{Saturn-obs}}}{\lVert\vec{r}_{\text{Saturn-obs}}\rVert}
 $$
 
+Quan mostres la Lluna, el disc tapa les estrelles del fons també pel costat fosc, a ull nu, amb telescopi i en mode fotogràfic.
+
 **Passos d'origen:** [Pas 8 — Sol, Lluna i planetes](tasques/completat/pas8.md), [Pas 8.5 — Superfície lunar LRO/LOLA](tasques/completat/pas8.5.md), [Pas 8.6 — Planetes, anells i satèl·lits](tasques/completat/pas8.6.md), [Pas 9 — Eclipsis i separacions](tasques/completat/pas9.md).
 
 ---
@@ -416,6 +425,15 @@ $$
 Quan es detecta un canvi de signe $f(t_1) \cdot f(t_2) < 0$, el coordinador Python aplica un algorisme de **bisecció d'arrels** per determinar l'instant exacte del creuament $t^{\ast}$ amb precisió subsegon.
 
 **Passos d'origen:** [Pas 9 — Trajectòries](tasques/completat/pas9.md), [Pas 15 — Perfil d'horitzó](tasques/completat/pas15.md), [Pas 22 — Trajectòries i visibilitat sobre l'horitzó real](tasques/completat/pas22-trajectories-visibilitat.md).
+
+### El millor d'aquesta nit
+
+A la branca `best_today`, obre **Cel → El millor d'aquesta nit**. Amb OpenNGC instal·lat, hi veuràs fins a cinc objectes de cel profund, amb icona del tipus i franja visible en UTC. El filtre d'**Orientació** restringeix els resultats al sector triat. **Centra-hi la vista** orienta la càmera sense alterar l'hora simulada. Si et mous o canvies de data, prem **Actualitza**. La indicació «Horitzó astronòmic» vol dir que aquella franja no està validada contra el relleu.
+
+![El millor d'aquesta nit amb icones per tipus](evidencies/pas31/panell-recomanacions.webp)
+
+**Pas d'origen:** [Pas 31 — Recomanacions i planificador](tasques/pendent/pas31-millor-nit-planificador.md).
+
 
 ---
 
@@ -602,6 +620,36 @@ El traçat de referència deriva de d3-celestial sota BSD-3-Clause. L'avís comp
 **Pas d'origen:** [Pas 23 — Constel·lacions](tasques/completat/pas23-constellacions.md).
 
 ---
+
+## 14. Cel: cercador d'efemèrides i d'eclipsis
+
+Obre **Cel**. Els tres resums es despleguen amb el seu títol i tenen **Més…** sota les targetes. A **El millor d'aquesta nit**, prem una targeta per centrar-hi la vista. Clica **Més…** per obrir **Explora el cel**. Hi ha el rànquing complet de la nit: escriu un fragment (per exemple, `iNg Nebula` troba la Ring Nebula), filtra l'orientació o carrega més targetes. En canviar de lloc o de data, fes **Actualitza**. Els horaris són estimacions UTC. [Pas 31](tasques/pendent/pas31-millor-nit-planificador.md).
+
+![Cerca per un fragment del nom d'un objecte visible](evidencies/pas31/cerca-ring-nebula.webp)
+
+**Properes efemèrides** carrega les fites en segon pla quan la connexió, el lloc i l'hora ja estan disponibles. Mostra fins a cinc fites i reutilitza la llista en desplegar el panell o moure el rellotge mentre encara cobreixi l'hora. Es renova quan canvia el lloc o el perfil del relleu, quan la data queda fora de la llista desada o quan calen més fites. Les aproximacions només es mostren si els dos actors són per sobre de l'horitzó local i el càlcul estima que la llum solar deixa prou contrast. Els objectes difusos del cel profund es reserven a la nit astronòmica. Si el relleu és actiu, és necessari un perfil verificat en la direcció corresponent. En clicar una fita, el rellotge es fixa a la seva hora. Si té més d'un actor resoluble, la càmera segueix el punt mitjà i ressalta tots els actors amb etiquetes pròpies fins que alliberes o canvies la selecció. **Més…** obre la pestanya **Efemèrides**, amb fins a dos anys de simulació. Els filtres de dates, tipus i nom s'apliquen automàticament en canviar-los. **Previsualitza** o **Reprodueix**, quan està disponible, no toca l'escena principal; mostra els discos aparents, no pas una fotografia. [Passos 32–33](tasques/pendent/pas33-cercador-objectes-efemerides.md) · [Pas 34](tasques/pendent/pas34-previsualitzacions-efemerides.md).
+
+**Trànsits davant del Sol i ocultacions lunars.** A **Cel → Properes efemèrides → Més…**, tria un dels dos tipus. El primer permet cercar Mercuri o Venus fins a vint anys dins de la cobertura SPICE. En les ocultacions, la Lluna tapa un planeta o una estrella brillant disponible al SIMBAD local; sense aquest catàleg només s'hi mostren les planetàries. Obre **Contactes** per veure quines fases se situen per sobre del relleu i els trams que en queden visibles. Una targeta et porta al primer contacte visible o a un instant del tram visible i centra el Sol o la Lluna. Pots arrossegar la línia de temps després de centrar un fenomen: la càmera segueix l'actor o el grup seleccionat mentre els astres i el fons d’estrelles s’actualitzen junts. En fer un salt llarg, el cel va directament a la nova hora en lloc de recórrer el camí curt entre les dues posicions. En deixar anar la barra, s’aplica l’hora exacta abans que el rellotge torni a avançar. El resum reutilitza la llista desada si cobreix la nova hora. Els trànsits solars s’hi inclouen de dia. Per defecte, les ocultacions lunars només es mostren si es veu algun tram amb prou contrast estimat. Just després de la posta del Sol, la majoria d'estrelles encara no es veuen: el filtre té en compte la magnitud i l'altura de cada actor. A **Més…**, marca **Inclou ocultacions lunars sense contrast verificat** per consultar també els contactes geomètrics, inclosos els diürns. És una estimació per llum solar, no una predicció meteorològica ni instrumental. **No miris el Sol sense protecció solar homologada i adequada a l'instrument.** [Pas 36.2](tasques/pendent/pas36.2-transits-solars-ocultacions.md).
+
+![Cerca dels trànsits de Mercuri i detall dels contactes](evidencies/pas36.2/transit-mercuri.webp)
+
+![Ocultació lunar de Saturn amb els quatre contactes](evidencies/pas36.2/ocultacio-saturn.webp)
+
+![Fites automàtiques al directori](evidencies/pas33/efemerides-automatiques.webp)
+
+**Propers eclipsis** mostra fins a cinc eclipsis locals: els visibles i els totals amb la totalitat tapada pel relleu. En aquest últim cas la targeta manté **Total** i indica que la totalitat no és visible des de la ubicació actual. Si se'n veu la fase parcial, hi pots saltar; si no se'n veu cap fase, la targeta no mou el rellotge. Les targetes centren el Sol o la Lluna, segons el tipus d'eclipsi. **Més…** obre la pestanya **Eclipsis** amb cinc anys de cerca. Obre **Contactes** per veure les fases i els trams visibles. Desmarca **Vista local** i prem **Cerca** si vols consultar el catàleg mundial. Els eclipsis sota l'horitzó astronòmic o que no es produeixen des d'aquí només consten al catàleg mundial. Pots alternar pestanyes amb ←/→ i tancar la finestra amb Esc. [Pas 35](tasques/pendent/pas35-pestanya-eclipsis.md).
+
+Sota l'hora hi veuràs la **durada completa**, la **durada de la totalitat** si n'hi ha i el **percentatge màxim de superfície coberta**: 100 % si és total i dos decimals si és parcial. Les durades descriuen l'eclipsi, no el temps que queda per sobre del relleu. L'avatar mostra el màxim local: un disc negre amb corona il·lustrativa si el Sol queda cobert del tot, amb tons més càlids prop de l'horitzó, o la part del Sol que queda il·luminada si és parcial. En un eclipsi lunar mostra l'ombra sobre la Lluna i no té corona.
+
+![Eclipsi solar visible des de Tarragona el 12 d’agost de 2026](evidencies/pas35/eclipsi-local-tarragona.webp)
+
+![Aspecte al màxim local d'un eclipsi solar parcial](evidencies/pas35/eclipsi-parcial-al-maxim.webp)
+
+![Eclipsi sota l’horitzó, consultable només al catàleg mundial](evidencies/pas35/cataleg-mundial-eclipsi-no-visible.webp)
+
+Selecciona la Lluna o un planeta i obre **Properes fites** a la fitxa. Mostra fins a vuit esdeveniments dins dels 365 dies posteriors a la data simulada. Les fites són geocèntriques: «oposició», per exemple, no implica que el cos sigui visible des del teu lloc. Aquestes consultes requereixen recursos SPICE. [Pas 36](tasques/pendent/pas36-esdeveniments-objectes.md).
+
+![Fites de la Lluna a la fitxa del cos](evidencies/pas36/fites-lluna.webp)
 
 ## Apèndix A — Taula de Dreceres de Teclat i Gestos Ràpids
 

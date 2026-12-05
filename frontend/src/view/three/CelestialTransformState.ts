@@ -60,12 +60,21 @@ export class CelestialTransformState {
     return this._valid;
   }
 
-  update(generation: number, matrix3x3: number[], transitionMs = INTERPOLATION_MS): boolean {
+  update(
+    generation: number,
+    matrix3x3: number[],
+    transitionMs = INTERPOLATION_MS,
+    nowMs = performance.now(),
+    snapCurrentGeneration = false,
+  ): boolean {
     if (!matrix3x3 || matrix3x3.length !== 9) {
       return false;
     }
 
-    if (generation <= this._generation && this._valid) {
+    // L'estat final del gest pot compartir generació amb l'última mostra.
+    // Permet acabar la transició immediatament sense admetre regressions.
+    if (this._valid && (generation < this._generation
+      || (generation === this._generation && !snapCurrentGeneration))) {
       return false;
     }
 
@@ -95,7 +104,7 @@ export class CelestialTransformState {
       // Inicia una nova interpolació des de l'estat *actual visualitzat* cap al nou objectiu
       this._fromQuat.copy(this._visualQuat);
       this._toQuat.copy(newQuat);
-      this._interpolationStartedMs = performance.now();
+      this._interpolationStartedMs = nowMs;
       if (this._interpolationDurationMs === 0) {
         this._visualQuat.copy(this._toQuat);
         this._updateMatrices(this._visualQuat);

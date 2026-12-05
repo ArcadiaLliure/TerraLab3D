@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import math
 import threading
 import time
 from dataclasses import dataclass
@@ -32,14 +31,13 @@ from terralab3d.domain.eclipses.models import (
     SolarEclipseClassification,
     SolarEclipseState,
 )
+from terralab3d.domain.eclipses.temporal import (
+    EventSearchCancelled, _check_cancel, _coarse_times, _refine_minimum, _refine_root,
+)
 from terralab3d.domain.eclipses.services import AstronomicalEventCalculator
 from terralab3d.domain.solar_system.models import ScientificObserver
 
 log = logging.getLogger("terralab3d.astronomical_events")
-
-
-class EventSearchCancelled(RuntimeError):
-    """Expected cancellation state; callers should not log it as a failure."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -237,39 +235,26 @@ class AstronomicalEventSearcher:
         )
         maximum = state_at(greatest_timestamp)
 
-        external_values = [
-            state.center_separation_deg
-            - state.sun_angular_radius_deg
-            - state.moon_angular_radius_deg
-            for state in states
-        ]
-        external_roots = self._refine_roots(
-            times,
-            external_values,
-            lambda value: (
-                state_at(value).center_separation_deg
-                - state_at(value).sun_angular_radius_deg
-                - state_at(value).moon_angular_radius_deg
-            ),
-            cancel,
-        )
-        internal_values = [
-            state.center_separation_deg
-            - abs(state.sun_angular_radius_deg - state.moon_angular_radius_deg)
-            for state in states
-        ]
-        internal_roots = self._refine_roots(
-            times,
-            internal_values,
-            lambda value: (
-                state_at(value).center_separation_deg
-                - abs(
-                    state_at(value).sun_angular_radius_deg
-                    - state_at(value).moon_angular_radius_deg
-                )
-            ),
-            cancel,
-        )
+        def external_gap(value: float) -> float:
+            state = state_at(value)
+            return state.center_separation_deg - state.sun_angular_radius_deg - state.moon_angular_radius_deg
+
+        def internal_gap(value: float) -> float:
+            state = state_at(value)
+            return state.center_separation_deg - abs(state.sun_angular_radius_deg - state.moon_angular_radius_deg)
+
+        external_times = self._include_contact_minimum(times, greatest_timestamp, external_gap, cancel)
+        external_roots = self._refine_roots(external_times, [external_gap(t) for t in external_times], external_gap, cancel)
+        internal_times = self._include_contact_minimum(times, greatest_timestamp, internal_gap, cancel)
+        internal_roots = self._refine_roots(internal_times, [internal_gap(t) for t in internal_times], internal_gap, cancel)
+        # Una tangència amb radis variables pot caure fora del mínim de separació.
+        if maximum.classification is SolarEclipseClassification.NONE:
+            greatest_timestamp = min(external_times, key=external_gap)
+            maximum = state_at(greatest_timestamp)
+        if (maximum.classification is SolarEclipseClassification.PARTIAL
+                and len(internal_roots) >= 2):
+            greatest_timestamp = min(internal_times, key=internal_gap)
+            maximum = state_at(greatest_timestamp)
         contacts: list[EclipseContact] = []
         if len(external_roots) >= 2:
             contacts.extend(
@@ -358,12 +343,11 @@ class AstronomicalEventSearcher:
         )
         contacts: list[EclipseContact] = []
         for ingress_name, egress_name, equation in equations:
-            roots = self._refine_roots(
-                times,
-                [equation(state) for state in states],
-                lambda value, fn=equation: fn(state_at(value)),
-                cancel,
-            )
+            def gap(value: float, fn=equation) -> float:
+                return fn(state_at(value))
+
+            contact_times = self._include_contact_minimum(times, greatest_timestamp, gap, cancel)
+            roots = self._refine_roots(contact_times, [gap(t) for t in contact_times], gap, cancel)
             if len(roots) >= 2:
                 contacts.extend(
                     (
@@ -395,6 +379,22 @@ class AstronomicalEventSearcher:
             temporal_tolerance_seconds=self.temporal_tolerance_seconds,
             angular_tolerance_deg=self.angular_tolerance_deg,
         )
+
+    def _include_contact_minimum(
+        self, times: list[float], greatest: float, equation: Callable[[float], float],
+        cancel: threading.Event | None,
+    ) -> list[float]:
+        # C2 i C3 poden caure dins el mateix pas gros encara que tots els
+        # mostrejos originals tinguin el mateix signe (p. ex., Tarragona 2026).
+        augmented = sorted({*times, greatest})
+        index = min(range(len(augmented)), key=lambda i: equation(augmented[i]))
+        if equation(augmented[index]) < 0:
+            return augmented
+        minimum = _refine_minimum(
+            equation, augmented[max(0, index - 1)], augmented[min(len(augmented) - 1, index + 1)],
+            self.temporal_tolerance_seconds, cancel,
+        )
+        return sorted({*augmented, minimum})
 
     def _refine_roots(
         self,
@@ -648,44 +648,6 @@ def _lunar_contact(
     )
 
 
-def _coarse_times(start: float, end: float, step: float) -> list[float]:
-    if step <= 0.0:
-        raise ValueError("Coarse step must be positive")
-    count = max(1, math.ceil((end - start) / step))
-    return [start + (end - start) * index / count for index in range(count + 1)]
-
-
-def _refine_root(
-    equation: Callable[[float], float],
-    low: float,
-    high: float,
-    temporal_tolerance: float,
-    angular_tolerance: float,
-    cancel: threading.Event | None,
-) -> float:
-    low_value = equation(low)
-    high_value = equation(high)
-    if low_value == 0.0:
-        return low
-    if high_value == 0.0:
-        return high
-    if low_value * high_value > 0.0:
-        raise ValueError("Root refinement requires a bracket")
-    for _ in range(96):
-        _check_cancel(cancel)
-        middle = (low + high) * 0.5
-        value = equation(middle)
-        if abs(value) <= angular_tolerance or high - low <= temporal_tolerance:
-            return middle
-        if low_value * value <= 0.0:
-            high = middle
-            high_value = value
-        else:
-            low = middle
-            low_value = value
-    return (low + high) * 0.5
-
-
 def _refine_scalar_root(
     equation: Callable[[float], float],
     low: float,
@@ -713,33 +675,6 @@ def _refine_scalar_root(
     return (low + high) * 0.5
 
 
-def _refine_minimum(
-    objective: Callable[[float], float],
-    low: float,
-    high: float,
-    temporal_tolerance: float,
-    cancel: threading.Event | None,
-) -> float:
-    if high <= low:
-        return low
-    inverse_phi = (math.sqrt(5.0) - 1.0) * 0.5
-    first = high - (high - low) * inverse_phi
-    second = low + (high - low) * inverse_phi
-    first_value = objective(first)
-    second_value = objective(second)
-    while high - low > temporal_tolerance:
-        _check_cancel(cancel)
-        if first_value <= second_value:
-            high, second, second_value = second, first, first_value
-            first = high - (high - low) * inverse_phi
-            first_value = objective(first)
-        else:
-            low, first, first_value = first, second, second_value
-            second = low + (high - low) * inverse_phi
-            second_value = objective(second)
-    return (low + high) * 0.5
-
-
 def _deduplicate_roots(values: list[float], tolerance: float) -> list[float]:
     result = []
     for value in sorted(values):
@@ -762,11 +697,6 @@ def _as_utc(value: datetime) -> datetime:
     if value.tzinfo is None:
         raise ValueError("Event instants must be timezone-aware")
     return value.astimezone(timezone.utc)
-
-
-def _check_cancel(cancel: threading.Event | None) -> None:
-    if cancel is not None and cancel.is_set():
-        raise EventSearchCancelled()
 
 
 def _percentile(samples: list[float], fraction: float) -> float:

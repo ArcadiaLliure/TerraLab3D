@@ -22,6 +22,7 @@ export class SelectionMarker {
   private container: HTMLElement | null = null;
   private visible = false;
   private currentLabel: string | null = null;
+  private labelsToLeft = false;
 
   constructor() {
     this.element = document.createElement("div");
@@ -69,6 +70,7 @@ export class SelectionMarker {
   }
 
   setLabel(text: string | null): void {
+    if (text === this.currentLabel) return;
     this.currentLabel = text;
     if (text && text.trim().length > 0) {
       this.labelElement.textContent = text;
@@ -79,6 +81,15 @@ export class SelectionMarker {
       this.labelElement.textContent = "";
       this.labelElement.style.display = "none";
     }
+  }
+
+  setLabelSide(left: boolean): void {
+    if (left === this.labelsToLeft) return;
+    this.labelsToLeft = left;
+    this.labelElement.style.left = left ? "auto" : "100%";
+    this.labelElement.style.right = left ? "100%" : "auto";
+    this.labelElement.style.marginLeft = left ? "0" : "10px";
+    this.labelElement.style.marginRight = left ? "10px" : "0";
   }
 
   /**

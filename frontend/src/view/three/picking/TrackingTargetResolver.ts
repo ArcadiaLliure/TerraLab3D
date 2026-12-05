@@ -5,6 +5,7 @@ import type { StarFieldRenderer } from "../StarFieldRenderer";
 import type { DeepSkyRenderer } from "../DeepSkyRenderer";
 import { threeDirectionToCameraPose } from "../CameraRigImpl";
 import type { CelestialTargetRef } from "../../../contracts/celestial_selection_contracts";
+import { setThreeFromAzimuthAltitude } from "../celestialCoordinates";
 import type { CelestialTransformState } from "../CelestialTransformState";
 import { trackedFieldRotationDeg } from "../../../domain/observation/fieldRotation";
 
@@ -29,6 +30,8 @@ export class TrackingTargetResolver {
   // Vector temporal per evitar instanciacions
   private readonly _tempVec3 = new Vector3();
   private readonly _northPole = new Vector3();
+  private readonly groupSum = new Vector3();
+  private readonly groupDirection = new Vector3();
 
   public updateCelestialTransform(transform: CelestialTransformState): void {
     this.celestialTransform = transform;
@@ -74,6 +77,30 @@ export class TrackingTargetResolver {
     }
 
     return null;
+  }
+
+  public resolveGroup(
+    targets: readonly CelestialTargetRef[],
+  ): (ResolvedTrackingDirection & { minimumFovDeg: number }) | null {
+    if (targets.length < 2) return null;
+    this.groupSum.set(0, 0, 0);
+    for (const target of targets) {
+      const current = this.resolve(target);
+      if (!current) return null;
+      this.groupSum.add(setThreeFromAzimuthAltitude(this.groupDirection, current.azimuthDeg, current.altitudeDeg));
+    }
+    if (this.groupSum.lengthSq() < 1e-12) return null;
+    this.groupSum.normalize();
+    const center = this.resolveThreeDirection(this.groupSum);
+    if (!center) return null;
+    let radiusDeg = 0;
+    for (const target of targets) {
+      const current = this.resolve(target)!;
+      setThreeFromAzimuthAltitude(this.groupDirection, current.azimuthDeg, current.altitudeDeg);
+      radiusDeg = Math.max(radiusDeg, MathUtils.radToDeg(this.groupSum.angleTo(this.groupDirection)));
+    }
+    // Marges per al marc vertical i les etiquetes; no canvia el zoom si ja hi caben.
+    return { ...center, minimumFovDeg: 4.5 * radiusDeg };
   }
 
   private resolveEquatorial(raDeg: number, decDeg: number): ResolvedTrackingDirection | null {

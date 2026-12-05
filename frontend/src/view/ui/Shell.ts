@@ -1,3 +1,4 @@
+import { createBrandDialog } from "./components/BrandAbout";
 import "./styles/Shell.css";
 import "./styles/design_tokens.css";
 
@@ -19,6 +20,8 @@ interface PageSpec {
 export interface ShellCallbacks {
   onSetRealtime?: (enabled: boolean) => void;
   onOpenResourceManager?: () => void;
+  onPageHidden?: (pageId: string) => void;
+  onPageShown?: (pageId: string) => void;
 }
 
 export class Shell {
@@ -45,9 +48,20 @@ export class Shell {
     const topbar = document.createElement("div");
     topbar.className = "shell-topbar";
     
-    const title = document.createElement("div");
+    const about = createBrandDialog();
+    const title = document.createElement("button");
     title.className = "shell-topbar-title";
-    title.textContent = "TERRALAB";
+    title.type = "button";
+    title.title = "Quant a TerraLab3D";
+    title.setAttribute("aria-label", title.title);
+    title.setAttribute("aria-haspopup", "dialog");
+    const mark = document.createElement("img");
+    mark.src = "/brand/isotipo.svg";
+    mark.alt = "";
+    mark.width = 24;
+    mark.height = 15;
+    title.append(mark, "TERRALAB");
+    title.addEventListener("click", () => about.showModal());
     topbar.appendChild(title);
     
     // Quick Toolbar items
@@ -154,7 +168,7 @@ export class Shell {
 
     this.root.appendChild(topbar);
     this.root.appendChild(viewport);
-    this.root.appendChild(this.timeline);
+    this.root.append(this.timeline, about);
 
     this.updateRealtimeUI(true);
   }
@@ -209,6 +223,7 @@ export class Shell {
     const spec = this.pages.get(pageId);
     if (!spec) return;
 
+    if (pageId !== this.activePageId) this.callbacks.onPageHidden?.(this.activePageId);
     this.activePageId = pageId;
     this.drawerHeaderTitle.textContent = spec.title;
 
@@ -221,6 +236,7 @@ export class Shell {
         p.container.style.display = "none";
       }
     });
+    if (this.isDrawerOpen) this.callbacks.onPageShown?.(pageId);
   }
 
   public updateRealtimeUI(isRealtime: boolean): void {
@@ -247,9 +263,11 @@ export class Shell {
   public openDrawer() {
     this.isDrawerOpen = true;
     this.drawer.classList.remove("collapsed");
+    this.callbacks.onPageShown?.(this.activePageId);
   }
 
   public closeDrawer() {
+    this.callbacks.onPageHidden?.(this.activePageId);
     this.isDrawerOpen = false;
     this.drawer.classList.add("collapsed");
   }

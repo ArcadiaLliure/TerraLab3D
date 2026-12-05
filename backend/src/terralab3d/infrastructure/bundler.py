@@ -15,6 +15,19 @@ from pathlib import Path
 _FRONTEND_DIR = Path(__file__).resolve().parents[4] / "frontend"
 _DIST_DIR = _FRONTEND_DIR / "dist"
 _ENTRY = _FRONTEND_DIR / "src" / "main.ts"
+_BRAND_DIR = _FRONTEND_DIR.parent / "assets" / "brand"
+_BRAND_PUBLIC_FILES = (
+    "favicon.svg", "favicon.ico", "isotipo.svg", "logo-horizontal.svg",
+    "monocromo-blanco.svg", "app-icon-192.png", "app-icon-512.png",
+)
+
+
+def _copy_brand_assets(brand_dir: Path, dist_dir: Path) -> None:
+    public = dist_dir / "brand"
+    public.mkdir(exist_ok=True, parents=True)
+    for name in _BRAND_PUBLIC_FILES:
+        shutil.copy2(brand_dir / name, public / name)
+
 
 
 def _bundle_is_fresh(frontend_dir: Path, dist_dir: Path) -> bool:
@@ -61,6 +74,7 @@ def bundle_frontend(*, force: bool = False) -> Path:
     public_src = _FRONTEND_DIR / "public"
     if public_src.exists():
         shutil.copytree(public_src, _DIST_DIR, dirs_exist_ok=True)
+    _copy_brand_assets(_BRAND_DIR, _DIST_DIR)
 
     # Omet si ja s'ha compilat i el codi font no ha canviat (tret que es forci)
     if not force and _bundle_is_fresh(_FRONTEND_DIR, _DIST_DIR):

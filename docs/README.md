@@ -24,6 +24,10 @@ La instrucció **«continua amb el pla de millores»** és suficient: Codex ha d
 
 > **Itinerari d'usabilitat del pas 31:** començar pel [Pas 22.1](tasques/pendent/pas22.1-motor-visibilitat.md) per compartir el càlcul existent; continuar amb el [Pas 31.1](tasques/pendent/pas31.1-consulta-espacial-visibilitat.md) per consultar el catàleg, i després amb el [Pas 31](tasques/pendent/pas31-millor-nit-planificador.md). Aquest és el punt de represa d'aquest itinerari, no un tancament ni un canvi d'estat de la subfita 7.1-D.
 
+> **Branca `best_today` (passos 31–36):** resums plegables i finestra compartida **Explora el cel**: rànquing OpenNGC cercable, efemèrides precalculades amb seguiment conjunt i cens solar/lunar mundial amb circumstàncies locals SPICE. Continuen oberts el planificador, l'escena completa de miniatures i l'homologació amb DEM real i tots els nuclis. [Proves de descoberta](evidencies/pas33/validacio-cercador.md). No modifica el punt de represa general de `main`.
+
+> **Prioritat d’efemèrides a `best_today`: [Pas 36.2](tasques/pendent/pas36.2-transits-solars-ocultacions.md).** Trànsits davant del Sol i ocultacions lunars disponibles; resta l’homologació ampliada amb relleu real. El trànsit pel meridià (pas 36.1) és independent i no és un prerequisit.
+
 ## Protocol perquè Codex continuï el pla
 
 1. Llegir aquest README i les [normes d'arquitectura](normes-arquitectura.md).
@@ -46,6 +50,7 @@ Estats admesos:
 | Pas | Capacitat | Estat |
 |---:|---|---|
 | 1 | [Entorn 3D executable, càmera 360° i bridge Python ↔ Three.js](tasques/completat/pas1.md) | `completat` |
+| 1.1 | [Identitat visual i captures de l’escena](tasques/completat/pas1.1-identitat-visual-captures.md) | `completat` a `best_today` |
 | 2 | [Ubicació geogràfica de l'observador i orientació local](tasques/completat/pas2.md) | `completat` |
 | 3 | [Rellotge de simulació, temps sideral i moviment visible](tasques/completat/pas3.md) | `completat` |
 | 3.5 | [Càmera translacional, mode caminar i mode avió](tasques/completat/pas3.5.md) | `completat` |
@@ -100,13 +105,15 @@ Els números 18 i 20 queden reservats com a traça històrica: meteorologia s'ha
 | 28 | [Descobriment de DEM multiproveïdor](tasques/pendent/pas28-dem-multiproveidor.md) | `parcial` | 16, 24, 25 |
 | 29 | [Superfície semàntica, TLST i refinament](tasques/pendent/pas29-superficie-semantica.md) | `parcial` | 17, 24, 25 |
 | 30 | [Plate solving i comparador foto/simulació](tasques/pendent/pas30-plate-solving.md) | `pendent` | 5, 11, 19 |
-| 31 | [“El millor d'aquesta nit” i planificador](tasques/pendent/pas31-millor-nit-planificador.md) | `pendent` | 5.1, 22, 23, 31.1 |
-| 31.1 | [Consulta espacial d'objectes visibles](tasques/pendent/pas31.1-consulta-espacial-visibilitat.md) | `pendent` | 22.1 |
+| 31 | [“El millor d'aquesta nit” i planificador](tasques/pendent/pas31-millor-nit-planificador.md) | `pendent` (panell inicial observable a `best_today`) | 5.1, 22, 23, 31.1 |
+| 31.1 | [Consulta espacial d'objectes visibles](tasques/pendent/pas31.1-consulta-espacial-visibilitat.md) | `pendent` (funcionalment parcial) | 22.1 |
 | 32 | [Motor general d'efemèrides](tasques/pendent/pas32-motor-efemerides.md) | `parcial` | 9, 22 |
 | 33 | [Cercador d'objectes i efemèrides](tasques/pendent/pas33-cercador-objectes-efemerides.md) | `parcial` | 31, 32 |
-| 34 | [Miniatures i animacions d'efemèrides](tasques/pendent/pas34-previsualitzacions-efemerides.md) | `pendent` | 32, 33 |
-| 35 | [Pestanya d'eclipsis](tasques/pendent/pas35-pestanya-eclipsis.md) | `parcial` | 9, 33, 34 opcional |
+| 34 | [Miniatures i animacions d'efemèrides](tasques/pendent/pas34-previsualitzacions-efemerides.md) | `parcial` | 32, 33 |
+| 35 | [Pestanya d'eclipsis](tasques/pendent/pas35-pestanya-eclipsis.md) | `parcial` · resum local amb relleu; DEM real pendent | 9, 22, 33, 34 opcional |
 | 36 | [Esdeveniments propis de planetes i Lluna](tasques/pendent/pas36-esdeveniments-objectes.md) | `parcial` | 32, 33 |
+| 36.1 | [Trànsits pel meridià de Lluna i planetes](tasques/pendent/pas36.1-transits-meridia.md) | `pendent` (dia i nit) | 22, 32, 33 |
+| 36.2 | [Trànsits davant del Sol i ocultacions lunars](tasques/pendent/pas36.2-transits-solars-ocultacions.md) | `pendent` (vertical observable) | 22, 32, 33 |
 | 37 | [Nomenclàtor GeoNames empaquetat](tasques/pendent/pas37-geonames-empaquetat.md) | `pendent` | 19, 29 |
 | 38 | [Homologació final, recuperació i rendiment](tasques/pendent/pas38-homologacio-final.md) | `pendent` | 1–17, 19–37 |
 

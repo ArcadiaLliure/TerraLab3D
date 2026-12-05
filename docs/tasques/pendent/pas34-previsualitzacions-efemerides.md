@@ -1,6 +1,8 @@
 # Pas 34 — Miniatures i animacions d'efemèrides
 
-> **Estat:** pendent. **Estat funcional:** no implementat. **Origen:** planificat. **Abast vigent:** miniatures i animacions d'efemèrides, integració observable i persistència associada.
+> **Estat:** parcial. **Estat funcional:** parcial. **Origen:** planificat. **Abast vigent:** miniatures i animacions d'efemèrides, integració observable i persistència associada.
+
+**A `best_today` (parcial verificat):** captura sota demanda i animació de nou mostres en un context Three.js aïllat, amb enquadrament esfèric dels discos SPICE, memòria cau acotada i fallback si manca la geometria. El detall no modifica temps, càmera ni selecció de l'escena principal. No és una reproducció del cel complet: no inclou textures, horitzó, estrelles ni ombra terrestre d'un eclipsi lunar. Resten miniatures automàtiques virtualitzades, catàleg/escena completa, evidència en vídeo, proves de pèrdua de context i mètriques. [Captura](../../evidencies/pas34/parella-geometria.webp).
 
 ## Descripció funcional
 
@@ -54,9 +56,8 @@ Resultat d'efemèride → sol·licitud/versionat → càlcul de framing → esce
 
 - [x] TerraLab3D disposa de renderer real, scene host, render loop i exportació d'imatge.
 - [x] Els passos 32–33 aporten resultats d'efemèride i la seva llista.
-- [ ] No existeixen framing automàtic, render offscreen, cache ni animació curta vinculada a una efemèride.
 - [ ] Definir `PreviewRequest`, preset, clau de cache, resultat i política d'invalidació.
-- [ ] Implementar framing esfèric per un o múltiples actors, incloent wrap RA/azimut i mides aparents extremes.
+- [x] Implementar framing esfèric per un o múltiples actors, incloent wrap RA/azimut i mides aparents extremes.
 - [ ] Crear host offscreen aïllat que reutilitzi renderers/catàlegs sense compartir estat mutable amb l'escena principal.
 - [ ] Generar thumbnail estàtic i seqüència curta al voltant de l'instant de l'esdeveniment.
 - [ ] Integrar miniatures virtualitzades i animació lazy al detall del pas 33.
@@ -68,7 +69,7 @@ La llista carrega miniatures sense bloquejar ni alterar l'escena principal i el 
 
 ## Proves i evidències obligatòries
 
-- [ ] Framing de dos actors, envolupant al wrap, objecte únic i escala extrema.
+- [x] Framing de dos actors, envolupant al wrap, objecte únic i escala extrema.
 - [ ] Aïllament: temps/càmera/selecció principals invariants abans i després.
 - [ ] Cache hit/miss/invalidation, deduplicació, prioritats i cancel·lació per scroll.
 - [ ] Context loss, límit de memòria i desmuntatge de l'host offscreen.

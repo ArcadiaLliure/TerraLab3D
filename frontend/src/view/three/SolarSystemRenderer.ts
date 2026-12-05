@@ -14,6 +14,7 @@ import type {
   SatelliteCatalogManifest,
   SolarSystemBodyId,
   SolarSystemBodyState,
+  SolarSystemPreviewBodyState,
   SolarSystemPreviewSnapshot,
   SolarSystemSnapshot,
 } from "../../contracts/solar_system_contracts";
@@ -127,6 +128,7 @@ export interface PickableSolarSystemBody {
 
 interface Interpolation {
   readonly startedMs: number;
+  readonly durationMs: number;
   readonly from: ReadonlyMap<SolarSystemBodyId, SolarSystemBodyState>;
   readonly to: ReadonlyMap<SolarSystemBodyId, SolarSystemBodyState>;
 }
@@ -236,7 +238,9 @@ export class SolarSystemRenderer {
       + this.satellites.metrics().materialBuildCount;
   }
 
-  updateSnapshot(snapshot: SolarSystemSnapshot, bridgeBytes = 0, nowMs = performance.now()): boolean {
+  updateSnapshot(
+    snapshot: SolarSystemSnapshot, bridgeBytes = 0, nowMs = performance.now(), forceSnap = false,
+  ): boolean {
     if (snapshot.generation <= this.latestGeneration) {
       this._staleSnapshotCount++;
       return false;
@@ -244,7 +248,8 @@ export class SolarSystemRenderer {
     const next = statesById(snapshot);
     const timestampMs = Date.parse(snapshot.timestampUtc);
     const snap = (
-      this.displayed.size === 0
+      forceSnap
+      || this.displayed.size === 0
       || this.previewActive
       || snapshot.observerGeneration !== this.latestObserverGeneration
       || Math.abs(timestampMs - this.latestTimestampMs) > LARGE_TIME_JUMP_SECONDS * 1000
@@ -265,12 +270,12 @@ export class SolarSystemRenderer {
       this.interpolation = null;
       this.applyDisplayed();
     } else {
-      this.interpolation = { startedMs: nowMs, from: new Map(this.displayed), to: next };
+      this.interpolation = { startedMs: nowMs, durationMs: INTERPOLATION_MS, from: new Map(this.displayed), to: next };
     }
     return true;
   }
 
-  updatePreviewSnapshot(snapshot: SolarSystemPreviewSnapshot): boolean {
+  updatePreviewSnapshot(snapshot: SolarSystemPreviewSnapshot, transitionMs = 0, nowMs = performance.now()): boolean {
     if (
       this.disposed
       || this.displayed.size === 0
@@ -279,15 +284,25 @@ export class SolarSystemRenderer {
     ) {
       return false;
     }
-    const preview = new Map(this.displayed);
+    const preview = new Map<SolarSystemBodyId, SolarSystemBodyState>();
+    const sun = snapshot.bodies.find(body => body.id === "sun");
     for (const body of snapshot.bodies) {
       const current = this.target.get(body.id) ?? this.displayed.get(body.id);
       if (current === undefined) continue;
       const angularRadiusDeg = body.angularRadiusDeg > 0
         ? body.angularRadiusDeg
         : current.angularRadiusDeg;
+      const previewLight = current.type === "moon" || current.type === "planet" || current.type === "dwarf_planet";
+      const light = previewLight ? previewBodyToSunDirection(body, sun) : null;
+      // Mantén la rotació de la textura, però no el vector d'il·luminació
+      // lunar que el material preferiria al vector general de la previsualització.
+      const orientation = current.orientation;
+      const previewOrientation = body.id === "moon" && orientation && "moonToSunDirectionENU" in orientation
+        ? { ...orientation, moonToSunDirectionENU: light }
+        : orientation;
       preview.set(body.id, {
         ...current,
+        ...(previewLight ? { bodyToSunDirectionENU: light, orientation: previewOrientation } : {}),
         directionENU: body.directionENU,
         altitudeDeg: body.altitudeDeg,
         azimuthDeg: body.azimuthDeg,
@@ -303,22 +318,28 @@ export class SolarSystemRenderer {
     }
     this.latestPreviewGeneration = snapshot.generation;
     this.previewActive = true;
-    this.interpolation = null;
-    this.displayed = preview;
+    this.hideUnavailable(preview);
     this.totality.setPreviewActive(true);
-    this.applyDisplayed();
+    if (transitionMs > 0) {
+      this.interpolation = { startedMs: nowMs, durationMs: transitionMs, from: this.displayed, to: preview };
+      this.update(nowMs);
+    } else {
+      this.interpolation = null;
+      this.displayed = preview;
+      this.applyDisplayed();
+    }
     return true;
   }
 
   update(timestampMs: number): void {
     if (this.disposed || this.interpolation === null) return;
-    const fraction = clamp01((timestampMs - this.interpolation.startedMs) / INTERPOLATION_MS);
+    const fraction = clamp01((timestampMs - this.interpolation.startedMs) / this.interpolation.durationMs);
     const nextDisplayed = new Map<SolarSystemBodyId, SolarSystemBodyState>();
     for (const [id, target] of this.interpolation.to) {
       const start = this.interpolation.from.get(id) ?? target;
       nextDisplayed.set(
         id,
-        this.eventBodySnapEnabled && isEclipseGeometryBody(id)
+        !this.previewActive && this.eventBodySnapEnabled && isEclipseGeometryBody(id)
           ? target
           : interpolateBody(start, target, fraction),
       );
@@ -479,6 +500,21 @@ export class SolarSystemRenderer {
     }
     bodies.push(...this.satellites.getPickableBodies());
     return bodies;
+  }
+
+  /** Comparteix el disc lunar interpolat amb el shader estel·lar, sense tocar el material. */
+  updateStellarLunarOcclusion(mask: THREE.Vector4): void {
+    const moon = this.displayed.get("moon");
+    const center = this.moonSurface.root.position;
+    const distance = center.length();
+    const angularRadius = moon?.angularRadiusDeg ?? 0;
+    if (!moon || !this.moonSurface.getPickObject() || distance <= 0 ||
+        !Number.isFinite(angularRadius) || angularRadius <= 0) {
+      mask.w = -1;
+      return;
+    }
+    const halfChord = Math.sin(THREE.MathUtils.degToRad(angularRadius) / 2);
+    mask.set(center.x / distance, center.y / distance, center.z / distance, 4 * halfChord * halfChord);
   }
 
   getDisplayedBodyDirection(id: SolarSystemBodyId): THREE.Vector3 | null {
@@ -680,6 +716,21 @@ export class SolarSystemRenderer {
     // second flat-horizon authority when neither source is present.
     return state.horizonVisible ?? true;
   }
+}
+
+function previewBodyToSunDirection(
+  body: SolarSystemPreviewBodyState,
+  sun: SolarSystemPreviewBodyState | undefined,
+): readonly [number, number, number] | null {
+  if (!sun || sun.distanceKm <= 0 || body.distanceKm <= 0) return null;
+  // Totes dues posicions són topocèntriques i del mateix paquet (ENU: E, amunt, N).
+  const [e, u, n] = sun.directionENU;
+  const [be, bu, bn] = body.directionENU;
+  const east = e * sun.distanceKm - be * body.distanceKm;
+  const up = u * sun.distanceKm - bu * body.distanceKm;
+  const north = n * sun.distanceKm - bn * body.distanceKm;
+  const length = Math.hypot(east, up, north);
+  return Number.isFinite(length) && length > 0 ? [east / length, up / length, north / length] : null;
 }
 
 export function phaseLightDirectionThree(

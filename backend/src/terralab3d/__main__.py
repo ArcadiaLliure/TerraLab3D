@@ -22,6 +22,7 @@ import math
 import os
 import signal
 import sys
+import threading
 import uuid
 import webbrowser
 from dataclasses import replace
@@ -58,12 +59,17 @@ from terralab3d.application.apparent_trajectory import (
     ApparentTrajectorySampler,
     observable_from_message,
 )
+from terralab3d.application.sky_event_queries import SkyEventQueries
+from terralab3d.infrastructure.ephemeris_query_bridge import EphemerisQueryBridge
 from terralab3d.application.astronomical_events import (
     AstronomicalEventSearcher,
     AstronomicalEventService,
     EventSearchCoordinator,
 )
 from terralab3d.application.search_coordinator import AstronomicalSearchCoordinator
+from terralab3d.application.fixed_sky_visibility import FixedSkyVisibilityQuery
+from terralab3d.application.tonight_recommendations import TonightRecommendations, SECTORS
+
 from terralab3d.domain.eclipses.models import (
     AstronomicalEventEphemeris,
     EclipseKind,
@@ -1265,6 +1271,9 @@ async def run() -> int:
     is_time_playing = True
     time_rate = 1.0
     time_drag_active = False
+    drag_revision = 0
+    drag_final_time: datetime | None = None
+    drag_final_deadline = 0.0
     temporal_generation = 0
     latest_solar_system: SolarSystemSnapshot | None = None
     latest_event = None
@@ -1320,10 +1329,10 @@ async def run() -> int:
 
     async def publish_solar_system(snapshot: SolarSystemSnapshot) -> int:
         """Publish one coherent science state to bodies, sky and local lighting."""
-        nonlocal latest_solar_system, latest_event
+        nonlocal latest_solar_system, latest_event, drag_final_time
         if time_drag_active:
             return 0
-        latest_solar_system = snapshot
+        revision = drag_revision
         observer = snapshot.scientific_observer
         if event_service is not None and observer is not None:
             event = await asyncio.to_thread(
@@ -1349,6 +1358,11 @@ async def run() -> int:
                 observer_generation=snapshot.observer_generation,
                 source_solar_system_generation=snapshot.generation,
             )
+        if time_drag_active or revision != drag_revision:
+            return 0
+        if drag_final_time is not None and snapshot.timestamp_utc != drag_final_time:
+            return 0
+        latest_solar_system = snapshot
         latest_event = event
         sky = sky_composer.compose(
             snapshot.sun,
@@ -1363,6 +1377,16 @@ async def run() -> int:
             lunar_direct_visibility_factor=event.lunar.mean_lunar_light_transmission,
             generation=snapshot.generation,
         )
+        lst = None
+        transform = None
+        scrub_final = drag_final_time == snapshot.timestamp_utc
+        if scrub_final:
+            drag_final_time = None
+            final_observer = observer or scientific_observer()
+            lst = engine.local_sidereal_angle_deg(snapshot.timestamp_utc, final_observer.longitude_deg)
+            transform = star_coordinator.prepare_celestial_transform(
+                final_observer.latitude_deg, lst, force_publish=True, transition_ms=0.0,
+            )
         temporal_state = TemporalSceneState(
             generation_id=snapshot.generation,
             simulation_time=snapshot.timestamp_utc,
@@ -1372,6 +1396,9 @@ async def run() -> int:
             sky_environment=sky,
             lighting_environment=lighting,
             astronomical_event=event,
+            sidereal_time_deg=lst,
+            celestial_transform=transform,
+            scrub_final=scrub_final,
         )
         byte_count = await bridge.send_temporal_scene_state(temporal_state)
         return byte_count
@@ -1419,14 +1446,98 @@ async def run() -> int:
             AstronomicalEventSearcher(ephemeris_adapter),
             bridge.send_event_search_result,
         )
-    trajectory_coordinator = ApparentTrajectoryCoordinator(
-        ApparentTrajectorySampler(
-            ephemeris_adapter if isinstance(ephemeris_adapter, SpiceEphemerisAdapter) else None,
-            horizon_profile=lambda: horizon_coordinator.active_profile,
-            geometric_horizon=geometric_horizon,
-        ),
-        bridge.send_apparent_trajectory,
+    visibility_sampler = ApparentTrajectorySampler(
+        ephemeris_adapter if isinstance(ephemeris_adapter, SpiceEphemerisAdapter) else None,
+        horizon_profile=lambda: horizon_coordinator.active_profile,
+        geometric_horizon=geometric_horizon,
     )
+    from terralab3d.infrastructure.adapters.star_catalog_adapter import FallbackStarCatalogAdapter
+
+    ephemeris_queries = EphemerisQueryBridge(
+        bridge,
+        SkyEventQueries(
+            ephemeris_adapter if isinstance(ephemeris_adapter, SpiceEphemerisAdapter) else None,
+            deep_sky_adapter.load_visibility_snapshot, FallbackStarCatalogAdapter.load_simbad,
+        ),
+        lambda: scientific_observer(),
+        lambda: observer_generation,
+        lambda: horizon_coordinator.active_profile if horizon_enabled else None,
+        lambda observer, generation: visibility_sampler.capture_visibility_horizon(
+            observer, horizon_enabled,
+            observer_generation=terrain_horizon_generation if terrain_horizon_view is not None else generation,
+            # No donis per visible un sector sense perfil si la vista mostra relleu.
+            require_terrain=horizon_enabled and (
+                has_resident_terrain() or (navigation_hud_view or current_observer).location.elevation_m is not None
+            ),
+        ),
+    )
+    trajectory_coordinator = ApparentTrajectoryCoordinator(visibility_sampler, bridge.send_apparent_trajectory)
+    tonight = TonightRecommendations(
+        deep_sky_adapter.load_visibility_snapshot, FixedSkyVisibilityQuery(visibility_sampler, engine), engine,
+    )
+    tonight_tasks: dict[str, tuple[asyncio.Task, threading.Event]] = {}
+
+    def cancel_tonight(client_id: str) -> None:
+        running = tonight_tasks.pop(client_id, None)
+        if running is not None:
+            task, cancel = running
+            cancel.set()
+            task.cancel()
+
+    async def cancel_tonight_disconnect(client_id: str) -> None:
+        cancel_tonight(client_id)
+
+    async def _handle_request_tonight(data: dict[str, Any]) -> None:
+        client_id = bridge.current_client_id
+        request_id = data.get("requestId")
+        sector = data.get("sector", "all")
+        if not client_id or not isinstance(request_id, str) or not 1 <= len(request_id) <= 80:
+            return
+        if not isinstance(sector, str) or (sector != "all" and sector not in SECTORS):
+            await bridge.send_view({
+                "type": "tonight_recommendations_result", "requestId": request_id,
+                "status": "error", "objects": [],
+            })
+            return
+        cancel_tonight(client_id)
+        observer, generation, instant = scientific_observer(), observer_generation, sim_time_utc
+        use_terrain = data.get("useTerrain") is not False
+        cancel = threading.Event()
+
+        async def run_tonight() -> None:
+            try:
+                payload = await asyncio.to_thread(
+                    tonight.recommend, observer, generation, instant, sector,
+                    use_terrain=use_terrain, cancel=cancel,
+                )
+            except asyncio.CancelledError:
+                return
+            except FileNotFoundError:
+                payload = {"status": "catalog_missing", "objects": []}
+            except Exception:
+                if cancel.is_set():
+                    return
+                log.exception("Error del panell de recomanacions req=%s", request_id)
+                payload = {"status": "error", "objects": []}
+            try:
+                if not cancel.is_set():
+                    await bridge.send_view({
+                        "type": "tonight_recommendations_result",
+                        "requestId": request_id, **payload,
+                    })
+            finally:
+                active = tonight_tasks.get(client_id)
+                if active is not None and active[1] is cancel:
+                    tonight_tasks.pop(client_id, None)
+
+        tonight_tasks[client_id] = (asyncio.create_task(run_tonight()), cancel)
+
+    async def _handle_cancel_tonight(_data: dict[str, Any]) -> None:
+        cancel_tonight(bridge.current_client_id)
+
+    bridge.on("request_tonight_recommendations", _handle_request_tonight)
+    bridge.on("cancel_tonight_recommendations", _handle_cancel_tonight)
+    bridge.on_disconnect(cancel_tonight_disconnect)
     metadata = ephemeris_adapter.metadata
     log.debug(
         "Efemèride: provider=%s kernel=%s generation=%s sha256=%s",
@@ -1823,6 +1934,8 @@ async def run() -> int:
             calc_time = sim_time_utc if drag_pending_time is None else drag_pending_time
             drag_pending_time = None
             observer = scientific_observer()
+            revision = drag_revision
+            captured_observer_generation = observer_generation
             temporal_generation += 1
             gen_id = temporal_generation
             try:
@@ -1831,7 +1944,7 @@ async def run() -> int:
                     calc_time,
                     observer,
                     generation=gen_id,
-                    observer_generation=observer_generation,
+                    observer_generation=captured_observer_generation,
                     additional_body_ids=(
                         tuple(str(body.body_id) for body in latest_solar_system.satellites)
                         if latest_solar_system is not None
@@ -1840,9 +1953,16 @@ async def run() -> int:
                 )
             except Exception as e:
                 log.warning("Preview calculation error: %s", e)
+                if drag_pending_time is not None:
+                    continue
                 break
 
             if not time_drag_active:
+                break
+            if (revision != drag_revision or captured_observer_generation != observer_generation
+                    or observer != scientific_observer()):
+                if drag_pending_time is not None:
+                    continue
                 break
 
             preview_model = preview_solar_system(preview)
@@ -1861,6 +1981,10 @@ async def run() -> int:
                     lunar_direct_visibility_factor=event.lunar.mean_lunar_light_transmission,
                     generation=gen_id,
                 )
+                lst = engine.local_sidereal_angle_deg(preview.timestamp_utc, observer.longitude_deg)
+                transform = star_coordinator.prepare_celestial_transform(
+                    observer.latitude_deg, lst, force_publish=True,
+                )
                 await bridge.send_temporal_scene_state(
                     TemporalSceneState(
                         generation_id=gen_id,
@@ -1871,13 +1995,15 @@ async def run() -> int:
                         sky_environment=sky,
                         lighting_environment=lighting,
                         astronomical_event=event,
+                        sidereal_time_deg=lst,
+                        celestial_transform=transform,
                     )
                 )
             if drag_pending_time is None:
                 break
 
     async def broadcast_time(*, force_celestial_transform: bool = False) -> None:
-        nonlocal temporal_generation, drag_preview_task, drag_pending_time
+        nonlocal temporal_generation, drag_preview_task, drag_pending_time, drag_final_time
         if not bridge.connected:
             return
         # Calculate Astro parameters
@@ -1901,12 +2027,15 @@ async def run() -> int:
         
         # Generar i enviar l'estat del cel (Pas 7)
         # Enviar actualització de transformació d'estrelles (LST o latitud han pogut canviar)
-        await star_coordinator.update_celestial_transform(
-            latitude_deg=live_location.latitude_deg,
-            lst_deg=lst_deg,
-            force_publish=force_celestial_transform,
-            transition_ms=40.0 if time_drag_active else 1000.0,
-        )
+        if drag_final_time is not None and drag_final_time != sim_time_utc:
+            drag_final_time = None
+        if not (time_drag_active and preview_service is not None) and drag_final_time is None:
+            await star_coordinator.update_celestial_transform(
+                latitude_deg=live_location.latitude_deg,
+                lst_deg=lst_deg,
+                force_publish=force_celestial_transform,
+                transition_ms=40.0 if time_drag_active else 1000.0,
+            )
         observer = scientific_observer()
         temporal_generation += 1
         generation_id = temporal_generation
@@ -1961,13 +2090,16 @@ async def run() -> int:
         await broadcast_time()
 
     async def _handle_timeline_drag_started(data: dict[str, Any]) -> None:
-        nonlocal time_drag_active, is_realtime, drag_pending_time
+        nonlocal time_drag_active, is_realtime, drag_pending_time, drag_revision, drag_final_time
+        drag_revision += 1
+        drag_final_time = None
         time_drag_active = True
         is_realtime = False
         drag_pending_time = None
 
     async def _handle_timeline_drag_finished(data: dict[str, Any]) -> None:
-        nonlocal time_drag_active, drag_pending_time, is_realtime, sim_time_utc
+        nonlocal time_drag_active, drag_pending_time, is_realtime, sim_time_utc, drag_revision
+        nonlocal drag_final_time, drag_final_deadline
         is_realtime = False
         iso_str = data.get("currentTimeIso")
         if iso_str:
@@ -1981,6 +2113,9 @@ async def run() -> int:
             except Exception:
                 pass
         time_drag_active = False
+        drag_revision += 1
+        drag_final_time = sim_time_utc if preview_service is not None else None
+        drag_final_deadline = asyncio.get_running_loop().time() + 5.0
         drag_pending_time = None
         await broadcast_time()
 
@@ -2131,10 +2266,16 @@ async def run() -> int:
 
     async def clock_ticker() -> None:
         """S'encarrega d'avançar el temps si està en temps real i publicar l'estat."""
-        nonlocal sim_time_utc
+        nonlocal sim_time_utc, drag_final_time
         tick_interval = SIMULATION_TICK_INTERVAL_SEC
         while not shutdown_requested.is_set():
             await asyncio.sleep(tick_interval)
+            # El rellotge en marxa no ha d'avançar fins que s'apliqui l'instant
+            # exacte d'alliberament. Un error SPICE tampoc l'ha d'aturar indefinidament.
+            if drag_final_time is not None:
+                if asyncio.get_running_loop().time() < drag_final_deadline:
+                    continue
+                drag_final_time = None
             if not time_drag_active:
                 if is_realtime:
                     sim_time_utc = datetime.now(timezone.utc)
@@ -2207,6 +2348,7 @@ async def run() -> int:
         pass
 
     # Demanar al frontend que netegi (si encara està connectat)
+    await ephemeris_queries.close()
     if event_search_coordinator is not None:
         await event_search_coordinator.close()
     if trajectory_coordinator is not None:
@@ -2242,6 +2384,8 @@ async def run() -> int:
         log.debug("Mètriques Pas 9 trajectòries: %s", trajectory_coordinator.metrics())
         
     await light_pollution.close()
+    for client_id in tuple(tonight_tasks):
+        cancel_tonight(client_id)
     await deep_sky_coordinator.shutdown()
     for task in deep_query_tasks.values():task.cancel()
     if deep_query_tasks:await asyncio.gather(*deep_query_tasks.values(),return_exceptions=True)

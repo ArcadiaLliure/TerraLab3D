@@ -205,6 +205,19 @@ const firstLabelRevision = renderer.labelRevision;
 assert(firstLabelRevision > 0, "accepted snapshot invalidates solar-system labels");
 assert(renderer.getBodyObject("sun")?.visible === true, "sun above horizon is visible");
 assert(renderer.getBodyObject("moon")?.visible === true, "moon above horizon is visible");
+const lunarMask = new THREE.Vector4();
+renderer.updateStellarLunarOcclusion(lunarMask);
+const expectedMoon = renderer.getDisplayedBodyDirection("moon")!;
+near(lunarMask.x, expectedMoon.x, 1e-12, "el disc opac comparteix la posició lunar en X");
+near(lunarMask.y, expectedMoon.y, 1e-12, "el disc opac comparteix la posició lunar en Y");
+near(lunarMask.z, expectedMoon.z, 1e-12, "el disc opac comparteix la posició lunar en Z");
+const moonRadius = THREE.MathUtils.degToRad(snapshot(1, "2024-01-01T00:00:00Z").moon!.angularRadiusDeg);
+near(lunarMask.w, 4 * Math.sin(moonRadius / 2) ** 2, 1e-12, "la corda coincideix amb el limbe aparent");
+renderer.setVisibility("moon", false);
+renderer.updateStellarLunarOcclusion(lunarMask);
+assert(lunarMask.w < 0, "una Lluna amagada voluntàriament no emmascara el camp estel·lar");
+renderer.setVisibility("moon", true);
+
 near(
   renderer.getBodyObject("sun")!.scale.x,
   renderer.getBodyObject("sun")!.position.length() * Math.sin(THREE.MathUtils.degToRad(0.266)),
@@ -287,6 +300,39 @@ assert(
   "an authoritative snapshot resets preview sequencing for the next drag",
 );
 previewRenderer.dispose();
+
+
+const phaseRenderer = new SolarSystemRenderer(new THREE.Group());
+const phaseBase = snapshot(1, "2024-01-01T00:00:00Z");
+const baseMoon = phaseBase.moon!;
+const baseVenus = phaseBase.planets[0]!;
+const moonOrientation = { ...lunarOrientation([0, 0, Math.SQRT1_2, Math.SQRT1_2]), moonToSunDirectionENU: [0, 1, 0] as const };
+phaseRenderer.updateSnapshot({
+  ...phaseBase,
+  moon: { ...baseMoon, bodyToSunDirectionENU: [0, 1, 0], orientation: moonOrientation },
+  planets: [{ ...baseVenus, bodyToSunDirectionENU: [0, 1, 0] }],
+});
+const phasePreview = {
+  generation: 1, observerGeneration: 1,
+  // El Sol no ha d'arribar necessàriament el primer del paquet.
+  bodies: [baseVenus, baseMoon, phaseBase.sun].map((value, i) => ({
+    ...value, directionENU: (i === 0 ? [0, 1, 0] : i === 1 ? [0, 0, 1] : [1, 0, 0]) as [number, number, number],
+    distanceKm: i === 0 ? 2 : i === 1 ? 1 : 10,
+  })),
+};
+assert(phaseRenderer.updatePreviewSnapshot(phasePreview), "phase preview accepts reversed body order");
+const renderedSun = phaseRenderer.getBodyObject("sun")!.userData.apparentState as SolarSystemBodyState;
+const renderedMoon = phaseRenderer.getBodyObject("moon")!.userData.apparentState as SolarSystemBodyState;
+const renderedVenus = phaseRenderer.getBodyObject("venus")!.userData.apparentState as SolarSystemBodyState;
+const newMoonLight = moonLightDirectionThree(renderedMoon, phaseLightDirectionThree(renderedMoon, renderedSun));
+near(newMoonLight.distanceTo(new THREE.Vector3(10, 0, 1).normalize()), 0, 1e-12,
+  "lunar phase material receives the current preview vector, not its old orientation light");
+near(phaseLightDirectionThree(renderedVenus, renderedSun).distanceTo(new THREE.Vector3(10, -2, 0).normalize()),
+  0, 1e-12, "planet phase uses current preview distances and directions");
+assert(renderedMoon.orientation?.bodyToENUQuaternion === moonOrientation.bodyToENUQuaternion,
+  "lunar texture quaternion is not recalculated during preview");
+assert(moonOrientation.moonToSunDirectionENU[1] === 1, "lunar authoritative orientation is not mutated");
+phaseRenderer.dispose();
 
 const before = renderer.getBodyObject("sun")!.position.clone().normalize();
 const next = snapshot(2, "2024-01-01T00:00:01Z");

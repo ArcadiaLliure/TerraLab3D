@@ -1,4 +1,4 @@
-import { acceptsTimelineSnapshot, resizeCanvasBackingStore } from "../view/ui/components/TimeBar";
+import { acceptsTimelineSnapshot, resizeCanvasBackingStore, timelineTimeAtFraction } from "../view/ui/components/TimeBar";
 import { computeRenderPixelRatio } from "../view/three/renderResolutionPolicy";
 import { CelestialTransformState } from "../view/three/CelestialTransformState";
 import { WebSocketBridge, type BridgeState } from "../bridge/WebSocketBridge";
@@ -37,6 +37,9 @@ assert(acceptsTimelineSnapshot(2_000, 2_000), "the authoritative final drag snap
 assert(acceptsTimelineSnapshot(2_050, 2_000), "snapshot within 100ms tolerance is accepted as matching target");
 assert(acceptsTimelineSnapshot(2_500, 2_000), "clock advancing after release within 5s is accepted");
 assert(acceptsTimelineSnapshot(3_000, null), "ordinary timeline snapshots remain accepted");
+const scrubDay = Date.parse("2026-12-21T00:00:00Z");
+assert(timelineTimeAtFraction(scrubDay, 1.01) === scrubDay + 86_399_999, "the final pixel stays on the day the drag started");
+assert(timelineTimeAtFraction(scrubDay, 0.5) === scrubDay + 43_200_000, "noon stays in the same UTC day");
 
 const screenshotRatio = computeRenderPixelRatio(1.25, 2048, 1050);
 assert(screenshotRatio < 1.25, "large high-DPI viewport is reduced below native DPR");

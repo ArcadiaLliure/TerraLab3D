@@ -1,3 +1,4 @@
+import type { BodyEphemerisCard } from "../components/EphemerisPanels";
 import type { NavigationCameraPose, MotionState, NavigationMode } from "../../../contracts/navigation";
 import type { SkyEnvironmentSnapshot } from "../../../contracts/sky_environment_contracts";
 import { lightPollutionStatus } from "../lightPollutionStatus";
@@ -288,7 +289,14 @@ export class LocationHUD {
   }
 
 
+  private ephemerisCard?: BodyEphemerisCard;
+
+  public attachEphemerisCard(card: BodyEphemerisCard): void {
+    this.ephemerisCard = card;
+  }
+
   public updateInspection(model: CelestialInspectionModel | null, isTracking = false): void {
+    this.ephemerisCard?.setBody(model?.targetRef.kind === "solar_system" ? model.targetRef.bodyId : null);
     if (!model) {
       this.starContainer.style.display = "none";
       this.starContainer.innerHTML = "";
@@ -376,7 +384,14 @@ export class LocationHUD {
         <button id="loc-hud-btn-clear" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: white; padding: 2px 6px; cursor: pointer; border-radius: 2px;">Netejar</button>
       </div>
     `;
-    this.starContainer.innerHTML = html;
+    let inspection = this.starContainer.querySelector<HTMLDivElement>(".inspection-fields");
+    if (!inspection) {
+      inspection = document.createElement("div");
+      inspection.className = "inspection-fields";
+      this.starContainer.replaceChildren(inspection);
+      if (this.ephemerisCard) this.starContainer.append(this.ephemerisCard.element);
+    }
+    inspection.innerHTML = html;
 
     const btnCenter = this.starContainer.querySelector("#loc-hud-btn-center");
     if (btnCenter && this.callbacks.onCenter) btnCenter.addEventListener("click", this.callbacks.onCenter);
@@ -404,6 +419,7 @@ export class LocationHUD {
   }
 
   public dispose(): void {
+    this.ephemerisCard?.dispose();
     this.element.remove();
   }
 

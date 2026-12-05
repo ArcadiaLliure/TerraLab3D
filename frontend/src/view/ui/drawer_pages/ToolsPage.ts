@@ -2,6 +2,7 @@ import type { MeasurementDocumentSnapshot, MeasurementKind } from "../../../cont
 import type { ConstellationDocumentSnapshot } from "../../../contracts/constellation_contracts";
 
 export interface ToolsPageCallbacks {
+  readonly onCapture: (watermark: boolean) => Promise<void>;
   readonly onOpenResourceManager: () => void;
   readonly onMeasurementTool: (kind: MeasurementKind | null) => void;
   readonly onUndo: () => void;
@@ -178,6 +179,29 @@ export class ToolsPage {
     this.constellationStatus.textContent = "Carregant constel·lacions…";
     constellationGroup.appendChild(this.constellationStatus);
     this.element.appendChild(constellationGroup);
+
+    const capture = document.createElement("section");
+    capture.className = "tools-capture";
+    capture.style.cssText = group.style.cssText;
+    const captureTitle = document.createElement("div");
+    captureTitle.style.cssText = title.style.cssText;
+    captureTitle.textContent = "Captura de l’escena";
+    const watermarkLabel = document.createElement("label");
+    const watermark = document.createElement("input");
+    watermark.type = "checkbox";
+    watermarkLabel.append(watermark, " Afegeix la marca d’aigua de TerraLab3D");
+    const captureStatus = document.createElement("span");
+    captureStatus.setAttribute("role", "status");
+    const download = this.makeButton("Desa la captura PNG", () => {
+      download.disabled = true;
+      captureStatus.textContent = "Preparant la captura…";
+      void callbacks.onCapture(watermark.checked)
+        .then(() => { captureStatus.textContent = "PNG preparat per descarregar."; })
+        .catch(() => { captureStatus.textContent = "No s’ha pogut desar la captura. Torna-ho a provar."; })
+        .finally(() => { download.disabled = false; });
+    });
+    capture.append(captureTitle, watermarkLabel, download, captureStatus);
+    this.element.appendChild(capture);
     this.constellationUndo.disabled = true;
     this.constellationRedo.disabled = true;
     this.constellationDelete.disabled = true;

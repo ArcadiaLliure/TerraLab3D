@@ -315,6 +315,24 @@ class SpiceEphemerisAdapter:
                     cause=exc,
                 ) from exc
 
+    def geocentric_event_vectors(
+        self, utc: datetime, body_ids: tuple[str, ...],
+    ) -> dict[str, Vector3]:
+        """Vectors Terra→cos (km), eclíptica J2000, amb l'aberració activa."""
+        if self._closed:
+            raise RuntimeError("Adaptador SPICE tancat")
+        instant = _as_utc(utc)
+        spice = _spice()
+        with self._manager.lock:
+            et = float(spice.str2et(instant.strftime("%Y-%m-%dT%H:%M:%S.%f")))
+            return {
+                body_id: _vector3(spice.spkpos(
+                    str(self._event_body_definition(body_id)[0]), et, "ECLIPJ2000",
+                    self._manager.aberration_policy, "399",
+                )[0])
+                for body_id in body_ids
+            }
+
     def event_ephemeris(
         self,
         utc: datetime,
@@ -324,6 +342,7 @@ class SpiceEphemerisAdapter:
         include_lunar_shadow_geometry: bool = False,
         include_body_orientation: bool = True,
         allow_unknown_radius: bool = False,
+        optional_body_ids: tuple[str, ...] = (),
     ) -> AstronomicalEventEphemeris:
         """Return a lightweight topocentric state from the shared CSPICE pool.
 
@@ -352,19 +371,19 @@ class SpiceEphemerisAdapter:
                     observer_position,
                 )
                 icrf_to_enu = self._icrf_to_enu(spice, et, observer, earth_frame)
-                bodies = tuple(
-                    self._event_body(
-                        spice,
-                        body_id,
-                        et,
-                        observer_position,
-                        earth_frame,
-                        icrf_to_enu,
-                        include_body_orientation=include_body_orientation,
-                        allow_unknown_radius=allow_unknown_radius,
-                    )
-                    for body_id in dict.fromkeys(body_ids)
-                )
+                bodies: list[ApparentEventBody] = []
+                optional = set(optional_body_ids) - set(body_ids)
+                for body_id in dict.fromkeys((*body_ids, *optional_body_ids)):
+                    try:
+                        bodies.append(self._event_body(
+                            spice, body_id, et, observer_position, earth_frame, icrf_to_enu,
+                            include_body_orientation=include_body_orientation,
+                            allow_unknown_radius=allow_unknown_radius,
+                        ))
+                    except (ValueError, spice.utils.exceptions.SpiceyError):
+                        if body_id not in optional:
+                            raise
+                        # Un SPK opcional no ha d'aturar la vista ràpida dels altres cossos.
                 earth_to_sun = None
                 earth_to_moon = None
                 if include_lunar_shadow_geometry:
@@ -382,10 +401,11 @@ class SpiceEphemerisAdapter:
                     kernel_generation=self._manager.generation,
                     source="SPICE/DE440 lightweight event port",
                     quality=GeometryQuality.SCIENTIFIC,
-                    bodies=bodies,
+                    bodies=tuple(bodies),
                     earth_to_sun_icrf_km=earth_to_sun,
                     earth_to_moon_icrf_km=earth_to_moon,
                     observer_position_icrf_km=observer_position_icrf,
+                    icrf_to_wire_enu=(icrf_to_enu[0], icrf_to_enu[2], icrf_to_enu[1]),
                 )
             except Exception as exc:
                 raise SpiceEphemerisError(

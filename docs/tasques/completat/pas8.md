@@ -6,6 +6,8 @@
 
 L’escena mostra Sol, Lluna i planetes en posicions topocèntriques, amb diàmetre aparent, fase, magnitud i toggles equivalents a TerraLab.
 
+En arrossegar l'hora, la il·luminació de la Lluna i els planetes usa les posicions topocèntriques del Sol i de cada cos a l'instant previsualitzat. La direcció cos–Sol es reconstrueix de les posicions del mateix paquet, sense repetir el càlcul d'efemèrides. La previsualització no canvia la rotació de la textura lunar. En deixar anar, l'estat definitiu recupera els vectors i l'orientació calculats pel servidor. [Regressió de la fase durant l'arrossegament](../../evidencies/pas8/fase-durant-arrossegament.md).
+
 ## Fonts a consultar
 
 - `TerraLab/astro/engine.py`

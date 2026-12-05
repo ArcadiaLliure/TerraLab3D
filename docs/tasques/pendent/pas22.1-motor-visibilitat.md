@@ -41,10 +41,10 @@ Respectar el mode i el comportament de reserva de l'horitzó existent, amb quali
 
 ## Tasques
 
-- [ ] Fixar la línia base del pas 22 abans de canviar el codi.
-- [ ] Definir el resultat de franges i resoldre el context d'observació una vegada per lot.
-- [ ] Connectar la capacitat comuna al camí existent i a una crida per lot, sense un segon algorisme.
-- [ ] Verificar la paritat i registrar la resolució i les toleràncies provades.
+- [x] Fixar la línia base del pas 22 abans de canviar el codi.
+- [x] Definir el resultat de franges i resoldre el context d'observació una vegada per lot.
+- [x] Connectar la capacitat comuna al camí existent i a una crida per lot, sense un segon algorisme.
+- [x] Verificar la paritat i registrar la resolució i les toleràncies provades.
 
 ## Criteri de sortida
 
@@ -52,11 +52,11 @@ El punt d'entrada existent del pas 22 continua mostrant la mateixa visibilitat, 
 
 ## Proves i evidències obligatòries
 
-- [ ] Executar [les proves Python del pas 22](../../../backend/tests/test_trajectory_visibility_step22.py) i [les del contracte frontend](../../../frontend/src/tests/trajectory_visibility_step22.test.ts).
+- [x] Executar [les proves Python del pas 22](../../../backend/tests/test_trajectory_visibility_step22.py) i [les del contracte frontend](../../../frontend/src/tests/trajectory_visibility_step22.test.ts).
 - [ ] Comparar el mateix objecte i interval en dos emplaçaments o cotes i amb terreny activat/desactivat; comprovar el camí de selecció real, no només una funció aïllada.
-- [ ] Incloure oclusió interior sintètica, dades insuficients, canvi de perfil i cancel·lació d'un lot; desar ordres i resultats a `docs/evidencies/pas22.1/`.
+- [x] Incloure oclusió interior sintètica, dades insuficients, canvi de perfil i cancel·lació d'un lot; desar ordres i resultats a `docs/evidencies/pas22.1/`.
 
-**Resultats verificats:** codi i fitxes consultats a `6b46a56`; proves d'aquesta fita encara no executades.
+**Resultats verificats:** [regressions dirigides, lot i compilació frontend](../../evidencies/pas22.1/README.md). La comprovació de selecció amb DEM real continua pendent; el pas no es dona per completat.
 
 ## Fora d'abast
 

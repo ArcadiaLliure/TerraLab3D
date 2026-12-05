@@ -2,6 +2,8 @@
 
 > **Estat:** parcial. **Estat funcional:** parcial. **Origen:** planificat. **Abast vigent:** esdeveniments propis de planetes i lluna, integració observable i persistència associada.
 
+**A `best_today` (parcial verificat):** la fitxa de la Lluna i dels planetes ofereix «Properes fites», carregat en obrir: oposició (exteriors), elongacions (interiors), fases/perigeu/apogeu (Lluna). Són fites geocèntriques en eclíptica J2000, no una garantia d'observació local. Retorna les vuit primeres dins dels propers 365 dies de simulació. Resten contrast extern de distàncies i elongacions, cobertura de nuclis per a tots els planetes i ampliació de proves de la fitxa. [Captura](../../evidencies/pas36/fites-lluna.webp) · [Validació](../../evidencies/pas32/validacio-efemerides.md).
+
 ## Descripció funcional
 
 La fitxa d'un planeta o de la Lluna mostra els seus propers esdeveniments aplicables —oposició, màxima elongació, fases, perigeu/apogeu— amb icona, instant, valor geomètric i acció per saltar-hi.
@@ -52,12 +54,11 @@ Cos seleccionat → tipus aplicables → consulta acotada → geometria SPICE �
 
 - [x] SPICE calcula posicions de planetes i Lluna i el pas 32 aporta primitives d'efemèrides.
 - [x] La UI disposa d'un model de fitxa/inspecció i del patró “anar a la data”.
-- [ ] No hi ha serveis per tipus de cos ni cards d'esdeveniments propis.
-- [ ] Definir aplicabilitat, DTOs i convencions geomètriques per cada tipus.
-- [ ] Implementar oposicions i màximes elongacions amb bracketing/refinament del pas 32.
-- [ ] Implementar fases lunars i perigeu/apogeu amb definicions i centres de referència explícits.
-- [ ] Exposar consulta “propers N” cancel·lable, cacheada per cos/interval/versions.
-- [ ] Afegir cards lazy a la fitxa amb icona, valor, estat buit/error i “anar a la data”.
+- [x] Definir aplicabilitat, DTOs i convencions geomètriques per cada tipus.
+- [x] Implementar oposicions i màximes elongacions amb bracketing/refinament del pas 32.
+- [x] Implementar fases lunars i perigeu/apogeu amb definicions i centres de referència explícits.
+- [x] Exposar consulta “propers N” cancel·lable, cacheada per cos/interval/versions.
+- [x] Afegir cards lazy a la fitxa amb icona, valor, estat buit/error i “anar a la data”.
 - [ ] Validar contra efemèrides externes auditables i documentar toleràncies.
 
 ## Criteri de sortida

@@ -1,3 +1,5 @@
+import { downloadSceneCapture } from "./view/ui/components/SceneCapture";
+import { BodyEphemerisCard } from "./view/ui/components/EphemerisPanels";
 import { TerrainPickProvider } from "./view/three/picking/TerrainPickProvider";
 /**
  * Frontend entry point.
@@ -15,6 +17,7 @@ import { WebSocketBridge } from "./bridge/WebSocketBridge";
 import type { BackendMessageListener } from "./bridge/WebSocketBridge";
 import { ResourceManager } from "./application/ResourceManager";
 import { TemporalSceneCoordinator } from "./application/TemporalSceneCoordinator";
+import { TimelineScrubPresentation } from "./application/TimelineScrubPresentation";
 import { CameraRigImpl } from "./view/three/CameraRigImpl";
 import { RenderLoopImpl } from "./view/three/RenderLoopImpl";
 import { ThreeSceneHostImpl } from "./view/three/ThreeSceneHostImpl";
@@ -64,6 +67,7 @@ import { CelestialPickProvider } from "./view/three/picking/CelestialPickProvide
 import { ConstellationPickProvider } from "./view/three/picking/ConstellationPickProvider";
 import { ScenePickingController } from "./view/three/picking/ScenePickingController";
 import { TrackingTargetResolver } from "./view/three/picking/TrackingTargetResolver";
+import { ephemerisFocusMembers, type EphemerisFocusMember } from "./view/three/picking/EphemerisFocus";
 import { FocusTrackingController } from "./view/three/picking/FocusTrackingController";
 import { TerrainGotoController } from "./view/three/terrain/TerrainGotoController";
 
@@ -97,7 +101,10 @@ function main(): void {
 
   const resourceManagerModal = new ResourceManagerModal(resourceManager);
 
+  let skyPage: SkyPage;
   const shell = new Shell({
+    onPageHidden: id => { if (id === "sky") skyPage?.pauseEphemerides(); },
+    onPageShown: id => { if (id === "sky") skyPage?.resumeDiscovery(); },
     onSetRealtime: (enabled) => {
       timeBar.setRealtimeMode(enabled);
       bridge.sendSetRealtimeMode(enabled);
@@ -149,7 +156,6 @@ function main(): void {
   let lastTrajectoryCenterMs = 0;
   let trajectoryNavigationTimer: ReturnType<typeof setTimeout> | null = null;
   let lastTrajectoryObserver: { lat: number; lon: number; eye: number } | null = null;
-  let skyPage: SkyPage;
   let lastStarCatalogVersion: string | null | undefined;
   let earthPage: EarthPage;
 
@@ -338,7 +344,18 @@ function main(): void {
   const locContainer = shell.getPageContainer("location");
   if (locContainer) locationPage.mount(locContainer);
 
+  let pendingEventFocus: { instant: number; bodyId: string; members: readonly EphemerisFocusMember[]; expires: number } | null = null;
   skyPage = new SkyPage(bridge, resourceManager, {
+    onGoToEphemeris: (utc, bodyId, event) => {
+      if (bridge.state !== "connected") return;
+      pendingEventFocus = bodyId ? { instant: Date.parse(utc), bodyId, members: ephemerisFocusMembers(event),
+        expires: performance.now() + 20_000 } : null;
+      // Conserva l'instant de l'esdeveniment fins que l'usuari reprengui el rellotge.
+      timeBar.setTimePlaying(false);
+      timeBar.showJumpTime(utc);
+      bridge.sendSetSimulationTime(utc);
+    },
+    useTerrainForTonight: () => earthPage?.isHorizonEnabled() ?? true,
     onManageResource: resourceId => resourceManagerModal.open(resourceId),
     onSearchSelected: (selection) => {
       console.log("MGP: [main.ts] [onSearchSelected]", selection);
@@ -536,6 +553,9 @@ function main(): void {
   if (earthContainer) earthPage.mount(earthContainer);
 
   const toolsPage = new ToolsPage({
+    onCapture: watermark => downloadSceneCapture(
+      sceneHost.renderer.domElement, () => sceneHost.renderFrame(), watermark,
+    ),
     onOpenResourceManager: () => resourceManagerModal.open(),
     onMeasurementTool: (kind) => {
       if (kind) constellationController?.setEditing(false);
@@ -571,7 +591,17 @@ function main(): void {
     sceneHost.renderer,
   );
 
-  const timeBar = new TimeBar(bridge);
+  const scrubPresentation = new TimelineScrubPresentation();
+  const timeBar = new TimeBar(bridge, active => {
+    if (active) {
+      pendingEventFocus = null;
+      scrubPresentation.begin();
+      focusTrackingController.finishSolarSystemAcquisition();
+    } else {
+      scrubPresentation.finish();
+    }
+    skyPage.setTimelineScrubbing(active);
+  });
   timeBar.mount(shell.getTimelineContainer());
 
   const locationHUD = new LocationHUD({
@@ -604,6 +634,7 @@ function main(): void {
        selectionController.clearSelection();
     },
   });
+  locationHUD.attachEphemerisCard(new BodyEphemerisCard(bridge));
 
 
   // ─── Picking Initialization (Pas 6) ──────────────────────────────
@@ -1317,7 +1348,9 @@ function main(): void {
       trackingResolver.updateSolarSystemSnapshot(snapshot);
     },
     onTemporalSceneState(state) {
-      if (!temporalSceneCoordinator.accept(state)) return;
+      if (!scrubPresentation.accepts(state.authority)
+        || !temporalSceneCoordinator.accept(state)) return;
+      if (state.authority === "authoritative") scrubPresentation.authoritativeAccepted();
 
       const solarRenderer = sceneHost.getSolarSystemRenderer();
       const lighting = sceneHost.getLightingController();
@@ -1335,13 +1368,32 @@ function main(): void {
       lighting.setEclipseAppearance(state.astronomicalEvent.sceneAppearance);
 
       const nowMs = performance.now();
+      const transitionMs = state.authority === "preview" && state.celestialTransform
+        ? scrubPresentation.transitionMs(Date.parse(state.simulationTime), nowMs, state.observerGeneration)
+        : 0;
+      if (state.celestialTransform) {
+        const transform = state.celestialTransform;
+        celestialTransformState.update(
+          transform.generation, transform.matrix3x3, transitionMs, nowMs, transitionMs === 0,
+        );
+      }
+      if (state.siderealTimeDeg !== undefined) sceneHost.setSiderealTime(state.siderealTimeDeg);
       if (state.authority === "preview") {
-        solarRenderer.updatePreviewSnapshot(state.solarSystem);
+        solarRenderer.updatePreviewSnapshot(state.solarSystem, transitionMs, nowMs);
       } else {
-        solarRenderer.updateSnapshot(state.solarSystem, 0);
+        solarRenderer.updateSnapshot(state.solarSystem, 0, nowMs, state.scrubFinal);
         solarRenderer.updateEventSnapshot(state.astronomicalEvent);
         skyPage.updateSolarSystem(state.solarSystem);
         trackingResolver.updateSolarSystemSnapshot(state.solarSystem);
+        // Centra amb les posicions del nou instant, no amb les del cel anterior.
+        const focus = pendingEventFocus;
+        if (focus && performance.now() > focus.expires) pendingEventFocus = null;
+        else if (focus && Date.parse(state.simulationTime) === focus.instant) {
+          pendingEventFocus = null;
+          const primary = { kind: "solar_system", bodyId: focus.bodyId } as const;
+          selectionController.select(primary, "search");
+          if (focus.members.length > 1) focusTrackingController.startGroupTracking(primary, focus.members);
+        }
       }
       const appliedLighting = lighting.applySnapshot(
         state.lightingEnvironment,
@@ -1351,6 +1403,7 @@ function main(): void {
       );
       if (appliedLighting) diagnostics.updateLighting(state.lightingEnvironment, lighting.metrics());
 
+      if (state.celestialTransform) observationController?.onScientificPointingChanged(cameraRig.pose());
       // Sincronitzar la UI des de la transacció atòmica sense esperar snapshots legacy
       skyPage.updateSkyEnvironment(sky);
       locationHUD.updateAstronomicalEvent(state.astronomicalEvent);
@@ -1434,6 +1487,9 @@ function main(): void {
       if (state === "connected") {
         bridge.setSatelliteSystems([...enabledSatelliteSystems]);
         diagnostics.updateSession(bridge.sessionId);
+      } else {
+        pendingEventFocus = null;
+        scrubPresentation.reset();
       }
     }
   });
@@ -1463,7 +1519,7 @@ function main(): void {
     sceneHost.renderFrame();
 
     // Actualitza el marker de selecció sobre la geometria ja calculada
-    pickingController.updateMarker(sceneHost.camera, trackingResolver);
+    pickingController.updateMarker(sceneHost.camera, trackingResolver, focusTrackingController.getGroupMembers());
 
     // Update FPS display at ~1 Hz
     fpsUpdateAccum += 1;

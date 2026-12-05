@@ -1,5 +1,10 @@
 # TerraLab3D
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/brand/logo-fondo-oscuro.svg">
+  <img src="assets/brand/logo-fondo-claro.svg" alt="Logotip de TerraLab3D" width="320">
+</picture>
+
 TerraLab3D és una aplicació d’exploració astronòmica i geogràfica que permet observar el cel des de qualsevol punt del planeta dins d’un entorn tridimensional format pel cel, l’horitzó i el territori real que envolta l’observador.
 
 L’usuari pot situar-se en unes coordenades concretes, escollir una data i una hora i explorar com es veurien el firmament, el relleu, els astres i les condicions d’observació des d’aquell lloc.
@@ -346,6 +351,8 @@ La branca `integration/navegacio-simbad` reuneix el selector i les descàrregues
 L’objectiu és reunir en una mateixa escena interactiva el territori, l’horitzó, el cel astronòmic i les condicions reals d’observació, mantenint una correspondència funcional amb TerraLab i ampliant-ne l’experiència d’exploració tridimensional.
 
 ## Crèdits i Llicències
+
+**Identitat visual TerraLab3D · © 2026 Manel González Pérez.** Consulta el [kit de marca](assets/brand/README.md) per descarregar-ne les variants. L’avís es limita a la marca i no modifica les condicions del codi, de les dependències ni de les dades.
 
 * **Sèries fotogràfiques i Canon EOS 90D.** Model de mitjana i SNR contrastat amb [Siril](https://siril.org/tutorials/signal-to-noise/). El revelat pren com a referència l'[asinh per luminància i la combinació RGB blend documentades per Siril](https://siril.readthedocs.io/en/stable/processing/stretching.html); el punt de negre i la intensitat automàtica són decisions de presentació de TerraLab3D. Geometria del preset 90D segons les [especificacions de Canon](https://support.canon.ca/article/1031111); l'electrònica continua sent un detector de referència del projecte, sense calibratge comercial.
 

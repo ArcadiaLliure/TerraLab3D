@@ -9,6 +9,7 @@ import json
 import logging
 import re
 import struct
+import threading
 from pathlib import Path
 from typing import Any, Optional
 
@@ -24,6 +25,8 @@ from terralab3d.domain.deep_sky.calculations import (
 from terralab3d.domain.deep_sky.models import DeepSkyKind
 from terralab3d.domain.identifiers import ResourceId, VariantId
 from terralab3d.domain.resources.models import ResourceInstallState
+from terralab3d.domain.visibility.fixed_catalog_index import FixedCatalogIndex
+from terralab3d.domain.visibility.models import ObservableFamily, ObservableObject
 from terralab3d.infrastructure.app_paths import resolve_data_root, resolve_derived_resource_dir
 
 log = logging.getLogger("terralab3d.ngc_adapter")
@@ -102,12 +105,11 @@ def _to_opt_int(value: object) -> 'int | None':
             return int(m.group(0)) if m else None
     except Exception: return None
 
-def _first_common_name(value: object) -> 'str | None':
-    text = str(value or "").strip()
-    if not text: return None
-    for sep in ("|", ";"): text = text.replace(sep, ",")
-    parts = [p.strip() for p in text.split(",") if p.strip()]
-    return parts[0] if parts else None
+def _catalog_aliases(value: object) -> tuple[str, ...]:
+    return tuple(part.strip() for part in re.split(r"[,;|]", str(value or "")) if part.strip())
+
+def _first_common_name(value: object) -> str | None:
+    return next(iter(_catalog_aliases(value)), None)
 
 def _normalize_obj_name(name: str) -> str:
     text = str(name or "").strip()
@@ -116,6 +118,14 @@ def _normalize_obj_name(name: str) -> str:
     match = _NAME_RE.match(compact)
     if not match: return text
     return f"{match.group(1).upper()}{match.group(2).upper()}"
+
+def _search_major_arcmin(mapped: dict) -> float | None:
+    key, raw = _pick_key_value(mapped, "maj_ax_deg", "majaxdeg", "majax")
+    if to_opt_float(raw) is None:
+        return None
+    degrees, _ = parse_axis_dimensions(raw, None, key, None)
+    return degrees * 60
+
 
 class NgcCatalogPostProcessor(ResourcePostProcessor):
 
@@ -344,7 +354,7 @@ class NgcCatalogPostProcessor(ResourcePostProcessor):
         return ProcessedResource(bin_path, metadata)
 
 
-@dataclass
+@dataclass(frozen=True, slots=True)
 class NgcSearchItem:
     name: str
     common_name: str | None
@@ -352,12 +362,21 @@ class NgcSearchItem:
     ra_deg: float
     dec_deg: float
 
+    kind: DeepSkyKind = DeepSkyKind.OTHER
+    v_magnitude: float | None = None
+    major_axis_arcmin: float | None = None
+    aliases: tuple[str, ...] = ()
+
 
 class NgcCatalogAdapter(DeepSkyCatalogPort):
     """Adaptador per llegir l'índex binari d'NGC del repositori de recursos."""
 
     def __init__(self, resource_repo: Any):
         self._resource_repo = resource_repo
+        self._visibility_lock = threading.Lock()
+        self._visibility_key: tuple[Path, int, int, int] | None = None
+        self._visibility_index: FixedCatalogIndex | None = None
+        self._visibility_rows: tuple[NgcSearchItem, ...] = ()
 
     def _resolve_csv_source(self) -> Path | None:
         data_root = resolve_data_root()
@@ -375,6 +394,45 @@ class NgcCatalogAdapter(DeepSkyCatalogPort):
         if not source_path:
             return []
 
+        return self._read_search_objects(source_path, strict=False)
+
+    def load_fixed_visibility_catalog(self) -> FixedCatalogIndex:
+        return self.load_visibility_snapshot()[0]
+
+    def load_visibility_snapshot(self) -> tuple[FixedCatalogIndex, tuple[NgcSearchItem, ...]]:
+        """Retorna l'índex i les metadades de la mateixa versió d'OpenNGC."""
+        with self._visibility_lock:
+            source = self._resolve_csv_source()
+            if source is None:
+                raise FileNotFoundError("Catàleg OpenNGC no disponible")
+            stat = source.stat()
+            key = (source, stat.st_mtime_ns, stat.st_ctime_ns, stat.st_size)
+            if self._visibility_key == key and self._visibility_index is not None:
+                return self._visibility_index, self._visibility_rows
+            digest = hashlib.sha256(source.read_bytes()).hexdigest()
+            rows = self._read_search_objects(source, strict=True)
+            after = source.stat()
+            if (after.st_mtime_ns, after.st_ctime_ns, after.st_size) != key[1:]:
+                raise RuntimeError("El catàleg OpenNGC ha canviat durant la lectura")
+            objects = (
+                ObservableObject(
+                    object_id=row.name,
+                    family=ObservableFamily.DEEP_SKY,
+                    display_name=row.common_name or row.name,
+                    right_ascension_deg=row.ra_deg,
+                    declination_deg=row.dec_deg,
+                )
+                for row in rows
+            )
+            index = FixedCatalogIndex(objects, version=digest)
+            if not index.objects:
+                raise ValueError("El catàleg OpenNGC no conté objectes consultables")
+            self._visibility_key = key
+            self._visibility_index = index
+            self._visibility_rows = tuple(rows)
+            return index, self._visibility_rows
+
+    def _read_search_objects(self, source_path: Path, *, strict: bool) -> list[NgcSearchItem]:
         items: list[NgcSearchItem] = []
         try:
             with open(source_path, "r", encoding="utf-8-sig", newline="") as f:
@@ -391,6 +449,9 @@ class NgcCatalogAdapter(DeepSkyCatalogPort):
                     if not isinstance(row, dict):
                         continue
                     mapped = _row_map(row)
+                    kind = str(_pick_value(mapped, "obj_type", "type") or "").strip()
+                    if strict and kind in ("Dup", "NonEx"):
+                        continue  # Àlies i entrades no astronòmiques del catàleg.
                     ra_deg = parse_ra_deg(_pick_value(mapped, "raj2000", "ra_deg", "radeg"), assume_hours_for_scalar=False)
                     if ra_deg is None:
                         ra_deg = parse_ra_deg(_pick_value(mapped, "ra"), assume_hours_for_scalar=True)
@@ -411,6 +472,8 @@ class NgcCatalogAdapter(DeepSkyCatalogPort):
                     messier = _to_opt_int(_pick_value(mapped, "messier_nr", "m"))
                     comname = _first_common_name(_pick_value(mapped, "comname", "common_names", "common names"))
 
+                    if strict and not name_clean:
+                        continue  # Sense identificador estable de catàleg.
                     if name_clean or comname or messier:
                         items.append(NgcSearchItem(
                             name=name_clean or (f"M{messier}" if messier else "NGC"),
@@ -418,8 +481,17 @@ class NgcCatalogAdapter(DeepSkyCatalogPort):
                             messier_nr=messier,
                             ra_deg=ra_deg,
                             dec_deg=dec_deg,
+                            kind=_map_type(kind)[0],
+                            v_magnitude=to_opt_float(_pick_value(mapped, "mag_v", "vmag")) if strict else None,
+                            major_axis_arcmin=_search_major_arcmin(mapped) if strict else None,
+                            aliases=tuple(dict.fromkeys((
+                                *_catalog_aliases(_pick_value(mapped, "comname", "common_names", "common names")),
+                                *_catalog_aliases(_pick_value(mapped, "identifiers", "aliases")),
+                            ))) if strict else (),
                         ))
         except Exception as e:
+            if strict:
+                raise
             log.error("MGP: [NgcCatalogAdapter] Error carregant objectes de cerca NGC: %s", e)
         return items
 

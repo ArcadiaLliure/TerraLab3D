@@ -2,20 +2,22 @@
 
 > **Estat:** parcial. **Estat funcional:** parcial. **Origen:** planificat. **Abast vigent:** cercador d'objectes i efemèrides, integració observable i persistència associada.
 
+**A `best_today` (parcial):** el cercador ordinari d'objectes es manté. **Properes efemèrides** precalcula les fites en segon pla, amb un lot reutilitzable i un màxim de cinc targetes. No recalcula en obrir-se ni durant l'arrossegament del rellotge. **Més…** obre **Explora el cel**, on els filtres de dates UTC, tipus i nom s'apliquen automàticament. Clicar una targeta fixa l'hora i centra el punt mitjà dels actors resolubles, que es ressalten amb etiquetes separades i es mantenen en seguiment fins que es canvia o allibera la selecció. Falta «Afegir al pla» (pas 31), l'auditoria completa d'accessibilitat i el vídeo. [Validació](../../evidencies/pas33/validacio-cercador.md).
+
 ## Descripció funcional
 
-L'usuari obre un únic cercador, alterna entre Objectes i Efemèrides, filtra tipus i interval, inspecciona resultats tipats i pot centrar un objecte, anar a l'instant d'un esdeveniment o afegir-lo al pla.
+El resum respon què passarà properament. La finestra compartida permet explorar i filtrar el directori sencer de l'interval, preservant l'accés independent a la cerca d'objectes habitual.
 
 ## Fonts a consultar
 
 - [TerraLab al commit auditat `1fbcf088a0bfc1f832fc0f2a8ba2808e3e783a7d`](https://github.com/ArcadiaLliure/TerraLab/tree/1fbcf088a0bfc1f832fc0f2a8ba2808e3e783a7d): oracle autoritzat de comportament.
 
 Decisions tancades de referència:
-- El panell conserva una sola caixa/entrada i dues pestanyes de primer nivell: Objectes i Efemèrides; Eclipsis s'afegirà com a extensió al pas 35.
+- El resum no conté paràmetres. La finestra compartida té tres pestanyes: nit, efemèrides i eclipsis.
 - Canviar de pestanya conserva la consulta compatible, però cada pestanya manté filtres i paginació propis.
-- Efemèrides exigeix interval acotat i ofereix presets propers; no llança consultes obertes silencioses.
+- Efemèrides arrenca amb un interval acotat de dos anys i exposa dates, actor i tipus només al directori.
 - Els resultats d'objecte mantenen la selecció actual; els d'esdeveniment exposen actors, instant/interval, tipus, geometria i procedència.
-- “Anar a la data” actualitza el temps i l'escena de forma atòmica. “Afegir al pla” usa la comanda comuna del pas 31.
+- Clicar la targeta demana un únic salt temporal i centra l'astre o el grup al nou instant. “Afegir al pla” usa la comanda comuna del pas 31.
 
 ## Objectiu
 
@@ -29,6 +31,8 @@ Completar la vertical de «cercador d'objectes i efemèrides» de punta a punta,
 - [Pas 32 — Motor general d'efemèrides](pas32-motor-efemerides.md)
 
 **En depenen:**
+- [Pas 36.1 — Trànsits pel meridià de la Lluna i els planetes](pas36.1-transits-meridia.md)
+- [Pas 36.2 — Trànsits davant del Sol i ocultacions lunars](pas36.2-transits-solars-ocultacions.md)
 - [Pas 34 — Miniatures i animacions d'efemèrides](pas34-previsualitzacions-efemerides.md)
 - [Pas 35 — Pestanya d'eclipsis](pas35-pestanya-eclipsis.md)
 - [Pas 36 — Esdeveniments propis de planetes i Lluna](pas36-esdeveniments-objectes.md)
@@ -56,11 +60,10 @@ Estat de pestanya → consulta validada → coordinador corresponent → lot ver
 
 - [x] Existeixen índex/coordinador de cerca, widget/panell i selecció d'objectes.
 - [x] El pas 32 aporta una API de consulta d'efemèrides.
-- [ ] No hi ha pestanyes Objectes/Efemèrides, filtres temporals ni accions “anar a la data”/“afegir al pla” per a esdeveniments.
-- [ ] Definir estat per pestanya, query DTO, paginació, filtres i union tipada de resultats.
-- [ ] Estendre coordinador/pont per consultar el pas 32 amb revisions i cancel·lació.
-- [ ] Implementar tabs accessibles, presets d'interval, filtres de tipus/actors i validació immediata.
-- [ ] Crear files/cards d'efemèride amb càrrega incremental, buits i errors parcials.
+- [x] Definir estat per pestanya, query DTO, paginació, filtres i union tipada de resultats.
+- [x] Estendre coordinador/pont per consultar el pas 32 amb revisions i cancel·lació.
+- [x] Implementar tabs accessibles, presets d'interval, filtres de tipus/actors i validació immediata.
+- [x] Crear files/cards d'efemèride amb càrrega incremental, buits i errors parcials.
 - [ ] Connectar centrar, anar a la data i afegir al pla amb comandes existents.
 - [ ] Preservar focus, selecció i scroll davant resultats asíncrons.
 
@@ -72,7 +75,7 @@ Objectes i efemèrides es consulten en un únic patró UI sense regressar la cer
 
 - [ ] Estat independent de tabs, teclat, focus, lector de pantalla i scroll.
 - [ ] Debounce/cancel·lació, resposta fora d'ordre, paginació i error parcial.
-- [ ] Validació d'interval, filtres combinats i presets.
+- [x] Validació d'interval, filtres combinats i presets.
 - [ ] Accions de centrar, anar a data i afegir al pla.
 - [ ] Captures de les dues pestanyes amb filtres i resultats.
 - [ ] Prova automatitzada de respostes fora d'ordre.
@@ -85,7 +88,7 @@ Miniatures animades i la presentació específica d'eclipsis.
 
 ## Instrucció per a Codex
 
-Amplia el cercador existent amb estat i resultats tipats per pestanya. Consumeix el motor del pas 32, conserva la selecció d'objectes i aplica `latest-wins` a totes les consultes asíncrones.
+Mantén el cercador ordinari i integra la descoberta i els resultats tipats a la finestra compartida. Consumeix el motor del pas 32, conserva la selecció d'objectes i aplica `latest-wins` a totes les consultes asíncrones.
 
 ## Treball pendent
 

@@ -433,3 +433,76 @@ def test_latest_visibility_request_is_the_only_one_published() -> None:
 
     asyncio.run(scenario())
     assert published == ["latest"]
+
+
+def test_shared_visibility_batch_freezes_profile_preserves_single_result_and_splits() -> None:
+    from dataclasses import replace
+
+    from terralab3d.domain.visibility.calculations import project_visibility_windows
+
+    start = datetime(2026, 9, 16, tzinfo=UTC)
+    end = start + timedelta(seconds=600)
+    positions = SyntheticPositionPort(start, 600, lambda fraction: 3 - 3 * math.sin(math.pi * fraction))
+    observer = ScientificObserver(41.0, 2.0, 101.7)
+    profile_reads = []
+
+    def horizon():
+        profile_reads.append(1)
+        return _profile(elevation_deg=2.0)
+
+    sampler = ApparentTrajectorySampler(None, position_port=positions, horizon_profile=horizon)
+    target = _observable()
+    other = replace(target, object_id="altre")
+    batch = sampler.sample_visibility_windows((target, other), observer, 3, start, end, 9)
+    assert len(profile_reads) == 1
+    assert [row.object_id for row in batch] == [target.object_id, other.object_id]
+    assert [row.horizon_version for row in batch] == [7, 7]
+    single = sampler.sample_visibility(target, observer, 3, start, end, 9)
+    assert batch[0] == project_visibility_windows(single)
+    assert [window.state for window in batch[0].windows] == [
+        TrajectoryVisibilityState.VISIBLE, TrajectoryVisibilityState.TERRAIN_OCCLUDED,
+        TrajectoryVisibilityState.VISIBLE,
+    ]
+    assert batch[0].windows[0].start_utc == start
+    assert batch[0].windows[-1].end_utc == end
+    for use_terrain, place in (
+        (True, ScientificObserver(41.0, 2.0, 160.0)),
+        (False, observer),
+    ):
+        row, = sampler.sample_visibility_windows(
+            (target,), place, 4, start, end, 9, use_terrain_horizon=use_terrain,
+        )
+        expected = sampler.sample_visibility(target, place, 4, start, end, 9, use_terrain_horizon=use_terrain)
+        assert row == project_visibility_windows(expected)
+        assert row.horizon_version == 0
+
+
+def test_shared_visibility_batch_aborts_and_does_not_report_invalid_as_occlusion() -> None:
+    import threading
+    from dataclasses import replace
+
+    from terralab3d.application.astronomical_events import EventSearchCancelled
+
+    start = datetime(2026, 9, 16, tzinfo=UTC)
+    end = start + timedelta(seconds=600)
+    observer = ScientificObserver(41.0, 2.0, 0)
+    cancel = threading.Event()
+
+    class UnavailableAfterMidpoint(SyntheticPositionPort):
+        def position_at(self, observable, instant_utc, observer):
+            value = super().position_at(observable, instant_utc, observer)
+            return replace(value, valid=(instant_utc - start).total_seconds() < 300)
+
+    sampler = ApparentTrajectorySampler(
+        None, position_port=UnavailableAfterMidpoint(start, 600, lambda _fraction: 10),
+    )
+    row, = sampler.sample_visibility_windows((_observable(),), observer, 1, start, end, 9)
+    assert row.classification is VisibilityIntervalClassification.INSUFFICIENT_DATA
+    assert row.windows[-1].state is TrajectoryVisibilityState.INSUFFICIENT_DATA
+    assert all(
+        window.end_utc <= start + timedelta(seconds=300)
+        for window in row.windows if window.state is TrajectoryVisibilityState.VISIBLE
+    )
+    cancel.set()
+    with pytest.raises(EventSearchCancelled):
+        sampler.sample_visibility_windows((_observable(),), observer, 1, start, end, 9, cancel=cancel)

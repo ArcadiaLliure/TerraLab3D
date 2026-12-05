@@ -1,3 +1,5 @@
+import { SkyDiscovery } from "../components/SkyDiscovery";
+import { TonightPanel } from "../components/TonightPanel";
 import type { SkyEnvironmentSnapshot } from "../../../contracts/sky_environment_contracts";
 import { lightPollutionStatus } from "../lightPollutionStatus";
 import type {
@@ -10,9 +12,11 @@ import type {
   StarTrailsSnapshotMessage,
   StarCatalogStatusMessage,
 } from "../../../contracts/bridge_messages";
+import type { EphemerisRow } from "../../../contracts/ephemeris_query_contracts";
 import type { WebSocketBridge } from "../../../bridge/WebSocketBridge";
 
 export interface SkyPageOptions {
+  useTerrainForTonight?: () => boolean;
   onManageResource?: (resourceId: string) => void;
   onStarLayerToggled?: (visible: boolean) => void;
   onAtmosphereToggled?: (enabled: boolean) => void;
@@ -35,6 +39,7 @@ export interface SkyPageOptions {
   onMilkyWayToggled?: (visible: boolean) => void | Promise<void>;
   onPlanckDustToggled?: (visible: boolean) => void | Promise<void>;
   onNgcToggled?: (visible: boolean) => void;
+  onGoToEphemeris?: (utc: string, bodyId: string | null, event?: EphemerisRow) => void;
   onSearchSelected?: (result: AstronomicalSearchResultPayload) => void;
   onTrajectoryConfigurationChanged?: (configuration: TrajectoryConfiguration) => void;
   onTrajectoryPresentationChanged?: (
@@ -89,6 +94,8 @@ export class SkyPage {
   private planckDustRow!: ResourceBackedLayerRow;
   private ngcRow!: ResourceBackedLayerRow;
   private searchWidget!: SearchWidget;
+  private readonly discovery: SkyDiscovery;
+  private readonly tonightPanel: TonightPanel;
   private starTrailsPanel!: StarTrailsPanel;
 
   constructor(private bridge: WebSocketBridge, private resourceManager: ResourceManager, options: SkyPageOptions = {}) {
@@ -114,7 +121,26 @@ export class SkyPage {
         }
       }
     });
-    this.element.appendChild(this.searchWidget.getElement());
+    this.element.append(this.searchWidget.getElement());
+    this.tonightPanel = new TonightPanel(this.bridge, {
+      useTerrain: () => this.options.useTerrainForTonight?.() ?? true,
+      onManageCatalog: () => this.options.onManageResource?.("sky.ngc"),
+      onMore: () => this.discovery.open("tonight"),
+      onCenter: target => {
+        this.discovery.close();
+        this.options.onSearchSelected?.({
+          targetRef: target.id, kind: "deep_sky", displayName: target.name,
+          score: target.score, availability: "available",
+          coordinateSnapshot: { raDeg: target.raDeg, decDeg: target.decDeg },
+        });
+      },
+    });
+    this.discovery = new SkyDiscovery(this.bridge, {
+      element: this.tonightPanel.directoryElement,
+      show: () => this.tonightPanel.showDirectory(),
+      hide: () => this.tonightPanel.hideDirectory(),
+    }, (utc, bodyId, event) => this.options.onGoToEphemeris?.(utc, bodyId, event));
+    this.element.append(this.tonightPanel.element, this.discovery.overviews);
 
     this.buildSolarSystemGroup();
     this.buildAtmoGroup();
@@ -650,11 +676,22 @@ export class SkyPage {
       : "Fonts carregades als recursos residents; el catàleg complet es consulta per camp.";
   }
 
-  public mount(container: HTMLElement): void {
-    container.appendChild(this.element);
+  public setTimelineScrubbing(active: boolean): void {
+    this.discovery.setTimelineScrubbing(active);
   }
 
+  public mount(container: HTMLElement): void {
+    container.appendChild(this.element);
+    this.discovery.mount(document.body);
+  }
+
+  public resumeDiscovery(): void { this.discovery.resume(); }
+
+  public pauseEphemerides(): void { this.discovery.pause(); }
+
   public dispose(): void {
+    this.discovery.dispose();
+    this.tonightPanel.dispose();
     this.starCatalogCombo.dispose();
     this.milkyWayRow.destroy();
     this.planckDustRow.destroy();

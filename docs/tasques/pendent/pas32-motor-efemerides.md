@@ -2,6 +2,8 @@
 
 > **Estat:** parcial. **Estat funcional:** parcial. **Origen:** planificat. **Abast vigent:** motor general d'efemèrides, integració observable i persistència associada.
 
+**A `best_today` (parcial):** la consulta per parelles es manté com a API. La descoberta automàtica combina cossos mòbils entre si (sense el Sol, consultat per separat) i amb candidats OpenNGC d'un índex equatorial, sense producte cartesià de catàleg. La trajectòria topocèntrica es mostreja cada 3 hores en blocs de 14 dies, amb refinament fins a 20 s quan es detecta un mínim. Es destaquen aproximacions mòbil–mòbil dins de 3°, solapaments de discos i aproximacions fins a 1° a objectes de cel profund coneguts o brillants. Es poden incloure altres mínims estrets (fins a 0,12°). No es modelen discos OpenNGC ni es garanteix exhaustivitat dels fenòmens curts. Al mínim refinat, comprova cadascun dels dos actors amb el mateix criteri d'horitzó que el pas 22 (limbe superior del cos mòbil o punt OpenNGC). La descoberta automàtica comprova la llum solar a l'instant refinat: descarta aproximacions diürnes i demana prou contrast estimat per a cada actor al crepuscle. Per als cossos mòbils empra la magnitud V segons distància i fase, més l'extinció amb l'altura. Els objectes difusos d'OpenNGC requereixen nit astronòmica perquè la magnitud integrada no garanteix contrast superficial. La regla no s'aplica als trànsits solars. Si no hi ha terreny aplicable, indica el criteri astronòmic. Si manca un cos o un catàleg, es declara. Resten homologació de contactes i casos tangencials, precisió i cobertura amb tots els nuclis. [Proves de descoberta](../../evidencies/pas33/validacio-cercador.md).
+
 ## Descripció funcional
 
 L'usuari o qualsevol consumidor demana efemèrides per interval i rep esdeveniments tipats, refinats i ordenats —conjuncions, mínims angulars i ocultacions— amb instant, actors, geometria, qualitat i procedència.
@@ -9,6 +11,8 @@ L'usuari o qualsevol consumidor demana efemèrides per interval i rep esdevenime
 ## Fonts a consultar
 
 - [TerraLab al commit auditat `1fbcf088a0bfc1f832fc0f2a8ba2808e3e783a7d`](https://github.com/ArcadiaLliure/TerraLab/tree/1fbcf088a0bfc1f832fc0f2a8ba2808e3e783a7d): oracle autoritzat de comportament.
+
+- [U.S. Naval Observatory: definicions del crepuscle](https://aa.usno.navy.mil/faq/RST_defs), consultat per a les etapes segons l'altura solar; els llindars de recomanació són aproximacions de TerraLab3D, no una taula del USNO.
 
 Decisions tancades de referència:
 - Es calculen parelles dinàmic↔dinàmic i dinàmic↔estàtic seleccionat; no es generen combinacions estàtic↔estàtic sense canvi temporal útil.
@@ -28,6 +32,8 @@ Completar la vertical de «motor general d'efemèrides» de punta a punta, mante
 - [Pas 22 — Trajectòries i visibilitat sobre l'horitzó real](../completat/pas22-trajectories-visibilitat.md)
 
 **En depenen:**
+- [Pas 36.1 — Trànsits pel meridià de la Lluna i els planetes](pas36.1-transits-meridia.md)
+- [Pas 36.2 — Trànsits davant del Sol i ocultacions lunars](pas36.2-transits-solars-ocultacions.md)
 - [Pas 33 — Cercador d'objectes i efemèrides](pas33-cercador-objectes-efemerides.md)
 - [Pas 34 — Miniatures i animacions d'efemèrides](pas34-previsualitzacions-efemerides.md)
 - [Pas 36 — Esdeveniments propis de planetes i Lluna](pas36-esdeveniments-objectes.md)
@@ -43,7 +49,7 @@ Completar la vertical de «motor general d'efemèrides» de punta a punta, mante
 
 ## Flux tècnic
 
-Consulta validada → resolució d'actors → generació de candidats mostrejats → refinament numèric → classificació geomètrica → deduplicació/ordenació → resultats versionats.
+Consulta validada → resolució d'actors → generació de candidats mostrejats → refinament numèric → classificació geomètrica → llum diürna i visibilitat simultània dels dos actors a l'instant refinat → deduplicació/ordenació → resultats versionats.
 
 ## Errors, cancel·lació i recursos
 
@@ -56,13 +62,12 @@ Consulta validada → resolució d'actors → generació de candidats mostrejats
 
 - [x] El pas 9 implementa posicions SPICE, mostreig/refinament temporal i resultats d'eclipsi.
 - [x] Existeixen models, serveis i ports d'esdeveniments astronòmics.
-- [ ] No hi ha motor únic per conjuncions, mínims de separació i ocultacions entre objectes suportats.
-- [ ] Definir jerarquia/union d'esdeveniments, criteris de consulta i errors de validació.
-- [ ] Extreure del pas 9 primitives comunes de mostreig, bracketing, refinament i separació sense regressar eclipsis.
-- [ ] Implementar conjunció i mínim de separació per parelles admeses.
+- [x] Definir jerarquia/union d'esdeveniments, criteris de consulta i errors de validació.
+- [x] Extreure del pas 9 primitives comunes de mostreig, bracketing, refinament i separació sense regressar eclipsis.
+- [x] Implementar conjunció i mínim de separació per parelles admeses.
 - [ ] Implementar candidat i validació d'ocultació amb radis aparents i observador explícit.
-- [ ] Integrar adaptadors observables estàtics i dinàmics amb caches/versionat.
-- [ ] Exposar API cancel·lable, paginada/streaming i contractes serialitzables estables.
+- [x] Integrar adaptadors observables estàtics i dinàmics amb caches/versionat.
+- [x] Exposar API cancel·lable, paginada/streaming i contractes serialitzables estables.
 
 ## Criteri de sortida
 
