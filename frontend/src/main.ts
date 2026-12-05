@@ -67,6 +67,7 @@ import { CelestialPickProvider } from "./view/three/picking/CelestialPickProvide
 import { ConstellationPickProvider } from "./view/three/picking/ConstellationPickProvider";
 import { ScenePickingController } from "./view/three/picking/ScenePickingController";
 import { TrackingTargetResolver } from "./view/three/picking/TrackingTargetResolver";
+import { ephemerisFocusMembers, type EphemerisFocusMember } from "./view/three/picking/EphemerisFocus";
 import { FocusTrackingController } from "./view/three/picking/FocusTrackingController";
 import { TerrainGotoController } from "./view/three/terrain/TerrainGotoController";
 
@@ -343,11 +344,12 @@ function main(): void {
   const locContainer = shell.getPageContainer("location");
   if (locContainer) locationPage.mount(locContainer);
 
-  let pendingEventFocus: { instant: number; bodyId: string; expires: number } | null = null;
+  let pendingEventFocus: { instant: number; bodyId: string; members: readonly EphemerisFocusMember[]; expires: number } | null = null;
   skyPage = new SkyPage(bridge, resourceManager, {
-    onGoToEphemeris: (utc, bodyId) => {
+    onGoToEphemeris: (utc, bodyId, event) => {
       if (bridge.state !== "connected") return;
-      pendingEventFocus = bodyId ? { instant: Date.parse(utc), bodyId, expires: performance.now() + 20_000 } : null;
+      pendingEventFocus = bodyId ? { instant: Date.parse(utc), bodyId, members: ephemerisFocusMembers(event),
+        expires: performance.now() + 20_000 } : null;
       // Conserva l'instant de l'esdeveniment fins que l'usuari reprengui el rellotge.
       timeBar.setTimePlaying(false);
       timeBar.showJumpTime(utc);
@@ -1388,7 +1390,9 @@ function main(): void {
         if (focus && performance.now() > focus.expires) pendingEventFocus = null;
         else if (focus && Date.parse(state.simulationTime) === focus.instant) {
           pendingEventFocus = null;
-          selectionController.select({ kind: "solar_system", bodyId: focus.bodyId }, "search");
+          const primary = { kind: "solar_system", bodyId: focus.bodyId } as const;
+          selectionController.select(primary, "search");
+          if (focus.members.length > 1) focusTrackingController.startGroupTracking(primary, focus.members);
         }
       }
       const appliedLighting = lighting.applySnapshot(
@@ -1515,7 +1519,7 @@ function main(): void {
     sceneHost.renderFrame();
 
     // Actualitza el marker de selecció sobre la geometria ja calculada
-    pickingController.updateMarker(sceneHost.camera, trackingResolver);
+    pickingController.updateMarker(sceneHost.camera, trackingResolver, focusTrackingController.getGroupMembers());
 
     // Update FPS display at ~1 Hz
     fpsUpdateAccum += 1;

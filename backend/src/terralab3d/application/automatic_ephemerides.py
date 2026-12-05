@@ -56,13 +56,19 @@ class _Highlight:
     separation: float
     kind: str
     horizontal_contacts: tuple[tuple[float, float], tuple[float, float]]
+    fixed_coordinates: tuple[float, float] | None = None
 
     def to_dict(self) -> dict:
-        return {
+        result = {
             **row(self.kind, self.t, self.actors, self.separation, "deg"),
             "actorNames": self.labels,
             "resolutionSeconds": _RESOLUTION,
+            "daylight": False,
         }
+        if self.fixed_coordinates is not None:
+            ra, dec = self.fixed_coordinates
+            result["fixedActors"] = [{"id": self.actors[1], "raDeg": ra, "decDeg": dec}]
+        return result
 
 
 @dataclass(frozen=True, slots=True)
@@ -299,18 +305,29 @@ class AutomaticEphemerides:
             if not base <= t < base + _CHUNK:
                 return
             separation = objective(t)
+            if separation > (_MOVING_LIMIT if target is None else target.limit):
+                return
+            # Ser per sobre del relleu no implica que la conjunció sigui observable.
+            # La geometria nocturna queda al mateix bloc reutilitzable; els
+            # trànsits i les ocultacions específiques tenen la seva pròpia política.
+            try:
+                sun = accurate(t, ("sun",)).get("sun")
+            except RuntimeError:
+                return
+            if sun is None or not math.isfinite(sun.altitude_deg) or sun.altitude_deg >= 0:
+                return
             state = accurate(t, ids)
+            fixed_coordinates = None
             if target is None:
-                if separation > _MOVING_LIMIT:
-                    return
                 radius = state[first].angular_radius_deg + state[second].angular_radius_deg
                 labels = (_NAMES[first], _NAMES[second])
                 keys = tuple(map(_fold, (first, second, *labels)))
                 kind = "occultation" if separation < radius else "conjunction"
                 other = event_contact(state[second])
             else:
-                if separation > target.limit:
-                    return
+                ra, dec = target.observable.right_ascension_deg, target.observable.declination_deg
+                assert ra is not None and dec is not None
+                fixed_coordinates = (ra, dec)
                 labels = (_NAMES[first], target.label)
                 keys = (_fold(first), _fold(labels[0]), *target.search_names)
                 # OpenNGC és un punt de referència, no un model de disc.
@@ -319,6 +336,7 @@ class AutomaticEphemerides:
                 other = (apparent.azimuth_deg, apparent.altitude_deg)
             events.append(_Highlight(
                 t, (first, second), labels, keys, separation, kind, (event_contact(state[first]), other),
+                fixed_coordinates,
             ))
 
         for i in range(1, len(times) - 1):

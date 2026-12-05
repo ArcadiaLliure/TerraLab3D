@@ -491,6 +491,21 @@ export class SolarSystemRenderer {
     return bodies;
   }
 
+  /** Comparteix el disc lunar interpolat amb el shader estel·lar, sense tocar el material. */
+  updateStellarLunarOcclusion(mask: THREE.Vector4): void {
+    const moon = this.displayed.get("moon");
+    const center = this.moonSurface.root.position;
+    const distance = center.length();
+    const angularRadius = moon?.angularRadiusDeg ?? 0;
+    if (!moon || !this.moonSurface.getPickObject() || distance <= 0 ||
+        !Number.isFinite(angularRadius) || angularRadius <= 0) {
+      mask.w = -1;
+      return;
+    }
+    const halfChord = Math.sin(THREE.MathUtils.degToRad(angularRadius) / 2);
+    mask.set(center.x / distance, center.y / distance, center.z / distance, 4 * halfChord * halfChord);
+  }
+
   getDisplayedBodyDirection(id: SolarSystemBodyId): THREE.Vector3 | null {
     // Obtenim l'objecte visual actualment interpolat
     const obj = this.getLabelAnchor(id);

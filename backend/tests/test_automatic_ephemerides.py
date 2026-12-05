@@ -42,12 +42,14 @@ class SyntheticProvider:
     def __init__(self):
         self.calls = 0
         self.hide_below_horizon = False
+        self.sun_altitude_deg = -12
 
     def event_ephemeris(self, utc, observer, body_ids, *, include_body_orientation=False):
         self.calls += 1
         hours = (utc - START).total_seconds() / 3600
         bodies = []
         states = {
+            "sun": (100, 0, 0.26),
             "moon": (355 + hours * 0.6, 0.0, 0.25),
             "venus": (3, 0.1, 0.008),
             "mars": (7, 0.6, 0.004),
@@ -59,8 +61,10 @@ class SyntheticProvider:
                 continue
             ra, dec, radius = states[ident]
             direction = vector(ra, dec)
-            az = math.radians({"moon": 20, "venus": 80, "mars": 140}[ident])
+            az = math.radians({"sun": 180, "moon": 20, "venus": 80, "mars": 140}[ident])
             alt = -2 if ident == "venus" and self.hide_below_horizon else 30
+            if ident == "sun":
+                alt = self.sun_altitude_deg
             horizontal = math.cos(math.radians(alt))
             enu = (math.sin(az) * horizontal, math.sin(math.radians(alt)), math.cos(az) * horizontal)
             bodies.append(ApparentEventBody(ident, 0, direction, enu, 100000, radius, alt, 1))
@@ -96,6 +100,8 @@ def test_dinamic_fix_i_dinamic_dinamic_ordenats_i_filtrables():
     ring_event = next(row for row in rows if row["actors"] == ("moon", "NGC 6720"))
     assert ring_event["actorNames"] == ("Lluna", "Ring Nebula · M57")
     assert ring_event["kind"] == "conjunction"
+    assert ring_event["fixedActors"] == [{"id": "NGC 6720", "raDeg": 0.4, "decDeg": 0.55}]
+    assert ring_event["daylight"] is False
     assert abs((datetime.fromisoformat(ring_event["utc"]) - START).total_seconds() - 9 * 3600) < 30
     assert next(row for row in rows if row["actors"] == ("moon", "venus"))["kind"] == "occultation"
     assert next(row for row in rows if row["actors"] == ("moon", "NGC 2202"))["kind"] == "minimum"
@@ -104,6 +110,19 @@ def test_dinamic_fix_i_dinamic_dinamic_ordenats_i_filtrables():
     assert run(service, actor="ring")["rows"] == [ring_event]
     assert run(service, actor="M57")["rows"] == [ring_event]
     assert len(run(service, kind="occultation")["rows"]) == 1
+
+
+
+def test_el_sol_ha_de_ser_sota_lhoritzo_tambe_si_els_dos_actors_son_alts():
+    provider = SyntheticProvider()
+    provider.sun_altitude_deg = 0
+    index = FixedCatalogIndex([], version="1")
+    service = SkyEventQueries(provider, lambda: (index, ()))
+    assert not run(service, limit=50, notableOnly=True)["rows"]
+    assert provider.calls > 0
+    no_sun = SyntheticProvider()
+    no_sun.sun_altitude_deg = float("nan")
+    assert not run(SkyEventQueries(no_sun, lambda: (index, ())), limit=50)["rows"]
 
 
 def test_paginacio_i_aturada_primerenca_reutilitzen_finestral():
@@ -271,6 +290,38 @@ def test_descoberta_real_lluna_m4_i_reutilitzacio_amb_openngc():
         before = provider.event_query_count
         assert run(service, days=30, notableOnly=True, limit=5) == discovered
         assert provider.event_query_count == before
+    finally:
+        provider.close()
+
+
+
+def test_mercuri_ngc6369_no_es_mostra_a_la_conjuncio_diurna_del_priorat():
+    from terralab3d.infrastructure.adapters.ephemeris.spice_adapter import SpiceEphemerisAdapter
+    from terralab3d.infrastructure.adapters.file_assets.solar_system import ManagedSolarSystemAssets
+    from terralab3d.infrastructure.adapters.ngc_catalog.adapter import NgcCatalogAdapter
+
+    assets = ManagedSolarSystemAssets()
+    if not assets.kernel_manifest_path or assets.satellite_catalog is None:
+        pytest.skip("Recursos SPICE gestionats no disponibles")
+    ngc = NgcCatalogAdapter(None)
+    try:
+        index, _ = ngc.load_visibility_snapshot()
+    except FileNotFoundError:
+        pytest.skip("Catàleg OpenNGC gestionat no disponible")
+    if not any(obj.object_id == "NGC6369" for obj in index.objects):
+        pytest.skip("La versió instal·lada d'OpenNGC no conté NGC6369")
+    provider = SpiceEphemerisAdapter(assets.kernel_manifest_path, assets.satellite_catalog)
+    try:
+        observer = ScientificObserver(41.212403, 0.807272, 378.5)
+        at = datetime(2026, 12, 21, 12, 29, tzinfo=timezone.utc)
+        sample = provider.event_ephemeris(at, observer, ("sun", "mercury"), include_body_orientation=False)
+        assert sample.body("sun").altitude_deg > 24
+        assert sample.body("mercury").altitude_deg > 10
+        result = SkyEventQueries(provider, ngc.load_visibility_snapshot).query({
+            "mode": "discover", "kind": "conjunction", "actor": "NGC6369",
+            "startUtc": "2026-12-21T00:00:00Z", "endUtc": "2026-12-23T00:00:00Z",
+        }, observer, 1, threading.Event())
+        assert result["rows"] == []
     finally:
         provider.close()
 

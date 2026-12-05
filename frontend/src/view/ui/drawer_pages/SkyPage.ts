@@ -12,6 +12,7 @@ import type {
   StarTrailsSnapshotMessage,
   StarCatalogStatusMessage,
 } from "../../../contracts/bridge_messages";
+import type { EphemerisRow } from "../../../contracts/ephemeris_query_contracts";
 import type { WebSocketBridge } from "../../../bridge/WebSocketBridge";
 
 export interface SkyPageOptions {
@@ -38,7 +39,7 @@ export interface SkyPageOptions {
   onMilkyWayToggled?: (visible: boolean) => void | Promise<void>;
   onPlanckDustToggled?: (visible: boolean) => void | Promise<void>;
   onNgcToggled?: (visible: boolean) => void;
-  onGoToEphemeris?: (utc: string, bodyId: string | null) => void;
+  onGoToEphemeris?: (utc: string, bodyId: string | null, event?: EphemerisRow) => void;
   onSearchSelected?: (result: AstronomicalSearchResultPayload) => void;
   onTrajectoryConfigurationChanged?: (configuration: TrajectoryConfiguration) => void;
   onTrajectoryPresentationChanged?: (
@@ -138,7 +139,7 @@ export class SkyPage {
       element: this.tonightPanel.directoryElement,
       show: () => this.tonightPanel.showDirectory(),
       hide: () => this.tonightPanel.hideDirectory(),
-    }, (utc, bodyId) => this.options.onGoToEphemeris?.(utc, bodyId));
+    }, (utc, bodyId, event) => this.options.onGoToEphemeris?.(utc, bodyId, event));
     this.element.append(this.tonightPanel.element, this.discovery.overviews);
 
     this.buildSolarSystemGroup();

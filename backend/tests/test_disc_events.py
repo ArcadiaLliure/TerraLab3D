@@ -136,6 +136,7 @@ def test_stellar_catalog_dark_and_pagination():
     service = SkyEventQueries(SyntheticSky(night=True), lambda: None, lambda: stars)
     event, = request(service, LUNAR_OCCULTATION, actor="Estrella")["rows"]
     assert event["actors"] == ("moon", "star:brillant")
+    assert event["fixedActors"] == ({"id": "star:brillant", "raDeg": 2.5, "decDeg": 0.15},)
     assert event["daylight"] is False
     assert [phase["name"] for phase in event["contacts"]] == ["Desaparició", "Reaparició"]
     first = request(service, LUNAR_OCCULTATION, limit=1)

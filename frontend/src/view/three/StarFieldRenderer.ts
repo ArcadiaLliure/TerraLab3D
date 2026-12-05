@@ -47,6 +47,8 @@ export interface StarResourceEntry {
 
 export class StarFieldRenderer {
   private readonly rootGroup = new THREE.Group();
+  /** xyz: direcció Three/ENU normalitzada; w: distància de corda al quadrat (-1 desactivat). */
+  readonly lunarOccluder = new THREE.Vector4(0, 0, 0, -1);
   private readonly resources = new Map<string, StarResourceEntry>();
   private magnitudeLimit = 3.4e38; // Màxim finit float32; cap filtre de catàleg implícit.
   private observationLimit: number | null = null;
@@ -377,6 +379,7 @@ export class StarFieldRenderer {
         u_pointScale: { value: this.getPointScale() },
         u_devicePixelRatio: { value: this.devicePixelRatio },
         u_radius: { value: CELESTIAL_SCENE_RADIUS.distantSky },
+        u_lunarOccluder: { value: this.lunarOccluder },
         u_horizonTexture: { value: this.horizonState?.gpuUniformValues().texture ?? null },
         u_horizonSampleCount: { value: this.horizonState?.gpuUniformValues().sampleCount ?? 0 },
         u_horizonTextureWidth: { value: this.horizonState?.gpuUniformValues().textureWidth ?? 1 },

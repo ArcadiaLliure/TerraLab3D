@@ -1,5 +1,6 @@
 import type { CameraRigImpl } from "../CameraRigImpl";
 import type { TrackingTargetResolver, ResolvedTrackingDirection } from "./TrackingTargetResolver";
+import type { EphemerisFocusMember } from "./EphemerisFocus";
 import type { CelestialTargetRef } from "../../../contracts/celestial_selection_contracts";
 
 export type TrackingState = "inactive" | "acquiring" | "tracking";
@@ -7,6 +8,8 @@ export type TrackingState = "inactive" | "acquiring" | "tracking";
 export class FocusTrackingController {
   private state: TrackingState = "inactive";
   private currentTarget: CelestialTargetRef | null = null;
+  private members: readonly EphemerisFocusMember[] = [];
+  private groupTargets: readonly CelestialTargetRef[] = [];
   private rotateField = false;
   private fieldRotationOffsetDeg = 0;
   
@@ -30,20 +33,41 @@ export class FocusTrackingController {
     return this.currentTarget;
   }
 
+  public getGroupMembers(): readonly EphemerisFocusMember[] {
+    return this.members;
+  }
+
+  public startGroupTracking(primary: CelestialTargetRef, members: readonly EphemerisFocusMember[]): void {
+    if (members.length < 2) return;
+    this.members = members;
+    this.groupTargets = members.map(({ target }) => target);
+    this.acquire(primary, this.rotateField, false);
+  }
+
   public startTracking(target: CelestialTargetRef | null, rotateField = false, preserveFraming = false): void {
     if (!target) return;
 
-    if (this.currentTarget === target && this.state !== "inactive") {
+    if (this.currentTarget === target && this.state !== "inactive" && this.members.length === 0) {
       this.rotateField = rotateField;
       return;
     }
     
+    this.members = [];
+    this.groupTargets = [];
+    this.acquire(target, rotateField, preserveFraming);
+  }
+
+  private resolveCurrent(): (ResolvedTrackingDirection & { minimumFovDeg?: number }) | null {
+    return this.groupTargets.length ? this.resolver.resolveGroup(this.groupTargets) : this.resolver.resolve(this.currentTarget);
+  }
+
+  private acquire(target: CelestialTargetRef, rotateField: boolean, preserveFraming: boolean): void {
     this.currentTarget = target;
     this.rotateField = rotateField;
     this.fieldRotationOffsetDeg = 0;
     this.state = "acquiring";
     
-    const resolved = this.resolver.resolve(target);
+    const resolved = this.resolveCurrent();
     if (resolved) {
       const pose = this.cameraRig.pose();
       if(preserveFraming){
@@ -53,7 +77,8 @@ export class FocusTrackingController {
         return;
       }
       // Animem fins a l'objectiu la primera vegada
-      this.cameraRig.animateTo(resolved.azimuthDeg, resolved.altitudeDeg, pose.horizontalFovDeg, 600);
+      this.cameraRig.animateTo(resolved.azimuthDeg, resolved.altitudeDeg,
+        Math.max(pose.horizontalFovDeg, resolved.minimumFovDeg ?? 0), 600);
       this.state = "tracking";
       this.cameraRig.setTrackingState(true);
     }
@@ -70,6 +95,8 @@ export class FocusTrackingController {
     if (this.state !== "inactive") {
         this.state = "inactive";
         this.currentTarget = null;
+        this.members = [];
+        this.groupTargets = [];
         this.rotateField = false;
         this.cameraRig.setTrackingState(false);
         const pose = this.cameraRig.pose();
@@ -84,7 +111,7 @@ export class FocusTrackingController {
   public update(): void {
     if (this.state === "inactive" || !this.currentTarget) return;
 
-    const resolved = this.resolver.resolve(this.currentTarget);
+    const resolved = this.resolveCurrent();
     if (!resolved) {
       return;
     }
@@ -93,7 +120,8 @@ export class FocusTrackingController {
        this.state = "tracking";
        this.cameraRig.setTrackingState(true);
        const pose = this.cameraRig.pose();
-       this.cameraRig.animateTo(resolved.azimuthDeg, resolved.altitudeDeg, pose.horizontalFovDeg, 600);
+       this.cameraRig.animateTo(resolved.azimuthDeg, resolved.altitudeDeg,
+        Math.max(pose.horizontalFovDeg, resolved.minimumFovDeg ?? 0), 600);
        return;
     }
 
@@ -108,6 +136,7 @@ export class FocusTrackingController {
       ...pose,
       azimuthDeg: resolved.azimuthDeg,
       altitudeDeg: resolved.altitudeDeg,
+      horizontalFovDeg: Math.max(pose.horizontalFovDeg, resolved.minimumFovDeg ?? 0),
       rollDeg: this.rotateField ? resolved.fieldRotationDeg+this.fieldRotationOffsetDeg : 0,
     });
   }

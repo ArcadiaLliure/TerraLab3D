@@ -38,6 +38,7 @@ export interface EphemerisRow {
   readonly utc: string;
   readonly actors: readonly string[];
   readonly actorNames?: readonly string[];
+  readonly fixedActors?: readonly EphemerisFixedActor[];
   readonly localUtc?: string;
   readonly localEndsUtc?: string;
   readonly globalUtc?: string;

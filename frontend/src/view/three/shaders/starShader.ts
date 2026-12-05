@@ -22,6 +22,7 @@ export const STAR_VERTEX_SHADER = /* glsl */ `
   uniform float u_pointScale;
   uniform float u_devicePixelRatio;
   uniform float u_radius;
+  uniform vec4 u_lunarOccluder;
   uniform float u_zenithMagnitudeLimit;
   uniform float u_extinctionCoefficient;
   uniform float u_twilightSuppression;
@@ -44,9 +45,14 @@ export const STAR_VERTEX_SHADER = /* glsl */ `
     vColor = color / max(1e-6, dot(color, vec3(0.2126, 0.7152, 0.0722)));
     vMagnitude = u_useVisualMagnitude ? visualMagnitude : magnitude;
     vec3 posWorld = u_equatorialToENUMatrix * position;
-    float altitudeDeg = degrees(asin(clamp(posWorld.y / length(posWorld), -1.0, 1.0)));
+    vec3 directionWorld = normalize(posWorld);
+    float altitudeDeg = degrees(asin(clamp(directionWorld.y, -1.0, 1.0)));
 
-    if (altitudeDeg < horizonElevationAtDirection(posWorld)) {
+    // Bloqueja el raig de l'estrella abans d'aplicar-ne la PSF, a qualsevol FOV.
+    // La corda conserva la precisió al limbe fins i tot en angles petits.
+    vec3 lunarChord = directionWorld - u_lunarOccluder.xyz;
+    bool behindMoon = u_lunarOccluder.w >= 0.0 && dot(lunarChord, lunarChord) <= u_lunarOccluder.w;
+    if (behindMoon || altitudeDeg < horizonElevationAtDirection(posWorld)) {
       gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
       gl_PointSize = 0.0;
       vAlpha = 0.0;

@@ -205,6 +205,19 @@ const firstLabelRevision = renderer.labelRevision;
 assert(firstLabelRevision > 0, "accepted snapshot invalidates solar-system labels");
 assert(renderer.getBodyObject("sun")?.visible === true, "sun above horizon is visible");
 assert(renderer.getBodyObject("moon")?.visible === true, "moon above horizon is visible");
+const lunarMask = new THREE.Vector4();
+renderer.updateStellarLunarOcclusion(lunarMask);
+const expectedMoon = renderer.getDisplayedBodyDirection("moon")!;
+near(lunarMask.x, expectedMoon.x, 1e-12, "el disc opac comparteix la posició lunar en X");
+near(lunarMask.y, expectedMoon.y, 1e-12, "el disc opac comparteix la posició lunar en Y");
+near(lunarMask.z, expectedMoon.z, 1e-12, "el disc opac comparteix la posició lunar en Z");
+const moonRadius = THREE.MathUtils.degToRad(snapshot(1, "2024-01-01T00:00:00Z").moon!.angularRadiusDeg);
+near(lunarMask.w, 4 * Math.sin(moonRadius / 2) ** 2, 1e-12, "la corda coincideix amb el limbe aparent");
+renderer.setVisibility("moon", false);
+renderer.updateStellarLunarOcclusion(lunarMask);
+assert(lunarMask.w < 0, "una Lluna amagada voluntàriament no emmascara el camp estel·lar");
+renderer.setVisibility("moon", true);
+
 near(
   renderer.getBodyObject("sun")!.scale.x,
   renderer.getBodyObject("sun")!.position.length() * Math.sin(THREE.MathUtils.degToRad(0.266)),

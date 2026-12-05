@@ -105,6 +105,9 @@ const ownedResource=(owner:string)=>{
 ownedResource('a');let released=0;
 ownedField.getResource('stars:deep:camera')!.geometry.addEventListener('dispose',()=>released++);
 ownedResource('b');
+ownedField.lunarOccluder.set(0, 0, -1, 0.00002);
+assert(ownedField.getResource('stars:deep:camera')!.material.uniforms.u_lunarOccluder!.value === ownedField.lunarOccluder,
+  "el catàleg profund rep el mateix uniforme persistent d'oclusió lunar");
 assert(ownedField.getResources().size===1 && ownedField.getResource('stars:deep:camera')!.resourceId==='stars:deep:camera:b',
   'reconnectar canvia el recurs profund en un únic slot, sense duplicats');
 assert(released===1,'el recurs anterior es disposa després del canvi');

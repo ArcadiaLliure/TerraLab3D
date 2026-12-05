@@ -1,4 +1,7 @@
 import * as THREE from "three";
+import { ephemerisFocusMembers } from "../view/three/picking/EphemerisFocus";
+import { FocusTrackingController } from "../view/three/picking/FocusTrackingController";
+import type { CameraRigImpl } from "../view/three/CameraRigImpl";
 import { TrackingTargetResolver } from "../view/three/picking/TrackingTargetResolver";
 import { CelestialTransformState } from "../view/three/CelestialTransformState";
 import type { SolarSystemRenderer } from "../view/three/SolarSystemRenderer";
@@ -136,6 +139,46 @@ console.log("Running TrackingTargetResolver tests...");
   
   assertCloseTo(bodyCenter.x, 0, 1e-5, "NDC.x ~= 0");
   assertCloseTo(bodyCenter.y, 0, 1e-5, "NDC.y ~= 0");
+}
+
+{
+  const members = ephemerisFocusMembers({
+    kind: "conjunction", utc: "2026-12-21T23:04:07Z",
+    actors: ["moon", "NGC1432"], actorNames: ["Lluna", "Plèiades"],
+    fixedActors: [{ id: "NGC1432", raDeg: 0, decDeg: 0 }],
+    value: 0.4, unit: "deg", resolutionSeconds: 20,
+  });
+  assert(members.length === 2, "calen tots dos actors");
+  assert(members[1]?.label === "Plèiades" && members[1].target.kind === "coordinate", "referència fixa amb nom");
+
+  const resolver = new TrackingTargetResolver();
+  const transform = new CelestialTransformState();
+  transform.update(1, [1, 0, 0, 0, 0, 1, 0, -1, 0]);
+  resolver.updateCelestialTransform(transform);
+  // L'actor fix apunta a l'est. La Lluna passa de nord a nord-oest.
+  const lunar = new THREE.Vector3(0, 0, -1);
+  resolver.updateSolarSystemRenderer({
+    getDisplayedBodyDirection: (body: string) => body === "moon" ? lunar : null,
+  } as unknown as SolarSystemRenderer);
+  let pose = { azimuthDeg: 0, altitudeDeg: 0, horizontalFovDeg: 1, rollDeg: 0 };
+  const tracked = new FocusTrackingController({
+    pose: () => pose, onUserInteraction() {}, setTrackingState() {}, isAnimating: () => false,
+    animateTo: (azimuthDeg: number, altitudeDeg: number, horizontalFovDeg: number) => {
+      pose = { ...pose, azimuthDeg, altitudeDeg, horizontalFovDeg };
+    },
+    setPose: (next: typeof pose) => { pose = next; },
+  } as unknown as CameraRigImpl, resolver);
+  const primary = members[0]!.target;
+  tracked.startGroupTracking(primary, members);
+  assertCloseTo(pose.azimuthDeg, 45, 1e-5, "el grup comença al punt mig esfèric");
+  assert(pose.horizontalFovDeg > 1, "el marc ha d'incloure els dos membres");
+  lunar.set(-1, 0, -1).normalize();
+  tracked.update();
+  assertCloseTo(pose.azimuthDeg, 22.5, 1e-5, "el punt mig creua el nord quan avança la Lluna");
+  tracked.stopTracking();
+  assert(tracked.getGroupMembers().length === 0, "aturar el seguiment retira els dos marcadors");
+  tracked.startTracking(primary);
+  assertCloseTo(pose.azimuthDeg, 315, 1e-5, "el seguiment individual queda intacte");
 }
 
 console.log("TrackingTargetResolver tests passed.");

@@ -426,9 +426,14 @@ class DiscEvents:
                           next((t for t, b in zip(sample_times, visible_samples, strict=True) if b and t < hi), None))
         if navigation is None:
             return None
+        star = event.pair.star
         return {
             **row(event.pair.kind, navigation, (event.pair.foreground, event.pair.background), event.separation, "deg"),
             "actorNames": (_NAMES[event.pair.foreground], event.pair.label),
+            **({"fixedActors": ({
+                "id": event.pair.background, "raDeg": star.right_ascension_deg,
+                "decDeg": star.declination_deg,
+            },)} if star is not None else {}),
             "visible": True,
             "visibilityBasis": "geometric" if "geometric" in visible_samples or "geometric" in phase_bases else "terrain-sampled",
             "daylight": daylight_at(navigation),

@@ -25,3 +25,11 @@ Les proves inclouen una carena sintètica que tapa només un dels participants (
 ## Límits de la verificació
 
 El rànquing nocturn usa mostres de fins a 90 s i finestres d'almenys 10 min; no substitueix la trajectòria fina del pas 22. Les alertes automàtiques són mínims mostrejats, no un cens exhaustiu d'ocultacions, i només usen centres de cossos coberts pels nuclis instal·lats. El catàleg d'eclipsis és mundial i abasta 2001–2100. El màxim mundial publicat és UT1 aproximat a UTC; no s'ha de confondre amb l'hora local de màxim. No s'ha homologat el DEM real ni s'han instal·lat tots els nuclis planetaris. No s'ha fet auditoria amb lector de pantalla.
+
+
+## Precàrrega, seguiment conjunt i llum diürna
+
+- El 21/12/2026 a les 12:29 UTC, la conjunció Mercuri–NGC 6369 queda exclosa al Priorat. Amb SPICE i OpenNGC, el Sol és a 24,88° i la separació de la parella és de 0,323°. El filtre usa l'altura del Sol a l'instant refinat, no només el relleu.
+- `ephemeris_preload.browser.mjs`: Chromium amb missatges simulats comprova precàrrega abans d'obrir el panell, reutilització, canvis de lloc i cerca en canviar filtres sense botó.
+- `group_ephemeris.browser.mjs`: Chromium amb servidor i SPICE reals i la targeta Lluna–Plèiades injectada. Comprova les dues etiquetes, el punt mitjà abans i després d'avançar una hora, i el retorn a la selecció individual.
+- `lunar_stellar_occlusion.browser.mjs`: Chromium amb WebGL comprova que el disc lunar tapa el senyal d'una estrella del darrere i que el senyal d'una estrella veïna no canvia, a ull nu, en mode telescopi i en mode fotogràfic.

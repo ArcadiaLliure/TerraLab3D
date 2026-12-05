@@ -16,6 +16,8 @@ import type { StarPickRef, ResolvedStar, StarPickResolvedMessage } from "../../.
 import { PointerGestureRouter } from "./PointerGestureRouter";
 import { CelestialPickProvider, type CelestialPickHit } from "./CelestialPickProvider";
 import { SelectionMarker } from "./SelectionMarker";
+import type { EphemerisFocusMember } from "./EphemerisFocus";
+import type { TrackingTargetResolver } from "./TrackingTargetResolver";
 import type { SolarSystemPickHit } from "./SolarSystemPickProvider";
 import type { DeepSkyPickHit } from "../../../contracts/deep_sky_picking_contracts";
 import { setThreeFromAzimuthAltitude } from "../celestialCoordinates";
@@ -50,6 +52,8 @@ const HOVER_DEBOUNCE_MS = 150;
 export class ScenePickingController {
   private readonly deps: ScenePickingControllerDeps;
   private readonly selectionMarker: SelectionMarker;
+  private readonly groupMarkers: SelectionMarker[] = [];
+  private readonly projection = new THREE.Vector3();
 
   // ─── Selection state (local tracking for hits) ───────────────
   private selectedHit: CelestialPickHit | null = null;
@@ -127,10 +131,15 @@ export class ScenePickingController {
   /**
    * Reproyecta el marker de selecció. Cridar des del render loop.
    */
-  updateMarker(camera?: THREE.Camera, trackingResolver?: any): void {
-    if (!this.started) {
+  updateMarker(camera?: THREE.Camera, trackingResolver?: TrackingTargetResolver,
+    members: readonly EphemerisFocusMember[] = []): void {
+    if (!this.started) return;
+    if (camera && trackingResolver && members.length > 1 && this.container) {
+      this.selectionMarker.hide();
+      this.updateGroupMarkers(camera, trackingResolver, members, this.container);
       return;
     }
+    for (const marker of this.groupMarkers) marker.hide();
 
     const state = this.deps.selectionController.getState();
     if (state.selectedTarget) {
@@ -181,18 +190,47 @@ export class ScenePickingController {
     this.selectionMarker.hide();
   }
 
-  private projectDirectionToScreen(azimuthDeg: number, altitudeDeg: number, camera: THREE.Camera): { x: number; y: number } | null {
+  private updateGroupMarkers(
+    camera: THREE.Camera, resolver: TrackingTargetResolver, members: readonly EphemerisFocusMember[],
+    container: HTMLElement,
+  ): void {
+    const rect = container.getBoundingClientRect();
+    for (let index = 0; index < members.length; index++) {
+      const member = members[index]!;
+      let marker = this.groupMarkers[index];
+      if (!marker) {
+        marker = new SelectionMarker();
+        marker.mount(container);
+        this.groupMarkers.push(marker);
+      }
+      const resolved = resolver.resolve(member.target);
+      const point = resolved && this.projectDirectionToScreen(resolved.azimuthDeg, resolved.altitudeDeg, camera, rect);
+      if (!point || point.x < 0 || point.x > rect.width || point.y < 0 || point.y > rect.height) {
+        marker.hide();
+        continue;
+      }
+      marker.setLabel(member.label);
+      // Separem les etiquetes encara que els discos se superposin.
+      const offsetX = point.x - rect.width / 2;
+      marker.setLabelSide(Math.abs(offsetX) < 1 ? index % 2 === 0 : offsetX < 0);
+      marker.update(point.x, point.y, 16, horizontalFovDeg(camera));
+    }
+    for (let index = members.length; index < this.groupMarkers.length; index++) this.groupMarkers[index]!.hide();
+  }
+
+  private projectDirectionToScreen(azimuthDeg: number, altitudeDeg: number, camera: THREE.Camera,
+    bounds?: DOMRect): { x: number; y: number } | null {
     const vec = setThreeFromAzimuthAltitude(
-      new THREE.Vector3(),
+      this.projection,
       azimuthDeg,
       altitudeDeg,
       1000000,
     ).add(camera.position);
 
     vec.project(camera);
-    if (vec.z > 1.0) return null;
+    if (vec.z > 1.0 || (bounds && vec.z < -1.0)) return null;
 
-    const rect = this.container ? this.container.getBoundingClientRect() : null;
+    const rect = bounds ?? this.container?.getBoundingClientRect();
     const width = rect ? rect.width : window.innerWidth;
     const height = rect ? rect.height : window.innerHeight;
     const x = (vec.x * 0.5 + 0.5) * width;
@@ -299,6 +337,8 @@ export class ScenePickingController {
     }
 
     this.selectionMarker.dispose();
+    for (const marker of this.groupMarkers) marker.dispose();
+    this.groupMarkers.length = 0;
     this.selectedHit = null;
     this.selectedRef = null;
     this.hoverHit = null;

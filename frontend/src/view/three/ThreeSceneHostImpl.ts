@@ -458,6 +458,7 @@ export class ThreeSceneHostImpl {
 
   renderFrame(): void {
     if (this.disposed) return;
+    this.solarSystemRenderer.updateStellarLunarOcclusion(this.starFieldRenderer.lunarOccluder);
     this.starFieldRenderer.prepareView(this.camera);
     if (this.measurementLayerRenderer) {
       this.measurementLayerRenderer.updateTime(performance.now(), this.getCelestialSphereQuaternion());

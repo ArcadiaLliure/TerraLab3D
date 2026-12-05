@@ -14,6 +14,10 @@ const LABELS: Readonly<Record<SkyDirectoryTab, string>> = {
 };
 const DAY_MS = 86_400_000;
 const PAGE_SIZE = 16;
+const OVERVIEW_COUNT = 5;
+const DISCOVERY_BUFFER = 8;
+const FILTER_DELAY_MS = 300;
+const VISIBILITY_DELAY_MS = 450;
 const SOLAR_DAYS = 7305;
 
 export function discoveryInterval(mode: EventMode, instant: number) {
@@ -45,6 +49,13 @@ class EventOverview {
   private readonly request: EphemerisRequest;
   private anchor: number | null = null;
   private loaded = false;
+  private discoveryInstant = 0;
+  private discoveryRows: readonly { event: EphemerisRow; endsAt: number }[] | null = null;
+  private discoveryHasMore = false;
+  private discoveryFailed = false;
+  private discoveryNote = "";
+  private discoveryLastRender = -Infinity;
+  private discoveryNextExpiry = -Infinity;
 
   constructor(private readonly mode: EventMode, bridge: WebSocketBridge, more: () => void,
       private readonly navigate: (event: EphemerisRow) => void, refresh: () => void) {
@@ -57,14 +68,20 @@ class EventOverview {
     open.className = "sky-overview-more";
     this.rows.className = "sky-event-list";
     this.element.append(title, this.status, this.rows, open);
-    this.element.addEventListener("toggle", () => {
-      if (this.element.open) refresh();
-      else this.pause();
-    });
+    if (mode === "eclipse") {
+      this.element.addEventListener("toggle", () => {
+        if (this.element.open) refresh();
+        else this.pause();
+      });
+    }
     this.request = new EphemerisRequest(bridge, mode === "discover" ? "overview-events" : "overview-eclipses", r => this.present(r));
   }
 
   update(instant: number): void {
+    if (this.mode === "discover") {
+      this.updateDiscovery(instant);
+      return;
+    }
     if (!this.element.open) return;
     // Conserva una única consulta mentre el temps simulat avança amb normalitat.
     if (this.anchor !== null && Math.abs(instant - this.anchor) < 60 * 60_000) {
@@ -76,10 +93,44 @@ class EventOverview {
     this.loaded = false;
     this.rows.replaceChildren();
     this.status.textContent = "Calculant els propers esdeveniments…";
-    const interval = { ...discoveryInterval(this.mode, instant), limit: 5 };
-    this.request.load(this.mode === "discover"
-      ? { ...interval, mode: "discover", kind: "all", notableOnly: true }
-      : { ...interval, mode: "eclipse", kind: "all", visibleOnly: true, includeTerrainHiddenTotal: true });
+    const interval = { ...discoveryInterval(this.mode, instant), limit: OVERVIEW_COUNT };
+    this.request.load({ ...interval, mode: "eclipse", kind: "all", visibleOnly: true, includeTerrainHiddenTotal: true });
+  }
+
+  private updateDiscovery(instant: number): void {
+    this.discoveryInstant = instant;
+    const day = Math.floor(instant / DAY_MS) * DAY_MS;
+    if (this.anchor === null || instant < this.anchor
+        || (this.discoveryFailed && day > Math.floor(this.anchor / DAY_MS) * DAY_MS)
+        || instant >= this.anchor + DAYS.discover * DAY_MS) {
+      this.loadDiscovery(day);
+      return;
+    }
+    if (this.discoveryRows === null || (instant >= this.discoveryLastRender && instant <= this.discoveryNextExpiry)) return;
+    const count = this.renderDiscovery(instant);
+    if (count < OVERVIEW_COUNT && this.discoveryHasMore && instant > this.anchor) this.loadDiscovery(instant);
+  }
+
+  private loadDiscovery(start: number): void {
+    this.anchor = start;
+    this.discoveryRows = null;
+    this.discoveryHasMore = false;
+    this.discoveryFailed = false;
+    this.discoveryLastRender = -Infinity;
+    this.discoveryNextExpiry = -Infinity;
+    this.status.textContent = "Calculant els propers esdeveniments…";
+    const interval = { ...discoveryInterval("discover", start), limit: DISCOVERY_BUFFER };
+    this.request.load({ ...interval, mode: "discover", kind: "all", notableOnly: true });
+  }
+
+  private renderDiscovery(instant: number): number {
+    const rows = (this.discoveryRows ?? []).filter(row => row.endsAt >= instant).slice(0, OVERVIEW_COUNT);
+    this.discoveryLastRender = instant;
+    this.discoveryNextExpiry = rows.length ? Math.min(...rows.map(row => row.endsAt)) : Infinity;
+    this.rows.replaceChildren(...rows.map(({ event }) => eventCard(event, () => this.navigate(event), true)));
+    this.status.textContent = rows.length ? this.discoveryNote
+      : ["Cap esdeveniment en aquest interval.", this.discoveryNote].filter(Boolean).join(" ");
+    return rows.length;
   }
 
   pause(): void {
@@ -88,18 +139,35 @@ class EventOverview {
   }
   invalidate(): void {
     this.pause(); this.anchor = null;
+    if (this.mode === "discover") {
+      this.discoveryRows = null;
+      this.rows.replaceChildren();
+    }
   }
   dispose(): void { this.request.dispose(); }
 
   private present(result: EphemerisQueryResult): void {
     if (result.status !== "ok") {
       this.status.textContent = result.message;
+      this.discoveryFailed = this.mode === "discover";
       return;
     }
     this.loaded = true;
     const note = sectionNote(result);
+    if (this.mode === "discover") {
+      this.discoveryRows = result.rows.map(event => ({
+        event, endsAt: Date.parse(event.visibleSpans?.at(-1)?.endUtc ?? event.utc),
+      }));
+      this.discoveryHasMore = result.nextOffset != null;
+      this.discoveryNote = note;
+      const count = this.renderDiscovery(this.discoveryInstant);
+      if (count < OVERVIEW_COUNT && this.discoveryHasMore && this.anchor !== null && this.discoveryInstant > this.anchor) {
+        this.loadDiscovery(this.discoveryInstant);
+      }
+      return;
+    }
     this.status.textContent = result.rows.length ? note : ["Cap esdeveniment en aquest interval.", note].filter(Boolean).join(" ");
-    this.rows.replaceChildren(...result.rows.slice(0, 5).map(event =>
+    this.rows.replaceChildren(...result.rows.slice(0, OVERVIEW_COUNT).map(event =>
       eventCard(event, () => this.navigate(event), true)));
   }
 }
@@ -141,6 +209,7 @@ class EventDirectoryPage {
   });
   private initialized = false;
   private customized = false;
+  private filterTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private readonly mode: EventMode, bridge: WebSocketBridge,
       private readonly navigate: (event: EphemerisRow) => void) {
@@ -179,12 +248,23 @@ class EventDirectoryPage {
         this.end.value = new Date(start + (range - 1) * DAY_MS).toISOString().slice(0, 10);
       }
     });
-    form.append(submit);
-    form.addEventListener("submit", event => { event.preventDefault(); this.customized = true; this.load(); });
+    if (mode === "discover") {
+      const changed = () => this.scheduleFilter();
+      form.addEventListener("input", changed);
+      form.addEventListener("change", changed);
+    } else {
+      form.append(submit);
+    }
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      this.clearFilterTimer();
+      this.customized = true;
+      this.load();
+    });
 
     const hint = document.createElement("p");
     hint.textContent = mode === "discover"
-      ? "Fins a dos anys (vint per a trànsits solars). Només es mostren fenòmens visibles des d’aquí. Els trànsits solars s’hi inclouen de dia. Per defecte, les ocultacions lunars només s’hi mostren si es veu algun tram amb el Sol sota l’horitzó. Si es mostra relleu, només es recomanen fenòmens amb perfil verificat en aquella direcció."
+      ? "Fins a dos anys (vint per a trànsits solars). Els resultats s’actualitzen en canviar els filtres. Només es mostren fenòmens visibles des d’aquí. Els trànsits solars s’hi inclouen de dia. Per defecte, les ocultacions lunars només s’hi mostren si es veu algun tram amb el Sol sota l’horitzó. Si es mostra relleu, només es recomanen fenòmens amb perfil verificat en aquella direcció."
       : "Fins a cinc anys de simulació. La vista local inclou els eclipsis visibles i les totalitats tapades pel relleu. Desmarca «Vista local» per consultar el catàleg mundial.";
     this.element.append(hint, form, this.status, this.rows, this.more);
   }
@@ -203,6 +283,8 @@ class EventDirectoryPage {
   }
 
   suspend(): void {
+    if (this.filterTimer !== null) this.initialized = false;
+    this.clearFilterTimer();
     this.element.hidden = true;
     this.request.cancel();
     this.preview.close();
@@ -210,7 +292,12 @@ class EventDirectoryPage {
     this.more.disabled = false;
   }
 
+  invalidateForTime(): void {
+    if (!this.customized) this.invalidate();
+  }
+
   invalidate(): void {
+    this.clearFilterTimer();
     this.request.cancel();
     this.preview.reset();
     this.initialized = false;
@@ -218,7 +305,27 @@ class EventDirectoryPage {
     this.more.hidden = true;
   }
 
-  dispose(): void { this.request.dispose(); this.preview.dispose(); }
+  dispose(): void {
+    this.clearFilterTimer();
+    this.request.dispose();
+    this.preview.dispose();
+  }
+
+  private clearFilterTimer(): void {
+    if (this.filterTimer !== null) clearTimeout(this.filterTimer);
+    this.filterTimer = null;
+  }
+
+  private scheduleFilter(): void {
+    this.customized = true;
+    this.clearFilterTimer();
+    this.request.cancel();
+    this.more.disabled = true;
+    this.filterTimer = setTimeout(() => {
+      this.filterTimer = null;
+      if (!this.element.hidden) this.load();
+    }, FILTER_DELAY_MS);
+  }
 
   private load(defaultStart?: number): void {
     this.preview.close();
@@ -302,10 +409,10 @@ export class SkyDiscovery {
   private observerKey = "";
   private horizonKey = "";
   private hasTerrainTiles = false;
-  private observerTimer: ReturnType<typeof setTimeout> | null = null;
+  private visibilityTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private readonly bridge: WebSocketBridge, private readonly tonight: TonightDirectory,
-      goToEvent: (utc: string, bodyId: string | null) => void) {
+      goToEvent: (utc: string, bodyId: string | null, event?: EphemerisRow) => void) {
     this.overviews.className = "sky-discovery";
     this.dialog.className = "sky-directory";
     this.dialog.dataset.skyDirectory = "";
@@ -327,7 +434,7 @@ export class SkyDiscovery {
       const body = event.kind === "eclipse-solar" ? "sun" : event.kind === "eclipse-lunar" ? "moon"
         : event.actors.find(id => Object.hasOwn(eventActorNames, id)) ?? null;
       if (event.kind.startsWith("eclipse-") && !event.navigationUtc) return;
-      goToEvent(event.navigationUtc ?? event.localUtc ?? event.utc, event.navigationBody ?? body);
+      goToEvent(event.navigationUtc ?? event.localUtc ?? event.utc, event.navigationBody ?? body, event);
       this.close();
     };
     this.pages = {
@@ -374,27 +481,24 @@ export class SkyDiscovery {
       if (this.opener?.isConnected) this.opener.focus({ preventScroll: true });
       this.opener = null;
     });
-    const onObserver = (lat: number, lon: number, h?: number | null) => {
-      // Les dades anteriors es descarten quan acaba un moviment continu.
-      const key = `${lat.toFixed(3)}/${lon.toFixed(3)}/${Math.round(h ?? 0)}`;
-      if (this.observerKey === key) return;
-      const first = !this.observerKey;
-      this.observerKey = key;
-      if (first) return;
-      if (this.observerTimer !== null) clearTimeout(this.observerTimer);
-      this.observerTimer = setTimeout(() => {
-        this.observerTimer = null;
-        this.overview.discover.invalidate(); this.overview.eclipse.invalidate();
+    const invalidateEventVisibility = () => {
+      // La ubicació, les tessel·les i el perfil poden arribar en missatges separats.
+      // Espera que s'estabilitzin i no engeguis una consulta per cada missatge.
+      if (this.visibilityTimer === null) this.overview.discover.invalidate();
+      else clearTimeout(this.visibilityTimer);
+      this.visibilityTimer = setTimeout(() => {
+        this.visibilityTimer = null;
+        this.overview.eclipse.invalidate();
         this.pages.discover.invalidate(); this.pages.eclipse.invalidate();
         this.refresh();
         if (this.dialog.open && this.selected !== "tonight") this.activate(this.selected);
-      }, 400);
+      }, VISIBILITY_DELAY_MS);
     };
-    const invalidateEventVisibility = () => {
-      this.overview.discover.invalidate(); this.overview.eclipse.invalidate();
-      this.pages.discover.invalidate(); this.pages.eclipse.invalidate();
-      this.refresh();
-      if (this.dialog.open && this.selected !== "tonight") this.activate(this.selected);
+    const onObserver = (lat: number, lon: number, h?: number | null) => {
+      const key = `${lat.toFixed(3)}/${lon.toFixed(3)}/${Math.round(h ?? 0)}`;
+      if (this.observerKey === key) return;
+      this.observerKey = key;
+      invalidateEventVisibility();
     };
     this.unsubscribe = bridge.addMessageListener({
       onSimulationTimeSnapshot: utc => {
@@ -402,15 +506,13 @@ export class SkyDiscovery {
         const next = Date.parse(utc);
         if (!Number.isFinite(next)) return;
         const prior = this.currentUtc;
-        if (prior !== null && Math.abs(next - prior) > 60 * 60_000) {
-          this.pages.discover.invalidate();
-          this.pages.eclipse.invalidate();
-          if (this.dialog.open && this.selected !== "tonight") {
-            this.currentUtc = next;
-            this.activate(this.selected);
-          }
-        }
         this.currentUtc = next;
+        const dayChanged = prior !== null && Math.floor(next / DAY_MS) !== Math.floor(prior / DAY_MS);
+        const eclipseJump = prior !== null && Math.abs(next - prior) > 60 * 60_000;
+        if (dayChanged) this.pages.discover.invalidateForTime();
+        if (eclipseJump) this.pages.eclipse.invalidate();
+        if (this.dialog.open && this.selected !== "tonight"
+            && (this.selected === "discover" ? dayChanged : eclipseJump)) this.activate(this.selected);
         this.refresh();
       },
       onObserverLocationChanged: (lat, lon, _, __, effectiveHeight) => onObserver(lat, lon, effectiveHeight),
@@ -433,6 +535,14 @@ export class SkyDiscovery {
       this.overview.discover.invalidate();
       this.overview.eclipse.invalidate();
       if (state === "connected") this.refresh();
+      else {
+        if (this.visibilityTimer !== null) clearTimeout(this.visibilityTimer);
+        this.visibilityTimer = null;
+        this.currentUtc = null;
+        this.observerKey = "";
+        this.horizonKey = "";
+        this.hasTerrainTiles = false;
+      }
     } });
   }
 
@@ -451,22 +561,21 @@ export class SkyDiscovery {
   setTimelineScrubbing(active: boolean): void {
     this.timelineScrubbing = active;
     if (active) {
-      this.overview.discover.pause();
       this.overview.eclipse.pause();
     }
-    // En acabar, la propera hora rebuda refà el resum amb la posició final.
+    // En acabar, la propera hora rebuda reaprofita el resum si cobreix la posició final.
   }
 
   resume(): void { this.active = true; this.refresh(); }
   pause(): void {
     this.active = false;
     this.close();
-    this.overview.discover.pause(); this.overview.eclipse.pause();
+    this.overview.eclipse.pause();
   }
 
   dispose(): void {
     this.pause();
-    if (this.observerTimer !== null) clearTimeout(this.observerTimer);
+    if (this.visibilityTimer !== null) clearTimeout(this.visibilityTimer);
     this.unsubscribe();
     this.unsubscribeState();
     this.overview.discover.dispose(); this.overview.eclipse.dispose();
@@ -475,9 +584,9 @@ export class SkyDiscovery {
   }
 
   private refresh(): void {
-    if (!this.active || this.timelineScrubbing || this.currentUtc === null || this.bridge.state !== "connected") return;
-    this.overview.discover.update(this.currentUtc);
-    this.overview.eclipse.update(this.currentUtc);
+    if (this.timelineScrubbing || this.currentUtc === null || this.bridge.state !== "connected") return;
+    if (this.observerKey && this.visibilityTimer === null) this.overview.discover.update(this.currentUtc);
+    if (this.active) this.overview.eclipse.update(this.currentUtc);
   }
 
   private activate(tab: SkyDirectoryTab, focus = false): void {

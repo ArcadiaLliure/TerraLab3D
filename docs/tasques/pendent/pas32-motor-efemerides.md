@@ -2,7 +2,7 @@
 
 > **Estat:** parcial. **Estat funcional:** parcial. **Origen:** planificat. **Abast vigent:** motor general d'efemèrides, integració observable i persistència associada.
 
-**A `best_today` (parcial):** la consulta per parelles es manté com a API. La descoberta automàtica combina cossos mòbils entre si (sense el Sol, consultat per separat) i amb candidats OpenNGC d'un índex equatorial, sense producte cartesià de catàleg. La trajectòria topocèntrica es mostreja cada 3 hores en blocs de 14 dies, amb refinament fins a 20 s quan es detecta un mínim. Es destaquen aproximacions mòbil–mòbil dins de 3°, solapaments de discos i aproximacions fins a 1° a objectes de cel profund coneguts o brillants. Es poden incloure altres mínims estrets (fins a 0,12°). No es modelen discos OpenNGC ni es garanteix exhaustivitat dels fenòmens curts. Al mínim refinat, comprova cadascun dels dos actors amb el mateix criteri d'horitzó que el pas 22 (limbe superior del cos mòbil o punt OpenNGC). Si no hi ha terreny aplicable, indica el criteri astronòmic. Si manca un cos o un catàleg, es declara. Resten homologació de contactes i casos tangencials, precisió i cobertura amb tots els nuclis. [Proves de descoberta](../../evidencies/pas33/validacio-cercador.md).
+**A `best_today` (parcial):** la consulta per parelles es manté com a API. La descoberta automàtica combina cossos mòbils entre si (sense el Sol, consultat per separat) i amb candidats OpenNGC d'un índex equatorial, sense producte cartesià de catàleg. La trajectòria topocèntrica es mostreja cada 3 hores en blocs de 14 dies, amb refinament fins a 20 s quan es detecta un mínim. Es destaquen aproximacions mòbil–mòbil dins de 3°, solapaments de discos i aproximacions fins a 1° a objectes de cel profund coneguts o brillants. Es poden incloure altres mínims estrets (fins a 0,12°). No es modelen discos OpenNGC ni es garanteix exhaustivitat dels fenòmens curts. Al mínim refinat, comprova cadascun dels dos actors amb el mateix criteri d'horitzó que el pas 22 (limbe superior del cos mòbil o punt OpenNGC). La descoberta automàtica descarta els mínims amb el Sol a 0° o més a l'instant refinat, sense aplicar aquesta regla als trànsits solars. Si no hi ha terreny aplicable, indica el criteri astronòmic. Si manca un cos o un catàleg, es declara. Resten homologació de contactes i casos tangencials, precisió i cobertura amb tots els nuclis. [Proves de descoberta](../../evidencies/pas33/validacio-cercador.md).
 
 ## Descripció funcional
 
@@ -47,7 +47,7 @@ Completar la vertical de «motor general d'efemèrides» de punta a punta, mante
 
 ## Flux tècnic
 
-Consulta validada → resolució d'actors → generació de candidats mostrejats → refinament numèric → classificació geomètrica → visibilitat simultània dels dos actors a l'instant refinat → deduplicació/ordenació → resultats versionats.
+Consulta validada → resolució d'actors → generació de candidats mostrejats → refinament numèric → classificació geomètrica → llum diürna i visibilitat simultània dels dos actors a l'instant refinat → deduplicació/ordenació → resultats versionats.
 
 ## Errors, cancel·lació i recursos
 
