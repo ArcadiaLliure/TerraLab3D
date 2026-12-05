@@ -94,8 +94,9 @@ class SkyEnvironmentSnapshot:
 
 
 class SkyEnvironmentComposer:
-    def __init__(self) -> None:
+    def __init__(self, atmosphere: AtmosphereState | None = None) -> None:
         self._visibility_calc = SkyVisibilityCalculator()
+        self.atmosphere = atmosphere if atmosphere is not None else AtmosphereState()
         self._generation = 0
         self.atmosphere_enabled = True
         self.light_pollution_enabled = True
@@ -130,7 +131,7 @@ class SkyEnvironmentComposer:
             magnitude_limit=self.magnitude_limit,
             automatic_estimate=self.automatic_estimate,
         )
-        atmosphere = AtmosphereState()
+        atmosphere = self.atmosphere
         normal_suppression = (
             twilight_suppression(solar_altitude) if self.atmosphere_enabled else 0.0
         )
@@ -164,7 +165,7 @@ class SkyEnvironmentComposer:
         lunar_sky = (
             estimate_lunar_sky(
                 moon.direction_enu, moon.apparent_magnitude,
-                atmosphere.extinction_coefficient, lunar_transmission,
+                atmosphere.extinction_coefficient, lunar_transmission, atmosphere.turbidity,
             )
             if self.atmosphere_enabled and moon is not None else None
         )

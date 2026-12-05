@@ -45,7 +45,7 @@ try {
   await page.waitForFunction(() => {
     const p = window.lunarProbe.observer;
     return p && Math.abs(p.lat - 41.2124033) < 1e-6
-      && Math.abs(p.lon - .80727217) < 1e-6;
+      && Math.abs(p.lon - .80727217) < 1e-6 && Math.abs(p.heightOffset - 375.9) < .02;
   });
   await page.locator("button[title='Cel']").click();
   const toggle = page.locator("button[aria-label='Llum lunar del cel']");
@@ -87,10 +87,13 @@ try {
       && window.lunarProbe.scene.skyEnvironment.lunarSky, {}, utc);
     const moon = await page.evaluate(() => {
       const {solarSystem, skyEnvironment} = window.lunarProbe.scene;
-      return {...solarSystem.moon, sun: skyEnvironment.sunAltitudeDeg};
+      return {...solarSystem.moon, sun: skyEnvironment.sunAltitudeDeg,
+        turbidity: skyEnvironment.turbidity, model: skyEnvironment.lunarSky?.model};
     });
     const h = moon.altitudeDeg, az = moon.azimuthDeg, rad = Math.PI / 180;
     assert(label === "alta" ? h > 65 : h > 1 && h < 13, JSON.stringify(moon));
+    assert.equal(moon.model, "lunar-single-scatter-v1");
+    assert.equal(moon.turbidity, Number(process.env.TERRALAB_TEST_TURBIDITY ?? 2.5));
     const measures = {};
     for (const enabled of [true, false]) {
       const isOn = await page.$eval("button[aria-label='Llum lunar del cel']",
@@ -110,6 +113,8 @@ try {
         await setPose(label === "baixa"
           ? {altitudeDeg: 13, azimuthDeg: 62.8, horizontalFovDeg: 46.3, rollDeg: 0}
           : {altitudeDeg: h, azimuthDeg: az, horizontalFovDeg: 30, rollDeg: 0});
+        await page.waitForFunction(fov => document.querySelector("#location-hud")
+          ?.textContent?.includes("FOV: " + fov), {}, label === "baixa" ? "46.3°" : "30.0°");
         await frames();
         await writeFile(output + "/" + label + "-" + key + ".webp", await page.screenshot({type: "webp", quality: 88}));
       }
@@ -119,7 +124,14 @@ try {
     const contrast = Object.fromEntries(["amb", "sense"].map(key =>
       [key, measures[key][0][1] - measures[key][.6][1]]));
     assert(gain[2] > 0 && gain[15] > 0, JSON.stringify({label, gain}));
+    assert(Math.abs(gain[.6] - gain[2]) < 12, "No hi ha un nucli brillant i estret imposat.");
+    if (label === "baixa") {
+      const [r, g, b] = measures.amb[2];
+      assert(r > g && g > b, "Amb la Lluna baixa, el fons dispersat no és un vel blanc.");
+      assert(contrast.amb >= .88 * contrast.sense, "La claror no ha de rentar el disc baix.");
+    }
     result[label] = {altitude: h, azimuth: az, sun: moon.sun, mag: moon.apparentMagnitude,
+      turbidity: moon.turbidity,
       measures, gain, contrast};
   }
   assert.deepEqual(errors, []);
@@ -129,17 +141,14 @@ try {
     for (const label of ["baixa", "alta"]) {
       const current = result[label], original = before[label];
       assert(Math.abs(current.altitude - original.altitude) < .02, "Mateixa escena topocèntrica.");
-      assert(Math.abs(current.gain[15] - original.gain[15]) <= 1, "Camp ample intacte.");
       for (const angle of [0, .6, 2, 5, 15]) {
         assert(Math.abs(current.measures.sense[angle][1] - original.measures.sense[angle][1]) <= 1,
-          "Disc i fons sense claror lunar intactes.");
+          "Disc i fons sense claror lunar intactes, amb la mateixa atmosfera.");
       }
     }
-    assert(result.baixa.gain[2] <= .85 * before.baixa.gain[2], "Menys aurèola amb la Lluna baixa.");
+    assert(result.baixa.gain[2] <= .65 * before.baixa.gain[2], "Menys aurèola amb la Lluna baixa.");
     assert(result.baixa.contrast.amb > before.baixa.contrast.amb, "Més contrast al disc baix.");
-    for (const angle of [.6, 2, 5, 15]) {
-      assert(Math.abs(result.alta.gain[angle] - before.alta.gain[angle]) <= 1, "Aurèola alta intacta.");
-    }
+    assert(result.alta.gain[2] > 4, "La Lluna alta conserva claror atmosfèrica.");
   }
   console.log(JSON.stringify(result));
 } finally { await browser.close(); }

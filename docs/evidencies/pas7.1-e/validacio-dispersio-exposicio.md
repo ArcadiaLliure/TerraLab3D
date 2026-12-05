@@ -1,5 +1,7 @@
 # Dispersió lunar i exposició de referència a ull nu
 
+> Evidència històrica del model anterior. El perfil vigent i el seu procediment de prova es descriuen a la [validació cromàtica](validacio-dispersio-cromatica.md).
+
 **Base:** [`b6df1fe`](https://github.com/ArcadiaLliure/TerraLab3D/tree/b6df1fe459e6703a7b65291155a0f747d4dd80e6). **Abast:** estimació empírica en banda V amb cel serè i presentació aproximada en una pantalla sRGB. No s'ha usat una foto RAW ni es calibra el temps atmosfèric del Priorat.
 
 El perfil de camp ample es manté. Per a la revisió posterior del camp de fins a 10° i les seves captures, vegeu [Aurèola de la Lluna alta](validacio-aureola.md).

@@ -93,14 +93,12 @@ try {
   }
   const initialLight = await lightState();
   assert(initialLight.moon > 0 && initialLight.moonShadow);
-  if (!process.env.TERRALAB_AUREOLE_REFERENCE && !process.env.TERRALAB_LUNAR_BASELINE) {
-    // Comprovem l'estat per defecte abans de clicar: el control i el render han de coincidir.
-    assert.equal(await page.$eval("button[aria-label='Llum lunar del cel']",
-      button => button.getAttribute("aria-pressed")), "true");
-    assert(initialLight.lunarContrast, "El canal lunar és actiu en obrir l'aplicació.");
-    await toggle.click();
-    assert(!(await lightState()).lunarContrast);
-  }
+  // L'estat per defecte del control i del render han de coincidir.
+  assert.equal(await page.$eval("button[aria-label='Llum lunar del cel']",
+    button => button.getAttribute("aria-pressed")), "true");
+  assert(initialLight.lunarContrast);
+  await toggle.click();
+  assert(!(await lightState()).lunarContrast);
   const off = await sample("ull-nu-sense-claror-lunar");
   await toggle.click();
   const on = await sample("ull-nu-amb-claror-lunar");
@@ -169,22 +167,17 @@ try {
       azimuthDeg: moon.azimuthDeg + 12, altitudeDeg: 18, horizontalFovDeg: 30, rollDeg: 0,
     });
     const depth = sky.lunarOpticalDepthRGB?.[1];
-    const skyScale = sky.lunarSky.scaleNanoLamberts;
+    const lunar = sky.lunarSky;
     const contrastScale = window.__terraLab.sceneHost.getStarFieldRenderer().getVisibilityState().lunarContrast?.scaleRelative;
-    const ksAirMass = 1 / Math.sqrt(.04 + .96 * sky.lunarSky.directionENU[1] ** 2);
-    const topFlux = 1e6 * 10 ** (-.4 * (moon.apparentMagnitude + 16.57));
-    const expected = topFlux * 10 ** (-.4 * sky.visibility.extinctionCoefficient * ksAirMass);
-    const X = 1 / (Math.sin(moon.altitudeDeg * Math.PI / 180) + .50572 * Math.pow(moon.altitudeDeg + 6.07995, -1.6364));
+    const arcsecPerRad = 180 * 3600 / Math.PI;
+    const expected = 10 ** (-.4 * (moon.apparentMagnitude - 21.5)) / arcsecPerRad ** 2;
     return { altitude: moon.altitudeDeg, moonMag: moon.apparentMagnitude, sun: sky.sunAltitudeDeg,
-      depth, skyScale, hybrid: topFlux * Math.exp(-depth * X), expected, contrastScale };
+      depth, depthSum: lunar.molecularDepthRGB[1] + lunar.aerosolDepthRGB[1],
+      moonAirmass: lunar.moonAirmass, incident: lunar.incidentRatio, expected, contrastScale };
   });
   assert(low.altitude > 4 && low.altitude < 5 && low.sun < -18 && low.contrastScale > 0, JSON.stringify(low));
-  if (process.env.TERRALAB_LUNAR_BASELINE) {
-    assert(Math.abs(low.skyScale / low.hybrid - 1) < 1e-6, JSON.stringify(low));
-  } else {
-    assert(Math.abs(low.skyScale / low.expected - 1) < 1e-6, JSON.stringify(low));
-    assert(low.skyScale > 4 * low.hybrid, JSON.stringify(low));
-  }
+  assert(Math.abs(low.incident / low.expected - 1) < 1e-6 && low.moonAirmass > 9, JSON.stringify(low));
+  assert(Math.abs(low.depth - low.depthSum) < 1e-8, JSON.stringify(low));
   const lowOn = await sample("lluna-baixa-amb-claror");
   await toggle.click();
   const lowOff = await sample("lluna-baixa-sense-claror");
@@ -255,9 +248,8 @@ try {
   }
   await toggle.click();
   aureole.withoutMoon = await sample("aureola-desactivada");
-  if (!process.env.TERRALAB_AUREOLE_REFERENCE) {
-    assert(aureole[2] > aureole[5] + 8 && aureole[5] > aureole[15] + 5, JSON.stringify(aureole));
-  }
+  assert(aureole[2] > aureole[25] + 2 && aureole[25] > aureole.withoutMoon + 2, JSON.stringify(aureole));
+  assert(aureole[2] - aureole[5] < 5, "No hi ha un nucli artificial a la lluna alta.");
   assert.deepEqual(errors, []);
   console.log(JSON.stringify({profile, off, on, restored, sameDirection, groundLit, groundDark, low, lowOn, lowOff, sunOn, sunOff, issueMoon, issue, aureole}));
 } finally {

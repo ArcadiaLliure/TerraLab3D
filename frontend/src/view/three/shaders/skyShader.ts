@@ -176,8 +176,8 @@ vec3 skyRadianceLinear(vec3 viewDir) {
     if (u_eyeSky && u_diagnosticMode != 2) {
         // Mateixa referència en banda V: fons natural + claror lunar, una sola exposició.
         // La capa artificial anterior és visual i no es tracta com a radiància mesurada.
-        float natural = u_twilightFactor + lunarRelativeBrightness(viewDir);
-        skyColor += vec3(u_naturalNightExposure * natural);
+        vec3 natural = vec3(u_twilightFactor) + lunarRelativeRadianceRGB(viewDir);
+        skyColor += u_naturalNightExposure * natural;
     }
     return clamp(skyColor, 0.0, 1.0);
 }

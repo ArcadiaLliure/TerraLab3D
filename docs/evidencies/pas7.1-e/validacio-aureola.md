@@ -1,5 +1,7 @@
 # Aurèola de la Lluna alta: perfil i regressió
 
+> Evidència històrica del model anterior. El perfil vigent i el seu procediment de prova es descriuen a la [validació cromàtica](validacio-dispersio-cromatica.md).
+
 **Base:** [`e5581c7`](https://github.com/ArcadiaLliure/TerraLab3D/tree/e5581c7afa0aca8e86b1c45e370f025bd540cdf0). El perfil exterior anterior s'estenia fins al disc. El nou perfil reaprofita l'equació 19 de [Krisciunas–Schaefer (1991)](https://articles.adsabs.harvard.edu/pdf/1991PASP..103.1033K#page=6), regularitzada a 2° i unida al perfil de camp ample entre 6° i 10°. L'equació a partir de 10° no canvia. L'adaptació visual es calcula amb el perfil ample, fins i tot si la Lluna passa pel zenit. El coeficient i la forma de l'aurèola no són una mesura d'aerosols locals. La Taula 2 del mateix model serveix de control a 5° (fase 30°, Lluna a 30°, extinció 0,172), no d'homologació independent.
 
 ## Comparació a ull nu, amb la mateixa geometria

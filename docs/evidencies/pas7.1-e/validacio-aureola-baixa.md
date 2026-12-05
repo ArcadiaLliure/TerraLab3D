@@ -1,5 +1,7 @@
 # Aurèola lunar baixa: reproducció i correcció
 
+> Evidència històrica del model anterior. El perfil vigent i el seu procediment de prova es descriuen a la [validació cromàtica](validacio-dispersio-cromatica.md).
+
 ## Escena i diagnòstic
 
 TerraLab3D en Chromium/SwiftShader, ull nu. Base [`32f14b8`](https://github.com/ArcadiaLliure/TerraLab3D/tree/32f14b8310e08f3a530e68703a9470892c48db95). Priorat (41,2124033° N, 0,80727217° E; alçada sobre l’el·lipsoide reproduïda amb desplaçament vertical, sense el DEM de la captura), 25/11/2026 a les 18:05:08 UTC, DE440s/LSK/PCK i orientació lunar DE421. Lluna: **8,934°**, azimut 61,933°, magnitud V −12,453; Sol −17,381°. En les tres imatges, la càmera apunta a azimut 62,8°, altura 13° i camp horitzontal 46,3°. Les captures provenen del renderitzador real, no d’una composició.

@@ -1,7 +1,7 @@
 import type { LunarSkySnapshot } from "../contracts/sky_environment_contracts";
 import {
-  LUNAR_REFERENCE_SKY_NL, LUNAR_SKY_EXTINCTION, LUNAR_SKY_MODEL,
-  LUNAR_SKY_SAMPLES, LUNAR_SKY_TABLE,
+  LUNAR_AEROSOL_ALBEDO, LUNAR_AEROSOL_G, LUNAR_ISOTROPIC_PHASE,
+  LUNAR_SKY_AIRMASS, LUNAR_SKY_MODEL, LUNAR_SKY_SAMPLES,
 } from "./lunarSkyTable";
 
 export const DEFAULT_LUNAR_SKY_ENABLED = true;
@@ -10,7 +10,9 @@ export const LUNAR_VISUAL_CONTRAST_COEFFICIENT = 1.25;
 export interface LunarSkyVisualState {
   readonly directionENU: readonly [number, number, number];
   readonly scaleRelative: number;
-  readonly forwardTransmission: number;
+  readonly moonAirmass: number;
+  readonly molecularDepthRGB: readonly [number, number, number];
+  readonly aerosolDepthRGB: readonly [number, number, number];
   readonly zenithNanoLamberts: number;
   readonly adaptationZenithNanoLamberts: number;
 }
@@ -19,18 +21,21 @@ export function lunarSkyVisualState(
   snapshot: LunarSkySnapshot | null | undefined, nightFactor: number,
 ): LunarSkyVisualState | null {
   if (!snapshot || snapshot.model !== LUNAR_SKY_MODEL
-      || Math.abs(snapshot.extinction - LUNAR_SKY_EXTINCTION) > 1e-8
-      || !Number.isFinite(snapshot.scaleNanoLamberts) || snapshot.scaleNanoLamberts <= 0
-      || !Number.isFinite(snapshot.forwardTransmission) || snapshot.forwardTransmission < 0
-      || snapshot.forwardTransmission > 1
+      || !Number.isFinite(snapshot.incidentRatio) || snapshot.incidentRatio <= 0
+      || !Number.isFinite(snapshot.moonAirmass) || snapshot.moonAirmass < 1
+      || !snapshot.directionENU.every(Number.isFinite)
+      || !snapshot.molecularDepthRGB?.every(v => Number.isFinite(v) && v >= 0)
+      || !snapshot.aerosolDepthRGB?.every(v => Number.isFinite(v) && v >= 0)
       || !Number.isFinite(snapshot.zenithNanoLamberts) || snapshot.zenithNanoLamberts < 0
       || !Number.isFinite(snapshot.adaptationZenithNanoLamberts) || snapshot.adaptationZenithNanoLamberts < 0
       || !Number.isFinite(nightFactor) || nightFactor <= 0) return null;
   const weight = Math.min(1, nightFactor);
   return {
     directionENU: snapshot.directionENU,
-    scaleRelative: snapshot.scaleNanoLamberts * weight / LUNAR_REFERENCE_SKY_NL,
-    forwardTransmission: snapshot.forwardTransmission,
+    scaleRelative: snapshot.incidentRatio * weight,
+    moonAirmass: snapshot.moonAirmass,
+    molecularDepthRGB: snapshot.molecularDepthRGB,
+    aerosolDepthRGB: snapshot.aerosolDepthRGB,
     zenithNanoLamberts: snapshot.zenithNanoLamberts * weight,
     adaptationZenithNanoLamberts: snapshot.adaptationZenithNanoLamberts * weight,
   };
@@ -42,10 +47,17 @@ export function lunarRelativeBrightness(
   if (up < 0) return 0;
   const [e, u, n] = state.directionENU;
   const dot = Math.max(-1, Math.min(1, e * east + u * up + n * north));
-  const position = Math.acos(dot) / Math.PI;
-  const broad = sample(2, position);
-  const scattering = broad + state.forwardTransmission * (sample(0, position) - broad);
-  return state.scaleRelative * scattering * sample(1, Math.min(1, up));
+  const g = LUNAR_AEROSOL_G;
+  const r = .75 * (1 + dot * dot) * LUNAR_ISOTROPIC_PHASE;
+  const m = (1 - g * g) * LUNAR_ISOTROPIC_PHASE / (1 + g * g - 2 * g * dot) ** 1.5;
+  const molecular = state.molecularDepthRGB[1];
+  const aerosol = state.aerosolDepthRGB[1];
+  const x = sightlineAirmass(up);
+  const depth = molecular + aerosol;
+  const delta = depth * Math.abs(x - state.moonAirmass);
+  const mean = delta < 1e-4 ? 1 - delta / 2 + delta * delta / 6 : -Math.expm1(-delta) / delta;
+  return state.scaleRelative * x * Math.exp(-depth * Math.min(x, state.moonAirmass)) * mean
+    * (molecular * r + aerosol * LUNAR_AEROSOL_ALBEDO * m);
 }
 
 export function lunarContrastPenalty(
@@ -56,10 +68,10 @@ export function lunarContrastPenalty(
     * Math.log10(1 + lunarRelativeBrightness(state, east, up, north));
 }
 
-function sample(channel: 0 | 1 | 2, t: number): number {
-  const pos = t * (LUNAR_SKY_SAMPLES - 1);
+function sightlineAirmass(up: number): number {
+  const pos = Math.sqrt(Math.min(1, up)) * (LUNAR_SKY_SAMPLES - 1);
   const a = Math.floor(pos);
   const b = Math.min(a + 1, LUNAR_SKY_SAMPLES - 1);
-  const from = LUNAR_SKY_TABLE[4 * a + channel]!;
-  return from + (pos - a) * (LUNAR_SKY_TABLE[4 * b + channel]! - from);
+  const from = LUNAR_SKY_AIRMASS[a]!;
+  return from + (pos - a) * (LUNAR_SKY_AIRMASS[b]! - from);
 }
