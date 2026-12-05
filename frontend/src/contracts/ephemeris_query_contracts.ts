@@ -27,6 +27,12 @@ export interface EphemerisCancelRequest {
   readonly requestId: string;
   readonly channel: EphemerisChannel;
 }
+export interface EclipseAppearance {
+  readonly occluderRadiusRatio: number;
+  readonly centerOffsetRatio: number;
+  readonly positionAngleDeg: number;
+  readonly sunAltitudeDeg?: number;
+}
 export interface EphemerisRow {
   readonly kind: string;
   readonly utc: string;
@@ -35,6 +41,10 @@ export interface EphemerisRow {
   readonly localUtc?: string;
   readonly localEndsUtc?: string;
   readonly globalUtc?: string;
+  readonly eclipseDurationSeconds?: number;
+  readonly eclipseTotalitySeconds?: number;
+  readonly eclipseObscuration?: number;
+  readonly eclipseAppearance?: EclipseAppearance;
   readonly localClassification?: string;
   readonly visibleClassification?: string;
   readonly totalityTerrainOccluded?: boolean;

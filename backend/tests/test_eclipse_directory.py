@@ -158,10 +158,17 @@ def test_2026_totality_last_one_minute_and_local_classification(science):
     for contact, published in [(c2, "2026-08-12T18:29:25"), (c3, "2026-08-12T18:30:25")]:
         assert abs((datetime.fromisoformat(contact["utc"]) - utc(published)).total_seconds()) < 20
     assert row["navigationUtc"] == row["localUtc"] != row["globalUtc"]
+    assert row["eclipseDurationSeconds"] == round((datetime.fromisoformat(c4["utc"]) - datetime.fromisoformat(c1["utc"])).total_seconds())
+    assert row["eclipseTotalitySeconds"] == round((datetime.fromisoformat(c3["utc"]) - datetime.fromisoformat(c2["utc"])).total_seconds())
+    assert row["eclipseObscuration"] == 1
+    assert 3.8 < row["eclipseAppearance"]["sunAltitudeDeg"] < 4.7
 
     partial, = directory(science, BARCELONA, *dates, classification="partial")["rows"]
     assert partial["classification"] == "total"  # tipus mundial, no el que veu Barcelona
     assert partial["visibleClassification"] == "partial"
+    assert 0.99 < partial["eclipseObscuration"] < 1
+    assert "eclipseTotalitySeconds" not in partial
+    assert partial["eclipseAppearance"]["centerOffsetRatio"] > 0
     assert directory(science, BARCELONA, *dates, classification="total")["rows"] == []
 
 
@@ -199,6 +206,8 @@ def test_total_eclipse_entirely_hidden_by_terrain_is_a_non_navigable_local_resul
     assert row["localVisibility"] == "terrain-occluded-total"
     assert row["localEndsUtc"] > row["localUtc"]
     assert "navigationUtc" not in row
+    assert row["eclipseObscuration"] == 1
+    assert row["eclipseTotalitySeconds"] > 0
     assert directory(science, TARRAGONA, *dates, closed, includeTerrainHiddenTotal=True, classification="partial")["rows"] == []
     # Un eclipsi total mundial però parcial localment no entra per l'excepció.
     assert directory(science, BARCELONA, *dates, closed, includeTerrainHiddenTotal=True)["rows"] == []
@@ -215,6 +224,19 @@ def test_priorat_global_lunar_below_horizon_and_solar_only_partial(science):
     assert partial["classification"] == "total" and partial["visibleClassification"] == "partial"
     assert partial["navigationUtc"].startswith("2027-08-02T08:56")
     assert directory(science, PRIORAT, "2027-08-02", "2027-08-03", terrain_closed)["rows"] == []
+
+
+
+def test_lunar_metrics_use_shadow_area_and_lunar_contacts(science):
+    total, = directory(science, TARRAGONA, "2022-05-16", "2022-05-17", visibleOnly=False)["rows"]
+    assert total["localClassification"] == "total"
+    assert total["eclipseObscuration"] == 1
+    assert total["eclipseDurationSeconds"] > total["eclipseTotalitySeconds"] > 3600
+    partial, = directory(science, TARRAGONA, "2024-09-18", "2024-09-19", visibleOnly=False)["rows"]
+    assert partial["localClassification"] == "partial"
+    assert 0.03 < partial["eclipseObscuration"] < 0.06
+    assert "eclipseTotalitySeconds" not in partial
+    assert "sunAltitudeDeg" not in partial["eclipseAppearance"]
 
 
 def test_include_ongoing_local_event_after_its_world_maximum(science):

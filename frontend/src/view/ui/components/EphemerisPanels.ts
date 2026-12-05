@@ -1,4 +1,5 @@
 import "../styles/SkyOverview.css";
+import { eclipseAvatar, eclipseMetrics } from "./EclipseCardAppearance";
 import type { WebSocketBridge } from "../../../bridge/WebSocketBridge";
 import type {
   EphemerisChannel, EphemerisQuery, EphemerisQueryResult, EphemerisRow,
@@ -165,7 +166,9 @@ export function eventCard(event: EphemerisRow, navigate: () => void, compact = f
   const icon = document.createElement("span");
   icon.className = "sky-card-avatar sky-event-avatar";
   icon.setAttribute("aria-hidden", "true");
-  icon.innerHTML = event.kind.startsWith("eclipse-")
+  const appearance = event.eclipseAppearance ? eclipseAvatar(event, uniqueId("eclipsi")) : null;
+  if (appearance) icon.append(appearance);
+  else icon.innerHTML = event.kind.startsWith("eclipse-")
     ? '<svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor"><circle cx="16" cy="16" r="10"/><path d="M22 8a9 9 0 0 0 0 16"/></svg>'
     : '<svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor"><circle cx="11" cy="17" r="4"/><circle cx="21" cy="12" r="3"/><path d="M5 24c8 2 17-2 23-10"/></svg>';
   const content = document.createElement("span");
@@ -201,6 +204,13 @@ export function eventCard(event: EphemerisRow, navigate: () => void, compact = f
     localStatus,
   ].filter(Boolean).join(" · ");
   content.append(title, time, detail);
+  const metrics = eclipseMetrics(event);
+  if (metrics.length) {
+    const summary = document.createElement("span");
+    summary.dataset.eclipseMetrics = "";
+    summary.textContent = metrics.join(" · ");
+    content.append(summary);
+  }
   if (!compact && event.globalUtc && (local || terrainHidden || classification !== event.classification)) {
     const global = document.createElement("small");
     global.textContent = `Màxim mundial: ${dateLabel(event.globalUtc)}${event.classification ? ` · ${kinds[event.classification] ?? event.classification}` : ""}`;

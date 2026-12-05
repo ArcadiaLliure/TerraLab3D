@@ -8,6 +8,8 @@
 
 El resum i el directori local descarten aproximacions sense un eclipsi real i eclipsis sota l'horitzó astronòmic. La classificació i el filtre locals descriuen la geometria, no canvien pel relleu. Si el relleu tapa la totalitat d'un eclipsi local, es mostra com a **Total** amb un avís de visibilitat. Si es veu una fase parcial, es pot saltar al tram visible; una targeta completament tapada no activa la navegació. El directori mundial conserva el màxim i el tipus mundials com a referència, distingeix «no hi ha eclipsi des d'aquí», «sota l'horitzó» i «visibilitat no verificada» i no permet saltar des d'una targeta sense tram visible.
 
+La targeta mostra la durada geomètrica completa (C1–C4 solar, P1–P4 lunar), la durada de la totalitat quan es produeix (C2–C3 o U2–U3) i la fracció de superfície del disc coberta al màxim. El percentatge és d'àrea i no la magnitud del catàleg. El relleu no escurça les durades ni canvia el percentatge. Les miniatures són esquemes del màxim local: solapament dels discos o de l'ombra, i corona il·lustrativa només en la totalitat solar amb un to més càlid prop de l'horitzó. Sense circumstàncies locals no es mostren xifres ni aspectes no calculats.
+
 ## Fonts a consultar
 
 - [TerraLab al commit auditat `1fbcf088a0bfc1f832fc0f2a8ba2808e3e783a7d`](https://github.com/ArcadiaLliure/TerraLab/tree/1fbcf088a0bfc1f832fc0f2a8ba2808e3e783a7d): oracle autoritzat de comportament.
@@ -21,7 +23,7 @@ Decisions tancades de referència:
 - La consulta sempre declara rang temporal, observador i filtre «vista local» o «catàleg mundial».
 - Cada fila mostra solar/lunar, total/parcial/anular quan apliqui, instant clau, fases disponibles i visibilitat local.
 - Una pulsació a la targeta actualitza el rellotge global una sola vegada i centra l'astre corresponent a la data de la millor fase visible, no al màxim mundial.
-- La miniatura és opcional i, si s'activa, consumeix el pas 34; la llista funciona sense ella.
+- La targeta pot mostrar un avatar SVG geomètric sense el pas 34. La previsualització interactiva opcional reutilitza el pas 34.
 
 ## Objectiu
 

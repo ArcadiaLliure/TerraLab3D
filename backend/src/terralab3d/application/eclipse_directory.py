@@ -14,6 +14,7 @@ from terralab3d.application._nasa_eclipse_catalog import LUNAR_RECORDS, SOLAR_RE
 from terralab3d.application.apparent_trajectory import VisibilityHorizon
 from terralab3d.application.astronomical_events import AstronomicalEventSearcher
 from terralab3d.application.ports.astronomical_events import AstronomicalEventEphemerisPort
+from terralab3d.domain.eclipses.calculations import disc_overlap, lunar_eclipse_state, solar_eclipse_state
 from terralab3d.domain.eclipses.temporal import EventSearchCancelled, _check_cancel, _coarse_times
 from terralab3d.domain.eclipses.visibility import solar_overlap_points
 from terralab3d.domain.horizon.calculations import geometric_horizon_elevation_deg
@@ -175,6 +176,7 @@ def _local_details(
     horizon = horizon_at
     if horizon is None:
         horizon = VisibilityHorizon(None, geometric_horizon_elevation_deg(observer.elevation_m))
+    solar = entry.kind == "solar"
     missing_sector = False
     totality_blocked_by_terrain = False
     totality_unverified = False
@@ -185,7 +187,6 @@ def _local_details(
         nonlocal missing_sector, totality_blocked_by_terrain, totality_unverified
         _check_cancel(cancel)
         at = datetime.fromtimestamp(timestamp, timezone.utc)
-        solar = entry.kind == "solar"
         target = "sun" if solar else "moon"
         sample = provider.event_ephemeris(
             at, observer, ("sun", "moon") if solar else ("moon",), include_body_orientation=False,
@@ -243,6 +244,14 @@ def _local_details(
         "contacts": [{"name": c.name, "utc": c.instant_utc.isoformat(),
                       "visible": contact_visible(c.name, c.instant_utc.timestamp())} for c in event.contacts],
     }
+    details.update(_maximum_details(
+        provider, observer, topocentric, solar, event.classification,
+        dates[high] - dates[low],
+        dates[inner_end] - dates[inner_begin]
+        if event.classification == "total" and inner_begin in dates and inner_end in dates else None,
+        cancel,
+    ))
+
     def phase_spans(first: str, last: str) -> list[tuple[float, float]]:
         if first not in dates or last not in dates:
             return []
@@ -286,6 +295,56 @@ def _local_details(
         "totalityTerrainOccluded": totality_hidden,
         "visibleSpans": [{"startUtc": _iso(lo), "endUtc": _iso(hi)} for lo, hi in spans],
     }
+
+
+def _maximum_details(
+    provider: AstronomicalEventEphemerisPort,
+    observer: ScientificObserver,
+    instant: datetime,
+    solar: bool,
+    classification: str,
+    duration_seconds: float,
+    totality_seconds: float | None,
+    cancel: threading.Event,
+) -> dict:
+    """Dades geomètriques al màxim local, independents del relleu i de la consulta."""
+    _check_cancel(cancel)
+    result: dict = {"eclipseDurationSeconds": round(duration_seconds)}
+    if totality_seconds is not None:
+        result["eclipseTotalitySeconds"] = round(totality_seconds)
+    sample = provider.event_ephemeris(
+        instant, observer, ("sun", "moon") if solar else ("moon",),
+        include_body_orientation=False, include_lunar_shadow_geometry=not solar,
+    )
+    moon = sample.body("moon")
+    if moon is None:
+        return result
+    if solar:
+        sun = sample.body("sun")
+        if sun is None:
+            return result
+        state = solar_eclipse_state(sun, moon, quality=sample.quality)
+        result["eclipseAppearance"] = {
+            "occluderRadiusRatio": state.moon_to_sun_radius_ratio,
+            "centerOffsetRatio": state.center_separation_deg / state.sun_angular_radius_deg,
+            "positionAngleDeg": state.moon_position_angle_deg,
+            "sunAltitudeDeg": sun.altitude_deg,
+        }
+        fraction = state.obscuration
+    else:
+        lunar = lunar_eclipse_state(sample)
+        penumbral = classification == "penumbral"
+        radius = lunar.penumbra_radius_km if penumbral else lunar.umbra_radius_km
+        if radius <= 0 or lunar.moon_radius_km <= 0:
+            return result
+        result["eclipseAppearance"] = {
+            "occluderRadiusRatio": radius / lunar.moon_radius_km,
+            "centerOffsetRatio": lunar.shadow_offset_moon_radii,
+            "positionAngleDeg": lunar.shadow_offset_position_angle_deg,
+        }
+        fraction = disc_overlap(lunar.shadow_axis_offset_km, radius, lunar.moon_radius_km).background_area_fraction
+    result["eclipseObscuration"] = 1.0 if classification == "total" else fraction
+    return result
 
 
 def _visible_spans(

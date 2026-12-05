@@ -75,12 +75,25 @@ try {
   const card = `${panel} article`;
   assert.match(await page.$eval(`${card} time`, el => el.dateTime), /^2026-08-12T18:3/);
   const time = await page.$eval(`${card} time`, el => Date.parse(el.dateTime));
+  const stats = `${card} [data-eclipse-metrics]`;
+  const corona = `${card} [data-eclipse-corona]`;
+  assert.match(await page.$eval(stats, el => el.textContent), /Durada: .* · Totalitat: .* · Disc cobert: 100 %/);
+  const lowTint = await page.$eval(corona, el => el.dataset.coronaTint);
+  assert.notEqual(lowTint, "rgb(255, 255, 255)");
   assert.equal(await page.$$eval(`${card} details li`, items => items.filter(el =>
     /^C[1-4]/.test(el.textContent)).length), 4);
   if (shot) {
     await page.click(`${card} details summary`);
     await (await page.$(dialog)).screenshot({path: `${shot}/eclipsi-local-tarragona.webp`});
   }
+  await search("2027-08-02", "solar", true);
+  await page.waitForFunction(s => document.querySelector(s)?.textContent.includes("Eclipsi solar · parcial"),
+    timeout, card);
+  assert.match(await page.$eval(stats, el => el.textContent), /Disc cobert: \d+,\d{2} %/);
+  assert.equal(await page.$(corona), null);
+  assert.equal(await page.$eval(`${card} [data-eclipse-avatar]`, el => el.dataset.eclipseAvatar), "partial");
+  if (shot) await (await page.$(dialog)).screenshot({path: `${shot}/eclipsi-parcial-al-maxim.webp`});
+
   // L'API es prova amb SPICE i carenes sintètiques a test_eclipse_directory.py.
   // Aquí injectem les dues respostes al WebSocket per comprovar el text i l'acció.
   await page.evaluate(() => {
@@ -93,7 +106,9 @@ try {
         if (response.type === "ephemeris_query_result" && request?.channel === "search"
             && request.mode === "eclipse" && response.rows?.[0]?.localClassification === "total") {
           const row = response.rows[0];
-          if (window.testEclipseTerrain === "partial") {
+          if (window.testEclipseTerrain === "high") {
+            row.eclipseAppearance.sunAltitudeDeg = 35;
+          } else if (window.testEclipseTerrain === "partial") {
             row.totalityTerrainOccluded = true;
             row.visibleClassification = "partial";
           } else {
@@ -108,6 +123,10 @@ try {
       return original.call(ws, event);
     };
   });
+  await page.evaluate(() => { window.testEclipseTerrain = "high"; });
+  await search("2026-08-12", "solar", true);
+  await page.waitForFunction(s => document.querySelector(s)?.dataset.coronaTint === "rgb(255, 255, 255)",
+    timeout, corona);
   for (const [mode, label] of [
     ["partial", "Totalitat no visible des de la ubicació actual · fase parcial visible"],
     ["hidden", "No visible des de la ubicació actual · ocult pel relleu"],
@@ -118,6 +137,8 @@ try {
       timeout, card, label);
     assert.equal(await page.$eval(`${card} strong`, el => el.textContent), "Eclipsi solar · total");
     assert.equal(Boolean(await page.$(`${card} [data-event-action]`)), mode === "partial");
+    assert.match(await page.$eval(stats, el => el.textContent), /Disc cobert: 100 %/);
+    assert(await page.$(corona));
   }
   await page.evaluate(() => { delete window.testEclipseTerrain; });
   await search("2026-08-12", "solar", true);
@@ -130,7 +151,7 @@ try {
   assert.equal(await page.evaluate(() => Date.parse(window.testOutgoing.findLast(x =>
     x.type === "set_simulation_time").currentTimeIso)), time);
   assert.deepEqual(errors, []);
-  console.log("OK: Tarragona 2026, quatre contactes, hora local, totalitat tapada amb o sense fase parcial i salt al Sol.");
+  console.log("OK: Tarragona 2026, quatre contactes, hora local, durades, avatars amb corona alta/baixa i parcial sense corona, relleu i salt al Sol.");
 } finally {
   await browser.close();
 }

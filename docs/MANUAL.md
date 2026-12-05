@@ -637,7 +637,11 @@ Obre **Cel**. Els tres resums es despleguen amb el seu títol i tenen **Més…*
 
 **Propers eclipsis** mostra fins a cinc eclipsis locals: els visibles i els totals amb la totalitat tapada pel relleu. En aquest últim cas la targeta manté **Total** i indica que la totalitat no és visible des de la ubicació actual. Si se'n veu la fase parcial, hi pots saltar; si no se'n veu cap fase, la targeta no mou el rellotge. Les targetes centren el Sol o la Lluna, segons el tipus d'eclipsi. **Més…** obre la pestanya **Eclipsis** amb cinc anys de cerca. Obre **Contactes** per veure les fases i els trams visibles. Desmarca **Vista local** i prem **Cerca** si vols consultar el catàleg mundial. Els eclipsis sota l'horitzó astronòmic o que no es produeixen des d'aquí només consten al catàleg mundial. Pots alternar pestanyes amb ←/→ i tancar la finestra amb Esc. [Pas 35](tasques/pendent/pas35-pestanya-eclipsis.md).
 
+Sota l'hora hi veuràs la **durada completa**, la **durada de la totalitat** si n'hi ha i el **percentatge màxim de superfície coberta**: 100 % si és total i dos decimals si és parcial. Les durades descriuen l'eclipsi, no el temps que queda per sobre del relleu. L'avatar mostra el màxim local: un disc negre amb corona il·lustrativa si el Sol queda cobert del tot, amb tons més càlids prop de l'horitzó, o la part del Sol que queda il·luminada si és parcial. En un eclipsi lunar mostra l'ombra sobre la Lluna i no té corona.
+
 ![Eclipsi solar visible des de Tarragona el 12 d’agost de 2026](evidencies/pas35/eclipsi-local-tarragona.webp)
+
+![Aspecte al màxim local d'un eclipsi solar parcial](evidencies/pas35/eclipsi-parcial-al-maxim.webp)
 
 ![Eclipsi sota l’horitzó, consultable només al catàleg mundial](evidencies/pas35/cataleg-mundial-eclipsi-no-visible.webp)
 
