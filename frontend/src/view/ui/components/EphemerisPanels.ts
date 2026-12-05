@@ -173,15 +173,23 @@ export function eventCard(event: EphemerisRow, navigate: () => void, compact = f
   const title = document.createElement("strong");
   const eclipse = event.kind.startsWith("eclipse-");
   const local = eclipse && event.navigationUtc !== undefined;
-  const classification = local ? event.visibleClassification : event.classification;
+  const classification = event.localClassification ?? event.classification;
   title.textContent = (kinds[event.kind] ?? event.kind) + (classification ? ` · ${kinds[classification] ?? classification}` : "");
   const time = document.createElement("time");
-  time.dateTime = event.navigationUtc ?? event.globalUtc ?? event.utc;
-  time.textContent = dateLabel(time.dateTime) + (local ? " · instant visible" : event.globalUtc ? " · màxim mundial" : "");
+  const terrainHidden = event.localVisibility === "terrain-occluded-total";
+  time.dateTime = (terrainHidden ? event.localUtc : event.navigationUtc) ?? event.globalUtc ?? event.utc;
+  time.textContent = dateLabel(time.dateTime) + (local ? " · instant visible"
+    : terrainHidden ? " · màxim local" : event.globalUtc ? " · màxim mundial" : "");
   const lastSpan = event.visibleSpans?.at(-1);
   if (local && lastSpan) time.dataset.visibleUntil = lastSpan.endUtc;
+  else if (terrainHidden && event.localEndsUtc) time.dataset.visibleUntil = event.localEndsUtc;
   const detail = document.createElement("span");
   const localStatus = event.localVisibility === "not-local" ? "No hi ha eclipsi des d’aquí"
+    : terrainHidden ? "No visible des de la ubicació actual · ocult pel relleu"
+    : event.totalityTerrainOccluded && event.visibleClassification
+      ? `Totalitat no visible des de la ubicació actual · fase ${kinds[event.visibleClassification] ?? event.visibleClassification} visible`
+    : local && event.visibleClassification && event.visibleClassification !== classification
+      ? `Fase ${kinds[event.visibleClassification] ?? event.visibleClassification} visible`
     : event.localVisibility === "below-horizon" ? "Eclipsi sota l’horitzó local"
     : event.localVisibility === "outside-range" ? "Fora de l’interval local"
     : event.visible === undefined ? (eclipse ? "Visibilitat local no verificada" : null)
@@ -193,12 +201,12 @@ export function eventCard(event: EphemerisRow, navigate: () => void, compact = f
     localStatus,
   ].filter(Boolean).join(" · ");
   content.append(title, time, detail);
-  if (!compact && event.globalUtc && local) {
+  if (!compact && event.globalUtc && (local || terrainHidden || classification !== event.classification)) {
     const global = document.createElement("small");
     global.textContent = `Màxim mundial: ${dateLabel(event.globalUtc)}${event.classification ? ` · ${kinds[event.classification] ?? event.classification}` : ""}`;
     content.append(global);
   }
-  if (!compact && event.localUtc && event.localUtc !== event.navigationUtc) {
+  if (!compact && !terrainHidden && event.localUtc && event.localUtc !== event.navigationUtc && (local || classification === event.classification)) {
     const maximum = document.createElement("small");
     maximum.textContent = `Màxim geomètric local: ${dateLabel(event.localUtc)}${event.localClassification ? ` · ${kinds[event.localClassification] ?? event.localClassification}` : ""}`;
     content.append(maximum);

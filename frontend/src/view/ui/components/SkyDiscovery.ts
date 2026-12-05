@@ -79,7 +79,7 @@ class EventOverview {
     const interval = { ...discoveryInterval(this.mode, instant), limit: 5 };
     this.request.load(this.mode === "discover"
       ? { ...interval, mode: "discover", kind: "all", notableOnly: true }
-      : { ...interval, mode: "eclipse", kind: "all", visibleOnly: true });
+      : { ...interval, mode: "eclipse", kind: "all", visibleOnly: true, includeTerrainHiddenTotal: true });
   }
 
   pause(): void {
@@ -169,7 +169,7 @@ class EventDirectoryPage {
     if (mode === "discover") form.append(
       field("Objecte o cos", this.actor), field("Inclou ocultacions lunars diürnes", this.includeDaytimeLunar),
     );
-    else form.append(field("Classificació", this.classification), field("Només visibles des d’aquí", this.visible));
+    else form.append(field("Classificació", this.classification), field("Vista local", this.visible));
     this.type.addEventListener("change", () => {
       if (this.mode !== "discover" || !this.start.value) return;
       const start = Date.parse(this.start.value);
@@ -185,7 +185,7 @@ class EventDirectoryPage {
     const hint = document.createElement("p");
     hint.textContent = mode === "discover"
       ? "Fins a dos anys (vint per a trànsits solars). Només es mostren fenòmens visibles des d’aquí. Els trànsits solars s’hi inclouen de dia. Per defecte, les ocultacions lunars només s’hi mostren si es veu algun tram amb el Sol sota l’horitzó. Si es mostra relleu, només es recomanen fenòmens amb perfil verificat en aquella direcció."
-      : "Fins a cinc anys de simulació. Es mostren els eclipsis verificats des del teu lloc. Desmarca «Només visibles des d’aquí» per consultar el catàleg mundial.";
+      : "Fins a cinc anys de simulació. La vista local inclou els eclipsis visibles i les totalitats tapades pel relleu. Desmarca «Vista local» per consultar el catàleg mundial.";
     this.element.append(hint, form, this.status, this.rows, this.more);
   }
 
@@ -241,7 +241,8 @@ class EventDirectoryPage {
     this.query = this.mode === "discover"
       ? { ...interval, mode: "discover", kind: this.type.value, actor: this.actor.value.trim(),
           includeDaytimeLunarOccultations: this.includeDaytimeLunar.checked }
-      : { ...interval, mode: "eclipse", kind: this.type.value, visibleOnly: this.visible.checked, classification: this.classification.value };
+      : { ...interval, mode: "eclipse", kind: this.type.value, visibleOnly: this.visible.checked,
+          includeTerrainHiddenTotal: this.visible.checked, classification: this.classification.value };
     this.status.textContent = "Cercant…";
     this.request.load(this.query);
   }

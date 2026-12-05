@@ -95,6 +95,7 @@ def list_eclipses(
     if not _CATALOG_START <= start < end <= _CATALOG_END:
         raise ValueError("El catàleg mundial cobreix els anys 2001–2100.")
     only_visible = data.get("visibleOnly") is True
+    include_terrain_hidden = data.get("includeTerrainHiddenTotal") is True
     if only_visible and (searcher is None or provider is None):
         raise RuntimeError("Calen nuclis SPICE per aplicar el filtre de visibilitat local.")
 
@@ -113,10 +114,10 @@ def list_eclipses(
     limit = data.get("limit", 8)
     if type(offset) is not int or type(limit) is not int or offset < 0 or limit < 1:
         raise ValueError("Pàgina d'eclipsis no vàlida.")
-    visible_rows = []
+    local_rows = []
     for index, (entry, row) in enumerate(zip(entries, rows, strict=True)):
         _check_cancel(cancel)
-        if only_visible and len(visible_rows) >= offset + limit + 1:
+        if only_visible and len(local_rows) >= offset + limit + 1:
             # Una fila extra és suficient per indicar que hi ha una pàgina següent.
             break
         if not only_visible and not offset <= index < offset + limit:
@@ -133,9 +134,12 @@ def list_eclipses(
                 raise RuntimeError("No s'ha pogut verificar la visibilitat local amb els nuclis SPICE.") from error
             # Una falta de cobertura local no elimina un eclipsi del catàleg mundial.
             row["visibilityBasis"] = "unavailable"
-        if row.get("visible") is True and classification in ("all", row.get("visibleClassification")):
-            visible_rows.append(row)
-    return visible_rows if only_visible else rows
+        shown_locally = row.get("visible") is True or (
+            include_terrain_hidden and row.get("localVisibility") == "terrain-occluded-total"
+        )
+        if shown_locally and classification in ("all", row.get("localClassification")):
+            local_rows.append(row)
+    return local_rows if only_visible else rows
 
 
 def _local_details(
@@ -172,10 +176,13 @@ def _local_details(
     if horizon is None:
         horizon = VisibilityHorizon(None, geometric_horizon_elevation_deg(observer.elevation_m))
     missing_sector = False
+    totality_blocked_by_terrain = False
+    totality_unverified = False
+    inner_begin, inner_end = ("C2", "C3") if entry.kind == "solar" else ("U2", "U3")
 
     @cache
     def visibility_at(timestamp: float) -> str | None:
-        nonlocal missing_sector
+        nonlocal missing_sector, totality_blocked_by_terrain, totality_unverified
         _check_cancel(cancel)
         at = datetime.fromtimestamp(timestamp, timezone.utc)
         solar = entry.kind == "solar"
@@ -191,12 +198,20 @@ def _local_details(
         else:
             east, _, north = moon.direction_enu
             points = ((math.degrees(math.atan2(east, north)) % 360, moon.altitude_deg + moon.angular_radius_deg),)
+        during_totality = (
+            event.classification == "total" and start <= timestamp <= end
+            and dates.get(inner_begin, math.inf) < timestamp < dates.get(inner_end, -math.inf)
+        )
         best = None
         for azimuth, altitude in points:
             if isinstance(horizon, VisibilityHorizon):
-                if horizon.require_terrain and not horizon.read(azimuth).terrain_covered:
-                    missing_sector = True
-                    continue
+                reading = horizon.read(azimuth)
+                if altitude >= horizon.geometric_elevation_deg:
+                    if during_totality and reading.terrain_covered and altitude < reading.elevation_deg:
+                        totality_blocked_by_terrain = True
+                    if horizon.require_terrain and not reading.terrain_covered:
+                        missing_sector = True
+                        totality_unverified |= during_totality
                 basis = horizon.simultaneous_basis(((azimuth, altitude),))
             else:
                 basis = "terrain-sampled" if altitude > horizon(azimuth) else None
@@ -212,6 +227,7 @@ def _local_details(
           for t in (*_coarse_times(first, last, _VISIBILITY_STEP_SECONDS), (first + last) / 2)),
     })
     spans = _visible_spans(samples, visibility_at, event.temporal_tolerance_seconds)
+
     def contact_visible(name: str, t: float) -> bool:
         # L'arrel refinada pot quedar unes dècimes fora del solapament exacte.
         # Mostregem just a dins del contacte extern per trobar el punt afectat.
@@ -227,10 +243,6 @@ def _local_details(
         "contacts": [{"name": c.name, "utc": c.instant_utc.isoformat(),
                       "visible": contact_visible(c.name, c.instant_utc.timestamp())} for c in event.contacts],
     }
-    if not spans:
-        if missing_sector:
-            return {**details, "visibilityBasis": "unavailable", "localVisibility": "unavailable"}
-        return {**details, "visible": False, "localVisibility": "below-horizon"}
     def phase_spans(first: str, last: str) -> list[tuple[float, float]]:
         if first not in dates or last not in dates:
             return []
@@ -248,6 +260,17 @@ def _local_details(
         if not strongest:
             strongest = phase_spans("U1", "U4")
             visible_class = "partial" if strongest else "penumbral"
+    totality_hidden = (
+        event.classification == "total" and (not spans or visible_class != "total")
+        and totality_blocked_by_terrain and not totality_unverified
+    )
+    if not spans:
+        if missing_sector:
+            return {**details, "visibilityBasis": "unavailable", "localVisibility": "unavailable"}
+        if totality_hidden:
+            return {**details, "visible": False, "localVisibility": "terrain-occluded-total",
+                    "visibilityBasis": "terrain-sampled", "localEndsUtc": _iso(dates[inner_end])}
+        return {**details, "visible": False, "localVisibility": "below-horizon"}
     navigation = min(
         (max(lo, min(greatest, hi)) for lo, hi in strongest or spans),
         key=lambda t: abs(t - greatest),
@@ -260,6 +283,7 @@ def _local_details(
         "utc": _iso(navigation),
         "navigationUtc": _iso(navigation),
         "visibleClassification": visible_class,
+        "totalityTerrainOccluded": totality_hidden,
         "visibleSpans": [{"startUtc": _iso(lo), "endUtc": _iso(hi)} for lo, hi in spans],
     }
 

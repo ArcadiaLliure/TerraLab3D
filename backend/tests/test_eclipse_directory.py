@@ -178,12 +178,30 @@ def test_ridge_hides_totality_but_navigation_lands_in_visible_partial_phase(scie
     assert any(span["startUtc"] <= row["navigationUtc"] <= span["endUtc"] for span in row["visibleSpans"])
     contacts = {contact["name"]: contact["visible"] for contact in row["contacts"]}
     assert contacts == {"C1": True, "C2": False, "C3": False, "C4": False}
-    assert directory(science, TARRAGONA, *dates, horizon, classification="total")["rows"] == []
+    assert row["totalityTerrainOccluded"] is True
+    assert directory(science, TARRAGONA, *dates, horizon, classification="total")["rows"] == [row]
+    assert directory(science, TARRAGONA, *dates, horizon, classification="partial")["rows"] == []
 
     masked = terrain(TARRAGONA, lambda _: 0, mask=lambda az: not 240 <= az <= 320)
     assert directory(science, TARRAGONA, *dates, masked)["rows"] == []
     unknown, = directory(science, TARRAGONA, *dates, masked, visibleOnly=False)["rows"]
     assert unknown["localVisibility"] == "unavailable" and "navigationUtc" not in unknown
+
+
+
+def test_total_eclipse_entirely_hidden_by_terrain_is_a_non_navigable_local_result(science):
+    dates = ("2026-08-12", "2026-08-13")
+    closed = terrain(TARRAGONA, lambda _: 45)
+    assert directory(science, TARRAGONA, *dates, closed)["rows"] == []
+    row, = directory(science, TARRAGONA, *dates, closed, includeTerrainHiddenTotal=True, classification="total")["rows"]
+    assert row["localClassification"] == "total"
+    assert row["visible"] is False
+    assert row["localVisibility"] == "terrain-occluded-total"
+    assert row["localEndsUtc"] > row["localUtc"]
+    assert "navigationUtc" not in row
+    assert directory(science, TARRAGONA, *dates, closed, includeTerrainHiddenTotal=True, classification="partial")["rows"] == []
+    # Un eclipsi total mundial però parcial localment no entra per l'excepció.
+    assert directory(science, BARCELONA, *dates, closed, includeTerrainHiddenTotal=True)["rows"] == []
 
 
 def test_priorat_global_lunar_below_horizon_and_solar_only_partial(science):
@@ -192,7 +210,7 @@ def test_priorat_global_lunar_below_horizon_and_solar_only_partial(science):
     geom, = directory(science, PRIORAT, *dates, visibleOnly=False)["rows"]
     assert geom["localVisibility"] == "below-horizon"
     assert "navigationUtc" not in geom
-    assert directory(science, PRIORAT, *dates)["rows"] == []
+    assert directory(science, PRIORAT, *dates, includeTerrainHiddenTotal=True)["rows"] == []
     partial, = directory(science, PRIORAT, "2027-08-02", "2027-08-03")["rows"]
     assert partial["classification"] == "total" and partial["visibleClassification"] == "partial"
     assert partial["navigationUtc"].startswith("2027-08-02T08:56")

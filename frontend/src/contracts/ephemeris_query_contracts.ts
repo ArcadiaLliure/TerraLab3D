@@ -13,7 +13,7 @@ interface QueryInterval {
 export type EphemerisQuery = QueryInterval & (
   | { readonly mode: "pair"; readonly bodyA: string; readonly bodyB?: string; readonly fixed?: EphemerisFixedActor; readonly kind: string; readonly thresholdDeg?: number }
   | { readonly mode: "discover"; readonly kind: string; readonly actor?: string; readonly notableOnly?: boolean; readonly includeDaytimeLunarOccultations?: boolean }
-  | { readonly mode: "eclipse"; readonly kind: string; readonly visibleOnly: boolean; readonly classification?: string }
+  | { readonly mode: "eclipse"; readonly kind: string; readonly visibleOnly: boolean; readonly includeTerrainHiddenTotal?: boolean; readonly classification?: string }
   | { readonly mode: "body"; readonly body: string }
   | { readonly mode: "preview"; readonly actors: readonly string[]; readonly animated: boolean }
 );
@@ -33,11 +33,13 @@ export interface EphemerisRow {
   readonly actors: readonly string[];
   readonly actorNames?: readonly string[];
   readonly localUtc?: string;
+  readonly localEndsUtc?: string;
   readonly globalUtc?: string;
   readonly localClassification?: string;
   readonly visibleClassification?: string;
+  readonly totalityTerrainOccluded?: boolean;
   readonly navigationUtc?: string;
-  readonly localVisibility?: "visible" | "not-local" | "below-horizon" | "outside-range" | "unavailable";
+  readonly localVisibility?: "visible" | "not-local" | "terrain-occluded-total" | "below-horizon" | "outside-range" | "unavailable";
   readonly source?: string;
   readonly value: number | null;
   readonly unit: "deg" | "km" | null;

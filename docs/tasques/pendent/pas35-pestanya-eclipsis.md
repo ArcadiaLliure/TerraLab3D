@@ -2,11 +2,11 @@
 
 > **Estat:** parcial. **Estat funcional:** parcial. **Origen:** planificat. **Abast vigent:** pestanya d'eclipsis, integració observable i persistència associada.
 
-**A `best_today` (parcial):** **Propers eclipsis** mostra fins a cinc eclipsis verificats des del lloc d'observació. **Més…** obre la pestanya **Eclipsis** d'**Explora el cel**, amb fins a cinc anys per consulta i filtres de dates, solar/lunar i classificació. Cal desmarcar **Només visibles des d'aquí** per consultar totes les prediccions mundials de NASA/GSFC (452 registres, 2001–2100, disponibles sense connexió). Sense els recursos necessaris no s'inventa la visibilitat. L'homologació amb DEM real i el vídeo continuen pendents.
+**A `best_today` (parcial):** **Propers eclipsis** mostra fins a cinc eclipsis verificats des del lloc d'observació. **Més…** obre la pestanya **Eclipsis** d'**Explora el cel**, amb fins a cinc anys per consulta i filtres de dates, solar/lunar i classificació. Cal desmarcar **Vista local** per consultar totes les prediccions mundials de NASA/GSFC (452 registres, 2001–2100, disponibles sense connexió). Sense els recursos necessaris no s'inventa la visibilitat. L'homologació amb DEM real i el vídeo continuen pendents.
 
 ## Descripció funcional
 
-El resum i el directori local no recomanen aproximacions sense un eclipsi real ni fases tapades. Les targetes indiquen el tipus més intens que es veu localment i porten al tram visible, centrant el Sol o la Lluna. El directori mundial conserva el màxim i el tipus mundials com a referència, distingeix «no hi ha eclipsi des d'aquí», «sota l'horitzó» i «visibilitat no verificada» i no permet saltar des d'una targeta sense tram visible.
+El resum i el directori local descarten aproximacions sense un eclipsi real i eclipsis sota l'horitzó astronòmic. La classificació i el filtre locals descriuen la geometria, no canvien pel relleu. Si el relleu tapa la totalitat d'un eclipsi local, es mostra com a **Total** amb un avís de visibilitat. Si es veu una fase parcial, es pot saltar al tram visible; una targeta completament tapada no activa la navegació. El directori mundial conserva el màxim i el tipus mundials com a referència, distingeix «no hi ha eclipsi des d'aquí», «sota l'horitzó» i «visibilitat no verificada» i no permet saltar des d'una targeta sense tram visible.
 
 ## Fonts a consultar
 
@@ -18,7 +18,7 @@ El resum i el directori local no recomanen aproximacions sense un eclipsi real n
 
 Decisions tancades de referència:
 - Aquest pas no reimplementa ni bifurca la geometria del pas 9.
-- La consulta sempre declara rang temporal, observador i filtre “visibles des d'aquí” o “tots”.
+- La consulta sempre declara rang temporal, observador i filtre «vista local» o «catàleg mundial».
 - Cada fila mostra solar/lunar, total/parcial/anular quan apliqui, instant clau, fases disponibles i visibilitat local.
 - Una pulsació a la targeta actualitza el rellotge global una sola vegada i centra l'astre corresponent a la data de la millor fase visible, no al màxim mundial.
 - La miniatura és opcional i, si s'activa, consumeix el pas 34; la llista funciona sense ella.

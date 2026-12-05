@@ -81,6 +81,47 @@ try {
     await page.click(`${card} details summary`);
     await (await page.$(dialog)).screenshot({path: `${shot}/eclipsi-local-tarragona.webp`});
   }
+  // L'API es prova amb SPICE i carenes sintètiques a test_eclipse_directory.py.
+  // Aquí injectem les dues respostes al WebSocket per comprovar el text i l'acció.
+  await page.evaluate(() => {
+    const ws = window.testSocket;
+    const original = ws.onmessage;
+    ws.onmessage = event => {
+      if (window.testEclipseTerrain && typeof event.data === "string") {
+        const response = JSON.parse(event.data);
+        const request = window.testOutgoing.findLast(x => x.requestId === response.requestId);
+        if (response.type === "ephemeris_query_result" && request?.channel === "search"
+            && request.mode === "eclipse" && response.rows?.[0]?.localClassification === "total") {
+          const row = response.rows[0];
+          if (window.testEclipseTerrain === "partial") {
+            row.totalityTerrainOccluded = true;
+            row.visibleClassification = "partial";
+          } else {
+            row.visible = false;
+            row.localVisibility = "terrain-occluded-total";
+            delete row.navigationUtc;
+            delete row.visibleClassification;
+          }
+          return original.call(ws, new MessageEvent("message", { data: JSON.stringify(response) }));
+        }
+      }
+      return original.call(ws, event);
+    };
+  });
+  for (const [mode, label] of [
+    ["partial", "Totalitat no visible des de la ubicació actual · fase parcial visible"],
+    ["hidden", "No visible des de la ubicació actual · ocult pel relleu"],
+  ]) {
+    await page.evaluate(mode => { window.testEclipseTerrain = mode; }, mode);
+    await search("2026-08-12", "solar", true);
+    await page.waitForFunction((s, label) => document.querySelector(s)?.textContent.includes(label),
+      timeout, card, label);
+    assert.equal(await page.$eval(`${card} strong`, el => el.textContent), "Eclipsi solar · total");
+    assert.equal(Boolean(await page.$(`${card} [data-event-action]`)), mode === "partial");
+  }
+  await page.evaluate(() => { delete window.testEclipseTerrain; });
+  await search("2026-08-12", "solar", true);
+  await page.waitForSelector(`${card} [data-event-action]`, timeout);
   await page.click(`${card} [data-event-action]`);
   await page.waitForFunction(() => {
     const selected = window.__getSelectionController().getState().selectedTarget;
@@ -89,7 +130,7 @@ try {
   assert.equal(await page.evaluate(() => Date.parse(window.testOutgoing.findLast(x =>
     x.type === "set_simulation_time").currentTimeIso)), time);
   assert.deepEqual(errors, []);
-  console.log("OK: Tarragona 2026, quatre contactes, hora local, eclipsi lunar no visible i salt al Sol.");
+  console.log("OK: Tarragona 2026, quatre contactes, hora local, totalitat tapada amb o sense fase parcial i salt al Sol.");
 } finally {
   await browser.close();
 }
