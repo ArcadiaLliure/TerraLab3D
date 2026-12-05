@@ -6,7 +6,7 @@ import {
   LUNAR_INDEPENDENT_LIGHTING_CACHE_KEY,
   MoonSurfaceRenderer,
 } from "../view/three/MoonSurfaceRenderer";
-import { lunarDiscAirMass, lunarDiscTransmission, prepareLunarOpticalDepth } from "../domain/lunarDiscAtmosphere";
+import { lunarDiscAirMass, lunarDiscTransmission } from "../domain/lunarDiscAtmosphere";
 import { AtmosphereRenderer } from "../view/three/AtmosphereRenderer";
 import { threeFromEnu } from "../view/three/celestialCoordinates";
 import { SceneLightingController } from "../view/three/lighting/SceneLightingController";
@@ -367,9 +367,9 @@ assert(lunarUniforms.uMoonEyeAtmosphere?.value === false, "camera and telescope 
 moon.setEyeMode(true);
 assert(lunarUniforms.uMoonEyeAtmosphere?.value === true, "returning to eye mode restores composition without recompilation");
 
-const atmosphereFixture = { atmosphereEnabled: true, extinctionCoefficient: 0.25, turbidity: 2.5 };
-const opticalDepth = prepareLunarOpticalDepth(atmosphereFixture);
-const denseOpticalDepth = prepareLunarOpticalDepth({ ...atmosphereFixture, turbidity: 8 });
+// Fixacions del contracte Python: kV=.25, terbolesa 2,5 i 8.
+const opticalDepth = [0.15696984564227617, 0.23025850929940458, 0.3663451893657769] as const;
+const denseOpticalDepth = [0.392909948406742, 0.5234272297580946, 0.7361767300069927] as const;
 const [high, medium, low] = [45, 10, 2].map(h => lunarDiscTransmission(opticalDepth, h));
 near(lunarDiscAirMass(90), 1, 1e-12, "one air mass at zenith");
 near(lunarDiscAirMass(2), 19.433245107572002, 1e-8, "Kasten–Young at two degrees");
@@ -385,9 +385,7 @@ for (const h of [45, 10, 2]) {
   assert(hazy[0] < clean[0] && hazy[2] / hazy[0] < clean[2] / clean[0],
     "more aerosols attenuate and warm the same line of sight");
 }
-const disabled = lunarDiscTransmission(prepareLunarOpticalDepth({
-  ...atmosphereFixture, atmosphereEnabled: false,
-}), 2);
+const disabled = lunarDiscTransmission([0, 0, 0], 2);
 assert(disabled.every(t => t === 1), "no atmosphere means unit transmission");
 
 const terrainColorBefore = terrainMaterial.color.clone();

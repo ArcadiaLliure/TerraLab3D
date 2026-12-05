@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from terralab3d.domain.atmosphere.calculations import twilight_suppression
+from terralab3d.domain.atmosphere.lunar_extinction import lunar_optical_depth_rgb
 from terralab3d.domain.atmosphere.models import AtmosphereState
 from terralab3d.domain.light_pollution.calculations import resolve_light_pollution_state
 from terralab3d.domain.light_pollution.models import LightPollutionEstimate, LightPollutionMode, LightPollutionSource
@@ -50,6 +51,7 @@ class SkyEnvironmentSnapshot:
     automatic_estimate: LightPollutionEstimate | None = None
     artificial_brightness_normalized: float = 0.0
     lunar_sky: LunarSkyBrightness | None = None
+    lunar_optical_depth_rgb: tuple[float, float, float] = (0.0, 0.0, 0.0)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -71,6 +73,7 @@ class SkyEnvironmentSnapshot:
             "configuredMagnitudeLimit": self.configured_magnitude_limit,
             "automaticEstimate": self.automatic_estimate.to_dict() if self.automatic_estimate else None,
             "artificialBrightnessNormalized": self.artificial_brightness_normalized,
+            "lunarOpticalDepthRGB": self.lunar_optical_depth_rgb,
             "lunarSky": self.lunar_sky.to_dict() if self.lunar_sky else None,
             "visibility": {
                 "zenithMagnitudeLimit": self.visibility.zenith_magnitude_limit,
@@ -157,10 +160,12 @@ class SkyEnvironmentComposer:
             night_factor,
             self.atmosphere_enabled,
         )
+        lunar_depth = lunar_optical_depth_rgb(visibility.extinction_coefficient, atmosphere.turbidity)
         lunar_sky = (
             estimate_lunar_sky(
                 moon.direction_enu, moon.apparent_magnitude,
                 atmosphere.extinction_coefficient, lunar_transmission,
+                source_optical_depth_v=lunar_depth[1],
             )
             if self.atmosphere_enabled and moon is not None else None
         )
@@ -194,6 +199,7 @@ class SkyEnvironmentComposer:
             ground_color_linear=tuple(value * color_scale for value in palette.ground_color_linear),
             sky_diffuse_intensity=palette.diffuse_intensity * eclipse_dimming,
             lunar_sky=lunar_sky,
+            lunar_optical_depth_rgb=lunar_depth,
             solar_disc_transmission=disc_transmission,
             sky_eclipse_dimming_factor=eclipse_dimming,
         )

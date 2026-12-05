@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { prepareLunarOpticalDepth, lunarDiscTransmission } from "../../domain/lunarDiscAtmosphere";
+import { lunarDiscTransmission } from "../../domain/lunarDiscAtmosphere";
 import { SKY_RADIANCE_GLSL } from "./shaders/skyShader";
 
 import type { SkyEnvironmentSnapshot } from "../../contracts/sky_environment_contracts";
@@ -19,6 +19,7 @@ import {
   threeQuaternionFromBodyToEnu,
 } from "./celestialCoordinates";
 
+const NO_LUNAR_OPTICAL_DEPTH = [0, 0, 0] as const;
 const FALLBACK_COLOR = new THREE.Color(0xd8d8d2);
 const MIP_FACTOR = 4 / 3;
 const MAX_TERRAIN_LIMB_SAMPLES = 1024;
@@ -69,7 +70,7 @@ export class MoonSurfaceRenderer {
   private readonly daylightNeutral = { value: FALLBACK_COLOR.clone() };
   private skyUniforms: Readonly<Record<string, THREE.IUniform>> | null = null;
   private readonly eyeMode = { value: true };
-  private discOpticalDepth: readonly [number, number, number] = [0, 0, 0];
+  private discOpticalDepth: readonly [number, number, number] = NO_LUNAR_OPTICAL_DEPTH;
   private readonly transmissionRGB: [number, number, number] = [1, 1, 1];
   private readonly transmission = { value: new THREE.Vector3(1, 1, 1) };
   private atmosphericAltitudeDeg = NaN;
@@ -323,11 +324,9 @@ export class MoonSurfaceRenderer {
 
   updateEnvironment(snapshot: SkyEnvironmentSnapshot): void {
     this.daylightVeil.value = lunarDaylightVeil(snapshot);
-    this.discOpticalDepth = prepareLunarOpticalDepth({
-      atmosphereEnabled: snapshot.atmosphereEnabled,
-      extinctionCoefficient: snapshot.visibility.extinctionCoefficient,
-      turbidity: snapshot.turbidity,
-    });
+    this.discOpticalDepth = snapshot.atmosphereEnabled
+      ? snapshot.lunarOpticalDepthRGB ?? NO_LUNAR_OPTICAL_DEPTH
+      : NO_LUNAR_OPTICAL_DEPTH;
     this.updateAtmosphericPath(this.atmosphericAltitudeDeg);
   }
 

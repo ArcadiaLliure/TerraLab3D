@@ -67,7 +67,14 @@ const { outputFiles } = await build({ bundle: true, write: false, stdin: {
           : period === 'dusk' ? [.012, .032, .072] : [.001, .002, .005];
         const horizonColorLinear = period === 'day' ? [.34, .54, .74]
           : period === 'dusk' ? [.16, .075, .053] : [.002, .003, .005];
+        // Fixacions del contracte Python amb kV=.25. La base antiga ignora aquest camp.
+        const depthByTurbidity = {
+          2.5: [.15696984564, .23025850930, .36634518937],
+          4: [.22131714640, .31021361488, .46720833681],
+          6: [.30711354740, .41682042232, .60169253341],
+        };
         const snapshot = {
+          lunarOpticalDepthRGB: atmosphereEnabled ? depthByTurbidity[turbidity] : [0, 0, 0],
           sunDirectionENU: toEnu(sun), sunAltitudeDeg: eclipse === 'solar' ? altitude : solarAltitude,
           twilightFactor: period === 'day' ? 0 : period === 'dusk' ? 0.6 : 1,
           atmosphereEnabled, turbidity, horizonHaze: 0.35, lightPollutionEnabled: false,

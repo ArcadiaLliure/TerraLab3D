@@ -57,6 +57,8 @@ export interface SkyEnvironmentSnapshot {
   /** Terbolesa visual (2 clar, 10 boirós); independent de Bortle. */
   readonly turbidity: number;
   readonly horizonHaze: number;
+  /** Profunditat òptica zenital RGB. El canal verd és el mateix que usa la claror V. */
+  readonly lunarOpticalDepthRGB?: readonly [number, number, number];
   readonly lunarSky?: LunarSkySnapshot | null;
   
   // Light Pollution

@@ -150,6 +150,37 @@ try {
   assert(sameDirection, "El camp lunar i la Lluna han de compartir la posició del paquet temporal.");
   await page.evaluate(utc => window.__terraLab.bridge.sendTimelineDragFinished(utc), scrubInstant);
   await page.waitForFunction(utc => Date.parse(window.lunarTest.authoritative.simulationTime) === Date.parse(utc), {}, scrubInstant);
+  // Lluna gairebé plena i baixa, amb el Sol prou avall perquè no hi hagi crepuscle.
+  const lowInstant = "2026-12-22T05:04:00.000Z";
+  await page.evaluate(utc => window.__terraLab.bridge.sendSetSimulationTime(utc), lowInstant);
+  await page.waitForFunction(utc => Date.parse(window.lunarTest.authoritative.simulationTime) === Date.parse(utc), {}, lowInstant);
+  const low = await page.evaluate(() => {
+    const {solarSystem, skyEnvironment: sky} = window.lunarTest.authoritative;
+    const moon = solarSystem.moon ?? solarSystem.bodies.find(body => body.id === "moon");
+    window.__terraLab.cameraRig.setPose({
+      azimuthDeg: moon.azimuthDeg + 12, altitudeDeg: 18, horizontalFovDeg: 30, rollDeg: 0,
+    });
+    const depth = sky.lunarOpticalDepthRGB?.[1];
+    const skyScale = sky.lunarSky.scaleNanoLamberts;
+    const contrastScale = window.__terraLab.sceneHost.getStarFieldRenderer().getVisibilityState().lunarContrast?.scaleRelative;
+    const previousAirMass = 1 / Math.sqrt(.04 + .96 * sky.lunarSky.directionENU[1] ** 2);
+    const topFlux = 1e6 * 10 ** (-.4 * (moon.apparentMagnitude + 16.57));
+    const previous = topFlux * 10 ** (-.4 * sky.visibility.extinctionCoefficient * previousAirMass);
+    const X = 1 / (Math.sin(moon.altitudeDeg * Math.PI / 180) + .50572 * Math.pow(moon.altitudeDeg + 6.07995, -1.6364));
+    return { altitude: moon.altitudeDeg, moonMag: moon.apparentMagnitude, sun: sky.sunAltitudeDeg,
+      depth, skyScale, previous, expected: topFlux * Math.exp(-depth * X), contrastScale };
+  });
+  assert(low.altitude > 4 && low.altitude < 5 && low.sun < -18 && low.contrastScale > 0, JSON.stringify(low));
+  if (process.env.TERRALAB_LUNAR_BASELINE) {
+    assert(Math.abs(low.skyScale / low.previous - 1) < 1e-6, JSON.stringify(low));
+  } else {
+    assert(Math.abs(low.skyScale / low.expected - 1) < 1e-6, JSON.stringify(low));
+    assert(low.skyScale / low.previous < 0.26, JSON.stringify(low));
+  }
+  const lowOn = await sample("lluna-baixa-amb-claror");
+  await toggle.click();
+  const lowOff = await sample("lluna-baixa-sense-claror");
+  assert(lowOn > lowOff + 2, JSON.stringify({low, lowOn, lowOff}));
   const daytime = "2026-12-24T11:00:00.000Z";
   await page.evaluate(utc => window.__terraLab.bridge.sendSetSimulationTime(utc), daytime);
   await page.waitForFunction(utc => Date.parse(window.lunarTest.authoritative.simulationTime) === Date.parse(utc), {}, daytime);
@@ -171,7 +202,7 @@ try {
   await sunToggle.click();
   assert((await lightState()).sun === sunShown.sun);
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({profile, off, on, restored, sameDirection, groundLit, groundDark, sunOn, sunOff}));
+  console.log(JSON.stringify({profile, off, on, restored, sameDirection, groundLit, groundDark, low, lowOn, lowOff, sunOn, sunOff}));
 } finally {
   await browser.close();
 }
