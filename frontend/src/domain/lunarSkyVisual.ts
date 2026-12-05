@@ -4,6 +4,7 @@ import {
   LUNAR_SKY_SAMPLES, LUNAR_SKY_TABLE,
 } from "./lunarSkyTable";
 
+export const DEFAULT_LUNAR_SKY_ENABLED = true;
 export const LUNAR_VISUAL_CONTRAST_COEFFICIENT = 1.25;
 
 export interface LunarSkyVisualState {

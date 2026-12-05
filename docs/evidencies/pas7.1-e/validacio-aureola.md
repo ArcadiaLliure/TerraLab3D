@@ -20,4 +20,6 @@ TerraLab3D a Chromium/SwiftShader amb nuclis DE440s/LSK/PCK, Priorat (41,2124° 
 
 Els valors són mitjanes del canal verd sRGB de 8 bits, no fotometria. A l'escena baixa del 21 de novembre (Lluna a 8,73°), el retall prop de la Lluna passa de 28,99 a 30,11; els retalls a 45° i 90° no canvien. També es reprodueix l'altra escena baixa, a 4,52° (retall fora de l'aurèola): 27,92 en ambdues versions. Es mantenen la resta de comprovacions del control, la previsualització temporal i la resplendor solar.
 
+**Estat inicial del control:** la prova comprova que «Llum lunar del cel» apareix premut i que el contrast lunar ja s’aplica a ull nu abans de fer-hi clic. Després desactiva el control per verificar el cas de referència sense claror.
+
 **Reproducció:** `TERRALAB_LUNAR_TEST_URL=http://127.0.0.1:14398 node frontend/src/tests/lunar_sky.browser.mjs`, amb nuclis SPICE. Per mesurar la base amb la mateixa prova, definiu `TERRALAB_AUREOLE_REFERENCE=1`. `TERRALAB_LUNAR_EVIDENCE_DIR` desa les captures.

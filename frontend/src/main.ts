@@ -55,7 +55,7 @@ import type {
 } from "./contracts/astronomical_event_contracts";
 import type { TrajectoryConfiguration } from "./view/ui/components/TrajectoryVisibilityPanel";
 import type { SkyEnvironmentSnapshot } from "./contracts/sky_environment_contracts";
-import { lunarSkyVisualState } from "./domain/lunarSkyVisual";
+import { DEFAULT_LUNAR_SKY_ENABLED, lunarSkyVisualState } from "./domain/lunarSkyVisual";
 import type { NavigationMode } from "./contracts/navigation";
 
 // ─── Picking (Pas 6) ─────────────────────────────────────────────────
@@ -164,7 +164,7 @@ function main(): void {
   let lastSkyglowMetadata: any = null;
   let lastSkyglowBuffer: Float32Array | null = null;
   let lastSkyEnvironment: SkyEnvironmentSnapshot | null = null;
-  let lunarSkyEnabled = false;
+  let lunarSkyEnabled: boolean = DEFAULT_LUNAR_SKY_ENABLED;
   let lunarSkyEyeMode = true;
   let artificialOnlySky = false;
   function refreshLunarSky(): void {
