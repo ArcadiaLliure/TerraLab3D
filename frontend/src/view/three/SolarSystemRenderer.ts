@@ -294,11 +294,16 @@ export class SolarSystemRenderer {
         : current.angularRadiusDeg;
       const previewLight = current.type === "moon" || current.type === "planet" || current.type === "dwarf_planet";
       const light = previewLight ? previewBodyToSunDirection(body, sun) : null;
-      // Mantén la rotació de la textura, però no el vector d'il·luminació
-      // lunar que el material preferiria al vector general de la previsualització.
       const orientation = current.orientation;
-      const previewOrientation = body.id === "moon" && orientation && "moonToSunDirectionENU" in orientation
-        ? { ...orientation, moonToSunDirectionENU: light }
+      const lunarRotation = body.lunarBodyToENUQuaternion;
+      const previewOrientation: SolarSystemBodyState["orientation"] = body.id === "moon" && orientation && "moonToSunDirectionENU" in orientation
+        ? {
+            ...orientation,
+            // Mateix marc que l'estat definitiu. Sense nucli, conserva la reserva existent.
+            quality: lunarRotation ? "precise" : orientation.quality,
+            bodyToENUQuaternion: lunarRotation ?? orientation.bodyToENUQuaternion,
+            moonToSunDirectionENU: light,
+          }
         : orientation;
       preview.set(body.id, {
         ...current,

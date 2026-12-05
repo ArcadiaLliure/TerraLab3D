@@ -70,6 +70,8 @@ class ApparentEventBody:
     physical_radius_km: float
     body_to_icrf_quaternion: Quaternion | None = None
     north_pole_position_angle_deg: float | None = None
+    # Del marc lunar MOON_ME_DE421 a est, nord, amunt (base dextrògira).
+    lunar_body_to_enu_quaternion: Quaternion | None = None
 
 
 @dataclass(frozen=True, slots=True)

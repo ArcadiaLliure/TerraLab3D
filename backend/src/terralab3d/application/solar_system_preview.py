@@ -12,6 +12,7 @@ from terralab3d.application.ports.astronomical_events import (
     AstronomicalEventEphemerisPort,
 )
 from terralab3d.domain.eclipses.models import (
+    ApparentEventBody,
     AstronomicalEventEphemeris,
     AstronomicalEventSnapshot,
 )
@@ -51,9 +52,10 @@ class SolarSystemPreviewBody:
     illumination_fraction: float
     phase_angle_deg: float
     apparent_magnitude: float | None
+    lunar_body_to_enu_quaternion: tuple[float, float, float, float] | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        payload = {
             "id": self.body_id,
             "directionENU": list(self.direction_enu),
             "altitudeDeg": self.altitude_deg,
@@ -64,6 +66,9 @@ class SolarSystemPreviewBody:
             "phaseAngleDeg": self.phase_angle_deg,
             "apparentMagnitude": self.apparent_magnitude,
         }
+        if self.lunar_body_to_enu_quaternion is not None:
+            payload["lunarBodyToENUQuaternion"] = self.lunar_body_to_enu_quaternion
+        return payload
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,7 +91,7 @@ class SolarSystemPreviewSnapshot:
 
 
 class SolarSystemPreviewService:
-    """Calculates positions and preview photometry without orientation batches."""
+    """Posicions, fotometria i orientació lunar, sense lots d’orientacions."""
 
     def __init__(self, ephemeris: AstronomicalEventEphemerisPort) -> None:
         self._ephemeris = ephemeris
@@ -108,6 +113,7 @@ class SolarSystemPreviewService:
             optional_body_ids=PREVIEW_BODY_IDS[2:] + additional_body_ids,
             include_lunar_shadow_geometry=True,
             include_body_orientation=False,
+            include_lunar_orientation=True,
             allow_unknown_radius=True,
         )
         bodies = self._preview_bodies(ephemeris)
@@ -142,7 +148,7 @@ class SolarSystemPreviewService:
 
     @staticmethod
     def _preview_body(
-        body: Any,
+        body: ApparentEventBody,
         sun_position: tuple[float, float, float] | None,
     ) -> SolarSystemPreviewBody:
         east, _up, north = body.direction_enu
@@ -157,6 +163,7 @@ class SolarSystemPreviewService:
             illumination_fraction=illuminated_fraction(phase_angle),
             phase_angle_deg=phase_angle,
             apparent_magnitude=_apparent_magnitude(body, sun_position, phase_angle),
+            lunar_body_to_enu_quaternion=body.lunar_body_to_enu_quaternion,
         )
 
 
