@@ -3,7 +3,7 @@ from pathlib import Path
 
 from terralab3d.domain.sky_background.lunar_sky_brightness import (
     MODEL, REFERENCE_SKY_NL, SCATTERING_SCALE, VISUAL_EXTINCTION,
-    angular_scattering, sightline_scattering,
+    angular_scattering, broad_angular_scattering, sightline_scattering,
 )
 
 SAMPLES = 256
@@ -11,7 +11,8 @@ values = []
 for i in range(SAMPLES):
     t = i / (SAMPLES - 1)
     values.extend((angular_scattering(t * 180) / SCATTERING_SCALE,
-                   sightline_scattering(t, VISUAL_EXTINCTION)))
+                   sightline_scattering(t, VISUAL_EXTINCTION),
+                   broad_angular_scattering(t * 180) / SCATTERING_SCALE, 0.0))
 rows = [", ".join(f"{value:.8f}" for value in values[i:i+8])
         for i in range(0, len(values), 8)]
 output = (

@@ -38,6 +38,7 @@ export interface LunarSkySnapshot {
   readonly directionENU: readonly [number, number, number];
   readonly extinction: number;
   readonly scaleNanoLamberts: number;
+  readonly forwardTransmission: number;
   readonly zenithNanoLamberts: number;
   readonly adaptationZenithNanoLamberts: number;
 }

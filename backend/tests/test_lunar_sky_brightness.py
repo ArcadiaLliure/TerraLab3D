@@ -7,7 +7,7 @@ from terralab3d.domain.atmosphere.calculations import airmass_from_altitude_deg
 from terralab3d.domain.atmosphere.lunar_extinction import lunar_optical_depth_rgb
 from terralab3d.domain.sky_background.lunar_sky_brightness import (
     REFERENCE_SKY_NL,
-    airmass, angular_scattering, broad_angular_scattering,
+    airmass, angular_scattering, broad_angular_scattering, sightline_scattering,
     SCATTERING_SCALE,
     estimate_lunar_sky,
 )
@@ -139,3 +139,23 @@ def test_aureole_matches_scale_of_published_small_angle_reference():
     lunar = estimate_lunar_sky(direction(30), magnitude(30), .172, 1)
     assert lunar is not None
     assert lunar.brightness_nl(direction(35)) == pytest.approx(7216, rel=.13)
+
+
+@pytest.mark.parametrize("altitude,expected", [(75, 1.0), (30, 1.0), (9, .619), (2, .029)])
+def test_forward_transmission_preserves_high_moon_and_extinguishes_low_aureole(altitude, expected):
+    lunar = estimate_lunar_sky(direction(altitude), magnitude(0), .25, 1)
+    assert lunar is not None
+    assert lunar.forward_transmission == pytest.approx(expected, abs=.015)
+    assert lunar.to_dict()["forwardTransmission"] == lunar.forward_transmission
+    for angle in (0, 2, 5, 6, 8, 10, 15, 45):
+        sightline = direction(altitude, azimuth_at_separation(altitude, altitude, angle)) \
+            if angle < 180 - 2 * altitude else direction(altitude - angle)
+        scale = lunar.scale_nl * sightline_scattering(sightline[1], .25) / SCATTERING_SCALE
+        broad = broad_angular_scattering(angle) * scale
+        previous = angular_scattering(angle) * scale
+        actual = lunar.brightness_nl(sightline)
+        assert actual == pytest.approx(broad + lunar.forward_transmission * (previous - broad))
+        if angle >= 10 or altitude >= 30:
+            assert actual == pytest.approx(previous)
+        if angle <= 6:
+            assert broad <= actual <= previous * (1 + 1e-10)

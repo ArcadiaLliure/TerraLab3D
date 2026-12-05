@@ -12,12 +12,14 @@ function assert(condition: unknown, message = "regressió del model lunar"): ass
 
 const up = Math.SQRT1_2;
 const snapshot = {
-  model: "krisciunas-schaefer-v2", extinction: 0.25,
+  model: "krisciunas-schaefer-v3", extinction: 0.25, forwardTransmission: 1,
   directionENU: [0, up, up] as const, scaleNanoLamberts: 15000, zenithNanoLamberts: 1000, adaptationZenithNanoLamberts: 600,
 };
 const state = lunarSkyVisualState(snapshot, 1);
 assert(state);
 assert(!lunarSkyVisualState(snapshot, 0));
+assert(!lunarSkyVisualState({...snapshot, forwardTransmission: NaN}, 1));
+assert(!lunarSkyVisualState({...snapshot, forwardTransmission: 1.01}, 1));
 assert(!lunarSkyVisualState({ ...snapshot, zenithNanoLamberts: NaN }, 1));
 assert(lunarSkyVisualState(snapshot, .5)?.zenithNanoLamberts === 500);
 assert(lunarSkyVisualState(snapshot, .5)?.adaptationZenithNanoLamberts === 300);
@@ -37,6 +39,12 @@ const at = (separation: number) => {
 assert(at(1) > 3 * at(5) && at(5) > 1.8 * at(10));
 assert(at(0) < at(1) * 1.3, "nucli finit, sense singularitat ni gradient artificial al limbe");
 
+const low = {...state, forwardTransmission: .6};
+const nearOriginal = lunarRelativeBrightness(state, 0, up, up);
+const nearBroad = lunarRelativeBrightness({...state, forwardTransmission: 0}, 0, up, up);
+assert(Math.abs((lunarRelativeBrightness(low, 0, up, up) - nearBroad) / (nearOriginal - nearBroad) - .6) < 1e-10);
+assert(lunarRelativeBrightness(low, 1, 0, 0) === lunarRelativeBrightness(state, 1, 0, 0));
+
 const skyRoot = new Group();
 const atmosphere = new AtmosphereRenderer(skyRoot);
 const uniforms = ((skyRoot.children[0] as Mesh).material as ShaderMaterial).uniforms;
@@ -46,6 +54,8 @@ atmosphere.setLunarSky(state);
 assert(uniforms.u_lunarSkyScale!.value > 0);
 assert(uniforms.u_naturalNightExposure!.value === skyExposure);
 assert(uniforms.u_lunarSkyDirection!.value.equals({ x: 0, y: up, z: -up }));
+atmosphere.setLunarSky(low);
+assert(uniforms.u_lunarSkyForwardTransmission!.value === .6);
 assert(texture.version === revision);
 atmosphere.setLunarSky(null);
 assert(Number(uniforms.u_lunarSkyScale!.value) === 0);

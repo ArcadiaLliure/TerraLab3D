@@ -10,6 +10,7 @@ export const LUNAR_VISUAL_CONTRAST_COEFFICIENT = 1.25;
 export interface LunarSkyVisualState {
   readonly directionENU: readonly [number, number, number];
   readonly scaleRelative: number;
+  readonly forwardTransmission: number;
   readonly zenithNanoLamberts: number;
   readonly adaptationZenithNanoLamberts: number;
 }
@@ -20,6 +21,8 @@ export function lunarSkyVisualState(
   if (!snapshot || snapshot.model !== LUNAR_SKY_MODEL
       || Math.abs(snapshot.extinction - LUNAR_SKY_EXTINCTION) > 1e-8
       || !Number.isFinite(snapshot.scaleNanoLamberts) || snapshot.scaleNanoLamberts <= 0
+      || !Number.isFinite(snapshot.forwardTransmission) || snapshot.forwardTransmission < 0
+      || snapshot.forwardTransmission > 1
       || !Number.isFinite(snapshot.zenithNanoLamberts) || snapshot.zenithNanoLamberts < 0
       || !Number.isFinite(snapshot.adaptationZenithNanoLamberts) || snapshot.adaptationZenithNanoLamberts < 0
       || !Number.isFinite(nightFactor) || nightFactor <= 0) return null;
@@ -27,6 +30,7 @@ export function lunarSkyVisualState(
   return {
     directionENU: snapshot.directionENU,
     scaleRelative: snapshot.scaleNanoLamberts * weight / LUNAR_REFERENCE_SKY_NL,
+    forwardTransmission: snapshot.forwardTransmission,
     zenithNanoLamberts: snapshot.zenithNanoLamberts * weight,
     adaptationZenithNanoLamberts: snapshot.adaptationZenithNanoLamberts * weight,
   };
@@ -38,7 +42,10 @@ export function lunarRelativeBrightness(
   if (up < 0) return 0;
   const [e, u, n] = state.directionENU;
   const dot = Math.max(-1, Math.min(1, e * east + u * up + n * north));
-  return state.scaleRelative * sample(0, Math.acos(dot) / Math.PI) * sample(1, Math.min(1, up));
+  const position = Math.acos(dot) / Math.PI;
+  const broad = sample(2, position);
+  const scattering = broad + state.forwardTransmission * (sample(0, position) - broad);
+  return state.scaleRelative * scattering * sample(1, Math.min(1, up));
 }
 
 export function lunarContrastPenalty(
@@ -49,10 +56,10 @@ export function lunarContrastPenalty(
     * Math.log10(1 + lunarRelativeBrightness(state, east, up, north));
 }
 
-function sample(channel: 0 | 1, t: number): number {
+function sample(channel: 0 | 1 | 2, t: number): number {
   const pos = t * (LUNAR_SKY_SAMPLES - 1);
   const a = Math.floor(pos);
   const b = Math.min(a + 1, LUNAR_SKY_SAMPLES - 1);
-  const from = LUNAR_SKY_TABLE[2 * a + channel]!;
-  return from + (pos - a) * (LUNAR_SKY_TABLE[2 * b + channel]! - from);
+  const from = LUNAR_SKY_TABLE[4 * a + channel]!;
+  return from + (pos - a) * (LUNAR_SKY_TABLE[4 * b + channel]! - from);
 }
