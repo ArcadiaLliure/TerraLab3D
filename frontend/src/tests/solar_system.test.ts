@@ -301,6 +301,39 @@ assert(
 );
 previewRenderer.dispose();
 
+
+const phaseRenderer = new SolarSystemRenderer(new THREE.Group());
+const phaseBase = snapshot(1, "2024-01-01T00:00:00Z");
+const baseMoon = phaseBase.moon!;
+const baseVenus = phaseBase.planets[0]!;
+const moonOrientation = { ...lunarOrientation([0, 0, Math.SQRT1_2, Math.SQRT1_2]), moonToSunDirectionENU: [0, 1, 0] as const };
+phaseRenderer.updateSnapshot({
+  ...phaseBase,
+  moon: { ...baseMoon, bodyToSunDirectionENU: [0, 1, 0], orientation: moonOrientation },
+  planets: [{ ...baseVenus, bodyToSunDirectionENU: [0, 1, 0] }],
+});
+const phasePreview = {
+  generation: 1, observerGeneration: 1,
+  // El Sol no ha d'arribar necessàriament el primer del paquet.
+  bodies: [baseVenus, baseMoon, phaseBase.sun].map((value, i) => ({
+    ...value, directionENU: (i === 0 ? [0, 1, 0] : i === 1 ? [0, 0, 1] : [1, 0, 0]) as [number, number, number],
+    distanceKm: i === 0 ? 2 : i === 1 ? 1 : 10,
+  })),
+};
+assert(phaseRenderer.updatePreviewSnapshot(phasePreview), "phase preview accepts reversed body order");
+const renderedSun = phaseRenderer.getBodyObject("sun")!.userData.apparentState as SolarSystemBodyState;
+const renderedMoon = phaseRenderer.getBodyObject("moon")!.userData.apparentState as SolarSystemBodyState;
+const renderedVenus = phaseRenderer.getBodyObject("venus")!.userData.apparentState as SolarSystemBodyState;
+const newMoonLight = moonLightDirectionThree(renderedMoon, phaseLightDirectionThree(renderedMoon, renderedSun));
+near(newMoonLight.distanceTo(new THREE.Vector3(10, 0, 1).normalize()), 0, 1e-12,
+  "lunar phase material receives the current preview vector, not its old orientation light");
+near(phaseLightDirectionThree(renderedVenus, renderedSun).distanceTo(new THREE.Vector3(10, -2, 0).normalize()),
+  0, 1e-12, "planet phase uses current preview distances and directions");
+assert(renderedMoon.orientation?.bodyToENUQuaternion === moonOrientation.bodyToENUQuaternion,
+  "lunar texture quaternion is not recalculated during preview");
+assert(moonOrientation.moonToSunDirectionENU[1] === 1, "lunar authoritative orientation is not mutated");
+phaseRenderer.dispose();
+
 const before = renderer.getBodyObject("sun")!.position.clone().normalize();
 const next = snapshot(2, "2024-01-01T00:00:01Z");
 const movedSun = body("sun", [0, 0.5, 1]);

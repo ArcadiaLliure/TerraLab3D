@@ -14,6 +14,7 @@ import type {
   SatelliteCatalogManifest,
   SolarSystemBodyId,
   SolarSystemBodyState,
+  SolarSystemPreviewBodyState,
   SolarSystemPreviewSnapshot,
   SolarSystemSnapshot,
 } from "../../contracts/solar_system_contracts";
@@ -284,14 +285,24 @@ export class SolarSystemRenderer {
       return false;
     }
     const preview = new Map<SolarSystemBodyId, SolarSystemBodyState>();
+    const sun = snapshot.bodies.find(body => body.id === "sun");
     for (const body of snapshot.bodies) {
       const current = this.target.get(body.id) ?? this.displayed.get(body.id);
       if (current === undefined) continue;
       const angularRadiusDeg = body.angularRadiusDeg > 0
         ? body.angularRadiusDeg
         : current.angularRadiusDeg;
+      const previewLight = current.type === "moon" || current.type === "planet" || current.type === "dwarf_planet";
+      const light = previewLight ? previewBodyToSunDirection(body, sun) : null;
+      // Mantén la rotació de la textura, però no el vector d'il·luminació
+      // lunar que el material preferiria al vector general de la previsualització.
+      const orientation = current.orientation;
+      const previewOrientation = body.id === "moon" && orientation && "moonToSunDirectionENU" in orientation
+        ? { ...orientation, moonToSunDirectionENU: light }
+        : orientation;
       preview.set(body.id, {
         ...current,
+        ...(previewLight ? { bodyToSunDirectionENU: light, orientation: previewOrientation } : {}),
         directionENU: body.directionENU,
         altitudeDeg: body.altitudeDeg,
         azimuthDeg: body.azimuthDeg,
@@ -705,6 +716,21 @@ export class SolarSystemRenderer {
     // second flat-horizon authority when neither source is present.
     return state.horizonVisible ?? true;
   }
+}
+
+function previewBodyToSunDirection(
+  body: SolarSystemPreviewBodyState,
+  sun: SolarSystemPreviewBodyState | undefined,
+): readonly [number, number, number] | null {
+  if (!sun || sun.distanceKm <= 0 || body.distanceKm <= 0) return null;
+  // Totes dues posicions són topocèntriques i del mateix paquet (ENU: E, amunt, N).
+  const [e, u, n] = sun.directionENU;
+  const [be, bu, bn] = body.directionENU;
+  const east = e * sun.distanceKm - be * body.distanceKm;
+  const up = u * sun.distanceKm - bu * body.distanceKm;
+  const north = n * sun.distanceKm - bn * body.distanceKm;
+  const length = Math.hypot(east, up, north);
+  return Number.isFinite(length) && length > 0 ? [east / length, up / length, north / length] : null;
 }
 
 export function phaseLightDirectionThree(
