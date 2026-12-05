@@ -414,8 +414,8 @@ assert(
     && !activeMoonMaterial.depthWrite
     && activeMoonMaterial.emissive.getHex() === 0x000000
     && activeMoonMaterial.color.getHex() === 0xffffff
-    && activeMoonMaterial.customProgramCacheKey() === LUNAR_INDEPENDENT_LIGHTING_CACHE_KEY,
-  "the LRO material restores the Pas 8 atmospheric phase transparency without fill light",
+    && activeMoonMaterial.customProgramCacheKey() === `${LUNAR_INDEPENDENT_LIGHTING_CACHE_KEY}-legacy`,
+  "the standalone optical fallback preserves the original Pas 8 material",
 );
 near(
   lunarAtmosphericOpacity(0),

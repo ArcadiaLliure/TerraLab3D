@@ -1,5 +1,8 @@
 import * as THREE from "three";
 
+import { prepareLunarOpticalDepth, lunarDiscTransmission } from "../../domain/lunarDiscAtmosphere";
+import { SKY_RADIANCE_GLSL } from "./shaders/skyShader";
+
 import type { SkyEnvironmentSnapshot } from "../../contracts/sky_environment_contracts";
 import type {
   LunarEclipseState,
@@ -19,9 +22,9 @@ import {
 const FALLBACK_COLOR = new THREE.Color(0xd8d8d2);
 const MIP_FACTOR = 4 / 3;
 const MAX_TERRAIN_LIMB_SAMPLES = 1024;
-/** Exact lunar night-side term restored from commit 439b9f6. */
+/** Terme de compatibilitat de la càmera i el telescopi (pas 8). */
 export const LUNAR_NIGHT_SIDE_VISIBILITY = 0.015;
-export const LUNAR_INDEPENDENT_LIGHTING_CACHE_KEY = "moon-pas8-atmospheric-independent-v4";
+export const LUNAR_INDEPENDENT_LIGHTING_CACHE_KEY = "moon-disc-directional-atmosphere-v1";
 
 export type MoonTextureLoad = (
   url: string,
@@ -64,6 +67,12 @@ export class MoonSurfaceRenderer {
   private readonly phaseLightDirection = { value: new THREE.Vector3(0, 0, 1) };
   private readonly daylightVeil = { value: 0 };
   private readonly daylightNeutral = { value: FALLBACK_COLOR.clone() };
+  private skyUniforms: Readonly<Record<string, THREE.IUniform>> | null = null;
+  private readonly eyeMode = { value: true };
+  private discOpticalDepth: readonly [number, number, number] = [0, 0, 0];
+  private readonly transmissionRGB: [number, number, number] = [1, 1, 1];
+  private readonly transmission = { value: new THREE.Vector3(1, 1, 1) };
+  private atmosphericAltitudeDeg = NaN;
   private readonly eclipseShadowOffset = { value: new THREE.Vector2(10, 10) };
   private readonly eclipseShadowRadii = { value: new THREE.Vector2(0, 0) };
   private readonly eclipseMeanTransmission = { value: 1 };
@@ -119,11 +128,14 @@ export class MoonSurfaceRenderer {
       depthWrite: false,
       normalScale: new THREE.Vector2(0.45, 0.45),
     });
-    restoreLunarAtmosphericVisibility(
+    installLunarSurfaceShader(
       this.fallbackMaterial,
       this.phaseLightDirection,
       this.daylightVeil,
       this.daylightNeutral,
+      this.eyeMode,
+      this.transmission,
+      () => this.skyUniforms,
       this.eclipseShadowOffset,
       this.eclipseShadowRadii,
       this.eclipseMeanTransmission,
@@ -138,11 +150,14 @@ export class MoonSurfaceRenderer {
       this.terrainLimbSunPositionAngleRad,
       this.moonAngularRadiusRad,
     );
-    restoreLunarAtmosphericVisibility(
+    installLunarSurfaceShader(
       this.surfaceMaterial,
       this.phaseLightDirection,
       this.daylightVeil,
       this.daylightNeutral,
+      this.eyeMode,
+      this.transmission,
+      () => this.skyUniforms,
       this.eclipseShadowOffset,
       this.eclipseShadowRadii,
       this.eclipseMeanTransmission,
@@ -283,6 +298,7 @@ export class MoonSurfaceRenderer {
       this.bodyRoot.quaternion.identity();
     }
     this.phaseLightDirection.value.copy(lightDirectionThree).normalize();
+    this.updateAtmosphericPath(moon.altitudeDeg);
     this.bodyVisible = visible;
     this.mesh.userData.apparentState = moon;
     this.surfaceMesh.userData.apparentState = moon;
@@ -295,8 +311,31 @@ export class MoonSurfaceRenderer {
     this.refreshVisuals();
   }
 
+  connectDirectionalSky(uniforms: Readonly<Record<string, THREE.IUniform>>): void {
+    this.skyUniforms = uniforms;
+    this.fallbackMaterial.needsUpdate = true;
+    this.surfaceMaterial.needsUpdate = true;
+  }
+
+  setEyeMode(eye: boolean): void {
+    this.eyeMode.value = eye;
+  }
+
   updateEnvironment(snapshot: SkyEnvironmentSnapshot): void {
     this.daylightVeil.value = lunarDaylightVeil(snapshot);
+    this.discOpticalDepth = prepareLunarOpticalDepth({
+      atmosphereEnabled: snapshot.atmosphereEnabled,
+      extinctionCoefficient: snapshot.visibility.extinctionCoefficient,
+      turbidity: snapshot.turbidity,
+    });
+    this.updateAtmosphericPath(this.atmosphericAltitudeDeg);
+  }
+
+  private updateAtmosphericPath(altitudeDeg: number): void {
+    this.atmosphericAltitudeDeg = altitudeDeg;
+    this.transmission.value.set(...lunarDiscTransmission(
+      this.discOpticalDepth, altitudeDeg, this.transmissionRGB,
+    ));
   }
 
   updateEclipse(state: LunarEclipseState): void {
@@ -314,8 +353,7 @@ export class MoonSurfaceRenderer {
   }
 
   /**
-   * Makes only the lunar pixels projected over the solar disc opaque.
-   * The rest of the night-side Moon keeps the established atmospheric fade.
+   * Actualitza la geometria del limbe i la màscara solar del mode òptic heretat.
    */
   updateSolarOccultation(
     state: SolarEclipseState,
@@ -435,19 +473,15 @@ export class MoonSurfaceRenderer {
   }
 }
 
-/**
- * Restores the Pas 8 visibility model verbatim: the physical atmosphere stays
- * behind the Moon and becomes predominant through phase-dependent alpha.
- * Surface colour and relief remain the responsibility of MeshLambertMaterial,
- * but its light accumulation is replaced completely. This preserves the normal
- * map while guaranteeing that scene-global Sun/Moon/sky lights cannot change
- * the lunar phase, terminator or atmospheric night-side transparency.
- */
-function restoreLunarAtmosphericVisibility(
+/** Ombrejat independent dels llums de l'escena; el disc a ull nu és geomètricament opac. */
+function installLunarSurfaceShader(
   material: THREE.MeshLambertMaterial,
   lightDirection: THREE.IUniform<THREE.Vector3>,
   daylightVeil: THREE.IUniform<number>,
   daylightNeutral: THREE.IUniform<THREE.Color>,
+  eyeMode: THREE.IUniform<boolean>,
+  transmission: THREE.IUniform<THREE.Vector3>,
+  getSkyUniforms: () => Readonly<Record<string, THREE.IUniform>> | null,
   eclipseShadowOffset: THREE.IUniform<THREE.Vector2>,
   eclipseShadowRadii: THREE.IUniform<THREE.Vector2>,
   eclipseMeanTransmission: THREE.IUniform<number>,
@@ -465,6 +499,10 @@ function restoreLunarAtmosphericVisibility(
   material.transparent = true;
   material.depthWrite = false;
   material.onBeforeCompile = (shader) => {
+    const skyUniforms = getSkyUniforms();
+    if (skyUniforms !== null) Object.assign(shader.uniforms, skyUniforms);
+    shader.uniforms.uMoonEyeAtmosphere = eyeMode;
+    shader.uniforms.uMoonTransmissionRGB = transmission;
     shader.uniforms.uMoonLightDirectionThree = lightDirection;
     shader.uniforms.uMoonDaylightVeil = daylightVeil;
     shader.uniforms.uMoonDaylightNeutral = daylightNeutral;
@@ -499,6 +537,9 @@ function restoreLunarAtmosphericVisibility(
         "#include <common>",
         [
           "#include <common>",
+          skyUniforms !== null ? SKY_RADIANCE_GLSL : "",
+          "uniform bool uMoonEyeAtmosphere;",
+          "uniform vec3 uMoonTransmissionRGB;",
           "uniform vec3 uMoonLightDirectionThree;",
           "uniform float uMoonDaylightVeil;",
           "uniform vec3 uMoonDaylightNeutral;",
@@ -534,7 +575,8 @@ function restoreLunarAtmosphericVisibility(
         "#include <map_fragment>",
         [
           "#include <map_fragment>",
-          "diffuseColor.rgb = mix(diffuseColor.rgb, uMoonDaylightNeutral, uMoonDaylightVeil);",
+          `bool unifiedMoonDisc = ${skyUniforms !== null ? "uMoonEyeAtmosphere" : "false"};`,
+          "if (!unifiedMoonDisc) diffuseColor.rgb = mix(diffuseColor.rgb, uMoonDaylightNeutral, uMoonDaylightVeil);",
           "vec3 moonNormalView = normalize(mat3(viewMatrix) * vMoonNormalWorld);",
           "vec2 moonDiscCoordinate = moonNormalView.xy;",
           "float moonShadowDistance = length(moonDiscCoordinate - uMoonEclipseShadowOffset);",
@@ -562,14 +604,9 @@ function restoreLunarAtmosphericVisibility(
       .replace(
         "#include <opaque_fragment>",
         [
-          "float moonDirectLight = max(dot(normalize(vMoonNormalWorld), normalize(uMoonLightDirectionThree)), 0.0);",
-          `float moonAtmosphericOpacity = clamp(moonDirectLight + ${LUNAR_NIGHT_SIDE_VISIBILITY}, 0.0, 1.0);`,
           "vec3 moonFragmentDirection = normalize(vMoonWorldPosition - cameraPosition);",
           "vec3 solarOccultationDirection = normalize(uMoonSolarOccultationDirectionThree);",
           "vec3 moonOccultationDirection = normalize(uMoonSolarOccultationMoonDirectionThree);",
-          "float moonFragmentToSun = atan(length(cross(moonFragmentDirection, solarOccultationDirection)), clamp(dot(moonFragmentDirection, solarOccultationDirection), -1.0, 1.0));",
-          "float solarDiscEdgeWidth = max(fwidth(moonFragmentToSun), 1.0e-7);",
-          "float smoothSolarDisc = 1.0 - smoothstep(uMoonSolarOccultationAngularRadiusRad - solarDiscEdgeWidth, uMoonSolarOccultationAngularRadiusRad + solarDiscEdgeWidth, moonFragmentToSun);",
           "float moonFragmentFromCenter = atan(length(cross(moonFragmentDirection, moonOccultationDirection)), clamp(dot(moonFragmentDirection, moonOccultationDirection), -1.0, 1.0));",
           "vec3 moonToSunTangentCandidate = solarOccultationDirection - moonOccultationDirection * dot(solarOccultationDirection, moonOccultationDirection);",
           "vec3 moonTangentReference = abs(moonOccultationDirection.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);",
@@ -583,13 +620,26 @@ function restoreLunarAtmosphericVisibility(
           "float normalizedMoonRadius = moonFragmentFromCenter / max(uMoonAngularRadiusRad, 1.0e-7);",
           "float terrainEdgeWidth = max(fwidth(normalizedMoonRadius), 2.0e-5);",
           "float terrainDisc = mix(1.0, 1.0 - smoothstep(terrainLimbRadiusScale - terrainEdgeWidth, terrainLimbRadiusScale + terrainEdgeWidth, normalizedMoonRadius), uMoonTerrainLimbEnabled);",
-          "float moonOverSolarDisc = smoothSolarDisc * uMoonSolarOccultationEnabled * terrainDisc;",
-          "diffuseColor.a *= terrainDisc * mix(moonAtmosphericOpacity, 1.0, moonOverSolarDisc);",
+          "if (unifiedMoonDisc) {",
+          skyUniforms !== null
+            ? "  outgoingLight = outgoingLight * uMoonTransmissionRGB + skyRadianceLinear(moonFragmentDirection);"
+            : "",
+          "  diffuseColor.a = terrainDisc;",
+          "} else {",
+          "  float moonDirectLight = max(dot(normalize(vMoonNormalWorld), normalize(uMoonLightDirectionThree)), 0.0);",
+          `  float moonAtmosphericOpacity = clamp(moonDirectLight + ${LUNAR_NIGHT_SIDE_VISIBILITY}, 0.0, 1.0);`,
+          "  float moonFragmentToSun = atan(length(cross(moonFragmentDirection, solarOccultationDirection)), clamp(dot(moonFragmentDirection, solarOccultationDirection), -1.0, 1.0));",
+          "  float solarDiscEdgeWidth = max(fwidth(moonFragmentToSun), 1.0e-7);",
+          "  float smoothSolarDisc = 1.0 - smoothstep(uMoonSolarOccultationAngularRadiusRad - solarDiscEdgeWidth, uMoonSolarOccultationAngularRadiusRad + solarDiscEdgeWidth, moonFragmentToSun);",
+          "  float moonOverSolarDisc = smoothSolarDisc * uMoonSolarOccultationEnabled * terrainDisc;",
+          "  diffuseColor.a *= terrainDisc * mix(moonAtmosphericOpacity, 1.0, moonOverSolarDisc);",
+          "}",
           "#include <opaque_fragment>",
         ].join("\n"),
       );
   };
-  material.customProgramCacheKey = () => LUNAR_INDEPENDENT_LIGHTING_CACHE_KEY;
+  material.customProgramCacheKey = () => getSkyUniforms() !== null
+    ? LUNAR_INDEPENDENT_LIGHTING_CACHE_KEY : `${LUNAR_INDEPENDENT_LIGHTING_CACHE_KEY}-legacy`;
 }
 
 export function lunarAtmosphericOpacity(directLight: number): number {

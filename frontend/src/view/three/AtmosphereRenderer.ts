@@ -19,11 +19,12 @@ export class AtmosphereRenderer {
   private readonly mesh: THREE.Mesh;
   private readonly sunDirection = { value: new THREE.Vector3(0, -1, 0) };
   private readonly sunAltitude = { value: -90.0 };
+  private readonly skyInverseProjection = { value: new THREE.Matrix4() };
+  private readonly skyCameraToWorld = { value: new THREE.Matrix4() };
   private readonly solarDiscTransmission = { value: 1.0 };
   private readonly skyEclipseDimmingFactor = { value: 1.0 };
   private readonly twilight = { value: 1.0 };
   private readonly turbidity = { value: 2.5 };
-  private readonly bortle = { value: 4.0 };
   private readonly artificialBrightness = { value: 0.15 };
   private readonly atmosphereEnabled = { value: true };
   private readonly lightPollutionEnabled = { value: true };
@@ -48,6 +49,8 @@ export class AtmosphereRenderer {
       fragmentShader: skyFragmentShader,
       uniforms: {
         ...this.lunarSky.uniforms,
+        u_skyInverseProjection: this.skyInverseProjection,
+        u_skyCameraToWorld: this.skyCameraToWorld,
         u_solarGlowVisible: { value: true },
         u_sunDirectionENU: this.sunDirection,
         u_sunAltitudeDeg: this.sunAltitude,
@@ -55,7 +58,6 @@ export class AtmosphereRenderer {
         u_skyEclipseDimmingFactor: this.skyEclipseDimmingFactor,
         u_twilightFactor: this.twilight,
         u_turbidity: this.turbidity,
-        u_bortleClass: this.bortle,
         u_artificialBrightness: this.artificialBrightness,
         u_atmosphereEnabled: this.atmosphereEnabled,
         u_lightPollutionEnabled: this.lightPollutionEnabled,
@@ -74,13 +76,26 @@ export class AtmosphereRenderer {
       },
       depthWrite: false,
       depthTest: false,
-      side: THREE.BackSide,
     });
-    this.mesh = new THREE.Mesh(new THREE.BoxGeometry(2000, 2000, 2000), this.material);
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute([
+      -1, -1, 0, 3, -1, 0, -1, 3, 0,
+    ], 3));
+    this.mesh = new THREE.Mesh(geometry, this.material);
+    this.mesh.onBeforeRender = (_renderer, _scene, camera) => {
+      this.skyInverseProjection.value = camera.projectionMatrixInverse;
+      this.skyCameraToWorld.value = camera.matrixWorld;
+      this.material.uniformsNeedUpdate = true;
+    };
     this.mesh.name = "atmosphere";
     this.mesh.renderOrder = ATMOSPHERE_RENDER_ORDER;
     this.mesh.frustumCulled = false;
     this.parent.add(this.mesh);
+  }
+
+  /** Referències persistents: el cel és el propietari de les textures i de l'estat. */
+  getDirectionalSkyUniforms(): Readonly<Record<string, THREE.IUniform>> {
+    return this.material.uniforms;
   }
 
   setGeometricHorizon(elevationDeg: number): void {
@@ -101,11 +116,9 @@ export class AtmosphereRenderer {
     this.solarDiscTransmission.value = snapshot.solarDiscTransmission;
     this.skyEclipseDimmingFactor.value = snapshot.skyEclipseDimmingFactor;
     if (snapshot.lightPollutionEnabled && snapshot.bortleClass !== null) {
-      this.bortle.value = snapshot.bortleClass;
       const linear = (snapshot.bortleClass - 1.0) / 8.0;
       this.artificialBrightness.value = snapshot.artificialBrightnessNormalized ?? linear * linear * (3.0 - 2.0 * linear);
     } else {
-      this.bortle.value = 1.0;
       this.artificialBrightness.value = 0.0;
     }
     this.lightPollutionEnabled.value = snapshot.lightPollutionEnabled;

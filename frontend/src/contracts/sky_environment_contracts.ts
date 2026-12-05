@@ -9,6 +9,7 @@ import type { LunarSkyVisualState } from "../domain/lunarSkyVisual";
 
 export interface SkyVisibilityState {
   readonly zenithMagnitudeLimit: number;
+  /** Extinció fotomètrica de banda V, en mag/massa d’aire. */
   readonly extinctionCoefficient: number;
   readonly twilightSuppression: number;
   readonly fadeWidthMag: number;
@@ -53,6 +54,7 @@ export interface SkyEnvironmentSnapshot {
   
   // Atmosphere
   readonly atmosphereEnabled: boolean;
+  /** Terbolesa visual (2 clar, 10 boirós); independent de Bortle. */
   readonly turbidity: number;
   readonly horizonHaze: number;
   readonly lunarSky?: LunarSkySnapshot | null;

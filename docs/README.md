@@ -18,7 +18,7 @@ La [millora del realisme estel·lar](evidencies/pas19.1/realisme-estellar/README
 
 > **Punt de represa general: [Subfita 7.1-D — SQM zenital i Bortle de referència](tasques/pendent/7.1-d-zenit-sqm.md).** La [subfita 7.1-C](tasques/completat/7.1-c-dispersio.md) ha verificat la dispersió artificial de punt fix (pendent calibratge zenital). La pròxima tasca executable de la seqüència general és la Subfita 7.1-D per calibrar la dispersió contra mesures SQM zenitals i establir el Bortle de referència. El [Pas 24](tasques/pendent/pas24-cataleg-recursos-descarregues.md) continua parcial.
 
-> **Itinerari de claror lunar:** la [Subfita 7.1-E](tasques/pendent/7.1-e-lluna.md) defineix un primer lliurament a ull nu amb fons i contrast estel·lar compartits. Prototip optatiu a `moon_glow` (**Cel → Atmosfera Visual → Llum lunar del cel**), sense substituir el punt de represa general.
+> **Itinerari de claror lunar:** la [Subfita 7.1-E](tasques/pendent/7.1-e-lluna.md) defineix un primer lliurament a ull nu amb fons i contrast estel·lar compartits. Prototip optatiu a `moon_glow` (**Cel → Atmosfera Visual → Llum lunar del cel**) i composició atmosfèrica compartida del disc a ull nu, sense substituir el punt de represa general.
 
 > **Fita transversal oberta — [Pas 5.1, catàleg estel·lar SIMBAD](tasques/pendent/pas5.1-cataleg-estellar-simbad.md) (`parcial`):** selector SIMBAD/Gaia/Combinat integrat a `main`; resten obertes l'homologació astromètrica/fotomètrica ampliada (`V > 8`, deu constel·lacions pendents, dobletes) i la revisió de drets individuals de redistribució comercial. [Arrencada i evidències](evidencies/pas5.1/README.md).
 

@@ -116,6 +116,7 @@ function main(): void {
 
   // 1.5. Sky environment
   const atmosphereRenderer = new AtmosphereRenderer(sceneHost.getCelestialRoot());
+  sceneHost.getSolarSystemRenderer().connectDirectionalSky(atmosphereRenderer.getDirectionalSkyUniforms());
   // El fons de l'atmosfera ja pinta el límit geomètric sense inventar una superfície.
   sceneHost.getHorizonLayerRenderer().setVisible(false);
   // Default to true, SkyPage will manage this later
@@ -1312,6 +1313,7 @@ function main(): void {
       observationController?.present(snapshot);
       atmosphereRenderer.setObservation(snapshot);
       lunarSkyEyeMode = snapshot.mode === "eye";
+      sceneHost.getSolarSystemRenderer().setMoonEyeMode(lunarSkyEyeMode);
       refreshLunarSky();
       skyPage.presentObservationMode(snapshot.mode);
     },

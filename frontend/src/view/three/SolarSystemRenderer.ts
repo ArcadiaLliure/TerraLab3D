@@ -349,6 +349,14 @@ export class SolarSystemRenderer {
     if (fraction >= 1.0) this.interpolation = null;
   }
 
+  connectDirectionalSky(uniforms: Readonly<Record<string, THREE.IUniform>>): void {
+    this.moonSurface.connectDirectionalSky(uniforms);
+  }
+
+  setMoonEyeMode(eye: boolean): void {
+    this.moonSurface.setEyeMode(eye);
+  }
+
   updateEnvironment(snapshot: SkyEnvironmentSnapshot): void {
     this.environment = snapshot;
     this.moonSurface.updateEnvironment(snapshot);
