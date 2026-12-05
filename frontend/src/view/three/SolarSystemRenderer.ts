@@ -439,6 +439,7 @@ export class SolarSystemRenderer {
     if (part === "system") this.masterVisible = visible;
     if (part === "sun") this.sunVisible = visible;
     if (part === "moon") this.moonVisible = visible;
+    if (part === "system" || part === "sun") this.totality.setSourceVisible(this.isSourceShown("sun"));
     if (part === "planets") this.planetsVisible = visible;
     if (part === "rings") this.rings.setEnabled(visible);
     if (part === "satellites") {
@@ -448,6 +449,11 @@ export class SolarSystemRenderer {
     if (part === "orbits") this.orbits.setEnabled(visible);
     if (part === "trajectories") this.trajectories.setEnabled(visible);
     this.applyDisplayed();
+  }
+
+  /** Estat dels controls, independent del relleu i de la visibilitat física. */
+  isSourceShown(source: "sun" | "moon"): boolean {
+    return this.isVisible(source);
   }
 
   setSatelliteLodMode(mode: SatelliteLodMode): void {

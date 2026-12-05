@@ -48,6 +48,7 @@ export class AtmosphereRenderer {
       fragmentShader: skyFragmentShader,
       uniforms: {
         ...this.lunarSky.uniforms,
+        u_solarGlowVisible: { value: true },
         u_sunDirectionENU: this.sunDirection,
         u_sunAltitudeDeg: this.sunAltitude,
         u_solarDiscTransmission: this.solarDiscTransmission,
@@ -113,6 +114,10 @@ export class AtmosphereRenderer {
     this.horizonColor.value.setRGB(...snapshot.horizonColorLinear);
     this.groundColor.value.setRGB(...snapshot.groundColorLinear);
 
+  }
+
+  setSolarGlowVisible(visible: boolean): void {
+    this.material.uniforms.u_solarGlowVisible!.value = visible;
   }
 
   setLunarSky(state: LunarSkyVisualState | null): void { this.lunarSky.update(state); }

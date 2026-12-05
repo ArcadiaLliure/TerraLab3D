@@ -250,6 +250,22 @@ assert(
   "the budgeted scheduler eventually refreshes both active shadow maps",
 );
 
+const diffuseBeforeVisibilityToggle = lighting.diffuseSkyLight.intensity;
+lighting.setDirectSourcesVisible(true, false);
+assert(lighting.sunLight.intensity > 0 && lighting.sunLight.castShadow, "hiding the Moon preserves the solar source");
+assert(lighting.moonLight.intensity === 0 && !lighting.moonLight.castShadow, "hidden Moon has no direct light or shadow map");
+const lunarShadowsWhileHidden = lighting.metrics().shadow.moonShadowUpdateCount;
+lighting.setShadowQuality("medium");
+lighting.applySnapshot({ ...exactLighting, generation: 103 }, 0, 105_000, "preview");
+lighting.update(106_000, new THREE.Vector3(100, 2, -20));
+assert(lighting.moonLight.intensity === 0 && !lighting.moonLight.castShadow, "timeline and quality changes cannot revive the hidden Moon");
+assert(lighting.metrics().shadow.moonShadowUpdateCount === lunarShadowsWhileHidden, "hidden source never schedules a shadow");
+lighting.setDirectSourcesVisible(false, true);
+assert(lighting.sunLight.intensity === 0 && !lighting.sunLight.castShadow, "hidden Sun has no direct light or shadow map");
+assert(lighting.moonLight.intensity === exactLighting.moon.intensity && lighting.moonLight.castShadow, "shown Moon restores the current measured source state");
+assert(lighting.diffuseSkyLight.intensity === diffuseBeforeVisibilityToggle, "UI visibility does not change diffuse daylight");
+lighting.setDirectSourcesVisible(true, true);
+
 const worldRoot = new THREE.Group();
 const navigation = new NavigationWorld();
 navigation.prepare(worldRoot);

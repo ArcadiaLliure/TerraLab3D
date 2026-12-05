@@ -13,6 +13,7 @@ void main() {
 
 export const skyFragmentShader = `
 uniform vec3 u_sunDirectionENU;
+uniform bool u_solarGlowVisible;
 uniform float u_sunAltitudeDeg;
 uniform float u_solarDiscTransmission;
 uniform float u_skyEclipseDimmingFactor;
@@ -83,48 +84,50 @@ void main() {
         return;
     }
     
-    // 3. GLOW SOLAR (Scattering)
-    float gamma = acos(clamp(dot(viewDir, u_sunDirectionENU), -1.0, 1.0));
-    
-    if (u_sunAltitudeDeg > -18.0) {
-        // Intensitat base depèn de l'altitud solar
-        float sunIntensity = smoothstep(-18.0, 10.0, u_sunAltitudeDeg);
-        
-        // El glow es concentra al voltant del sol: cos^4(gamma)
-        float glowFactor = pow(max(0.0, cos(gamma)), 4.0);
-        // Ampliat per terbolesa
-        glowFactor *= min(1.0, u_turbidity * 0.5);
-        
-        // Constants are linear-sRGB equivalents of the established sRGB
-        // scattering colours, so output encoding does not brighten them twice.
-        vec3 glowColor = mix(
-            vec3(1.0, 0.6038, 0.1329),
-            vec3(1.0, 1.0, 0.7874),
-            sunIntensity
+    if (u_solarGlowVisible) {
+        // 3. GLOW SOLAR (Scattering)
+        float gamma = acos(clamp(dot(viewDir, u_sunDirectionENU), -1.0, 1.0));
+
+        if (u_sunAltitudeDeg > -18.0) {
+            // Intensitat base depèn de l'altitud solar
+            float sunIntensity = smoothstep(-18.0, 10.0, u_sunAltitudeDeg);
+
+            // El glow es concentra al voltant del sol: cos^4(gamma)
+            float glowFactor = pow(max(0.0, cos(gamma)), 4.0);
+            // Ampliat per terbolesa
+            glowFactor *= min(1.0, u_turbidity * 0.5);
+
+            // Constants are linear-sRGB equivalents of the established sRGB
+            // scattering colours, so output encoding does not brighten them twice.
+            vec3 glowColor = mix(
+                vec3(1.0, 0.6038, 0.1329),
+                vec3(1.0, 1.0, 0.7874),
+                sunIntensity
+            );
+            skyColor += glowColor * glowFactor * sunIntensity * 0.5 * u_solarDiscTransmission;
+        }
+
+        // 3b. AURÈOLA SOLAR ATMOSFÈRICA (Mie, sense lens flare)
+        // Dues escales angulars donen un nucli compacte i una dispersió exterior
+        // suau. La terbolesa amplia l'aurèola; el Sol sota l'horitzó no la dibuixa.
+        float sunAboveHorizon = smoothstep(-0.833, 1.5, u_sunAltitudeDeg);
+        float haze = clamp((u_turbidity - 1.0) / 9.0, 0.0, 1.0);
+        float innerWidthRad = mix(0.018, 0.040, haze);
+        float outerWidthRad = mix(0.055, 0.120, haze);
+        float innerAureole = exp(-gamma / innerWidthRad);
+        float outerAureole = exp(-gamma / outerWidthRad);
+        float lowSunWarmth = 1.0 - smoothstep(3.0, 25.0, u_sunAltitudeDeg);
+        vec3 solarHaloColor = mix(
+            vec3(1.0, 0.6383, 0.2957),
+            vec3(1.0, 0.1195, 0.0072),
+            lowSunWarmth
         );
-        skyColor += glowColor * glowFactor * sunIntensity * 0.5 * u_solarDiscTransmission;
+        float solarHalo = sunAboveHorizon
+            * (innerAureole * mix(0.72, 0.92, haze)
+                + outerAureole * mix(0.10, 0.22, haze));
+        skyColor += solarHaloColor * solarHalo * u_solarDiscTransmission;
     }
 
-    // 3b. AURÈOLA SOLAR ATMOSFÈRICA (Mie, sense lens flare)
-    // Dues escales angulars donen un nucli compacte i una dispersió exterior
-    // suau. La terbolesa amplia l'aurèola; el Sol sota l'horitzó no la dibuixa.
-    float sunAboveHorizon = smoothstep(-0.833, 1.5, u_sunAltitudeDeg);
-    float haze = clamp((u_turbidity - 1.0) / 9.0, 0.0, 1.0);
-    float innerWidthRad = mix(0.018, 0.040, haze);
-    float outerWidthRad = mix(0.055, 0.120, haze);
-    float innerAureole = exp(-gamma / innerWidthRad);
-    float outerAureole = exp(-gamma / outerWidthRad);
-    float lowSunWarmth = 1.0 - smoothstep(3.0, 25.0, u_sunAltitudeDeg);
-    vec3 solarHaloColor = mix(
-        vec3(1.0, 0.6383, 0.2957),
-        vec3(1.0, 0.1195, 0.0072),
-        lowSunWarmth
-    );
-    float solarHalo = sunAboveHorizon
-        * (innerAureole * mix(0.72, 0.92, haze)
-            + outerAureole * mix(0.10, 0.22, haze));
-    skyColor += solarHaloColor * solarHalo * u_solarDiscTransmission;
-    
     // The backend palette already carries the eclipse dimming.  Keep only a
     // modest local contrast response here: applying the full factor twice made
     // totality look like an ordinary black night instead of deep twilight.

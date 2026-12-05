@@ -189,7 +189,8 @@ Simula la interacció de la llum solar i lunar amb l'atmosfera terrestre (disper
 
 1. Aneu a la pestanya **🌌 Cel**.
 2. **Atmosfera visual:** Activeu la casella *Atmosfera* per activar el càlcul de dispersió continu. A la branca `moon_glow`, a ull nu, activeu **Llum lunar del cel** per comparar el fons i el contrast de les estrelles sense tocar la Lluna ni la contaminació artificial. El control és experimental i comença desactivat. [Subfita 7.1-E](tasques/pendent/7.1-e-lluna.md).
-3. **Contaminació lumínica:**
+3. **Sistema solar:** amagar el Sol o la Lluna desactiva el disc, la resplendor i la llum directa i les ombres d'aquell astre. No es canvien l'hora, el crepuscle, la llum difusa del cel ni la contaminació artificial. Si només desactiveu **Llum lunar del cel**, la Lluna continua il·luminant el terreny quan correspon.
+4. **Contaminació lumínica:**
    - Trieu el mode **Bortle** i seleccioneu una classe entre **1** (cel verge de muntanya o reserva astronòmica) i **9** (centre de gran metròpoli).
    - O trieu el mode **Magnitud** per fixar manualment el límit visual zenital (p. ex. $6.5\text{ mag}$).
    - **Automàtic (estimat)** consulta la biblioteca local quan canvia l'emplaçament. Hi veureu la brillantor zenital estimada (SQM), la classe Bortle equivalent, la magnitud límit zenital aproximada i OpenGeoHub VIIRS 2024. El panell indica si el punt és dins del domini de l'ajust inicial XOCL o és una extrapolació de confiança baixa. Si no hi ha cobertura o el recurs és invàlid, el panell en dona el motiu i el cel mostra una simulació base.

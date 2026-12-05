@@ -15,4 +15,10 @@
 
 El comprovador estàtic complet de TypeScript manté 11 errors preexistents en el test antic d'atmosfera i el renderitzador de llums terrestres; no n'afegeix cap aquest canvi.
 
+## Controls de visibilitat del Sol i la Lluna
+
+Regressió executada amb el mateix navegador WebGL i els botons reals de **Cel → Sistema solar**. El 24-12-2026 a les 00:00 UTC, amagar la Lluna apaga la claror, elimina la penalització estel·lar i deixa la llum directa i l'ombra lunar desactivades. Mostrar-la de nou recupera els valors prevists, i el control mestre no perd la selecció individual. Amb la claror atmosfèrica desactivada, el terreny tècnic PBR passa de 0 a 5 (mitjana del canal verd en 8 bits) quan es mostra la Lluna: és una comprovació de llum directa, no de fotometria real ni de relleu DEM.
+
+A les 11:00 UTC del mateix dia, amagar el Sol apaga la seva llum directa i l'ombra. En un retall prop del Sol la mitjana verda baixa de 207,10 a 116,58: desapareix la resplendor, sense apagar el cel diürn ni la llum difusa. La previsualització temporal i les proves d'ombres a diferents qualitats mantenen la màscara local. Bateria frontend correcta i 15 proves dirigides Python correctes.
+
 **Pendent:** calibratge visual, homologació amb DEM real, comparació fotomètrica independent, rendiment amb GPU i catàlegs reals, càmera/telescopi fora d'abast.

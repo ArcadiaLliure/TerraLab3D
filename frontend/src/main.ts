@@ -169,6 +169,7 @@ function main(): void {
   function refreshLunarSky(): void {
     const sky = lastSkyEnvironment;
     const lunar = lunarSkyEnabled && lunarSkyEyeMode && !artificialOnlySky && sky?.atmosphereEnabled
+      && sceneHost.getSolarSystemRenderer().isSourceShown("moon")
       ? lunarSkyVisualState(sky.lunarSky, sky.twilightFactor) : null;
     atmosphereRenderer.setLunarSky(lunar);
     sceneHost.getStarFieldRenderer().setLunarSky(lunar);
@@ -471,7 +472,15 @@ function main(): void {
     onMagnitudeLimitChanged: (mag) => bridge.sendSetManualMagnitudeLimit(mag),
     onPureColorsToggled: (pure) => atmosphereRenderer.setPureColors(pure),
     onSolarSystemVisibilityChanged: (part, visible) => {
-      sceneHost.getSolarSystemRenderer().setVisibility(part, visible);
+      const solarRenderer = sceneHost.getSolarSystemRenderer();
+      solarRenderer.setVisibility(part, visible);
+      if (part === "system" || part === "sun" || part === "moon") {
+        const sun = solarRenderer.isSourceShown("sun");
+        const moon = solarRenderer.isSourceShown("moon");
+        atmosphereRenderer.setSolarGlowVisible(sun);
+        refreshLunarSky();
+        sceneHost.getLightingController().setDirectSourcesVisible(sun, moon);
+      }
       if (part === "orbits") {
         satelliteOrbitsVisible = visible;
         requestRepresentativeOrbits();

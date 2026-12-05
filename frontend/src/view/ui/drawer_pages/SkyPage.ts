@@ -151,9 +151,11 @@ export class SkyPage {
 
   private buildSolarSystemGroup(): void {
     const [group, titleRow] = this.createGroup("Sistema solar");
-    titleRow.appendChild(this.createToggleButton("Visible", "Ocult", true, (visible) => {
+    const systemToggle = this.createToggleButton("Visible", "Ocult", true, (visible) => {
       this.options.onSolarSystemVisibilityChanged?.("system", visible);
-    }));
+    });
+    systemToggle.setAttribute("aria-label", "Sistema solar");
+    titleRow.appendChild(systemToggle);
     const labels: ReadonlyArray<["sun" | "moon" | "planets", string]> = [
       ["sun", "Sol"],
       ["moon", "Lluna"],
@@ -164,9 +166,11 @@ export class SkyPage {
       row.style.cssText = "display:flex;justify-content:space-between;align-items:center;font-size:10px;";
       const text = document.createElement("span");
       text.textContent = label;
-      row.append(text, this.createToggleButton("Visible", "Ocult", true, (visible) => {
+      const visibilityToggle = this.createToggleButton("Visible", "Ocult", true, (visible) => {
         this.options.onSolarSystemVisibilityChanged?.(part, visible);
-      }));
+      });
+      visibilityToggle.setAttribute("aria-label", label);
+      row.append(text, visibilityToggle);
       group.appendChild(row);
     }
     const surfaceRow = document.createElement("div");

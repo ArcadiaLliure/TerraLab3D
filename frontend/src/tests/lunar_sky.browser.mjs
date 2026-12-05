@@ -57,6 +57,21 @@ try {
   assert(profile && profile.altitude > 15 && profile.sun < -18, JSON.stringify(profile));
   await page.locator("button[title='Cel']").click();
   const toggle = page.locator("button[aria-label='Llum lunar del cel']");
+  const moonToggle = page.locator("button[aria-label='Lluna']");
+  const sunToggle = page.locator("button[aria-label='Sol']");
+  const systemToggle = page.locator("button[aria-label='Sistema solar']");
+  const lightState = () => page.evaluate(() => {
+    const {sceneHost} = window.__terraLab;
+    const c = sceneHost.getLightingController();
+    return {
+      moon: c.moonLight.intensity, moonShadow: c.moonLight.castShadow,
+      sun: c.sunLight.intensity, sunShadow: c.sunLight.castShadow,
+      diffuse: c.diffuseSkyLight.intensity,
+      lunarContrast: !!sceneHost.getStarFieldRenderer().getVisibilityState().lunarContrast,
+      moonShown: sceneHost.getSolarSystemRenderer().isSourceShown("moon"),
+      sunShown: sceneHost.getSolarSystemRenderer().isSourceShown("sun"),
+    };
+  });
   const clip = {x: 375, y: 295, width: 320, height: 160};
   async function sample(name) {
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -76,13 +91,43 @@ try {
       return sum / (pixels.length / 4);
     }, base64);
   }
+  const initialLight = await lightState();
+  assert(initialLight.moon > 0 && initialLight.moonShadow);
   const off = await sample("ull-nu-sense-claror-lunar");
   await toggle.click();
   const on = await sample("ull-nu-amb-claror-lunar");
   assert(on > off + 5, "El fons ha de pujar amb el canal lunar: " + JSON.stringify({off, on}));
   const active = await page.evaluate(() => window.__terraLab.sceneHost.getStarFieldRenderer().getVisibilityState().lunarContrast);
   assert(active?.scaleRelative > 0);
+  await moonToggle.click();
+  const hidden = await lightState();
+  assert(!hidden.moonShown && hidden.moon === 0 && !hidden.moonShadow && !hidden.lunarContrast);
+  assert(Math.abs(await sample("lluna-oculta") - off) < 1);
+  await systemToggle.click();
+  await systemToggle.click();
+  assert(!(await lightState()).moonShown, "El control mestre preserva el control individual.");
+  await moonToggle.click();
+  const shown = await lightState();
+  assert(shown.moon === initialLight.moon && shown.moonShadow && shown.lunarContrast);
+  assert(Math.abs(await sample("lluna-restaurada") - on) < 1);
+
+  // Amb el resplendor lunar desactivat, el terreny ha de seguir rebent la llum directa.
   await toggle.click();
+  const skyPose = await page.evaluate(() => {
+    const {cameraRig: rig, sceneHost} = window.__terraLab;
+    // Mostra el terreny tècnic quan el perfil pla de prova no té DEM per dibuixar.
+    const terrain = sceneHost.getWorldRoot().getObjectByName("technical_terrain_mesh");
+    if (terrain?.parent) terrain.parent.visible = true;
+    const original = rig.pose();
+    rig.setPose({...original, altitudeDeg: -47});
+    return original;
+  });
+  const groundLit = await sample("terra-amb-llum-lunar");
+  await moonToggle.click();
+  const groundDark = await sample("terra-sense-llum-lunar");
+  assert(groundLit > groundDark + 2, JSON.stringify({groundLit, groundDark}));
+  await moonToggle.click();
+  await page.evaluate(pose => window.__terraLab.cameraRig.setPose(pose), skyPose);
   const restored = await sample("ull-nu-claror-desactivada");
   assert(Math.abs(restored - off) < 1, JSON.stringify({off, restored}));
 
@@ -104,8 +149,29 @@ try {
   });
   assert(sameDirection, "El camp lunar i la Lluna han de compartir la posició del paquet temporal.");
   await page.evaluate(utc => window.__terraLab.bridge.sendTimelineDragFinished(utc), scrubInstant);
+  await page.waitForFunction(utc => Date.parse(window.lunarTest.authoritative.simulationTime) === Date.parse(utc), {}, scrubInstant);
+  const daytime = "2026-12-24T11:00:00.000Z";
+  await page.evaluate(utc => window.__terraLab.bridge.sendSetSimulationTime(utc), daytime);
+  await page.waitForFunction(utc => Date.parse(window.lunarTest.authoritative.simulationTime) === Date.parse(utc), {}, daytime);
+  await page.evaluate(() => {
+    const {solarSystem} = window.lunarTest.authoritative;
+    window.__terraLab.cameraRig.setPose({
+      azimuthDeg: solarSystem.sun.azimuthDeg, altitudeDeg: solarSystem.sun.altitudeDeg + 8,
+      horizontalFovDeg: 60, rollDeg: 0,
+    });
+  });
+  const sunShown = await lightState();
+  const sunOn = await sample("dia-amb-resplendor-solar");
+  await sunToggle.click();
+  const sunHidden = await lightState();
+  const sunOff = await sample("dia-sense-resplendor-solar");
+  assert(sunShown.sun > 0 && sunShown.sunShadow && !sunHidden.sunShown);
+  assert(sunHidden.sun === 0 && !sunHidden.sunShadow && sunHidden.diffuse === sunShown.diffuse);
+  assert(sunOn > sunOff + 10 && sunOff > 25, JSON.stringify({sunOn, sunOff}));
+  await sunToggle.click();
+  assert((await lightState()).sun === sunShown.sun);
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({profile, off, on, restored, sameDirection}));
+  console.log(JSON.stringify({profile, off, on, restored, sameDirection, groundLit, groundDark, sunOn, sunOff}));
 } finally {
   await browser.close();
 }

@@ -48,6 +48,8 @@ interface ScheduledShadow {
 
 /** Derived GPU shadow scheduler. Source photometry and directions remain untouched. */
 export class ShadowController {
+  private sunVisible = true;
+  private moonVisible = true;
   private quality: ShadowQuality = "off";
   private readonly anchor = new THREE.Vector3();
   private readonly latestCamera = new THREE.Vector3();
@@ -91,6 +93,14 @@ export class ShadowController {
       this.markDirty(this.moon);
     }
     console.debug(`${LOG_PREFIX} [setQuality] [Qualitat canviada previous=${previous} current=${quality}]`);
+  }
+
+  setSourcesVisible(sun: boolean, moon: boolean): void {
+    this.sunVisible = sun;
+    this.moonVisible = moon;
+    if (!sun) this.sunLight.shadow.needsUpdate = false;
+    if (!moon) this.moonLight.shadow.needsUpdate = false;
+    this.syncCastShadow();
   }
 
   getQuality(): ShadowQuality {
@@ -268,8 +278,8 @@ export class ShadowController {
     const enabled = this.quality !== "off";
     // Mantenir castShadow constant per a llums actives en perfil d'ombres evita que
     // Three.js recompili síncronament tots els shaders en la posta de sol / posta de lluna.
-    this.sunLight.castShadow = enabled;
-    this.moonLight.castShadow = enabled;
+    this.sunLight.castShadow = enabled && this.sunVisible;
+    this.moonLight.castShadow = enabled && this.moonVisible;
   }
 }
 
