@@ -66,9 +66,14 @@ class SkyEventQueries:
                 stars = discs.capture_stars()
                 lo, hi = (instant(data[key]).timestamp() for key in ("startUtc", "endUtc"))
 
+                sources: tuple[bool, bool] | None = None
+
                 def additional(a: float, b: float, actor: str) -> list[dict]:
+                    nonlocal sources
+                    if sources is None:
+                        sources = discs.highlight_sources(actor, stars)
                     return discs.highlights(
-                        observer, visibility, a, b, lo, hi, cancel, actor, stars,
+                        observer, visibility, a, b, lo, hi, cancel, actor, stars, sources=sources,
                         include_daytime_lunar_occultations=(
                             data.get("includeDaytimeLunarOccultations") is True
                             and data.get("channel") != "overview-events"

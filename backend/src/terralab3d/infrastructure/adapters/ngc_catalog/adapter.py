@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import csv
+from collections.abc import Iterator
+from contextlib import closing
 from dataclasses import dataclass
 import hashlib
 import json
@@ -127,11 +129,39 @@ def _search_major_arcmin(mapped: dict) -> float | None:
     return degrees * 60
 
 
+_PINNED_NGC_SHA256 = "be150bdaa1997dacbcb39f303074403edec7a953b589b36d5f1c4522c0cc6fae"
+
+
+def _pinned_supplement(source_sha256: str) -> Path | None:
+    # No barrejar l'annex amb catàlegs personalitzats o d'una altra revisió.
+    if source_sha256 == _PINNED_NGC_SHA256:
+        return Path(__file__).with_name("openngc-addendum-da90466.csv")
+    return None
+
+
+def _catalog_rows(source: Path, supplement: Path | None) -> Iterator[dict]:
+    # Llegir per separat per conservar capçaleres i índexs originals.
+    for path in (source, supplement):
+        if path is None:
+            continue
+        with path.open(encoding="utf-8-sig", newline="") as file:
+            sample = file.read(8192)
+            if not sample:
+                continue
+            file.seek(0)
+            try:
+                delimiter = csv.Sniffer().sniff(sample, delimiters=",;|\t").delimiter
+            except csv.Error:
+                delimiter = ";" if ";" in sample.splitlines()[0] else ","
+            yield from csv.DictReader(file, delimiter=delimiter)
+
+
 class NgcCatalogPostProcessor(ResourcePostProcessor):
 
     """Processa el CSV d'OpenNGC cap a un payload binari compacte i persistent."""
 
     def process(self, source_path: Path, output_dir: Path) -> ProcessedResource:
+        supplement = _pinned_supplement(hashlib.sha256(source_path.read_bytes()).hexdigest())
         output_dir.mkdir(parents=True, exist_ok=True)
         bin_path = output_dir / "ngc_index.bin"
 
@@ -162,18 +192,7 @@ class NgcCatalogPostProcessor(ResourcePostProcessor):
             "OTHER": 6,
         }
 
-        with open(source_path, "r", encoding="utf-8-sig", newline="") as f:
-            sample = f.read(8192)
-            f.seek(0)
-            delimiter = ","
-            try:
-                dialect = csv.Sniffer().sniff(sample, delimiters=",;|\t")
-                delimiter = str(getattr(dialect, "delimiter", ",") or ",")
-            except Exception:
-                if ";" in sample and "," not in sample.splitlines()[0]:
-                    delimiter = ";"
-            reader = csv.DictReader(f, delimiter=delimiter)
-
+        with closing(_catalog_rows(source_path, supplement)) as reader:
             for row in reader:
                 if not isinstance(row, dict):
                     continue
@@ -244,7 +263,7 @@ class NgcCatalogPostProcessor(ResourcePostProcessor):
                         raw_name = f"NGC {ngc_nr}"
                     elif ic_nr is not None and ic_nr > 0:
                         raw_name = f"IC {ic_nr}"
-                
+
                 name_clean = _normalize_obj_name(raw_name) if raw_name else ""
                 messier = _to_opt_int(_pick_value(mapped, "messier_nr", "m"))
                 comname = _first_common_name(_pick_value(mapped, "comname", "common_names", "common names"))
@@ -256,7 +275,7 @@ class NgcCatalogPostProcessor(ResourcePostProcessor):
                     label_parts.append(name_clean)
                 if comname and comname not in label_parts:
                     label_parts.append(comname)
-                
+
                 final_label = " · ".join(label_parts) if label_parts else "NGC"
 
                 equatorial_dirs.append(eq_dir)
@@ -327,6 +346,7 @@ class NgcCatalogPostProcessor(ResourcePostProcessor):
             "role": "deep_sky_catalog",
             "version": 4,
             "resourceId": "sky.ngc",
+            "openNgcAddendum": supplement.name if supplement else None,
             "recordCount": record_count,
             "renderableCount": renderable_count,
             "typeCounts": type_counts,
@@ -410,7 +430,10 @@ class NgcCatalogAdapter(DeepSkyCatalogPort):
             if self._visibility_key == key and self._visibility_index is not None:
                 return self._visibility_index, self._visibility_rows
             digest = hashlib.sha256(source.read_bytes()).hexdigest()
-            rows = self._read_search_objects(source, strict=True)
+            supplement = _pinned_supplement(digest)
+            rows = self._read_search_objects(source, strict=True, source_digest=digest)
+            if supplement is not None:
+                digest = hashlib.sha256(bytes.fromhex(digest) + supplement.read_bytes()).hexdigest()
             after = source.stat()
             if (after.st_mtime_ns, after.st_ctime_ns, after.st_size) != key[1:]:
                 raise RuntimeError("El catàleg OpenNGC ha canviat durant la lectura")
@@ -432,19 +455,14 @@ class NgcCatalogAdapter(DeepSkyCatalogPort):
             self._visibility_rows = tuple(rows)
             return index, self._visibility_rows
 
-    def _read_search_objects(self, source_path: Path, *, strict: bool) -> list[NgcSearchItem]:
+    def _read_search_objects(
+        self, source_path: Path, *, strict: bool, source_digest: str | None = None,
+    ) -> list[NgcSearchItem]:
         items: list[NgcSearchItem] = []
         try:
-            with open(source_path, "r", encoding="utf-8-sig", newline="") as f:
-                sample = f.read(8192)
-                f.seek(0)
-                delimiter = ";" if ";" in sample and "," not in sample.splitlines()[0] else ","
-                try:
-                    dialect = csv.Sniffer().sniff(sample, delimiters=",;|\t")
-                    delimiter = str(getattr(dialect, "delimiter", ",") or ",")
-                except Exception:
-                    pass
-                reader = csv.DictReader(f, delimiter=delimiter)
+            digest = source_digest or hashlib.sha256(source_path.read_bytes()).hexdigest()
+            supplement = _pinned_supplement(digest)
+            with closing(_catalog_rows(source_path, supplement)) as reader:
                 for row in reader:
                     if not isinstance(row, dict):
                         continue
@@ -467,7 +485,7 @@ class NgcCatalogAdapter(DeepSkyCatalogPort):
                             raw_name = f"NGC {ngc_nr}"
                         elif ic_nr is not None and ic_nr > 0:
                             raw_name = f"IC {ic_nr}"
-                    
+
                     name_clean = _normalize_obj_name(raw_name) if raw_name else ""
                     messier = _to_opt_int(_pick_value(mapped, "messier_nr", "m"))
                     comname = _first_common_name(_pick_value(mapped, "comname", "common_names", "common names"))
@@ -502,27 +520,36 @@ class NgcCatalogAdapter(DeepSkyCatalogPort):
 
         bin_file = self._resource_repo.resolve_render_asset(resource_id)
 
-        if not bin_file or not bin_file.exists():
-            source_path = self._resolve_csv_source()
-            if not source_path and state and state.get("resolvedPath"):
-                p = Path(state["resolvedPath"])
-                if p.exists():
-                    source_path = p
+        source_path = self._resolve_csv_source()
+        if not source_path and state and state.get("resolvedPath"):
+            path = Path(state["resolvedPath"])
+            if path.exists():
+                source_path = path
 
+        stale = False
+        if bin_file and bin_file.exists() and source_path:
+            manifest = bin_file.parent / "sky.ngc.json"
+            expected = _pinned_supplement(hashlib.sha256(source_path.read_bytes()).hexdigest())
+            try:
+                current = json.loads(manifest.read_text(encoding="utf-8")).get("openNgcAddendum")
+                stale = current != (expected.name if expected else None)
+            except (OSError, ValueError):
+                stale = True
+
+        if not bin_file or not bin_file.exists() or stale:
             if not source_path:
                 log.warning("MGP: [NgcCatalogAdapter] No s'ha trobat cap font CSV per a sky.ngc")
                 return None
 
             cache_dir = resolve_derived_resource_dir(resource_id)
-            post_processor = NgcCatalogPostProcessor()
-            processed = post_processor.process(source_path, cache_dir)
+            processed = NgcCatalogPostProcessor().process(source_path, cache_dir)
 
             self._resource_repo.set_resource_state(
                 resource_id,
                 ResourceInstallState.READY,
-                variant_id=VariantId("pinned"),
+                variant_id=variant_id,
                 resolved_path=str(source_path),
-                downloaded_bytes=source_path.stat().st_size if source_path.exists() else 0,
+                downloaded_bytes=source_path.stat().st_size,
                 manifest_data={
                     "renderPath": str(processed.render_path),
                     "sourcePath": str(source_path),

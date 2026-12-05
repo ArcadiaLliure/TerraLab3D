@@ -65,3 +65,61 @@ EmptyData;GCl;12:00:00.0;-10:00:00;XYZ;;;;;;;;;;;;;;;;;
         assert bool(empty_flags & NgcFlags.RENDER_ELIGIBLE)
         assert not bool(empty_flags & NgcFlags.HAS_MAJOR)
         assert not bool(empty_flags & NgcFlags.HAS_MAG)
+
+
+def test_annex_openngc_cerca_index_i_migracio(tmp_path, monkeypatch):
+    import hashlib
+    from terralab3d.domain.deep_sky.models import DeepSkyKind
+    from terralab3d.domain.search.calculations import DefaultSearchNormalizationCalculator
+    from terralab3d.domain.search.indexer import AstronomicalSearchIndex
+    from terralab3d.domain.search.models import SearchQuery, SearchTargetKind
+    from terralab3d.infrastructure.adapters.ngc_catalog import adapter
+
+    source = tmp_path / "NGC.csv"
+    source.write_text(
+        "Name;Type;RA;Dec;M;Common names\nNGC1432;RfN;03:45:49.6;+24:22:05;;Maia Nebula\n",
+        encoding="utf-8",
+    )
+    cache = tmp_path / "cache"
+
+    class Repository:
+        def get_resource_state(self, *_):
+            return {"resolvedPath": str(source)}
+
+        def resolve_render_asset(self, *_):
+            return cache / "ngc_index.bin"
+
+        def set_resource_state(self, *_, **kwargs):
+            self.metadata = kwargs["manifest_data"]
+
+    repo = Repository()
+    catalog = adapter.NgcCatalogAdapter(repo)
+    monkeypatch.setattr(catalog, "_resolve_csv_source", lambda: source)
+    monkeypatch.setattr(adapter, "resolve_derived_resource_dir", lambda _: cache)
+    old = adapter.NgcCatalogPostProcessor().process(source, cache).metadata
+    assert old["objectLabels"] == ["NGC1432 · Maia Nebula"]
+    old_version = catalog.load_visibility_snapshot()[0].version
+
+    monkeypatch.setattr(adapter, "_PINNED_NGC_SHA256", hashlib.sha256(source.read_bytes()).hexdigest())
+    # Una instància nova representa el reinici després d'actualitzar TerraLab.
+    catalog = adapter.NgcCatalogAdapter(repo)
+    monkeypatch.setattr(catalog, "_resolve_csv_source", lambda: source)
+    index, records = catalog.load_visibility_snapshot()
+    cluster, = (record for record in records if record.messier_nr == 45)
+    assert cluster.name == "Mel022"
+    assert cluster.kind is DeepSkyKind.OPEN_CLUSTER
+    assert cluster.ra_deg == pytest.approx(56.8691667)
+    assert cluster.dec_deg == pytest.approx(24.1052778)
+    assert index.version != old_version and catalog.load_fixed_visibility_catalog() is index
+
+    search = AstronomicalSearchIndex(DefaultSearchNormalizationCalculator())
+    search.build_index([], catalog.load_search_objects(), [])
+    for term, expected in (("M45", "Mel022"), ("Plèiades", "Mel022"), ("NGC 1432", "NGC1432")):
+        result = search.search(SearchQuery(text=term, kinds=frozenset({SearchTargetKind.DEEP_SKY}), limit=1))
+        assert result[0].target_ref == expected
+
+    metadata, _ = catalog.load_index()
+    assert metadata["objectLabels"][0] == old["objectLabels"][0]
+    assert "M45 · Mel022 · Pleiades" in metadata["objectLabels"]
+    assert repo.metadata["openNgcAddendum"] == "openngc-addendum-da90466.csv"
+    assert catalog.load_index()[0] == metadata

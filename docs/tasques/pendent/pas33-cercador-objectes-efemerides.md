@@ -65,6 +65,7 @@ Estat de pestanya → consulta validada → coordinador corresponent → lot ver
 - [x] Implementar tabs accessibles, presets d'interval, filtres de tipus/actors i validació immediata.
 - [x] Crear files/cards d'efemèride amb càrrega incremental, buits i errors parcials.
 - [x] Connectar el clic a la targeta amb el salt temporal i el centrat conjunt dels actors. [Prova de seguiment](../../../frontend/src/tests/group_ephemeris.browser.mjs).
+- [x] Incorporar l’annex d’OpenNGC al catàleg consultat per efemèrides i comprovar que M45 / Melotte 22 es resol com a cúmul, separat de NGC 1432 (nebulosa de Maia). [Fitxer d’origen](https://github.com/mattiaverga/OpenNGC/blob/da90466031b0372c896588b85be6016c617e205b/database_files/addendum.csv). [Validació de M45](../../evidencies/pas33/validacio-pleiades.md).
 - [ ] Connectar «Afegir al pla» quan el planificador del pas 31 estigui disponible.
 - [ ] Preservar focus, selecció i scroll davant resultats asíncrons.
 
@@ -95,5 +96,4 @@ Mantén el cercador ordinari i integra la descoberta i els resultats tipats a la
 
 ## Treball pendent
 
-- [ ] Incorporar l’annex d’OpenNGC al catàleg consultat per efemèrides i comprovar que M45 / Melotte 22 es resol com a cúmul, separat de NGC 1432 (nebulosa de Maia). [Fitxer d’origen](https://github.com/mattiaverga/OpenNGC/blob/da90466031b0372c896588b85be6016c617e205b/database_files/addendum.csv).
 - [ ] Completar totes les tasques i evidències d'aquest pas abans de tancar el criteri de sortida.

@@ -369,7 +369,7 @@ class LayerDatabase:
         register(ResourceDescriptor(
             id=ResourceId("sky.ngc"),
             name="Catàleg NGC",
-            description="OpenNGC: Base de dades d'objectes NGC i IC.",
+            description="OpenNGC: catàleg d'objectes NGC i IC amb l'annex oficial inclòs.",
             domain=ResourceDomain.SKY,
             category=ResourceCategory.DEEP_SKY,
             provider="OpenNGC",

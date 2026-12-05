@@ -228,14 +228,27 @@ class DiscEvents:
     def capture_stars(self) -> FixedCatalogIndex | None:
         return self._stars()
 
+    def highlight_sources(self, actor: str, stars: FixedCatalogIndex | None) -> tuple[bool, bool]:
+        """Decideix quines famílies poden contenir el filtre abans de calcular-les."""
+        def matches(*names: str) -> bool:
+            return any(actor in _fold(name) for name in names)
+
+        solar = any(matches(ident, _NAMES[ident]) for ident in ("sun", *INNER))
+        lunar = any(matches(ident, _NAMES[ident]) for ident in ("moon", *INNER, *OUTER))
+        if not lunar and stars is not None:
+            lunar = any(matches(star.object_id, star.display_name) for star in stars.objects)
+        return solar, lunar
+
     def highlights(self, observer, horizon, start, end, lo, hi, cancel, actor, stars, *,
-                   include_daytime_lunar_occultations: bool = False):
+                   include_daytime_lunar_occultations: bool = False,
+                   sources: tuple[bool, bool] = (True, True)):
         """Adaptador del resum compartit; retorna només fenòmens del seu finestral."""
+        include_solar, include_lunar = sources
         base = math.floor(start / _WINDOW) * _WINDOW
         lunar = tuple(event for origin in (base - _WINDOW, base, base + _WINDOW)
                       for event in self._lunar_cached(origin, observer, stars, cancel)[0]
-                      if event.contacts[-1][1] > start and event.contacts[0][1] < end)
-        solar, _, _ = self._solar(start, end, observer, cancel)
+                      if event.contacts[-1][1] > start and event.contacts[0][1] < end) if include_lunar else ()
+        solar = self._solar(start, end, observer, cancel)[0] if include_solar else ()
         rows = []
         for event in (*lunar, *solar):
             labels = (_NAMES[event.pair.foreground], event.pair.label)
