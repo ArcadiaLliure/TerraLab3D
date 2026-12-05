@@ -93,6 +93,14 @@ try {
   }
   const initialLight = await lightState();
   assert(initialLight.moon > 0 && initialLight.moonShadow);
+  if (!process.env.TERRALAB_AUREOLE_REFERENCE && !process.env.TERRALAB_LUNAR_BASELINE) {
+    // Comprovem l'estat per defecte abans de clicar: el control i el render han de coincidir.
+    assert.equal(await page.$eval("button[aria-label='Llum lunar del cel']",
+      button => button.getAttribute("aria-pressed")), "true");
+    assert(initialLight.lunarContrast, "El canal lunar és actiu en obrir l'aplicació.");
+    await toggle.click();
+    assert(!(await lightState()).lunarContrast);
+  }
   const off = await sample("ull-nu-sense-claror-lunar");
   await toggle.click();
   const on = await sample("ull-nu-amb-claror-lunar");

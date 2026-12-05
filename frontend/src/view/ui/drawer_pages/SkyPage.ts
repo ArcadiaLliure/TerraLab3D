@@ -1,3 +1,4 @@
+import { DEFAULT_LUNAR_SKY_ENABLED } from "../../../domain/lunarSkyVisual";
 import { SkyDiscovery } from "../components/SkyDiscovery";
 import { TonightPanel } from "../components/TonightPanel";
 import type { SkyEnvironmentSnapshot } from "../../../contracts/sky_environment_contracts";
@@ -345,11 +346,11 @@ export class SkyPage {
     const moonText = document.createElement("span");
     moonText.textContent = "Llum lunar del cel";
     moonRow.title = "Prototip de claror atmosfèrica, només a ull nu. Independent del disc lunar.";
-    const moonToggle = this.createToggleButton("Activada", "Desactivada", false, (enabled) => {
+    const moonToggle = this.createToggleButton("Activada", "Desactivada", DEFAULT_LUNAR_SKY_ENABLED, (enabled) => {
       this.options.onLunarSkyToggled?.(enabled);
     });
     moonToggle.setAttribute("aria-label", "Llum lunar del cel");
-    moonToggle.setAttribute("aria-pressed", "false");
+    moonToggle.setAttribute("aria-pressed", String(DEFAULT_LUNAR_SKY_ENABLED));
     moonToggle.addEventListener("click", () => {
       moonToggle.setAttribute("aria-pressed", String(moonToggle.getAttribute("aria-pressed") !== "true"));
     });
