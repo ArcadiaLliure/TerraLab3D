@@ -18,17 +18,17 @@ La [millora del realisme estel·lar](evidencies/pas19.1/realisme-estellar/README
 
 > **Punt de represa general: [Subfita 7.1-D — SQM zenital i Bortle de referència](tasques/pendent/7.1-d-zenit-sqm.md).** La [subfita 7.1-C](tasques/completat/7.1-c-dispersio.md) ha verificat la dispersió artificial de punt fix (pendent calibratge zenital). La pròxima tasca executable de la seqüència general és la Subfita 7.1-D per calibrar la dispersió contra mesures SQM zenitals i establir el Bortle de referència. El [Pas 24](tasques/pendent/pas24-cataleg-recursos-descarregues.md) continua parcial.
 
-> **Itinerari de claror lunar:** la [Subfita 7.1-E](tasques/pendent/7.1-e-lluna.md) defineix un primer lliurament a ull nu amb fons i contrast estel·lar compartits, amb [aurèola local](evidencies/pas7.1-e/validacio-aureola.md) i cua ampla. Claror activada per defecte a `moon_glow` (**Cel → Atmosfera Visual → Llum lunar del cel**) i composició atmosfèrica compartida del disc a ull nu. La llum direccional i les [ombres locals del relleu](evidencies/pas8/ombres-dem-llum-lunar.md) són independents d’aquest control. No es modifica el punt de represa general.
+> **Itinerari de claror lunar:** la [Subfita 7.1-E](tasques/pendent/7.1-e-lluna.md) defineix un primer lliurament a ull nu amb fons i contrast estel·lar compartits, amb [aurèola local](evidencies/pas7.1-e/validacio-aureola.md) i cua ampla. Claror activada per defecte a `main` (**Cel → Atmosfera Visual → Llum lunar del cel**) i composició atmosfèrica compartida del disc a ull nu. La llum direccional i les [ombres locals del relleu](evidencies/pas8/ombres-dem-llum-lunar.md) són independents d’aquest control. No es modifica el punt de represa general.
 
 > **Fita transversal oberta — [Pas 5.1, catàleg estel·lar SIMBAD](tasques/pendent/pas5.1-cataleg-estellar-simbad.md) (`parcial`):** selector SIMBAD/Gaia/Combinat integrat a `main`; resten obertes l'homologació astromètrica/fotomètrica ampliada (`V > 8`, deu constel·lacions pendents, dobletes) i la revisió de drets individuals de redistribució comercial. [Arrencada i evidències](evidencies/pas5.1/README.md).
 
 La instrucció **«continua amb el pla de millores»** és suficient: Codex ha de començar en aquest README, seguir el punter anterior i executar només el primer pas que encara no compleixi el seu criteri de sortida.
 
-> **Itinerari d'usabilitat del pas 31:** començar pel [Pas 22.1](tasques/pendent/pas22.1-motor-visibilitat.md) per compartir el càlcul existent; continuar amb el [Pas 31.1](tasques/pendent/pas31.1-consulta-espacial-visibilitat.md) per consultar el catàleg, i després amb el [Pas 31](tasques/pendent/pas31-millor-nit-planificador.md). Aquest és el punt de represa d'aquest itinerari, no un tancament ni un canvi d'estat de la subfita 7.1-D.
+> **Itinerari d’usabilitat del pas 31:** la [consulta espacial del Pas 31.1](tasques/completat/pas31.1-consulta-espacial-visibilitat.md) ja està verificada amb DEM real. Resta la prova de selecció interactiva del [Pas 22.1](tasques/pendent/pas22.1-motor-visibilitat.md) i el planificador del [Pas 31](tasques/pendent/pas31-millor-nit-planificador.md).
 
-> **Branca `best_today` (passos 31–36):** resums plegables i finestra compartida **Explora el cel**: rànquing OpenNGC cercable, efemèrides precalculades amb seguiment conjunt i cens solar/lunar mundial amb circumstàncies locals SPICE. Continuen oberts el planificador, l'escena completa de miniatures i l'homologació amb DEM real i tots els nuclis. [Proves de descoberta](evidencies/pas33/validacio-cercador.md). No modifica el punt de represa general de `main`.
+> **Passos 31–36, integrats a `main`:** resums plegables i finestra compartida **Explora el cel**: rànquing OpenNGC cercable, efemèrides precalculades amb seguiment conjunt i cens solar/lunar mundial amb circumstàncies locals SPICE. Continuen oberts el planificador, l'escena completa de miniatures i l'homologació amb DEM real i tots els nuclis. [Proves de descoberta](evidencies/pas33/validacio-cercador.md). No modifica el punt de represa general de `main`.
 
-> **Prioritat d’efemèrides a `best_today`: [Pas 36.2](tasques/pendent/pas36.2-transits-solars-ocultacions.md).** Trànsits davant del Sol i ocultacions lunars disponibles; resta l’homologació ampliada amb relleu real. El trànsit pel meridià (pas 36.1) és independent i no és un prerequisit.
+> **Prioritat d’efemèrides: [Pas 36.2](tasques/pendent/pas36.2-transits-solars-ocultacions.md).** Trànsits davant del Sol i ocultacions lunars disponibles; resta l’homologació ampliada amb relleu real. El trànsit pel meridià (pas 36.1) és independent i no és un prerequisit.
 
 ## Protocol perquè Codex continuï el pla
 
@@ -83,6 +83,7 @@ Estats admesos:
 | 22 | [Trajectòries i visibilitat sobre l'horitzó real](tasques/completat/pas22-trajectories-visibilitat.md) | `completat` |
 | 22.5 | [Normalització de la documentació viva](tasques/completat/pas22.5-normalitzacio-documental.md) | `completat` |
 | 23 | [Constel·lacions IAU, traçat de referència i documents d'usuari](tasques/completat/pas23-constellacions.md) | `completat` |
+| 31.1 | [Consulta espacial d'objectes visibles](tasques/completat/pas31.1-consulta-espacial-visibilitat.md) | `completat`: OpenNGC i DEM real a dues cotes |
 
 La numeració decimal és històrica; els passos 1–16 i els seus subpassos no es renumeren.
 
@@ -107,8 +108,7 @@ Els números 18 i 20 queden reservats com a traça històrica: meteorologia s'ha
 | 28 | [Descobriment de DEM multiproveïdor](tasques/pendent/pas28-dem-multiproveidor.md) | `parcial` | 16, 24, 25 |
 | 29 | [Superfície semàntica, TLST i refinament](tasques/pendent/pas29-superficie-semantica.md) | `parcial` | 17, 24, 25 |
 | 30 | [Plate solving i comparador foto/simulació](tasques/pendent/pas30-plate-solving.md) | `pendent` | 5, 11, 19 |
-| 31 | [“El millor d'aquesta nit” i planificador](tasques/pendent/pas31-millor-nit-planificador.md) | `pendent` (panell inicial observable a `best_today`) | 5.1, 22, 23, 31.1 |
-| 31.1 | [Consulta espacial d'objectes visibles](tasques/pendent/pas31.1-consulta-espacial-visibilitat.md) | `pendent` (funcionalment parcial) | 22.1 |
+| 31 | [“El millor d'aquesta nit” i planificador](tasques/pendent/pas31-millor-nit-planificador.md) | `pendent` (panell observable a `main`) | 5.1, 22, 23, 31.1 |
 | 32 | [Motor general d'efemèrides](tasques/pendent/pas32-motor-efemerides.md) | `parcial` | 9, 22 |
 | 33 | [Cercador d'objectes i efemèrides](tasques/pendent/pas33-cercador-objectes-efemerides.md) | `parcial` | 31, 32 |
 | 34 | [Miniatures i animacions d'efemèrides](tasques/pendent/pas34-previsualitzacions-efemerides.md) | `parcial` | 32, 33 |

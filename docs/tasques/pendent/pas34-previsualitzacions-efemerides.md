@@ -2,7 +2,7 @@
 
 > **Estat:** parcial. **Estat funcional:** parcial. **Origen:** planificat. **Abast vigent:** miniatures i animacions d'efemèrides, integració observable i persistència associada.
 
-**A `best_today` (parcial verificat):** captura sota demanda i animació de nou mostres en un context Three.js aïllat, amb enquadrament esfèric dels discos SPICE, memòria cau acotada i fallback si manca la geometria. El detall no modifica temps, càmera ni selecció de l'escena principal. No és una reproducció del cel complet: no inclou textures, horitzó, estrelles ni ombra terrestre d'un eclipsi lunar. Resten miniatures automàtiques virtualitzades, catàleg/escena completa, evidència en vídeo, proves de pèrdua de context i mètriques. [Captura](../../evidencies/pas34/parella-geometria.webp).
+**Integrat a `main` (parcial verificat):** captura sota demanda i animació de nou mostres en un context Three.js aïllat, amb enquadrament esfèric dels discos SPICE, memòria cau acotada i fallback si manca la geometria. El detall no modifica temps, càmera ni selecció de l'escena principal. No és una reproducció del cel complet: no inclou textures, horitzó, estrelles ni ombra terrestre d'un eclipsi lunar. Resten miniatures automàtiques virtualitzades, catàleg/escena completa, evidència en vídeo, proves de pèrdua de context i mètriques. [Captura](../../evidencies/pas34/parella-geometria.webp).
 
 ## Descripció funcional
 
@@ -59,7 +59,8 @@ Resultat d'efemèride → sol·licitud/versionat → càlcul de framing → esce
 - [ ] Definir `PreviewRequest`, preset, clau de cache, resultat i política d'invalidació.
 - [x] Implementar framing esfèric per un o múltiples actors, incloent wrap RA/azimut i mides aparents extremes.
 - [ ] Crear host offscreen aïllat que reutilitzi renderers/catàlegs sense compartir estat mutable amb l'escena principal.
-- [ ] Generar thumbnail estàtic i seqüència curta al voltant de l'instant de l'esdeveniment.
+- [x] Generar una vista estàtica i una seqüència curta de discos aparents sota demanda. [Prova i límits](../../evidencies/pas32/validacio-efemerides.md).
+- [ ] Generar miniatures i seqüències amb l'escena científica completa.
 - [ ] Integrar miniatures virtualitzades i animació lazy al detall del pas 33.
 - [ ] Afegir cache acotada, deduplicació de treballs i prioritat per elements visibles.
 
@@ -70,7 +71,7 @@ La llista carrega miniatures sense bloquejar ni alterar l'escena principal i el 
 ## Proves i evidències obligatòries
 
 - [x] Framing de dos actors, envolupant al wrap, objecte únic i escala extrema.
-- [ ] Aïllament: temps/càmera/selecció principals invariants abans i després.
+- [ ] Revalidar temps, càmera i selecció a `main`, tant amb la vista de discos com amb la futura escena completa i la llista virtualitzada.
 - [ ] Cache hit/miss/invalidation, deduplicació, prioritats i cancel·lació per scroll.
 - [ ] Context loss, límit de memòria i desmuntatge de l'host offscreen.
 - [ ] Golden captures de casos de framing representatius.

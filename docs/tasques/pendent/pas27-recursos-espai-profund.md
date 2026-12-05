@@ -53,7 +53,6 @@ Descriptors de catàleg → view-model de hotspots → carta interactiva → sel
 
 - [x] Els passos 10 i 11 implementen coordenades galàctiques, textura de Via Làctia, Gaia i OpenNGC.
 - [x] El gestor central pot representar recursos i variants.
-- [ ] No hi ha una carta all-sky interactiva amb hotspots, labels i cards contextuals.
 - [ ] Afegir descriptors de família/hotspot, preview, recursos relacionats i ordre estable.
 - [ ] Implementar carta responsive amb projecció, labels, hover, focus, teclat i mode tàctil.
 - [ ] Connectar hotspots a cards, variants, bundles i estats del gestor central.

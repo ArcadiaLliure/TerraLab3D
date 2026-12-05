@@ -63,7 +63,7 @@ Catàleg versionat → selecció de variant/bundle → `DownloadJob` persistent 
 - [x] Backend i frontend ja modelen recursos, adquisició, instal·lació i progrés bàsic.
 - [x] Existeixen modal central, cards de recurs i base de dades de capes.
 - [x] Gaia brillant es pot descarregar via TAP i IAU-CSN es pot descarregar i verificar des del mateix gestor. [Verificació al navegador](../../evidencies/navegacio-cel/README.md#descàrrega-i-procedència-de-gaia)
-- [ ] Els treballs no cobreixen encara tot el cicle persistent, reanudable, verificat i recuperable després d'un reinici.
+- [x] Verificar pausa, represa i comprovació local per als catàlegs estel·lars; no equival al cicle de tots els recursos. [SIMBAD](../../evidencies/pas5.1/lots-simbad.md) i [Gaia](../../evidencies/pas5.1/biblioteca-profunditat/README.md).
 - [ ] Formalitzar esquemes versionats de catàleg, instal·lació i treball, amb migracions i invariants.
 - [ ] Persistir cues, temporals, offsets, ETag/Last-Modified, intents i últim error de manera transaccional.
 - [ ] Implementar pausa, reanudació, cancel·lació cooperativa, reintents amb backoff i eliminació segura.

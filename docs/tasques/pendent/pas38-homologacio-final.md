@@ -97,7 +97,6 @@ Matriu versionada → execució automatitzada/manual → mètriques i evidèncie
 
 - [x] Els passos 1–16 tenen especificació completada i evidències històriques.
 - [x] Hi ha escena persistent, pont científic, registre de recursos, workers i lifecycle reutilitzables.
-- [ ] Falta una matriu única de paritat, pressupostos mesurats, recuperació integral i auditoria de totes les transicions llargues.
 - [ ] Construir i executar la matriu dels passos 1–17 i 19–37 amb escenaris, dades, toleràncies, proves i evidència per fila.
 - [ ] Comparar ubicacions, dates, càmeres, capes, datasets, instruments i fluxos equivalents amb l'oracle fixat.
 - [ ] Fixar pressupostos i perfilar pan/zoom, ticks temporals, salts, Gaia, DEM, superfície, scope, planificador i previews.

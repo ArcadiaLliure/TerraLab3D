@@ -1,6 +1,6 @@
 # Pas 31.1 — Consulta espacial d'objectes visibles
 
-> **Estat:** pendent. **Estat funcional:** parcial. **Origen:** planificat. **Abast vigent:** recuperar candidats fixos de NGC/IC per una regió de cel escombrada i confirmar totes les seves franges sobre l'horitzó real.
+> **Estat:** completat. **Estat funcional:** observable. **Origen:** planificat. **Abast vigent:** preselecció espacial d'OpenNGC i franges confirmades per a un observador i un interval.
 
 ## Descripció funcional
 
@@ -8,7 +8,7 @@ Donats un punt d'observació, un interval i un o més sectors d'azimut, consulta
 
 ## Fonts a consultar
 
-- [Pas 31 — “El millor d'aquesta nit” i planificador](pas31-millor-nit-planificador.md) i [pas 22](../completat/pas22-trajectories-visibilitat.md), consultats a `6b46a56`: consumidors i comportament de referència.
+- [Pas 31 — “El millor d'aquesta nit” i planificador](../pendent/pas31-millor-nit-planificador.md) i [pas 22](../completat/pas22-trajectories-visibilitat.md), consultats a `6b46a56`: consumidors i comportament de referència.
 - [Adaptador del catàleg NGC](../../../backend/src/terralab3d/infrastructure/adapters/ngc_catalog/adapter.py), consultat a la mateixa base: font RA/Dec, metadades i recursos derivats. Verificar les condicions del catàleg si es vol redistribuir un derivat; no afegir dades externes a aquesta fita.
 
 ## Objectiu
@@ -18,10 +18,10 @@ Evitar una consulta de trajectòria per cada registre del catàleg. El filtre es
 ## Dependències
 
 **Depèn de:**
-- [Pas 22.1 — Motor compartit de franges de visibilitat](pas22.1-motor-visibilitat.md)
+- [Pas 22.1 — Motor compartit de franges de visibilitat](../pendent/pas22.1-motor-visibilitat.md)
 
 **En depenen:**
-- [Pas 31 — “El millor d'aquesta nit” i planificador](pas31-millor-nit-planificador.md)
+- [Pas 31 — “El millor d'aquesta nit” i planificador](../pendent/pas31-millor-nit-planificador.md)
 
 ## Codi existent a reutilitzar
 
@@ -56,7 +56,9 @@ El punt d'entrada d'aplicació retorna identificadors i totes les franges confir
 - [x] Verificar costura d'RA i nord, cotes diferents, zenit/pols, perfil incomplet, visibilitat sense coincidència temporal amb el sector i aparició breu entre dos instants de referència. Fer servir resultats geomètrics coneguts per detectar errors compartits amb l'exhaustiva.
 - [x] Mesurar fins a 500.000 registres amb una càrrega identificada com a sintètica si escau. Desar ordres i resultats a `docs/evidencies/pas31.1/`.
 
-**Resultats verificats:** [consulta OpenNGC i càrrega sintètica](../../evidencies/pas31.1/README.md). Paritat amb l'exhaustiva en els escenaris mesurats amb horitzó astronòmic; manca contrast amb DEM real i l'homologació completa del pas 22.1.
+- [x] Repetir la comparativa amb DEM real: nord-oest i cel complet a dues cotes, amb perfil complet. [Prova del Montsant](../../evidencies/pas31.1/README.md#contrast-amb-un-dem-real-del-montsant-2026-12-05).
+
+**Resultats verificats:** paritat exacta de franges amb l’exhaustiva en tots quatre casos amb DEM real. La consulta és independent del tancament visual del pas 22.1, que reutilitza el mateix motor i conserva les seves pròpies proves.
 
 ## Fora d'abast
 
@@ -70,6 +72,4 @@ Comença només amb el pas 22.1 verificat. Traça el catàleg NGC/IC i la transf
 
 ## Treball pendent
 
-- [ ] Repetir comparativa i proves de cobertura amb un DEM real representatiu quan es disposi de les dades.
-
-- [ ] El pas 31 consumirà les franges completes per recomanar i planificar; decidir aleshores detall de filtres, puntuació i presentació.
+Cap dins l'abast del pas. Les recomanacions ja consumeixen la consulta; els blocs, filtres avançats, persistència i suggeriments queden al [pas 31](../pendent/pas31-millor-nit-planificador.md).

@@ -77,13 +77,14 @@ La pestanya llista i filtra eclipsis verificats pel motor existent, diferencia a
 
 - [x] Regressions SPICE amb els casos de Tarragona, Barcelona i el Priorat, incloent-hi una carena sintètica i un sector sense cobertura.
 - [ ] Homologar els casos amb DEM real i tots els nuclis.
-- [ ] Rang buit, rang invàlid, canvi ràpid d'observador i error de kernel.
+- [x] Verificar límits del rang del catàleg i manca de cobertura. [Proves del directori](../../../backend/tests/test_eclipse_directory.py).
+- [ ] Verificar de punta a punta rang buit, rang invàlid, canvi ràpid d'observador i error de nucli.
 - [x] A Chromium, clicar l’eclipsi local fixa l’hora indicada i centra el Sol. El registre no visible no permet navegar.
-- [ ] Regressió de les proves científiques del pas 9.
+- [x] Comparar la regressió del pas 9 amb el mateix conjunt reduït de nuclis a la base i amb la correcció. [Resultat i limitacions](../../evidencies/pas35/validacio-local.md).
 - [x] Llista d'un període conegut contrastada amb fixtures/font autoritativa.
 - [x] Captures a Chromium dels filtres visible/tots i dels casos solar i lunar. [Evidència i reproducció](../../evidencies/pas35/validacio-local.md).
 - [ ] Vídeo d'“anar a la data”.
-- [ ] Resultat sense regressions de la suite del pas 9.
+- [ ] Repetir la suite científica del pas 9 amb tots els recursos necessaris, incloent-hi el marc terrestre i LOLA.
 
 ## Fora d'abast
 

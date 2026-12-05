@@ -53,7 +53,6 @@ AOI versionada → consultes concurrents a adaptadors → descriptors normalitza
 
 - [x] Existeixen port, adaptador rasterio, coordinador d'elevació i renderer de terreny.
 - [x] Els passos 15 i 16 consumeixen DEM local per a horitzó i terreny progressiu.
-- [ ] No hi ha cerca remota multiproveïdor, normalització de resultats, llicències ni instal·lació per AOI.
 - [ ] Definir port de descobriment, AOI normalitzada i descriptor de producte/cobertura/llicència.
 - [ ] Implementar adaptador obert inicial i fixtures; definir l'extensió per a proveïdors autenticats.
 - [ ] Construir cerca concurrent cancel·lable amb timeout, deduplicació, ordenació i resultats parcials.

@@ -31,7 +31,7 @@ Completar la vertical de «“el millor d'aquesta nit” i planificador» de pun
 ## Dependències
 
 **Depèn de:**
-- [Pas 31.1 — Consulta espacial d'objectes visibles](pas31.1-consulta-espacial-visibilitat.md)
+- [Pas 31.1 — Consulta espacial d'objectes visibles](../completat/pas31.1-consulta-espacial-visibilitat.md)
 - [Pas 5.1](pas5.1-cataleg-estellar-simbad.md)
 - [Pas 22 — Trajectòries i visibilitat sobre l'horitzó real](../completat/pas22-trajectories-visibilitat.md)
 - [Pas 23 — Constel·lacions IAU, traçat de referència i documents d'usuari](../completat/pas23-constellacions.md)
@@ -66,10 +66,10 @@ La primera iteració consulta una nit de referència limitada pel Sol a −18° 
 - [x] La UI ja disposa de barra temporal, picking, fitxa/selecció i cerca.
 - [x] El pas 22 defineix la visibilitat comuna contra l'horitzó real.
 - [x] Connectar el panell inicial amb recomanacions NGC/IC, filtre d'orientació, SVG per tipus i acció de centrar.
-- [ ] Completar el gràfic d'altura, els filtres multiselecció, la detecció de conflictes i la persistència de plans.
 - [ ] Definir nit astronòmica, candidat, score explicable i model versionat de pla/bloc.
 - [ ] Calcular candidats i sèries d'altura des del pas 22 amb límits de catàleg, cache i cancel·lació.
-- [ ] Implementar panell, targeta compacta, gràfic en V invertida i filtres multiselecció combinables.
+- [x] Implementar panell plegable, targetes i «Més…» amb rànquing cercable i filtre d'orientació. [Proves de la finestra compartida](../../evidencies/pas33/validacio-cercador.md).
+- [ ] Afegir gràfic en V invertida i filtres multiselecció combinables.
 - [ ] Afegir la banda a TimeBar amb drag de centre/vores, X, Desfer, snapping i feedback en temps real.
 - [ ] Calcular i renderitzar qualitat, trama de solapament i marca de meridià sense confondre semàntiques.
 - [ ] Connectar “Afegir al pla” a tots els punts d'entrada amb una única comanda.

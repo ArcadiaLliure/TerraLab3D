@@ -52,7 +52,6 @@ Catàleg jeràrquic → view-model del node actual → escena de previsualitzaci
 
 - [x] El pas 8.6 incorpora actius versionats del Sistema Solar, manifest i càrrega incremental.
 - [x] El gestor central ja pot representar recursos genèrics.
-- [ ] No hi ha una vista jeràrquica Sol → planetes → satèl·lits amb navegació animada i accions contextuals.
 - [ ] Estendre descriptors amb relació pare/fill, cos, dependències compartides i ordre de presentació.
 - [ ] Crear el navegador jeràrquic amb breadcrumb/enrere, focus, teclat i reducció de moviment.
 - [ ] Renderitzar nodes i transicions amb una escena lleugera, reutilitzant textures/previews sense acoblar-la a l'escena principal.

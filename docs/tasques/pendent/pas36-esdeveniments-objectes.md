@@ -2,7 +2,7 @@
 
 > **Estat:** parcial. **Estat funcional:** parcial. **Origen:** planificat. **Abast vigent:** esdeveniments propis de planetes i lluna, integració observable i persistència associada.
 
-**A `best_today` (parcial verificat):** la fitxa de la Lluna i dels planetes ofereix «Properes fites», carregat en obrir: oposició (exteriors), elongacions (interiors), fases/perigeu/apogeu (Lluna). Són fites geocèntriques en eclíptica J2000, no una garantia d'observació local. Retorna les vuit primeres dins dels propers 365 dies de simulació. Resten contrast extern de distàncies i elongacions, cobertura de nuclis per a tots els planetes i ampliació de proves de la fitxa. [Captura](../../evidencies/pas36/fites-lluna.webp) · [Validació](../../evidencies/pas32/validacio-efemerides.md).
+**Integrat a `main` (parcial verificat):** la fitxa de la Lluna i dels planetes ofereix «Properes fites», carregat en obrir: oposició (exteriors), elongacions (interiors), fases/perigeu/apogeu (Lluna). Són fites geocèntriques en eclíptica J2000, no una garantia d'observació local. Retorna les vuit primeres dins dels propers 365 dies de simulació. Resten contrast extern de distàncies i elongacions, cobertura de nuclis per a tots els planetes i ampliació de proves de la fitxa. [Captura](../../evidencies/pas36/fites-lluna.webp) · [Validació](../../evidencies/pas32/validacio-efemerides.md).
 
 ## Descripció funcional
 
@@ -67,12 +67,13 @@ Cada cos mostra només els esdeveniments que li corresponen, amb valors i instan
 
 ## Proves i evidències obligatòries
 
-- [ ] Oposició de Mart, elongacions de Mercuri/Venus, quatre fases lunars i perigeu/apogeu coneguts.
+- [x] Provar oposició de Mart, elongacions de Mercuri i Venus, les quatre fases i els àpsides lunars amb les toleràncies de les fixtures. [Resultats i referències](../../evidencies/pas32/validacio-efemerides.md).
 - [ ] Vores de finestra, multiple events, no aplicable, kernel absent i cancel·lació.
 - [ ] Toleràncies angulars/temporals contra fonts de referència.
 - [ ] Fitxa lazy, canvi ràpid de cos i “anar a la data”.
-- [ ] Taula de casos coneguts i toleràncies.
-- [ ] Captures de Mart i Lluna amb cards diferents.
+- [x] Publicar la taula de casos i toleràncies inicials. [Taula de contrast](../../evidencies/pas32/validacio-efemerides.md#fites-contrastades). Es manté pendent l'oracle local o minut a minut allà on no s'hagi verificat.
+- [x] Captura de les fites de la Lluna. [Evidència](../../evidencies/pas36/fites-lluna.webp).
+- [ ] Captura equivalent de Mart amb la fitxa i les fites que li corresponen.
 - [ ] Vídeo de canvi ràpid de cos i salt temporal.
 - [ ] Proves de cache, cancel·lació i recurs absent.
 

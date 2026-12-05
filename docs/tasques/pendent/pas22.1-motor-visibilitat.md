@@ -21,7 +21,7 @@ Obtenir, amb el mateix càlcul que utilitza el pas 22, franges temporals tipades
 - [Pas 22 — Trajectòries i visibilitat sobre l'horitzó real](../completat/pas22-trajectories-visibilitat.md)
 
 **En depenen:**
-- [Pas 31.1 — Consulta espacial d'objectes visibles](pas31.1-consulta-espacial-visibilitat.md)
+- [Pas 31.1 — Consulta espacial d'objectes visibles](../completat/pas31.1-consulta-espacial-visibilitat.md)
 
 ## Codi existent a reutilitzar
 
@@ -69,4 +69,4 @@ Llegeix les normes i fixa els resultats de regressió. Intenta primer consumir `
 
 ## Treball pendent
 
-- [ ] Si el lot mostra un coll d'ampolla, deixar-ne una mesura reproduïble per al pas 31.1; no optimitzar per intuïció.
+- [x] Registrar una mesura reproduïble del cost de confirmació de trajectòries per al pas 31.1. [Comparativa amb OpenNGC i DEM](../../evidencies/pas31.1/README.md#contrast-amb-un-dem-real-del-montsant-2026-12-05).

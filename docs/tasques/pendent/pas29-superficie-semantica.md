@@ -58,8 +58,7 @@ AOI/tile + revisió → índex de refinadors instal·lats → lectura TLST espec
 
 - [x] El pas 17 aporta una base categòrica parcial sobre els tiles del pas 16.
 - [x] Existeixen models de superfície, normalització inicial de classes i adaptadors de dades raster.
-- [ ] No hi ha mosaic TLST versionat, ontologia canònica completa ni arbre de refinament per AOI.
-- [ ] Qualsevol directori o cache residual amb noms `raster`/`refinement` no constitueix un contracte implementat.
+Un directori o una memòria cau anomenats `raster` o `refinement` no constitueixen un contracte implementat.
 - [ ] Tancar ontologia, identificadors, taula de mapeig per font i política de `nodata`/classe desconeguda.
 - [ ] Especificar i implementar lector, escriptor, validador i migració TLST amb índex espacial i overviews.
 - [ ] Construir la base global a partir de fonts autoritzades i publicar-ne manifest reproducible.

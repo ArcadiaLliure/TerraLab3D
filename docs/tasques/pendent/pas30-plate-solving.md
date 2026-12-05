@@ -56,7 +56,6 @@ Fitxer validat → imatge normalitzada → centroides → signatures geomètriqu
 
 - [x] Els catàlegs Gaia i OpenNGC, la selecció celeste i el control de càmera ja funcionen.
 - [x] Hi ha un port/adaptador d'exportació d'imatge i la previsualització fotogràfica instrumental està especificada al Pas 19 (després d'absorbir l'antic Pas 20).
-- [ ] No existeixen detecció de centroides, índex geomètric Gaia, blind solve, solució WCS ni comparador registrat.
 - [ ] Especificar, construir i validar l'índex astromètric derivat de Gaia amb manifest, particions i golden fixtures.
 - [ ] Implementar ingestió segura d'imatge, normalització, detecció/subpíxel de centroides i filtratge d'artefactes.
 - [ ] Implementar hash de quàdruples, recuperació de candidats, RANSAC/ajust WCS i validació per estrelles no usades.

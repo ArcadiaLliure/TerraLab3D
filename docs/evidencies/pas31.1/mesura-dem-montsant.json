@@ -1,0 +1,145 @@
+{
+  "cataleg_sha256": "be150bdaa1997dacbcb39f303074403edec7a953b589b36d5f1c4522c0cc6fae",
+  "registres": 13309,
+  "latitud": 41.22,
+  "longitud": 0.81,
+  "cota_dem_m": 292.6889953613281,
+  "inici_utc": "2026-12-03T20:00:00+00:00",
+  "radi_km": 15,
+  "pas_azimut_deg": 1,
+  "mostres_base": 4,
+  "casos": [
+    {
+      "sector": "NO",
+      "minuts": 36,
+      "offset_m": 0.0,
+      "qualitat": "REAL",
+      "fraccio_perfil": 1.0,
+      "relleu_max_deg": 14.828319549560547,
+      "indexada": {
+        "fred_ms": 75.804,
+        "calent_ms": 74.897,
+        "objectes": 209,
+        "trajectories": 306,
+        "candidats": 567,
+        "pic_rss_kib": 100528
+      },
+      "exhaustiva": {
+        "fred_ms": 255.045,
+        "calent_ms": 240.213,
+        "objectes": 209,
+        "trajectories": 827,
+        "candidats": 13309,
+        "pic_rss_kib": 100784
+      },
+      "astronomica": {
+        "fred_ms": 73.715,
+        "calent_ms": 73.216,
+        "objectes": 268,
+        "trajectories": 306,
+        "candidats": 567,
+        "pic_rss_kib": 100912
+      },
+      "franges_identiques": true
+    },
+    {
+      "sector": "tot",
+      "minuts": 12,
+      "offset_m": 0.0,
+      "qualitat": "REAL",
+      "fraccio_perfil": 1.0,
+      "relleu_max_deg": 14.828319549560547,
+      "indexada": {
+        "fred_ms": 1375.673,
+        "calent_ms": 1423.008,
+        "objectes": 4858,
+        "trajectories": 6501,
+        "candidats": 6501,
+        "pic_rss_kib": 104624
+      },
+      "exhaustiva": {
+        "fred_ms": 2649.623,
+        "calent_ms": 2750.738,
+        "objectes": 4858,
+        "trajectories": 13309,
+        "candidats": 13309,
+        "pic_rss_kib": 110256
+      },
+      "astronomica": {
+        "fred_ms": 1457.465,
+        "calent_ms": 1867.105,
+        "objectes": 5571,
+        "trajectories": 6501,
+        "candidats": 6501,
+        "pic_rss_kib": 110768
+      },
+      "franges_identiques": true
+    },
+    {
+      "sector": "NO",
+      "minuts": 36,
+      "offset_m": 250.0,
+      "qualitat": "REAL",
+      "fraccio_perfil": 1.0,
+      "relleu_max_deg": 4.717797756195068,
+      "indexada": {
+        "fred_ms": 159.789,
+        "calent_ms": 134.167,
+        "objectes": 244,
+        "trajectories": 307,
+        "candidats": 571,
+        "pic_rss_kib": 111280
+      },
+      "exhaustiva": {
+        "fred_ms": 381.411,
+        "calent_ms": 319.392,
+        "objectes": 244,
+        "trajectories": 827,
+        "candidats": 13309,
+        "pic_rss_kib": 111280
+      },
+      "astronomica": {
+        "fred_ms": 110.335,
+        "calent_ms": 102.517,
+        "objectes": 276,
+        "trajectories": 307,
+        "candidats": 571,
+        "pic_rss_kib": 111280
+      },
+      "franges_identiques": true
+    },
+    {
+      "sector": "tot",
+      "minuts": 12,
+      "offset_m": 250.0,
+      "qualitat": "REAL",
+      "fraccio_perfil": 1.0,
+      "relleu_max_deg": 4.717797756195068,
+      "indexada": {
+        "fred_ms": 2089.574,
+        "calent_ms": 2057.883,
+        "objectes": 5317,
+        "trajectories": 6528,
+        "candidats": 6528,
+        "pic_rss_kib": 111280
+      },
+      "exhaustiva": {
+        "fred_ms": 3342.504,
+        "calent_ms": 2864.322,
+        "objectes": 5317,
+        "trajectories": 13309,
+        "candidats": 13309,
+        "pic_rss_kib": 112048
+      },
+      "astronomica": {
+        "fred_ms": 1250.031,
+        "calent_ms": 1248.247,
+        "objectes": 5613,
+        "trajectories": 6528,
+        "candidats": 6528,
+        "pic_rss_kib": 112304
+      },
+      "franges_identiques": true
+    }
+  ]
+}

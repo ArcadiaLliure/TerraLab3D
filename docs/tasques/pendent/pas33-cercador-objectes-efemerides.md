@@ -64,7 +64,8 @@ Estat de pestanya → consulta validada → coordinador corresponent → lot ver
 - [x] Estendre coordinador/pont per consultar el pas 32 amb revisions i cancel·lació.
 - [x] Implementar tabs accessibles, presets d'interval, filtres de tipus/actors i validació immediata.
 - [x] Crear files/cards d'efemèride amb càrrega incremental, buits i errors parcials.
-- [ ] Connectar centrar, anar a la data i afegir al pla amb comandes existents.
+- [x] Connectar el clic a la targeta amb el salt temporal i el centrat conjunt dels actors. [Prova de seguiment](../../../frontend/src/tests/group_ephemeris.browser.mjs).
+- [ ] Connectar «Afegir al pla» quan el planificador del pas 31 estigui disponible.
 - [ ] Preservar focus, selecció i scroll davant resultats asíncrons.
 
 ## Criteri de sortida
@@ -76,9 +77,11 @@ Objectes i efemèrides es consulten en un únic patró UI sense regressar la cer
 - [ ] Estat independent de tabs, teclat, focus, lector de pantalla i scroll.
 - [ ] Debounce/cancel·lació, resposta fora d'ordre, paginació i error parcial.
 - [x] Validació d'interval, filtres combinats i presets.
-- [ ] Accions de centrar, anar a data i afegir al pla.
+- [x] Verificar salt temporal i centrat conjunt amb les etiquetes dels actors. [Evidència](../../evidencies/pas33/validacio-cercador.md).
+- [ ] Verificar l'acció «Afegir al pla» de punta a punta.
 - [ ] Captures de les dues pestanyes amb filtres i resultats.
-- [ ] Prova automatitzada de respostes fora d'ordre.
+- [x] Provar que el pont no publica una resposta d'un perfil d'horitzó substituït. [Regressió Python](../../../backend/tests/test_automatic_ephemerides.py).
+- [ ] Ampliar la regressió a respostes fora d'ordre en canviar filtres i pestanya a la UI.
 - [ ] Vídeo d'“anar a la data” i “afegir al pla”.
 - [ ] Auditoria de teclat/focus i llista gran.
 
@@ -92,4 +95,5 @@ Mantén el cercador ordinari i integra la descoberta i els resultats tipats a la
 
 ## Treball pendent
 
+- [ ] Incorporar l’annex d’OpenNGC al catàleg consultat per efemèrides i comprovar que M45 / Melotte 22 es resol com a cúmul, separat de NGC 1432 (nebulosa de Maia). [Fitxer d’origen](https://github.com/mattiaverga/OpenNGC/blob/da90466031b0372c896588b85be6016c617e205b/database_files/addendum.csv).
 - [ ] Completar totes les tasques i evidències d'aquest pas abans de tancar el criteri de sortida.

@@ -58,7 +58,8 @@ S'obté un trànsit de Mercuri de referència durant el dia i una ocultació lun
 
 ## Proves i evidències obligatòries
 
-- [ ] Contrastar contactes de Mercuri (2019), Venus (2012) i l'ocultació de Saturn (2024); anotar observador, font, cobertura, convencions i tolerància justificada. Per als trànsits, provar primer la referència geocèntrica i contrastar separadament les circumstàncies locals.
+- [x] Registrar l'ocultació local de Saturn (Greenwich 2024) i el contrast preliminar de Mercuri (2019) i Venus (2012) contra els catàlegs geocèntrics. [Valors i toleràncies](../../evidencies/pas36.2/validacio-transits-ocultacions.md#contactes-de-contrast).
+- [ ] Verificar els contactes geocèntrics en el mateix marc de referència i contrastar separadament els contactes solars per observador amb una font local equivalent.
 - [x] Provar una ocultació d'estrella, un rasant, una conjunció sense contacte, profunditat invertida, absència de cobertura i deduplicació als límits de lots.
 - [x] Provar dia i nit, dos observadors amb circumstàncies diferents, carena sintètica parcial/total, sector sense DEM i cancel·lació.
 - [x] Verificar amb el backend real i Chromium les targetes, els filtres, l'advertiment solar i el salt a data. Desar resultats, temps de consulta i captures reproduïbles a `docs/evidencies/pas36.2/`.
@@ -75,4 +76,4 @@ Extreu o reutilitza la geometria existent del pas 32 abans d'afegir cap càlcul 
 
 ## Treball pendent
 
-- [ ] Completar el contrast independent dels contactes solars amb circumstàncies locals i repetir la visibilitat amb DEM real i el catàleg estel·lar instal·lat.
+- [ ] Repetir la visibilitat amb DEM real i el catàleg estel·lar instal·lat.

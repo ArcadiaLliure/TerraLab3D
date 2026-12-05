@@ -57,7 +57,6 @@ Descriptors + instal·lacions + preferències → selector de capa → view-mode
 
 - [x] Existeixen el paquet `domain/layers`, casos d'ús inicials i entrades separades a les pàgines Cel i Terra.
 - [x] La UI ja pot distingir part de l'estat d'un recurs mitjançant el gestor central.
-- [ ] Disponibilitat, visibilitat, refinament, AOI i preferències encara no formen un contracte complet.
 - [ ] Definir descriptors i estat derivat de capa, amb invariants entre disponibilitat, visibilitat i refinament.
 - [ ] Implementar AOI compartida i selector de cos actiu, amb serialització i validació.
 - [ ] Construir components comuns de llista/card, filtres, feedback, accions massives i resum d'espai.

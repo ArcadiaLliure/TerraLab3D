@@ -65,7 +65,8 @@ Consulta validada → resolució d'actors → generació de candidats mostrejats
 - [x] Definir jerarquia/union d'esdeveniments, criteris de consulta i errors de validació.
 - [x] Extreure del pas 9 primitives comunes de mostreig, bracketing, refinament i separació sense regressar eclipsis.
 - [x] Implementar conjunció i mínim de separació per parelles admeses.
-- [ ] Implementar candidat i validació d'ocultació amb radis aparents i observador explícit.
+- [x] Detectar ocultacions lunars i refinar contactes amb radis aparents i observador explícit. [Abast i proves del Pas 36.2](../../evidencies/pas36.2/validacio-transits-ocultacions.md).
+- [ ] Homologar l'abast general d'ocultacions més enllà de la vertical lunar amb el conjunt complet de dades.
 - [x] Integrar adaptadors observables estàtics i dinàmics amb caches/versionat.
 - [x] Exposar API cancel·lable, paginada/streaming i contractes serialitzables estables.
 
@@ -76,9 +77,9 @@ Una API comuna retorna de manera reproduïble els tipus suportats, manté la pre
 ## Proves i evidències obligatòries
 
 - [ ] Golden fixtures per conjunció, mínim i ocultació, incloent no-esdeveniment.
-- [ ] Vores d'interval, esdeveniment tangencial, múltiples mínims, wrap angular i precisió del refinament.
+- [x] Provar vores d'interval, contactes rasants, múltiples mínims, costura angular i refinament als casos coberts. [Proves de mínims](../../../backend/tests/test_ephemeris_events.py) i [de contactes](../../../backend/tests/test_disc_events.py).
 - [ ] Compatibilitat dels resultats d'eclipsi del pas 9.
-- [ ] Cancel·lació, paginació, cache i absència de productes cartesians accidentals.
+- [x] Provar cancel·lació, paginació, reutilització de memòria cau i absència de consulta cartesiana accidental. [Proves de consulta](../../../backend/tests/test_ephemeris_events.py) i [de descoberta](../../../backend/tests/test_automatic_ephemerides.py).
 - [ ] Taula de golden fixtures amb font i tolerància.
 - [ ] Proves de regressió completes del pas 9.
 - [ ] Traça d'una consulta mixta, paginada i cancel·lada.

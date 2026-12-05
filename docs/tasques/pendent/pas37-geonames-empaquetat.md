@@ -54,7 +54,6 @@ Asset empaquetat verificat → índex espacial per vista → assentaments + comp
 
 - [x] El terreny/DEM ja aporta geometria i el pas 29 aporta classes canòniques, inclosa superfície artificial.
 - [x] El Pas 19 defineix els modes d'observació instrumental (el mode prismàtics s'ha descartat; el zoom visual global i el camp/reticle instrumental en són la referència).
-- [ ] GeoNames filtrat, l'assignació assentament↔taca, la consulta de cims i el sistema de labels no estan implementats.
 - [ ] Fixar versió/font, llicència, feature codes i pipeline reproducible de filtratge GeoNames.
 - [ ] Definir format empaquetat, índex espacial, manifest/checksum i carregador read-only.
 - [ ] Implementar components de taques artificials i assignació punt-dins/proximitat amb política multi-localitat.
