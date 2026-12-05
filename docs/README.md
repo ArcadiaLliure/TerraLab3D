@@ -149,7 +149,7 @@ La taula registra la destinació actual de cadascun dels vuit pendents històric
 | 30 | novetat 27 | Plate solving. |
 | 31 | novetats 30 + 31 | Recomanacions i planificador com una experiència única. |
 | 32 | novetat 32 | Motor general d'efemèrides. |
-| 33 | novetat 33 | Cercador multipestanya. |
+| 33 | novetat 33 | Cercador multipestanya; OpenNGC gestionat inclou M45 i l’annex oficial. |
 | 34 | novetat 34 | Previsualitzacions generades pel renderer. |
 | 35 | novetat 35 | Pestanya d'eclipsis. |
 | 36 | novetat 36 | Esdeveniments propis per cos. |

@@ -159,6 +159,21 @@ class AutomaticEphemerides:
         last_per_pair: dict[tuple[str, str], _Highlight] = {}
         unavailable: set[str] = set()
         actor_key = _fold(actor)
+        # Una cerca de catàleg no ha de refinar tots els mínims del cel.
+        moving_matches = frozenset(
+            ident for ident, label in _NAMES.items()
+            if actor_key in _fold(ident) or actor_key in _fold(label)
+        )
+        fixed_matches = frozenset() if not actor_key else frozenset(
+            ident for ident, target in records.items()
+            if any(actor_key in name for name in target.search_names)
+        )
+        scope = (moving_matches, fixed_matches) if actor_key else None
+        candidate_index = catalog
+        if scope is not None and not moving_matches and catalog is not None:
+            candidate_index = FixedCatalogIndex(
+                (records[ident].observable for ident in sorted(fixed_matches)), version=catalog.version,
+            ) if fixed_matches else None
         skip = offset
         any_covered = False
         # Finestrals fixos: les pàgines i el panell reutilitzen la mateixa
@@ -168,10 +183,13 @@ class AutomaticEphemerides:
             key = (base, observer, version, catalog_version)
             with self._lock:
                 chunk = self._cache.get(key)
+                if chunk is None and scope is not None:
+                    key = (*key, scope)
+                    chunk = self._cache.get(key)
                 if chunk is not None:
                     self._cache.move_to_end(key)
             if chunk is None:
-                chunk = self._build_chunk(base, observer, catalog, records, cancel)
+                chunk = self._build_chunk(base, observer, candidate_index, records, cancel, scope)
                 _check_cancel(cancel)
                 if chunk.unavailable != _MOVING:
                     with self._lock:
@@ -263,6 +281,7 @@ class AutomaticEphemerides:
     def _build_chunk(
         self, base: int, observer: ScientificObserver, catalog: FixedCatalogIndex | None,
         fixed: dict[str, _FixedTarget], cancel: threading.Event,
+        scope: tuple[frozenset[str], frozenset[str]] | None = None,
     ) -> _Chunk:
         active = list(_MOVING)
         times = tuple(range(base - _STEP, base + _CHUNK + 2 * _STEP, _STEP))
@@ -359,10 +378,15 @@ class AutomaticEphemerides:
                 fixed_coordinates, in_twilight,
             ))
 
+        moving_matches, fixed_matches = scope if scope is not None else (frozenset(), frozenset())
+        pairs = tuple(
+            (first, second) for first, second in combinations(active, 2)
+            if scope is None or first in moving_matches or second in moving_matches
+        )
         for i in range(1, len(times) - 1):
             _check_cancel(cancel)
             before, current, after = samples[i - 1 : i + 2]
-            for first, second in combinations(active, 2):
+            for first, second in pairs:
                 distance = [
                     _dot(sample[first].direction_icrf, sample[second].direction_icrf)
                     for sample in (before, current, after)
@@ -379,7 +403,10 @@ class AutomaticEphemerides:
                 span = max(angular_separation_deg(p, q), angular_separation_deg(q, r))
                 bounds = _cone_bounds(q, _FIXED_LIMIT + span + 0.25)
                 for obj in catalog.candidates((bounds,)):
-                    target = fixed[obj.object_id]
+                    ident = obj.object_id
+                    if scope is not None and actor not in moving_matches and ident not in fixed_matches:
+                        continue
+                    target = fixed[ident]
                     if not _peak(*(_dot(direction, target.direction) for direction in (p, q, r))):
                         continue
                     # Cota transversal barata respecte dels dos trams. El
@@ -389,7 +416,7 @@ class AutomaticEphemerides:
                     if _near_arc(target.direction, p, q, target.limit + margin) or _near_arc(
                         target.direction, q, r, target.limit + margin,
                     ):
-                        refine(i, actor, obj.object_id, target)
+                        refine(i, actor, ident, target)
 
         events.sort(key=lambda event: (event.t, event.separation, event.actors))
         return _Chunk(tuple(events), tuple(actor for actor in _MOVING if actor not in active))

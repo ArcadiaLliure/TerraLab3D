@@ -25,3 +25,7 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 - [Catàleg lunar](https://eclipse.gsfc.nasa.gov/LEcat5/LE2001-2100.html): Eclipse Predictions by Fred Espenak and Jean Meeus (NASA's GSFC).
 
 Les dades d'aquests catàlegs es poden reproduir amb el reconeixement de la font que indica cada catàleg. TerraLab3D redistribueix els registres numèrics de màxim, tipus i magnitud amb l'atribució, sense mapes, imatges ni logotips. Les circumstàncies locals es calculen separadament.
+
+## OpenNGC: annex del catàleg de cel profund
+
+[`openngc-addendum-da90466.csv`](https://github.com/mattiaverga/OpenNGC/blob/da90466031b0372c896588b85be6016c617e205b/database_files/addendum.csv) és una còpia sense modificacions d'`addendum.csv` d'OpenNGC, de Mattia Verga i col·laboradors, revisió `da90466031b0372c896588b85be6016c617e205b`. Dades sota [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). [Projecte i atribució originals](https://github.com/mattiaverga/OpenNGC/tree/da90466031b0372c896588b85be6016c617e205b).

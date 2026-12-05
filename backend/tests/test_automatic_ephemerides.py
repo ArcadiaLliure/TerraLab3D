@@ -378,3 +378,33 @@ def test_el_bridge_no_publica_un_resultat_dun_perfil_substituit():
     active = [profile_at(20)]
     sampler = ApparentTrajectorySampler(None, horizon_profile=lambda: active[0])
     asyncio.run(exercise())
+
+
+def test_cerca_freda_m45_mateixa_geometria_i_aliasos_que_el_bloc_general():
+    from types import SimpleNamespace
+    index = FixedCatalogIndex([
+        target("Mel022", 0.4, 0.55, "Pleiades"),
+        target("NGC1432", 0.8, 0.55, "Maia Nebula"),
+    ], version="with-addendum")
+    record = SimpleNamespace(name="Mel022", common_name="Pleiades", messier_nr=45, v_magnitude=1.2)
+    provider = SyntheticProvider()
+    filtered = SkyEventQueries(provider, lambda: (index, (record,)), load_stars=lambda: [])
+    assert filtered.discs is not None
+    assert filtered.discs.highlight_sources("m45", None) == (False, False)
+    assert filtered.discs.highlight_sources("venus", None) == (True, True)
+    assert filtered.discs.highlight_sources("lluna", None) == (False, True)
+
+    from terralab3d.application.apparent_trajectory import VisibilityHorizon
+    horizon = VisibilityHorizon(None, -90)
+
+    row, = run(filtered, actor="M45", horizon=horizon)["rows"]
+    assert row["actors"] == ("moon", "Mel022")
+    assert row["kind"] == "conjunction"
+    calls = provider.calls
+    assert run(filtered, actor="Plèiades", horizon=horizon)["rows"] == [row]
+    assert provider.calls == calls
+
+    unfiltered = AutomaticEphemerides(SyntheticProvider(), lambda: (index, (record,)))
+    all_rows = run(unfiltered, limit=50)["rows"]
+    assert next(event for event in all_rows if event["actors"] == row["actors"])["utc"] == row["utc"]
+    assert all("Mel022" not in event["actors"] for event in run(filtered, actor="NGC 1432", horizon=horizon)["rows"])
