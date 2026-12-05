@@ -18,6 +18,9 @@ from terralab3d.domain.eclipses.temporal import _check_cancel, _coarse_times, _r
 from terralab3d.domain.solar_system.models import ScientificObserver
 from terralab3d.domain.visibility.fixed_catalog_index import FixedCatalogIndex
 from terralab3d.domain.visibility.models import ObservableFamily, ObservableObject
+from terralab3d.domain.visibility.twilight import (
+    apparent_body_magnitude_v, astronomical_night, passes_solar_contrast,
+)
 
 SOLAR_TRANSIT = "solar-transit"
 LUNAR_OCCULTATION = "lunar-occultation"
@@ -131,7 +134,7 @@ class DiscEvents:
         if not rows:
             return None
         stars = tuple(ObservableObject(f"star:{s['key']}", ObservableFamily.STAR, s["main_id"],
-                      right_ascension_deg=s["ra"], declination_deg=s["dec"])
+                      right_ascension_deg=s["ra"], declination_deg=s["dec"], visual_magnitude_v=s["v"])
                       for s in rows if s["v"] <= 6.5)
         return FixedCatalogIndex(stars, version=str(hash(stars)))
 
@@ -359,17 +362,43 @@ class DiscEvents:
     def _visible(self, event, observer, lo, hi, horizon, cancel, *,
                  include_daytime_lunar_occultations: bool = False):
         poses = self._poses(event.pair, observer)
-        require_sun_below_horizon = (
-            event.pair.kind == LUNAR_OCCULTATION and not include_daytime_lunar_occultations
-        )
+        is_lunar = event.pair.kind == LUNAR_OCCULTATION
 
         @lru_cache(maxsize=512)
-        def daylight_at(t):
+        def sun_at(t):
             try:
-                sun = self._load(t, observer, ("sun",)).get("sun")
+                return self._load(t, observer, ("sun",)).get("sun")
             except RuntimeError:
                 return None
-            return None if sun is None else sun.horizontal[1] >= 0
+
+        def daylight_at(t):
+            sun = sun_at(t)
+            return None if sun is None else _horizontal(sun.horizontal)[1] >= 0
+
+        @lru_cache(maxsize=512)
+        def has_contrast(t):
+            sun = sun_at(t)
+            if sun is None:
+                return False
+            sun_altitude = _horizontal(sun.horizontal)[1]
+            if astronomical_night(sun_altitude):
+                return True
+            if not math.isfinite(sun_altitude) or sun_altitude >= 0:
+                return False
+            foreground, background = poses(t)
+            star = event.pair.star
+            for body_id, disc in ((event.pair.foreground, foreground), (event.pair.background, background)):
+                if star is not None and body_id == event.pair.background:
+                    magnitude = star.visual_magnitude_v
+                else:
+                    magnitude = apparent_body_magnitude_v(body_id, disc.equatorial, disc.distance,
+                                                          sun.equatorial, sun.distance)
+                if not passes_solar_contrast(
+                    sun_altitude, _horizontal(disc.horizontal)[1], magnitude, body_id=body_id,
+                    solar_elongation_deg=angular_separation_deg(disc.equatorial, sun.equatorial),
+                ):
+                    return False
+            return True
 
         def at(t, internal=None):
             _check_cancel(cancel)
@@ -394,7 +423,7 @@ class DiscEvents:
                    for disc in (foreground, background)):
                 return None
             visibility = horizon.simultaneous_basis((at(t, internal),))
-            if visibility and require_sun_below_horizon and daylight_at(t) is not False:
+            if visibility and is_lunar and not include_daytime_lunar_occultations and not has_contrast(t):
                 return None
             return visibility
 
@@ -437,6 +466,7 @@ class DiscEvents:
             "visible": True,
             "visibilityBasis": "geometric" if "geometric" in visible_samples or "geometric" in phase_bases else "terrain-sampled",
             "daylight": daylight_at(navigation),
+            **({"solarContrast": "estimated" if has_contrast(navigation) else "geometry-only"} if is_lunar else {}),
             "navigationBody": event.pair.background if event.pair.kind == SOLAR_TRANSIT else "moon",
             "contacts": [{"name": name, "utc": utc(t).isoformat(), "visible": bool(visible) if lo <= t < hi else None,
                           "visibilityBasis": visible} for (name, t, _), visible in zip(event.contacts, phase_bases, strict=True)],

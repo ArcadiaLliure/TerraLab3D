@@ -200,6 +200,8 @@ export function eventCard(event: EphemerisRow, navigate: () => void, compact = f
   detail.textContent = [
     (event.actorNames ?? event.actors.map(id => eventActorNames[id] ?? id)).join(" / "),
     event.daylight == null ? null : event.daylight ? "Diürn (visibilitat geomètrica)" : "Sol sota l’horitzó",
+    event.solarContrast === "estimated" ? "Contrast solar estimat"
+      : event.solarContrast === "geometry-only" && event.daylight !== true ? "Només geometria (contrast insuficient o no verificat)" : null,
     event.value != null && event.unit ? `${event.value.toLocaleString("ca", { maximumFractionDigits: 3 })} ${event.unit === "deg" ? "°" : "km"}` : null,
     localStatus,
   ].filter(Boolean).join(" · ");

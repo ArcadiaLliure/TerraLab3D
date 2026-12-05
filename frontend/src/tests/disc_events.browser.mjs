@@ -11,7 +11,7 @@ const browser = await puppeteer.launch({
 const dialog = "dialog[data-sky-directory]";
 const panel = `${dialog} [role=tabpanel]:not([hidden])`;
 
-try {
+checks: try {
   const page = await browser.newPage();
   await page.setViewport({ width: 1440, height: 900 });
   const errors = [];
@@ -77,9 +77,8 @@ try {
     const lunar = `${panel} [data-event-kind="lunar-occultation"]`;
     assert.equal(await page.$eval(checkbox, el => el.checked), false);
     await search("lunar-occultation", "2026-12-14", "2026-12-14", "44 Cap");
-    await page.waitForSelector(lunar);
-    assert.match(await page.$eval(lunar, el => el.innerText), /44 Cap.*Sol sota l’horitzó/);
-    assert.doesNotMatch(await page.$eval(lunar, el => el.innerText), /15:38/);
+    await page.waitForFunction(s => document.querySelector(s)?.textContent.includes("Cap resultat"), {}, panel);
+    assert.equal(await page.$(lunar), null);
     await page.click(checkbox);
     await search("lunar-occultation", "2026-12-14", "2026-12-14", "44 Cap");
     await page.waitForSelector(lunar);
@@ -102,6 +101,12 @@ try {
   await page.waitForSelector(`${dialog}[open]`, { hidden: true });
   await page.waitForFunction(() =>
     window.__getSelectionController().getState().selectedTarget?.bodyId === "sun", { timeout: 20_000 });
+  if (process.env.TERRALAB_TEST_TWILIGHT_ONLY === "1") {
+    assert.equal(process.env.TERRALAB_TEST_DAYTIME_STAR, "1");
+    assert.deepEqual(errors, []);
+    console.log("Contrast del 44 Cap i excepció del trànsit solar: verificats.");
+    break checks;
+  }
   await page.evaluate(() => {
     window.testLocationConfirmed = false;
     window.testSocket.addEventListener("message", event => {

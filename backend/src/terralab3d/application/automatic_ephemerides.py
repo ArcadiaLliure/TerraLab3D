@@ -22,6 +22,9 @@ from terralab3d.domain.solar_system.models import ScientificObserver
 from terralab3d.domain.visibility.fixed_catalog_index import FixedCatalogIndex
 from terralab3d.domain.visibility.models import ObservableObject
 from terralab3d.domain.visibility.sidereal_coverage import EquatorialBounds
+from terralab3d.domain.visibility.twilight import (
+    apparent_body_magnitude_v, astronomical_night, passes_solar_contrast,
+)
 
 # La conjunció amb el Sol i els eclipsis es consulten per separat.
 _MOVING = tuple(body for body in BODIES if body != "sun")
@@ -57,6 +60,7 @@ class _Highlight:
     kind: str
     horizontal_contacts: tuple[tuple[float, float], tuple[float, float]]
     fixed_coordinates: tuple[float, float] | None = None
+    twilight: bool = False
 
     def to_dict(self) -> dict:
         result = {
@@ -65,6 +69,8 @@ class _Highlight:
             "resolutionSeconds": _RESOLUTION,
             "daylight": False,
         }
+        if self.twilight:
+            result["solarContrast"] = "estimated"
         if self.fixed_coordinates is not None:
             ra, dec = self.fixed_coordinates
             result["fixedActors"] = [{"id": self.actors[1], "raDeg": ra, "decDeg": dec}]
@@ -316,8 +322,22 @@ class AutomaticEphemerides:
                 return
             if sun is None or not math.isfinite(sun.altitude_deg) or sun.altitude_deg >= 0:
                 return
+            in_twilight = not astronomical_night(sun.altitude_deg)
+            if in_twilight and target is not None:
+                # OpenNGC no garanteix contrast superficial durant el crepuscle.
+                return
             state = accurate(t, ids)
             fixed_coordinates = None
+            if in_twilight:
+                for ident in ids:
+                    actor = state[ident]
+                    magnitude = apparent_body_magnitude_v(ident, actor.direction_icrf, actor.distance_km,
+                                                         sun.direction_icrf, sun.distance_km)
+                    if not passes_solar_contrast(
+                        sun.altitude_deg, actor.altitude_deg, magnitude, body_id=ident,
+                        solar_elongation_deg=angular_separation_deg(actor.direction_icrf, sun.direction_icrf),
+                    ):
+                        return
             if target is None:
                 radius = state[first].angular_radius_deg + state[second].angular_radius_deg
                 labels = (_NAMES[first], _NAMES[second])
@@ -336,7 +356,7 @@ class AutomaticEphemerides:
                 other = (apparent.azimuth_deg, apparent.altitude_deg)
             events.append(_Highlight(
                 t, (first, second), labels, keys, separation, kind, (event_contact(state[first]), other),
-                fixed_coordinates,
+                fixed_coordinates, in_twilight,
             ))
 
         for i in range(1, len(times) - 1):

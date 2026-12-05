@@ -236,7 +236,7 @@ class EventDirectoryPage {
     submit.textContent = "Cerca";
     form.append(field("Des de (UTC)", this.start), field("Fins a (inclòs, UTC)", this.end), field("Tipus", this.type));
     if (mode === "discover") form.append(
-      field("Objecte o cos", this.actor), field("Inclou ocultacions lunars diürnes", this.includeDaytimeLunar),
+      field("Objecte o cos", this.actor), field("Inclou ocultacions lunars sense contrast verificat", this.includeDaytimeLunar),
     );
     else form.append(field("Classificació", this.classification), field("Vista local", this.visible));
     this.type.addEventListener("change", () => {
@@ -264,7 +264,7 @@ class EventDirectoryPage {
 
     const hint = document.createElement("p");
     hint.textContent = mode === "discover"
-      ? "Fins a dos anys (vint per a trànsits solars). Els resultats s’actualitzen en canviar els filtres. Només es mostren fenòmens visibles des d’aquí. Els trànsits solars s’hi inclouen de dia. Per defecte, les ocultacions lunars només s’hi mostren si es veu algun tram amb el Sol sota l’horitzó. Si es mostra relleu, només es recomanen fenòmens amb perfil verificat en aquella direcció."
+      ? "Fins a dos anys (vint per a trànsits solars). Els resultats s’actualitzen en canviar els filtres. Només es mostren fenòmens visibles des d’aquí. Els trànsits solars s’hi inclouen de dia. Les aproximacions i les ocultacions lunars també es filtren pel contrast estimat amb la llum solar. Si es mostra relleu, només es recomanen fenòmens amb perfil verificat en aquella direcció."
       : "Fins a cinc anys de simulació. La vista local inclou els eclipsis visibles i les totalitats tapades pel relleu. Desmarca «Vista local» per consultar el catàleg mundial.";
     this.element.append(hint, form, this.status, this.rows, this.more);
   }

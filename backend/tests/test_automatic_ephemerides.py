@@ -42,7 +42,7 @@ class SyntheticProvider:
     def __init__(self):
         self.calls = 0
         self.hide_below_horizon = False
-        self.sun_altitude_deg = -12
+        self.sun_altitude_deg = -20
 
     def event_ephemeris(self, utc, observer, body_ids, *, include_body_orientation=False):
         self.calls += 1
@@ -262,7 +262,7 @@ def test_horitzó_astronòmic_exclou_el_cos_tapat_sense_dem():
     rows = run(service, limit=50)["rows"]
     assert rows and all("venus" not in event["actors"] for event in rows)
 
-def test_descoberta_real_lluna_m4_i_reutilitzacio_amb_openngc():
+def test_descoberta_real_filtra_m4_al_crepuscle_i_reutilitza_openngc():
     """Smoke científic reproduïble amb els recursos reals instal·lats."""
     from terralab3d.infrastructure.adapters.ephemeris.spice_adapter import SpiceEphemerisAdapter
     from terralab3d.infrastructure.adapters.file_assets.solar_system import ManagedSolarSystemAssets
@@ -284,9 +284,10 @@ def test_descoberta_real_lluna_m4_i_reutilitzacio_amb_openngc():
         discovered = run(service, days=30, notableOnly=True, limit=5)
         assert discovered["catalogAvailable"] is True
         assert len(discovered["rows"]) == 5
-        moon_m4 = next(event for event in discovered["rows"] if event["actors"] == ("moon", "NGC6121"))
-        assert moon_m4["utc"].startswith("2026-12-08")
-        assert 0.54 < moon_m4["value"] < 0.61
+        # L'aproximació de M4 que apareixia al desembre no té contrast
+        # superficial comprovat amb la llum del crepuscle.
+        assert not any(event["actors"] == ("moon", "NGC6121") for event in discovered["rows"])
+        assert any("fixedActors" in event for event in discovered["rows"])
         before = provider.event_query_count
         assert run(service, days=30, notableOnly=True, limit=5) == discovered
         assert provider.event_query_count == before

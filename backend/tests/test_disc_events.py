@@ -49,7 +49,7 @@ class SyntheticSky:
         alt = 25.0
         az = 180.0 + (hours - 12) * 10
         sun_alt = (self.sunset_hour - hours if self.sunset_hour is not None
-                   else -10 if self.night else alt)
+                   else -20 if self.night else alt)
         directions = {"moon": (355 + hours * 0.6, 0.05, 0.25, 1e5 if not self.moon_back else 3e8),
                       "venus": (2.2, 0, 0.01, 4e7), "sun": (0, 25, 0.26, 1.5e8)}
         bodies = tuple(
@@ -326,7 +326,7 @@ def test_overview_never_includes_daytime_lunar_occultations():
     assert event["daylight"] is True
 
 
-def test_44_cap_defaults_to_the_part_after_sunset(science):
+def test_44_cap_is_removed_in_twilight_unless_geometry_only_requested(science):
     observer = ScientificObserver(41.212403, 0.807272, 378.5)
     # SIMBAD, HIP 107232 (ICRS J2000), https://simbad.idia.ac.za/simbad/sim-id?Ident=HIP+107232
     star = {"key": "44-cap", "main_id": "* 44 Cap",
@@ -339,12 +339,10 @@ def test_44_cap_defaults_to_the_part_after_sunset(science):
     assert science.provider is not None
     service = SkyEventQueries(science.provider, no_ngc, lambda: [star])
     kwargs = {"start": "2026-12-14", "end": "2026-12-15", "observer": observer, "actor": "44 Cap"}
-    summary, = request(service, "all", channel="overview-events", **kwargs)["rows"]
+    assert request(service, "all", channel="overview-events", **kwargs)["rows"] == []
     for kind in ("all", LUNAR_OCCULTATION):
-        night, = request(service, kind, **kwargs)["rows"]
-        assert night["utc"] == summary["utc"]
-        assert night["daylight"] is False
-        assert night["utc"].startswith("2026-12-14T16:55")
+        assert request(service, kind, **kwargs)["rows"] == []
         event, = request(service, kind, includeDaytimeLunarOccultations=True, **kwargs)["rows"]
         assert event["daylight"] is True
+        assert event["solarContrast"] == "geometry-only"
         assert abs((instant(event["utc"]) - instant("2026-12-14T15:38:25Z")).total_seconds()) < 2

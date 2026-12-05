@@ -61,6 +61,7 @@ export interface EphemerisRow {
   readonly contacts?: readonly { readonly name: string; readonly utc: string; readonly visible?: boolean | null }[];
   readonly visibleSpans?: readonly { readonly startUtc: string; readonly endUtc: string }[];
   readonly daylight?: boolean | null;
+  readonly solarContrast?: "estimated" | "geometry-only";
   readonly navigationBody?: string;
 }
 export interface PreviewBody {

@@ -65,6 +65,7 @@ class ObservableObject:
     right_ascension_deg: float | None = None
     declination_deg: float | None = None
     frame: str = "ICRS"
+    visual_magnitude_v: float | None = None
 
     @property
     def has_apparent_position(self) -> bool:
