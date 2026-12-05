@@ -141,7 +141,7 @@ export class AtmosphereRenderer {
 
   setLunarSky(state: LunarSkyVisualState | null): void {
     this.lunarSky.update(state);
-    this.naturalNightExposure.value = naturalNightLinearExposure(state?.zenithNanoLamberts ?? 0);
+    this.naturalNightExposure.value = naturalNightLinearExposure(state?.adaptationZenithNanoLamberts ?? 0);
   }
 
   setPureColors(enabled: boolean): void {

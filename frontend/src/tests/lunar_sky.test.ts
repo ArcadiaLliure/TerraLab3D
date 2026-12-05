@@ -12,22 +12,30 @@ function assert(condition: unknown, message = "regressió del model lunar"): ass
 
 const up = Math.SQRT1_2;
 const snapshot = {
-  model: "krisciunas-schaefer-v1", extinction: 0.25,
-  directionENU: [0, up, up] as const, scaleNanoLamberts: 15000, zenithNanoLamberts: 1000,
+  model: "krisciunas-schaefer-v2", extinction: 0.25,
+  directionENU: [0, up, up] as const, scaleNanoLamberts: 15000, zenithNanoLamberts: 1000, adaptationZenithNanoLamberts: 600,
 };
 const state = lunarSkyVisualState(snapshot, 1);
 assert(state);
 assert(!lunarSkyVisualState(snapshot, 0));
 assert(!lunarSkyVisualState({ ...snapshot, zenithNanoLamberts: NaN }, 1));
 assert(lunarSkyVisualState(snapshot, .5)?.zenithNanoLamberts === 500);
+assert(lunarSkyVisualState(snapshot, .5)?.adaptationZenithNanoLamberts === 300);
 const moonlessExposure = naturalNightLinearExposure(0);
 assert(moonlessExposure > 0 && moonlessExposure < .001, "el cel natural fosc no és negre");
 assert(naturalNightLinearExposure(NaN) === moonlessExposure);
-const skyExposure = naturalNightLinearExposure(snapshot.zenithNanoLamberts);
+const skyExposure = naturalNightLinearExposure(snapshot.adaptationZenithNanoLamberts);
 assert(skyExposure < moonlessExposure, "l’adaptació no augmenta l’exposició quan el zenit s’aclareix");
 assert(!lunarSkyVisualState({ ...snapshot, extinction: 0.2 }, 1));
 assert(lunarRelativeBrightness(state, 0, up, up) > lunarRelativeBrightness(state, 0, up, -up));
 assert(lunarRelativeBrightness(state, 0, -up, up) === 0);
+const fromZenith = {...state, directionENU: [0, 1, 0] as const};
+const at = (separation: number) => {
+  const rad = separation * Math.PI / 180;
+  return lunarRelativeBrightness(fromZenith, Math.sin(rad), Math.cos(rad), 0);
+};
+assert(at(1) > 3 * at(5) && at(5) > 1.8 * at(10));
+assert(at(0) < at(1) * 1.3, "nucli finit, sense singularitat ni gradient artificial al limbe");
 
 const skyRoot = new Group();
 const atmosphere = new AtmosphereRenderer(skyRoot);

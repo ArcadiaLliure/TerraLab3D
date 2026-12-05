@@ -1,6 +1,6 @@
 """Aportació dispersada de la Lluna en banda V, en nanolamberts.
 
-Model empíric de Krisciunas–Schaefer (1991), amb el terme Mie continu.
+Model empíric de Krisciunas–Schaefer (1991), amb una aurèola Mie contínua i acotada.
 No inclou meteorologia, llum directa, fons artificial ni sensibilitat visual.
 """
 from __future__ import annotations
@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 from terralab3d.domain.atmosphere.models import AtmosphereState
 
-MODEL = "krisciunas-schaefer-v1"
+MODEL = "krisciunas-schaefer-v2"
 SCATTERING_SCALE = 1e6
 REFERENCE_SKY_NL = 34.08 * math.exp(20.7233 - 0.92104 * 21.5)
 VISUAL_EXTINCTION = AtmosphereState().extinction_coefficient
@@ -20,9 +20,22 @@ def airmass(up: float) -> float:
     return 1.0 / math.sqrt(0.04 + 0.96 * min(1.0, max(0.0, up)) ** 2)
 
 
-def angular_scattering(separation_deg: float) -> float:
+def broad_angular_scattering(separation_deg: float) -> float:
     angle = math.radians(separation_deg)
     return 10**5.36 * (1.06 + math.cos(angle) ** 2) + 10 ** (6.15 - separation_deg / 40.0)
+
+
+def angular_scattering(separation_deg: float) -> float:
+    broad = broad_angular_scattering(separation_deg)
+    if separation_deg >= 10.0:
+        return broad
+    # KS91 (19): el perfil exterior no és vàlid dins de 10°. Regularitzem
+    # el terme invers quadràtic a 2°: és una aproximació, no una mesura del limbe.
+    near_mie = 6.2e7 / (separation_deg**2 + 2.0**2)
+    broad_mie = 10 ** (6.15 - separation_deg / 40.0)
+    t = min(1.0, (10.0 - separation_deg) / 4.0)
+    weight = t * t * (3.0 - 2.0 * t)
+    return broad + weight * (near_mie - broad_mie)
 
 
 def sightline_scattering(up: float, extinction: float) -> float:
@@ -44,12 +57,17 @@ class LunarSkyBrightness:
                 * sightline_scattering(direction_enu[1], self.extinction))
 
     def to_dict(self) -> dict[str, object]:
+        zenith_separation = math.degrees(math.acos(min(1.0, self.direction_enu[1])))
+        adaptation = (self.scale_nl * broad_angular_scattering(zenith_separation) / SCATTERING_SCALE
+                      * sightline_scattering(1.0, self.extinction))
         return {
             "model": MODEL,
             "directionENU": self.direction_enu,
             "extinction": self.extinction,
             "scaleNanoLamberts": self.scale_nl,
             "zenithNanoLamberts": self.brightness_nl((0.0, 1.0, 0.0)),
+            # L'aurèola estreta no representa el camp global d'adaptació visual.
+            "adaptationZenithNanoLamberts": adaptation,
         }
 
 

@@ -108,6 +108,10 @@ resident i un fallback visual transparent quan no hi ha autoritat DEM.
 - La geometria DEM no es barreja amb la cobertura categòrica; aquesta
   responsabilitat correspon al Pas 17.
 
+### Ombres locals del relleu
+
+El relleu proper projecta ombres dels llums direccionals solar i lunar quan s'activen les **Ombres locals**. El mapa d'ombres reutilitza les tessel·les detallades existents i exclou els faldons de costura del quadtree; no és un càlcul d'ombra panoràmica ni modifica el perfil d'horitzó. [Comparativa i reproducció](../../evidencies/pas8/ombres-dem-llum-lunar.md).
+
 ### Mesura de referència
 
 La càrrega publica cada tessel·la a mesura que es resol, amb un límit de

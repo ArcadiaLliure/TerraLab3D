@@ -1195,7 +1195,10 @@ function main(): void {
     },
     onBinaryResourceReady(metadata, bufferPayload) {
       if (metadata.role === "terrain_tile") {
-        sceneHost.getDemTerrainLayerRenderer().applyTileResource(metadata, bufferPayload);
+        const terrain = sceneHost.getDemTerrainLayerRenderer();
+        if (terrain.applyTileResource(metadata, bufferPayload) && terrain.isActiveShadowTile(metadata.tileKey)) {
+          sceneHost.getLightingController().invalidateShadowGeometry();
+        }
         return;
       }
       if (metadata.role === "horizon_profile") {

@@ -39,6 +39,7 @@ export interface LunarSkySnapshot {
   readonly extinction: number;
   readonly scaleNanoLamberts: number;
   readonly zenithNanoLamberts: number;
+  readonly adaptationZenithNanoLamberts: number;
 }
 
 export interface SkyEnvironmentSnapshot {

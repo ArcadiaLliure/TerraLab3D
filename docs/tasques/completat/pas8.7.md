@@ -457,6 +457,7 @@ alta eixampla l'aurèola a `5°`.
 - Les qualitats d'ombra són `off`, `low=512`, `medium=1024` i `high=2048`.
 - Les ombres solars tenen prioritat; les lunars queden opcionals/desactivades
   sense desactivar la llum lunar.
+- El relleu DEM proper pot projectar i rebre ombres amb els llums direccionals existents. No es modifica l'escala visual de llum lunar per fer visible l'ombra. Tessel·les de fins a 2.560 m i detall resident, dins del frustum local; la malla panoràmica i els faldons entre tessel·les no projecten ombres. [Validació de les ombres sobre DEM](../../evidencies/pas8/ombres-dem-llum-lunar.md).
 - La shadow camera local es recentra per texels i només s'invalida per direcció,
   canvi de regió, geometria o qualitat.
 

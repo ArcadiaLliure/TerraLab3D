@@ -7,7 +7,7 @@ from terralab3d.domain.atmosphere.calculations import airmass_from_altitude_deg
 from terralab3d.domain.atmosphere.lunar_extinction import lunar_optical_depth_rgb
 from terralab3d.domain.sky_background.lunar_sky_brightness import (
     REFERENCE_SKY_NL,
-    airmass,
+    airmass, angular_scattering, broad_angular_scattering,
     SCATTERING_SCALE,
     estimate_lunar_sky,
 )
@@ -117,3 +117,25 @@ def test_published_mauna_kea_photometry(moon_alt, sky_alt, separation, phase, me
     )
     assert abs(predicted - measured) < abs(predicted * erroneous_direct_ratio - measured)
     assert predicted == pytest.approx(measured, rel=.12)
+
+
+def test_forward_aureole_is_local_bounded_and_does_not_drive_eye_adaptation():
+    assert angular_scattering(0) < angular_scattering(1) * 1.3
+    assert angular_scattering(1) > 3 * angular_scattering(5)
+    assert angular_scattering(5) > 1.8 * angular_scattering(10)
+    assert angular_scattering(9.999) == pytest.approx(angular_scattering(10), rel=5e-5)
+    for angle in (10, 16, 45, 90, 180):
+        assert angular_scattering(angle) == broad_angular_scattering(angle)
+
+    lunar = estimate_lunar_sky(direction(90), magnitude(0), .25, 1)
+    assert lunar is not None
+    state = lunar.to_dict()
+    assert state["zenithNanoLamberts"] > 5 * state["adaptationZenithNanoLamberts"]
+
+
+def test_aureole_matches_scale_of_published_small_angle_reference():
+    # Taula 2 de KS91: fase 30°, Lluna a 30°, direcció 5° més amunt,
+    # k=0,172. La taula publica 7.216 nL; el nucli finit redueix l'estimació.
+    lunar = estimate_lunar_sky(direction(30), magnitude(30), .172, 1)
+    assert lunar is not None
+    assert lunar.brightness_nl(direction(35)) == pytest.approx(7216, rel=.13)

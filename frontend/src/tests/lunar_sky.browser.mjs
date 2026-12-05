@@ -229,8 +229,29 @@ try {
   issue.withoutMoon = await sample("novembre-sense-claror");
   assert(issue.captura > issue["45-graus"] && issue["45-graus"] > issue["90-graus"],
     JSON.stringify(issue));
+  // Mateixa altura de la línia de visió: varia només la distància angular al disc.
+  await page.evaluate(utc => window.__terraLab.bridge.sendSetSimulationTime(utc), instant);
+  await page.waitForFunction(utc => Date.parse(window.lunarTest.authoritative.simulationTime) === Date.parse(utc), {}, instant);
+  await toggle.click();
+  const aureole = {};
+  for (const offset of [2, 5, 15, 25]) {
+    const rad = Math.PI / 180;
+    const elevation = profile.altitude * rad;
+    const azimuth = profile.azimuth + Math.acos(
+      (Math.cos(offset * rad) - Math.sin(elevation) ** 2) / Math.cos(elevation) ** 2,
+    ) / rad;
+    await page.evaluate(pose => window.__terraLab.cameraRig.setPose(pose), {
+      altitudeDeg: profile.altitude, azimuthDeg: azimuth, horizontalFovDeg: 8, rollDeg: 0,
+    });
+    aureole[offset] = await sample("aureola-" + offset + "-graus");
+  }
+  await toggle.click();
+  aureole.withoutMoon = await sample("aureola-desactivada");
+  if (!process.env.TERRALAB_AUREOLE_REFERENCE) {
+    assert(aureole[2] > aureole[5] + 8 && aureole[5] > aureole[15] + 5, JSON.stringify(aureole));
+  }
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({profile, off, on, restored, sameDirection, groundLit, groundDark, low, lowOn, lowOff, sunOn, sunOff, issueMoon, issue}));
+  console.log(JSON.stringify({profile, off, on, restored, sameDirection, groundLit, groundDark, low, lowOn, lowOff, sunOn, sunOff, issueMoon, issue, aureole}));
 } finally {
   await browser.close();
 }
