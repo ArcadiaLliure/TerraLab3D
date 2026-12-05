@@ -87,4 +87,4 @@ Empaqueta i versiona GeoNames com a dada base fora del gestor. Mantén punts nom
 
 ## Treball pendent
 
-- [ ] Completar totes les tasques i evidències d'aquest pas abans de tancar el criteri de sortida.
+Entregar el nomenclàtor GeoNames amb procedència, llicència i representació de localitats i cims.

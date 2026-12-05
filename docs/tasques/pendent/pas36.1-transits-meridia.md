@@ -6,7 +6,7 @@
 
 A **Cel → Efemèrides → Més…**, el tipus **Trànsit pel meridià** mostra el pas del centre de la Lluna o d'un planeta pel meridià superior de l'observador. Cada targeta indica cos, instant UTC, altura i azimut, si és de dia o de nit, i la base de visibilitat. Els trànsits diürns es poden consultar igual que els nocturns. Clicar una targeta fixa el rellotge a l'instant del trànsit i centra el cos amb el mecanisme existent.
 
-El [pas 31](pas31-millor-nit-planificador.md#descripció-funcional) ja anomena aquest fenomen «trànsit pel meridià». Aquest pas és independent de la petició de [trànsits davant del Sol i ocultacions lunars](pas36.2-transits-solars-ocultacions.md). La descoberta actual calcula mínims de separació i solapaments aparents, i la fitxa del pas 36 mostra fites geocèntriques: cap dels dos recorreguts ofereix ara trànsits meridians locals.
+El [pas 31](../completat/pas31-millor-nit-planificador.md#descripció-funcional) ja anomena aquest fenomen «trànsit pel meridià». Aquest pas és independent de la petició de [trànsits davant del Sol i ocultacions lunars](../completat/pas36.2-transits-solars-ocultacions.md). La descoberta actual calcula mínims de separació i solapaments aparents, i la fitxa del pas 36 mostra fites geocèntriques: cap dels dos recorreguts ofereix ara trànsits meridians locals.
 
 ## Fonts a consultar
 
@@ -22,8 +22,8 @@ Oferir la primera consulta local de trànsits meridians a la finestra d'efemèri
 
 **Depèn de:**
 - [Pas 22 — Trajectòries i visibilitat sobre l'horitzó real](../completat/pas22-trajectories-visibilitat.md).
-- [Pas 32 — Motor general d'efemèrides](pas32-motor-efemerides.md), primitives SPICE, mostreig i refinament ja disponibles.
-- [Pas 33 — Cercador d'objectes i efemèrides](pas33-cercador-objectes-efemerides.md), directori compartit i navegació ja disponibles.
+- [Pas 32 — Motor general d'efemèrides](../completat/pas32-motor-efemerides.md), primitives SPICE, mostreig i refinament ja disponibles.
+- [Pas 33 — Cercador d'objectes i efemèrides](../completat/pas33-cercador-objectes-efemerides.md), directori compartit i navegació ja disponibles.
 
 **En depenen:**
 - [Pas 38 — Homologació final](pas38-homologacio-final.md). El càlcul es podrà reutilitzar més endavant al planificador del pas 31, però integrar-hi el diamant no forma part d'aquest lliurament.

@@ -1,6 +1,6 @@
 # Seguiment sideral, PSF i continuïtat de càmera
 
-Correcció del [Pas 5.1](../../../tasques/pendent/pas5.1-cataleg-estellar-simbad.md), 2 de desembre de 2026. Base `739ffef`, branca `integration/navegacio-simbad`, directori habitual `F:/Python/TerraLab3D`. Amplia la [primera correcció fotogràfica](../camera-fotografia/README.md); no crea un worktree ni modifica `main`.
+Correcció del [Pas 5.1](../../../tasques/completat/pas5.1-cataleg-estellar-simbad.md), 2 de desembre de 2026. Base `739ffef`, branca `integration/navegacio-simbad`, directori habitual `F:/Python/TerraLab3D`. Amplia la [primera correcció fotogràfica](../camera-fotografia/README.md); no crea un worktree ni modifica `main`.
 
 ## Causes i transformació
 

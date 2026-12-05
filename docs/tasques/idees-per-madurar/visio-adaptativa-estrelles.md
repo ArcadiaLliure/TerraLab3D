@@ -26,7 +26,7 @@ Alternativa: continuar amb visió física a ull nu i usar els modes instrumental
 
 ## Relacions amb passos existents
 
-- [Pas 5.1 — catàlegs i integritat](../pendent/pas5.1-cataleg-estellar-simbad.md): identitat, disponibilitat, fotometria i profunditat local.
+- [Pas 5.1 — catàlegs i integritat](../completat/pas5.1-cataleg-estellar-simbad.md): identitat, disponibilitat, fotometria i profunditat local.
 - [Pas 7 — atmosfera i Bortle](../completat/pas7.md): límit ambiental de partida.
 - [Pas 19 — modes d'observació](../completat/pas19-modes-optics.md): preservar controls i comportament instrumental.
 

@@ -53,7 +53,7 @@ Des de `frontend/`, s'han compilat amb esbuild i executat les nou suites `naviga
 - [x] Validadors documentals; es conserven únicament les incidències prèvies de 7.1/7.2.
 - [ ] Prova manual del propietari sobre la versió conjunta; no és substituïda pels controls automàtics.
 
-La integració no tanca els criteris científics pendents del [Pas 5.1](../../tasques/pendent/pas5.1-cataleg-estellar-simbad.md), ni amplia l'abast de [navegació i terreny](../navegacio-cel/README.md). Les atribucions i els límits de redistribució es mantenen al [README principal](../../../README.md); no s'incorporen datasets al repositori.
+La integració no tanca els criteris científics pendents del [Pas 5.1](../../tasques/completat/pas5.1-cataleg-estellar-simbad.md), ni amplia l'abast de [navegació i terreny](../navegacio-cel/README.md). Les atribucions i els límits de redistribució es mantenen al [README principal](../../../README.md); no s'incorporen datasets al repositori.
 
 ## Resultats del navegador sobre `d17807a`
 

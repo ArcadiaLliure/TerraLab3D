@@ -25,7 +25,7 @@ Completar la vertical de «gestor de capes cel/terra» de punta a punta, manteni
 ## Dependències
 
 **Depèn de:**
-- [Pas 5.1](pas5.1-cataleg-estellar-simbad.md)
+- [Pas 5.1](../completat/pas5.1-cataleg-estellar-simbad.md)
 - [Pas 24 — Catàleg de recursos i descàrregues persistents](pas24-cataleg-recursos-descarregues.md)
 
 **En depenen:**
@@ -90,4 +90,4 @@ Amplia els models, casos d'ús i components existents amb un contracte comú Cel
 
 ## Treball pendent
 
-- [ ] Completar totes les tasques i evidències d'aquest pas abans de tancar el criteri de sortida.
+Implementar la navegació del gestor de capes amb variants, disponibilitat, focus i selecció AOI; el modal de recursos existent continua sent el punt de reutilització.

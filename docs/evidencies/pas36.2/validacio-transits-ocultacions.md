@@ -1,6 +1,6 @@
 # Validació dels trànsits solars i les ocultacions lunars
 
-[Pas 36.2](../../tasques/pendent/pas36.2-transits-solars-ocultacions.md) · Proves sobre `best_today` amb recursos SPICE gestionats (DE440s, LSK/PCK i kernels de Mart i Saturn), OpenNGC i una carena sintètica per al relleu.
+[Pas 36.2](../../tasques/completat/pas36.2-transits-solars-ocultacions.md) · Proves sobre `best_today` amb recursos SPICE gestionats (DE440s, LSK/PCK i kernels de Mart i Saturn), OpenNGC i una carena sintètica per al relleu.
 
 ## Contactes de contrast
 

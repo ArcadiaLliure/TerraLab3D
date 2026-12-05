@@ -30,7 +30,7 @@ Completar la vertical de «catàleg de recursos i descàrregues persistents» de
 - [Pas 12 — Cerca astronòmica, focus i seguiment](../completat/pas12.md)
 
 **En depenen:**
-- [Pas 5.1](pas5.1-cataleg-estellar-simbad.md)
+- [Pas 5.1](../completat/pas5.1-cataleg-estellar-simbad.md)
 - [Subfita 7.4 — Estimació VIIRS i contrast estel·lar](../completat/estimacio-viirs-contrast-estel-lar.md)
 - [Pas 25 — Gestor de capes Cel/Terra](pas25-gestor-capes.md)
 - [Pas 26 — Vista de recursos del Sistema Solar](pas26-recursos-sistema-solar.md)
@@ -97,4 +97,4 @@ Evoluciona el gestor existent; no en creïs un de paral·lel. Separa recurs, cap
 
 ## Treball pendent
 
-- [ ] Completar totes les tasques i evidències d'aquest pas abans de tancar el criteri de sortida.
+Consolidar el gestor general: cicle transaccional de qualsevol recurs, recuperació després de reiniciar, esquemes persistents i manifests i variants. Les proves de Gaia, SIMBAD i VIIRS cobreixen els recorreguts propis, no tot el contracte del gestor.

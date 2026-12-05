@@ -26,7 +26,7 @@ Completar la vertical de «homologació final, recuperació i rendiment» de pun
 ## Dependències
 
 **Depèn de:**
-- [Pas 5.1](pas5.1-cataleg-estellar-simbad.md)
+- [Pas 5.1](../completat/pas5.1-cataleg-estellar-simbad.md)
 - [Pas 1 — Entorn 3D executable, càmera 360° i bridge Python ↔ Three.js](../completat/pas1.md)
 - [Pas 2 — Ubicació geogràfica de l'observador i orientació local](../completat/pas2.md)
 - [Pas 3 — Rellotge de simulació, temps sideral i moviment visible](../completat/pas3.md)
@@ -35,6 +35,7 @@ Completar la vertical de «homologació final, recuperació i rendiment» de pun
 - [Pas 5 — Camp estel·lar Gaia real, fallback i buffers persistents](../completat/pas5.md)
 - [Pas 6 — Picking estel·lar precís](../completat/pas6.md)
 - [Pas 7 — Cel, atmosfera, contaminació lumínica i Bortle](../completat/pas7.md)
+- [Subfita 7.1-E — Claror lunar](../completat/7.1-e-lluna.md)
 - [Pas 8 — Sol, Lluna i planetes amb posicions i aparença reals](../completat/pas8.md)
 - [Pas 8.5 — Superfície lunar LRO/LOLA, orientació i libració](../completat/pas8.5.md)
 - [Pas 8.6 — Planetes, anells i satèl·lits naturals](../completat/pas8.6.md)
@@ -60,14 +61,15 @@ Completar la vertical de «homologació final, recuperació i rendiment» de pun
 - [Pas 28 — Descobriment de DEM multiproveïdor](pas28-dem-multiproveidor.md)
 - [Pas 29 — Superfície semàntica, TLST i refinament](pas29-superficie-semantica.md)
 - [Pas 30 — Plate solving i comparador foto/simulació](pas30-plate-solving.md)
-- [Pas 31 — “El millor d'aquesta nit” i planificador](pas31-millor-nit-planificador.md)
-- [Pas 32 — Motor general d'efemèrides](pas32-motor-efemerides.md)
-- [Pas 33 — Cercador d'objectes i efemèrides](pas33-cercador-objectes-efemerides.md)
-- [Pas 34 — Miniatures i animacions d'efemèrides](pas34-previsualitzacions-efemerides.md)
-- [Pas 35 — Pestanya d'eclipsis](pas35-pestanya-eclipsis.md)
-- [Pas 36 — Esdeveniments propis de planetes i Lluna](pas36-esdeveniments-objectes.md)
+- [Pas 22.1 — Motor de franges](../completat/pas22.1-motor-visibilitat.md)
+- [Pas 31 — El millor d’aquesta nit](../completat/pas31-millor-nit-planificador.md)
+- [Pas 32 — Motor general d'efemèrides](../completat/pas32-motor-efemerides.md)
+- [Pas 33 — Cercador d'objectes i efemèrides](../completat/pas33-cercador-objectes-efemerides.md)
+- [Pas 34 — Previsualització de discos d’efemèrides](../completat/pas34-previsualitzacions-efemerides.md)
+- [Pas 35 — Pestanya d'eclipsis](../completat/pas35-pestanya-eclipsis.md)
+- [Pas 36 — Esdeveniments propis de planetes i Lluna](../completat/pas36-esdeveniments-objectes.md)
 - [Pas 36.1 — Trànsits pel meridià de la Lluna i els planetes](pas36.1-transits-meridia.md)
-- [Pas 36.2 — Trànsits davant del Sol i ocultacions lunars](pas36.2-transits-solars-ocultacions.md)
+- [Pas 36.2 — Trànsits davant del Sol i ocultacions lunars](../completat/pas36.2-transits-solars-ocultacions.md)
 - [Pas 37 — Nomenclàtor GeoNames empaquetat](pas37-geonames-empaquetat.md)
 
 **En depenen:**
@@ -136,4 +138,9 @@ Tracta aquest pas com una homologació, no com un calaix de noves features. Exec
 ## Treball pendent
 
 - [ ] Tancar l'homologació absoluta traslladada del [Pas 19.1](../completat/pas19.1-apilat-fotografic.md): calibratge comercial Canon 90D / astrometria de Lladurs, variància espacial ESO a l'SNR, quadratura GPU de traces saturades i benchmark global amb càrrega freda de catàlegs.
-- [ ] Completar totes les tasques i evidències d'aquest pas abans de tancar el criteri de sortida.
+- [ ] **Catàlegs (5.1):** ampliar les proves reals de SIMBAD a V > 8, constel·lacions i dobletes; contrastar Meissa, Albireo, Algieba, Shaula i Castor amb el component o sistema correcte. Mesurar cobertura, render/picking, crepuscle, DEM, seguiment i memòria en les mateixes condicions. No redistribuir un snapshot abans de verificar els drets particulars i l’autorització comercial.
+- [ ] **Claror lunar (7.1-E):** comparar fase, altura i separació contra fotometria independent i registrar la incertesa; comprovar el fons, el picking i la continuïtat en un DEM real. Mesurar GPU real amb el mateix camp, catàleg i resolució, distingint-ho de SwiftShader.
+- [ ] **Visibilitat (22.1):** repetir la selecció habitual del mateix objecte i interval a dues ubicacions o cotes amb un DEM real, alternant relleu. Comparar contracte, mostres i transicions amb el lot i comprovar que no es fa passar una reserva plana per un perfil real.
+- [ ] **Efemèrides i eclipsis (32, 35, 36, 36.2):** ampliar la matriu amb el conjunt complet de nuclis, ITRF93, LOLA i DEM real; contrastar contactes topocèntrics amb fonts del mateix lloc i conveni, elongacions/àpsides amb una referència independent i ocultacions amb un catàleg estel·lar instal·lat. Incloure vores i casos tangencials, canvi d’observador i absència de recursos. No confondre màxim mundial amb local, ni contactes geocèntrics amb topocèntrics.
+- [ ] **Seguiment després d’un salt (36.2):** reproduir el timeout a l’alineació de càmera amb la Lluna en el salt a les 20:00 UTC de l’escenari del 21/08/2024. [Resultat de la revisió](../../evidencies/pas38/revisio-tancaments.md).
+- [ ] **Directori i previsualització (33–34):** provar lector de pantalla, scroll i focus amb llistes llargues i respostes fora d’ordre; verificar pèrdua de context, recursos i latència en obrir i tancar el detall de discos.

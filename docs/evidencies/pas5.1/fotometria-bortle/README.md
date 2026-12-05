@@ -1,6 +1,6 @@
 # Diagnòstic i correcció de la fotometria a ull nu
 
-Treball de l'1 de desembre de 2026, sobre `fccee68`, a `integration/navegacio-simbad`. La petició del propietari és corregir poques estrelles, massa febles i poc diferenciades, i verificar els controls i les nou classes Bortle. S'emmarca al render pendent del [Pas 5.1](../../../tasques/pendent/pas5.1-cataleg-estellar-simbad.md), sense reobrir la calibració VIIRS/XOCL.
+Treball de l'1 de desembre de 2026, sobre `fccee68`, a `integration/navegacio-simbad`. La petició del propietari és corregir poques estrelles, massa febles i poc diferenciades, i verificar els controls i les nou classes Bortle. S'emmarca al render pendent del [Pas 5.1](../../../tasques/completat/pas5.1-cataleg-estellar-simbad.md), sense reobrir la calibració VIIRS/XOCL.
 
 ## Caracterització prèvia i decisions
 
@@ -117,4 +117,4 @@ Les passades anterior/posterior de Bortle i la de picking/DPR són superades. La
 
 Fonts primàries consultades: [oracle TerraLab fixat](https://github.com/ArcadiaLliure/TerraLab/blob/1fbcf088a0bfc1f832fc0f2a8ba2808e3e783a7d/TerraLab/render/stars_renderer.py#L1715), [flux de Pogson, SDSS](https://www.sdss4.org/dr16/algorithms/magnitudes/), [article original de Bortle](https://www.skyandtelescope.org/wp-content/uploads/BortleDarkSkyScale.pdf) i [gestió de color de Three.js](https://threejs.org/manual/pages/color-management.html). Les atribucions noves consten també al [README principal](../../../../README.md), dins la secció existent.
 
-Es tanca aquesta fita de pèrdua de fonts, controls i resposta a ull nu. El [Pas 5.1](../../../tasques/pendent/pas5.1-cataleg-estellar-simbad.md) complet continua pendent de les seves altres comprovacions: referències fotomètriques de sistemes múltiples, resposta de traces sense seguiment, permisos de redistribució, homologació general de constel·lacions i estabilitat sostinguda. La resposta visual és una aproximació de pantalla amb contrast comprimit, no una calibració absoluta de monitor o d'agudesa visual individual. No s'ha anticipat el calibratge VIIRS/XOCL ni la visió adaptativa amb zoom.
+Es tanca aquesta fita de pèrdua de fonts, controls i resposta a ull nu. El [Pas 5.1](../../../tasques/completat/pas5.1-cataleg-estellar-simbad.md) complet continua pendent de les seves altres comprovacions: referències fotomètriques de sistemes múltiples, resposta de traces sense seguiment, permisos de redistribució, homologació general de constel·lacions i estabilitat sostinguda. La resposta visual és una aproximació de pantalla amb contrast comprimit, no una calibració absoluta de monitor o d'agudesa visual individual. No s'ha anticipat el calibratge VIIRS/XOCL ni la visió adaptativa amb zoom.

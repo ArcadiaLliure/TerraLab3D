@@ -93,4 +93,4 @@ No pressuposis cap TLST o `mosaic.py` local. Defineix primer el format i l'ontol
 
 ## Treball pendent
 
-- [ ] Completar totes les tasques i evidències d'aquest pas abans de tancar el criteri de sortida.
+Entregar TLST, ontologia i refinament per AOI. Mantenir separada la superfície categòrica ja observable del pas 17.

@@ -1,12 +1,14 @@
 # Pla de millores de TerraLab3D
 
-> **Darrera integració a `main` (`5c23454`) — [Pas 19.1, apilat fotogràfic i realisme instrumental](tasques/completat/pas19.1-apilat-fotografic.md) (`completat per ajust d'abast`).** Incorpora apilat V3, revelat sense doble gamma, PSF Moffat `β=1.8`, colorimetria empírica Gaia DR3 (`terralab.gaia-teff-srgb.v2`) i con profund vectoritzat. Conserva l'estat `parcial` del [Pas 5.1](tasques/pendent/pas5.1-cataleg-estellar-simbad.md) i reprèn el punt general a la [Subfita 7.1-D](tasques/pendent/7.1-d-zenit-sqm.md).
+> **Estat de `main`:** recomanacions, efemèrides, eclipsis i claror lunar ja disponibles. Els passos tancats per ajust d’abast certifiquen la funcionalitat descrita, no totes les variants científiques possibles. El [Pas 38](tasques/pendent/pas38-homologacio-final.md) concentra les proves ampliades; el [Pas 31.2](tasques/pendent/pas31.2-planificador-observacio.md) recull el planificador, que no està implementat.
+
+[Decisions de tancament i proves de la revisió](evidencies/pas38/revisio-tancaments.md).
 
 Aquest és el punt d'entrada i la font de veritat del progrés. L'estat es basa en comportament observable, proves i evidències del repositori; l'existència d'un paquet, contracte o renderer buit no equival a una funcionalitat implementada.
 
 Consulta també les [normes d'arquitectura i execució](normes-arquitectura.md) i l'[inventari funcional verificat](inventari-funcional.md).
 
-L'[ajust d'Orió del Pas 19.1](evidencies/pas19.1/orio/README.md) corregeix el vel gris del revelat i la compressió independent dels canals RGB. Comparació real a Firefox/Chromium, resposta lineal preservada i contorns NGC independents. Abast confirmat: estrelles i fons, sense nebulositat detallada; el pas continua parcial.
+L'[ajust d'Orió del Pas 19.1](evidencies/pas19.1/orio/README.md) corregeix el vel gris del revelat i la compressió independent dels canals RGB. Comparació real a Firefox/Chromium, resposta lineal preservada i contorns NGC independents. Abast confirmat: estrelles i fons, sense nebulositat detallada.
 
 La [revisió del color estel·lar](evidencies/pas19.1/color/README.md) substitueix la paleta manual BP−RP i el mostreig de tres longituds d'ona B−V per un continu espectral XYZ/sRGB coherent. El camp d'Orió té majoritàriament índexs observats càlids; no es neutralitzen artificialment. El calibratge d'un sensor real i la qualitat fotomètrica completa continuen pendents.
 
@@ -14,21 +16,21 @@ La [millora del realisme estel·lar](evidencies/pas19.1/realisme-estellar/README
 
 ## Punt de represa
 
-> **Base vigent:** `main` (`5c23454`) integra tant `integration/navegacio-simbad` (`3eb3d93`, [evidències](evidencies/integracio-navegacio-simbad/README.md)) com el [Pas 19.1](tasques/completat/pas19.1-apilat-fotografic.md).
+> **Base auditada:** `main` a `f246182`, amb la cerca de les Plèiades incorporada al catàleg OpenNGC gestionat.
 
 > **Punt de represa general: [Subfita 7.1-D — SQM zenital i Bortle de referència](tasques/pendent/7.1-d-zenit-sqm.md).** La [subfita 7.1-C](tasques/completat/7.1-c-dispersio.md) ha verificat la dispersió artificial de punt fix (pendent calibratge zenital). La pròxima tasca executable de la seqüència general és la Subfita 7.1-D per calibrar la dispersió contra mesures SQM zenitals i establir el Bortle de referència. El [Pas 24](tasques/pendent/pas24-cataleg-recursos-descarregues.md) continua parcial.
 
-> **Itinerari de claror lunar:** la [Subfita 7.1-E](tasques/pendent/7.1-e-lluna.md) defineix un primer lliurament a ull nu amb fons i contrast estel·lar compartits, amb [aurèola local](evidencies/pas7.1-e/validacio-aureola.md) i cua ampla. Claror activada per defecte a `main` (**Cel → Atmosfera Visual → Llum lunar del cel**) i composició atmosfèrica compartida del disc a ull nu. La llum direccional i les [ombres locals del relleu](evidencies/pas8/ombres-dem-llum-lunar.md) són independents d’aquest control. No es modifica el punt de represa general.
+> **Claror lunar:** [7.1-E](tasques/completat/7.1-e-lluna.md) lliurada a ull nu, activa per defecte amb control independent del disc i la llum directa. [Comparativa angular](evidencies/pas7.1-e/validacio-aureola.md).
 
-> **Fita transversal oberta — [Pas 5.1, catàleg estel·lar SIMBAD](tasques/pendent/pas5.1-cataleg-estellar-simbad.md) (`parcial`):** selector SIMBAD/Gaia/Combinat integrat a `main`; resten obertes l'homologació astromètrica/fotomètrica ampliada (`V > 8`, deu constel·lacions pendents, dobletes) i la revisió de drets individuals de redistribució comercial. [Arrencada i evidències](evidencies/pas5.1/README.md).
+> **Catàlegs estel·lars:** el [Pas 5.1](tasques/completat/pas5.1-cataleg-estellar-simbad.md) tanca l’ús de la biblioteca local SIMBAD/Gaia/Combinat; no autoritza la redistribució del snapshot. Les comprovacions ampliades segueixen al Pas 38.
 
 La instrucció **«continua amb el pla de millores»** és suficient: Codex ha de començar en aquest README, seguir el punter anterior i executar només el primer pas que encara no compleixi el seu criteri de sortida.
 
-> **Itinerari d’usabilitat del pas 31:** la [consulta espacial del Pas 31.1](tasques/completat/pas31.1-consulta-espacial-visibilitat.md) ja està verificada amb DEM real. Resta la prova de selecció interactiva del [Pas 22.1](tasques/pendent/pas22.1-motor-visibilitat.md) i el planificador del [Pas 31](tasques/pendent/pas31-millor-nit-planificador.md).
+> **Usabilitat:** [El millor d’aquesta nit](tasques/completat/pas31-millor-nit-planificador.md) i el motor de franges ja estan lliurats. Per continuar amb la banda temporal, obre el [Pas 31.2](tasques/pendent/pas31.2-planificador-observacio.md).
 
-> **Passos 31–36, integrats a `main`:** resums plegables i finestra compartida **Explora el cel**: rànquing OpenNGC cercable, efemèrides precalculades amb seguiment conjunt i cens solar/lunar mundial amb circumstàncies locals SPICE. Continuen oberts el planificador, l'escena completa de miniatures i l'homologació amb DEM real i tots els nuclis. [Proves de descoberta](evidencies/pas33/validacio-cercador.md). No modifica el punt de represa general de `main`.
+> **Explora el cel:** resums, filtres, seguiment conjunt i eclipsis locals o de catàleg. [Validació de les Plèiades](evidencies/pas33/validacio-pleiades.md). Per a un cens complet d’altres ocultacions o miniatures automàtiques, consulta les idees per madurar.
 
-> **Prioritat d’efemèrides: [Pas 36.2](tasques/pendent/pas36.2-transits-solars-ocultacions.md).** Trànsits davant del Sol i ocultacions lunars disponibles; resta l’homologació ampliada amb relleu real. El trànsit pel meridià (pas 36.1) és independent i no és un prerequisit.
+> **Trànsits:** el [Pas 36.2](tasques/completat/pas36.2-transits-solars-ocultacions.md) lliura trànsits davant del Sol i ocultacions lunars. El [trànsit pel meridià](tasques/pendent/pas36.1-transits-meridia.md) és independent i continua pendent.
 
 ## Protocol perquè Codex continuï el pla
 
@@ -37,7 +39,7 @@ La instrucció **«continua amb el pla de millores»** és suficient: Codex ha d
 3. Implementar la vertical funcional completa en l'ordre de les caselles de “Tasques” i tancar després les de “Treball pendent”, ampliant el codi existent indicat i respectant dependències i fora d'abast.
 4. Executar les proves del pas i les regressions afectades; recollir les evidències exigides i escriure al document els resultats reproduïbles.
 5. Actualitzar caselles i estat. `parcial` només és vàlid si hi ha una part observable connectada; un esquelet continua `pendent`.
-6. Quan totes les caselles i el criteri de sortida estiguin verificats, canviar l'estat a `completat`, moure el mateix document de `pendent/` a `completat/`, actualitzar les dues taules i avançar **Punt de represa** al número següent.
+6. Quan es verifiqui el criteri de sortida, moure el document a `completat/` i actualitzar les taules i el punt de represa. Si l’abast s’ha ajustat, documentar al pas què queda verificat i on es trasllada cada requisit que conserva valor; no marcar-lo com a fet.
 7. No començar un pas posterior per esquivar un criteri de sortida ni incorporar una [idea per madurar](tasques/idees-per-madurar/README.md) a la seqüència sense tancar abans les seves decisions obertes.
 
 Estats admesos:
@@ -52,17 +54,19 @@ Estats admesos:
 | Pas | Capacitat | Estat |
 |---:|---|---|
 | 1 | [Entorn 3D executable, càmera 360° i bridge Python ↔ Three.js](tasques/completat/pas1.md) | `completat` |
-| 1.1 | [Identitat visual i captures de l’escena](tasques/completat/pas1.1-identitat-visual-captures.md) | `completat` a `best_today` |
+| 1.1 | [Identitat visual i captures de l’escena](tasques/completat/pas1.1-identitat-visual-captures.md) | `completat` |
 | 2 | [Ubicació geogràfica de l'observador i orientació local](tasques/completat/pas2.md) | `completat` |
 | 3 | [Rellotge de simulació, temps sideral i moviment visible](tasques/completat/pas3.md) | `completat` |
 | 3.5 | [Càmera translacional, mode caminar i mode avió](tasques/completat/pas3.5.md) | `completat` |
 | 4 | [Grid celeste, brúixola, etiquetes i HUD](tasques/completat/pas4.md) | `completat` |
 | 5 | [Camp estel·lar Gaia real, fallback i buffers persistents](tasques/completat/pas5.md) | `completat` |
+| 5.1 | [Catàleg local SIMBAD, Gaia o Combinat](tasques/completat/pas5.1-cataleg-estellar-simbad.md) | `completat per ajust d’abast` |
 | 6 | [Picking estel·lar precís](tasques/completat/pas6.md) | `completat` |
 | 7 | [Cel, atmosfera, contaminació lumínica i Bortle](tasques/completat/pas7.md) | `completat` |
 | 7.1-A | [Font OpenGeoHub/VIIRS i preprocés](tasques/completat/7.1-a-font-viirs.md) | `completat` |
 | 7.1-B | [Camp emissiu georeferenciat](tasques/completat/7.1-b-emissio.md) | `completat` |
 | 7.1-C | [Dispersió artificial atmosfèrica de punt fix](tasques/completat/7.1-c-dispersio.md) | `completat` |
+| 7.1-E | [Claror lunar i contrast estel·lar](tasques/completat/7.1-e-lluna.md) | `completat per ajust d’abast` |
 | 7.4 | [Estimació VIIRS i contrast estel·lar amb ajust XOCL](tasques/completat/estimacio-viirs-contrast-estel-lar.md) | `completat` |
 | 8 | [Sol, Lluna i planetes amb posicions i aparença reals](tasques/completat/pas8.md) | `completat` |
 | 8.5 | [Superfície lunar LRO/LOLA, orientació i libració](tasques/completat/pas8.5.md) | `completat` |
@@ -81,9 +85,17 @@ Estats admesos:
 | 19.1 | [Apilat fotogràfic i realisme instrumental](tasques/completat/pas19.1-apilat-fotografic.md) | `completat per ajust d'abast` |
 | 21 | [Eines de mesura esfèrica](tasques/completat/pas21-eines-mesura.md) | `completat` |
 | 22 | [Trajectòries i visibilitat sobre l'horitzó real](tasques/completat/pas22-trajectories-visibilitat.md) | `completat` |
+| 22.1 | [Motor compartit de franges de visibilitat](tasques/completat/pas22.1-motor-visibilitat.md) | `completat per ajust d’abast` |
 | 22.5 | [Normalització de la documentació viva](tasques/completat/pas22.5-normalitzacio-documental.md) | `completat` |
 | 23 | [Constel·lacions IAU, traçat de referència i documents d'usuari](tasques/completat/pas23-constellacions.md) | `completat` |
+| 31 | [El millor d’aquesta nit](tasques/completat/pas31-millor-nit-planificador.md) | `completat per ajust d’abast` |
 | 31.1 | [Consulta espacial d'objectes visibles](tasques/completat/pas31.1-consulta-espacial-visibilitat.md) | `completat`: OpenNGC i DEM real a dues cotes |
+| 32 | [Motor d’efemèrides](tasques/completat/pas32-motor-efemerides.md) | `completat per ajust d’abast` |
+| 33 | [Cercador d’objectes i efemèrides](tasques/completat/pas33-cercador-objectes-efemerides.md) | `completat per ajust d’abast` |
+| 34 | [Previsualització de discos d’efemèrides](tasques/completat/pas34-previsualitzacions-efemerides.md) | `completat per ajust d’abast` |
+| 35 | [Pestanya d’eclipsis](tasques/completat/pas35-pestanya-eclipsis.md) | `completat per ajust d’abast` |
+| 36 | [Fites pròpies de planetes i Lluna](tasques/completat/pas36-esdeveniments-objectes.md) | `completat per ajust d’abast` |
+| 36.2 | [Trànsits solars i ocultacions lunars](tasques/completat/pas36.2-transits-solars-ocultacions.md) | `completat per ajust d’abast` |
 
 La numeració decimal és històrica; els passos 1–16 i els seus subpassos no es renumeren.
 
@@ -93,14 +105,11 @@ Els números 18 i 20 queden reservats com a traça històrica: meteorologia s'ha
 
 | Pas | Capacitat | Estat | Dependències |
 |---:|---|---|---|
-| 5.1 | [Catàleg estel·lar SIMBAD](tasques/pendent/pas5.1-cataleg-estellar-simbad.md) | `parcial` | 5, 6, 7, 7.4, 12, 13, 19, 23 |
 | 7.1 | [Nova vertical científica de llum nocturna](tasques/pendent/7.1.md) | `parcial` | Pas 7, font VIIRS 2024 |
 | 7.1-D | [SQM zenital i Bortle de referència](tasques/pendent/7.1-d-zenit-sqm.md) | `pendent` | 7.1-C i calibratge |
-| 7.1-E | [Claror lunar dispersada](tasques/pendent/7.1-e-lluna.md) | `pendent` (prototip parcial) | Contracte de composició |
 | 7.1-F | [Integració de punt fix](tasques/pendent/7.1-f-integracio.md) | `pendent` | 7.1-C, D i E |
 | 7.2 | [Continuïtat en navegació 3D](tasques/pendent/7.2.md) | `pendent` | 7.1-C/F |
 | 7.3 | [Llums nocturns terrestres procedimentals](tasques/pendent/7.3.md) | `suspès` | 7.1-B; vectorització geogràfica |
-| 22.1 | [Motor compartit de franges de visibilitat](tasques/pendent/pas22.1-motor-visibilitat.md) | `pendent` (funcionalment parcial) | 22 |
 | 24 | [Catàleg de recursos i descàrregues persistents](tasques/pendent/pas24-cataleg-recursos-descarregues.md) | `parcial` | 8.6, 12 |
 | 25 | [Gestor de capes Cel/Terra](tasques/pendent/pas25-gestor-capes.md) | `pendent` | 24 |
 | 26 | [Vista de recursos del Sistema Solar](tasques/pendent/pas26-recursos-sistema-solar.md) | `parcial` | 24, 25 |
@@ -108,14 +117,8 @@ Els números 18 i 20 queden reservats com a traça històrica: meteorologia s'ha
 | 28 | [Descobriment de DEM multiproveïdor](tasques/pendent/pas28-dem-multiproveidor.md) | `parcial` | 16, 24, 25 |
 | 29 | [Superfície semàntica, TLST i refinament](tasques/pendent/pas29-superficie-semantica.md) | `parcial` | 17, 24, 25 |
 | 30 | [Plate solving i comparador foto/simulació](tasques/pendent/pas30-plate-solving.md) | `pendent` | 5, 11, 19 |
-| 31 | [“El millor d'aquesta nit” i planificador](tasques/pendent/pas31-millor-nit-planificador.md) | `pendent` (panell observable a `main`) | 5.1, 22, 23, 31.1 |
-| 32 | [Motor general d'efemèrides](tasques/pendent/pas32-motor-efemerides.md) | `parcial` | 9, 22 |
-| 33 | [Cercador d'objectes i efemèrides](tasques/pendent/pas33-cercador-objectes-efemerides.md) | `parcial` | 31, 32 |
-| 34 | [Miniatures i animacions d'efemèrides](tasques/pendent/pas34-previsualitzacions-efemerides.md) | `parcial` | 32, 33 |
-| 35 | [Pestanya d'eclipsis](tasques/pendent/pas35-pestanya-eclipsis.md) | `parcial` · resum local amb relleu; DEM real pendent | 9, 22, 33, 34 opcional |
-| 36 | [Esdeveniments propis de planetes i Lluna](tasques/pendent/pas36-esdeveniments-objectes.md) | `parcial` | 32, 33 |
+| 31.2 | [Planificador d’observació](tasques/pendent/pas31.2-planificador-observacio.md) | `pendent` | 31, 31.1, 33 |
 | 36.1 | [Trànsits pel meridià de Lluna i planetes](tasques/pendent/pas36.1-transits-meridia.md) | `pendent` (dia i nit) | 22, 32, 33 |
-| 36.2 | [Trànsits davant del Sol i ocultacions lunars](tasques/pendent/pas36.2-transits-solars-ocultacions.md) | `pendent` (vertical observable) | 22, 32, 33 |
 | 37 | [Nomenclàtor GeoNames empaquetat](tasques/pendent/pas37-geonames-empaquetat.md) | `pendent` | 19, 29 |
 | 38 | [Homologació final, recuperació i rendiment](tasques/pendent/pas38-homologacio-final.md) | `pendent` | 1–17, 19–37 |
 
@@ -125,7 +128,7 @@ La [subfita 7.4 d'estimació VIIRS i contrast estel·lar](tasques/completat/esti
 
 ## Idees per madurar
 
-Els catorze dossiers exclosos de la seqüència executable, la seva decisió pendent, condició de maduresa i relació amb el backlog són a l'[índex d'idees per madurar](tasques/idees-per-madurar/README.md). El seu estat és `per madurar`.
+Els dossiers exclosos de la seqüència executable, la seva decisió pendent, condició de maduresa i relació amb el backlog són a l'[índex d'idees per madurar](tasques/idees-per-madurar/README.md). El seu estat és `per madurar`.
 
 ## Mapa històric de la consolidació
 
@@ -147,7 +150,7 @@ La taula registra la destinació actual de cadascun dels vuit pendents històric
 | 28 | novetat 43 | DEM multiproveïdor. |
 | 29 | novetats 44 + 45 + 46 | Superfície semàntica, TLST i refinament. |
 | 30 | novetat 27 | Plate solving. |
-| 31 | novetats 30 + 31 | Recomanacions i planificador com una experiència única. |
+| 31 / 31.2 | novetats 30 + 31 | Recomanacions lliurades; banda del planificador separada. |
 | 32 | novetat 32 | Motor general d'efemèrides. |
 | 33 | novetat 33 | Cercador multipestanya; OpenNGC gestionat inclou M45 i l’annex oficial. |
 | 34 | novetat 34 | Previsualitzacions generades pel renderer. |

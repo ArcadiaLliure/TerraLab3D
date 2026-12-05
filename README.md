@@ -84,6 +84,10 @@ Les seves posicions s’actualitzen segons la ubicació, la data i l’hora sele
 Els recursos científics i les textures es resolen des de la biblioteca indicada
 per `data_location.json`; no es dupliquen dins del repositori.
 
+### Recomanacions i efemèrides
+
+Al panell **Cel**, **El millor d'aquesta nit** mostra cinc recomanacions segons l'observador. **Més…** obre **Explora el cel**, amb el rànquing cercable, les efemèrides i els eclipsis. «M45» i «Plèiades» resolen el cúmul Melotte 22 del catàleg OpenNGC, no la nebulosa de Maia (NGC 1432). Les targetes d'efemèrides salten a l'instant i ressalten els participants resolubles. La banda del planificador encara no està disponible. Vegeu el [manual d'observació](docs/MANUAL.md) i l'[inventari funcional](docs/inventari-funcional.md).
+
 ### Eclipsis i trajectòries aparents
 
 TerraLab3D calcula amb SPICE la geometria topocèntrica dels eclipsis solars,

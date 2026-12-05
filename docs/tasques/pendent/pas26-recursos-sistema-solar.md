@@ -84,4 +84,4 @@ Construeix aquesta vista sobre el catàleg dels passos 24–25 i els actius del 
 
 ## Treball pendent
 
-- [ ] Completar totes les tasques i evidències d'aquest pas abans de tancar el criteri de sortida.
+Implementar la navegació unificada per planeta i satèl·lit amb recursos i dependències. Les textures residents no substitueixen aquest recorregut.

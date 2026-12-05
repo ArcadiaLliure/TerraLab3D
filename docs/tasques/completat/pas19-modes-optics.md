@@ -12,7 +12,7 @@
 - [x] Snapshot científic autoritatiu després de l'arrencada i de cada mutació vàlida; els borradors locals no alteren geometria ni resultats abans de l'acceptació.
 - [x] Perfils personals i selecció persistents en JSON atòmic; l'arrencada sempre torna a `eye`.
 - [x] Càmera amb `ReferenceCameraModel` V2 d'exposició única, explícit i separat de qualsevol futura magnitud visual telescòpica; V1 es conserva com a oracle històric.
-- [x] Profunditat local out-of-core, deduplicació, top-N global incremental, cancel·lació i recurs estable. La [correcció del Pas 5.1](../pendent/pas5.1-cataleg-estellar-simbad.md) substitueix l'interval fix inicial `(8, photometricLimit]` per identitats residents i cobertura del catàleg, estén les consultes als tres modes i sincronitza revisions en recarregar. [Verificació i límits fotomètrics oberts](../../evidencies/pas5.1/biblioteca-profunditat/README.md).
+- [x] Profunditat local out-of-core, deduplicació, top-N global incremental, cancel·lació i recurs estable. La [correcció del Pas 5.1](pas5.1-cataleg-estellar-simbad.md) substitueix l'interval fix inicial `(8, photometricLimit]` per identitats residents i cobertura del catàleg, estén les consultes als tres modes i sincronitza revisions en recarregar. [Verificació i límits fotomètrics oberts](../../evidencies/pas5.1/biblioteca-profunditat/README.md).
 - [x] Cons profunds, revisions, cancel·lació i picking per connexió, amb protocol 3 i alliberament en desconnectar. L'arrencada del servidor és en ull nu; obrir o reconnectar una vista rep el mode vigent i no el canvia per a les altres. La configuració instrumental continua compartida. [Seguiment i prova Chrome–Firefox simultània](../../evidencies/pas5.1/seguiment-continu/README.md).
 - [x] Ownership de traces `explicitSession > cameraPreview > none`, amb recuperació automàtica de la preview.
 
@@ -33,7 +33,7 @@ Completar la vertical funcional de «modes d'observació: ull nu, càmera fotogr
 
 **En depenen:**
 - [Pas 19.1 — Apilat fotogràfic i realisme instrumental](pas19.1-apilat-fotografic.md).
-- [Pas 5.1](../pendent/pas5.1-cataleg-estellar-simbad.md)
+- [Pas 5.1](pas5.1-cataleg-estellar-simbad.md)
 - [Subfita 7.4 — Estimació VIIRS i contrast estel·lar](estimacio-viirs-contrast-estel-lar.md)
 - [Pas 30 — Plate solving i comparador foto/simulació](../pendent/pas30-plate-solving.md)
 - [Pas 37 — Nomenclàtor GeoNames empaquetat](../pendent/pas37-geonames-empaquetat.md)

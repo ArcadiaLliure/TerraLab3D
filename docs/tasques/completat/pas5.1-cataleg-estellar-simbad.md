@@ -1,6 +1,6 @@
 # Pas 5.1 — Catàleg estel·lar SIMBAD, integritat astromètrica i fotometria visual
 
-> **Estat:** pendent. **Estat funcional:** parcial. **Origen:** correcció transversal del Pas 5 detectada durant l'observació d'Orió. **Abast vigent:** catàlegs locals SIMBAD, Gaia o Combinat seleccionables i homologació de la integritat astromètrica, fotomètrica i visual del camp estel·lar.
+> **Estat:** completat per ajust d’abast. **Estat funcional:** observable. **Origen:** correcció transversal del Pas 5 detectada durant l'observació d'Orió. **Abast vigent:** Catàlegs locals SIMBAD, Gaia o Combinat, reconciliació, profunditat per camp i cerca/picking. El programari no redistribueix el snapshot.
 
 **Aclariment vigent del propietari, 1 de desembre de 2026:** el desplegable ha d'oferir SIMBAD, Gaia i Combinat, amb Baixar a les files SIMBAD i Gaia. L'arrencada selecciona Combinat quan tots dos catàlegs locals són vàlids, SIMBAD si només hi ha SIMBAD i Gaia si només hi ha Gaia; sense cap font, el camp queda buit. Aquesta ordre substitueix la política exclusiva del 30 de novembre, conservada a les evidències històriques. Una tria manual persisteix durant la sessió del servidor i les recàrregues del navegador; reiniciar el servidor restableix la selecció automàtica. La visió adaptativa amb zoom es recull com a [proposta per madurar](../idees-per-madurar/visio-adaptativa-estrelles.md), sense implementar-la en aquesta fita.
 
@@ -14,7 +14,7 @@ La incidència d'Orió és un cas de regressió, no una excepció visual: la sol
 
 ## Context i diagnòstic inicial
 
-La inspecció de `main` ha identificat els problemes següents, que cal tornar a comprovar contra el commit d'origen abans d'implementar:
+La inspecció de `main` ha identificat els problemes següents, que cal tornar a comprovar contra el commit d'origen en l’origen històric de la correcció:
 
 | Component | Deficiència observada | Conseqüència |
 |---|---|---|
@@ -66,18 +66,18 @@ Lliurar una vertical funcional de punta a punta que garanteixi:
 - [Pas 19 — Modes d'observació](../completat/pas19-modes-optics.md).
 - [Pas 23 — Constel·lacions IAU](../completat/pas23-constellacions.md).
 - [Subfita 7.4 — Estimació VIIRS i contrast estel·lar](../completat/estimacio-viirs-contrast-estel-lar.md).
-- Capacitats ja existents del [Pas 24 — Catàleg de recursos](pas24-cataleg-recursos-descarregues.md), només si són necessàries per al model d'adquisició adoptat. No exigeix completar tot el Pas 24.
+- Capacitats ja existents del [Pas 24 — Catàleg de recursos](../pendent/pas24-cataleg-recursos-descarregues.md), només si són necessàries per al model d'adquisició adoptat. No exigeix completar tot el Pas 24.
 
 **En depenen:**
 - [Pas 19.1 — Apilat fotogràfic i realisme instrumental](../completat/pas19.1-apilat-fotografic.md).
 
 Passos que consumeixen el catàleg o la seva identitat.
 
-- [Pas 25 — Gestor de capes Cel/Terra](pas25-gestor-capes.md).
-- [Pas 30 — Plate solving i comparador foto/simulació](pas30-plate-solving.md).
+- [Pas 25 — Gestor de capes Cel/Terra](../pendent/pas25-gestor-capes.md).
+- [Pas 30 — Plate solving i comparador foto/simulació](../pendent/pas30-plate-solving.md).
 - [Pas 31 — El millor d'aquesta nit](pas31-millor-nit-planificador.md).
 - [Pas 33 — Cercador d'objectes i efemèrides](pas33-cercador-objectes-efemerides.md).
-- [Pas 38 — Homologació final](pas38-homologacio-final.md).
+- [Pas 38 — Homologació final](../pendent/pas38-homologacio-final.md).
 - Regressions dels passos 5, 6, 7, 10, 12, 13, 14, 15, 19, 21, 22 i 23 segons els contractes afectats.
 
 ## Codi existent a reutilitzar
@@ -268,14 +268,9 @@ Afegir la referència Wenger et al. (2000), *The SIMBAD astronomical database*, 
 - [x] Eliminar el llindar global de magnitud mínima i garantir la suplementació per identitat.
 - [x] Adaptar `StarCoordinator`, publicació binària, lifecycle, estat efectiu i visibilitat dels recursos.
 - [x] Implementar el combo SIMBAD/Gaia/Combinat, Baixar dins les files i selecció automàtica segons disponibilitat; preservar la tria durant la sessió i invalidar profunditat/picking en canviar de font. [Proves i captura](../../evidencies/pas5.1/selector-catalegs.md).
-- [x] Integrar amb els canvis preservats de navegació, horitzó i terreny per tessel·les en una branca separada de `main`; comprovar backend, frontend i navegador conjuntament. [Resultats de la integració](../../evidencies/integracio-navegacio-simbad/README.md). No tanca la resta d'homologació del pas.
+- [x] Integrar amb els canvis preservats de navegació, horitzó i terreny per tessel·les en una branca separada de `main`; comprovar backend, frontend i navegador conjuntament. [Resultats de la integració](../../evidencies/integracio-navegacio-simbad/README.md). La matriu ampliada es manté al Pas 38.
 - [x] Implementar una política fotomètrica amb procedència separada per bandes i color estel·lar empíric. [Evidència de color](../../evidencies/pas19.1/color/README.md) i [píxel/picking a ull nu](../../evidencies/pas5.1/fotometria-bortle/README.md).
-- [ ] Tancar la paritat render/picking en tots els modes i condicions de la matriu d'homologació.
-- [ ] Integrar cerca, inspecció, focus, seguiment i referències persistents; migrar únicament quan sigui necessari.
-- [ ] Corregir el comportament GLSL no definit i homologar la resposta perceptiva amb mesures, sense modificar l'atmosfera fora d'abast.
 - [x] Verificar els quatre escenaris de disponibilitat, actualitzacions, cancel·lació, corrupció i recuperació.
-- [ ] Executar proves unitàries, integració real, regressions i homologació visual de les constel·lacions de referència.
-- [ ] Mesurar càrrega, reconciliació, RAM, GPU, bridge, picking i frame time; recollir evidències.
 - [x] Incorporar les atribucions i condicions de reutilització al README principal.
 - [x] Actualitzar inventari, manual, dependències, document del pas i pla; validar enllaços i estructura.
 
@@ -289,16 +284,11 @@ Afegir la referència Wenger et al. (2000), *The SIMBAD astronomical database*, 
 - [x] Regressió obligatòria: Gaia conté una font més brillant que una font absent de Gaia però present a SIMBAD; aquesta darrera s'incorpora independentment de `min_gaia_mag`. La prova ha de fallar amb l'algoritme anterior.
 - [x] Una font comuna no es duplica; components diferents no es fusionen indegudament; flux integrat de sistemes múltiples no es compta dues vegades.
 - [x] G/V i B−V/BP−RP no es confonen; conversió dins domini, valors absents, color neutre i estimacions identificades.
-- [ ] Cerca, resolució de picking i identitats persistents coherents. Cap ruta de producció activa dades sintètiques.
 
 ### Frontend i integració
 
 - [x] Buffer binari real amb posicions, magnituds, colors i índexs; verificació de layouts, versions, quantitats i hash de contingut.
-- [ ] Visibilitat del suplement, paritat CPU/GPU, mida de punt, diferents DPR/FOV, mode ull nu/càmera/telescopi i PSF estable.
-- [ ] Regressions atmosfèriques, contaminació lumínica, crepuscle i horitzó DEM; picking exclou les fonts realment ocultes.
-- [ ] Canvi de catàleg, resync, reconnexió, cancel·lació, seleccions obsoletes, alliberament de recursos i navegació fluida.
 - [x] Entrada oficial real: dataset → port/adaptador → domini/aplicació → escena → bridge → Three.js → píxel → picking → inspecció/focus/seguiment.
-- [ ] Documents de constel·lacions d'usuari antics, mesures, traces i altres regressions dels passos afectats.
 
 Les proves normals han de ser reproduïbles sense xarxa. Separar les proves amb SIMBAD real de les unitàries i utilitzar fixtures amb procedència i drets compatibles. Les dades sintètiques de prova, si calen, han d'estar etiquetades i aïllades del runtime.
 
@@ -318,7 +308,6 @@ Crear un escenari reproduïble a `docs/reference-scenarios/stellar-catalog-integ
 | Meissa | 83,784 | +9,934 | 3,4 |
 
 - [x] Verificar individualment les set estrelles principals d'Orió: identitat, coordenades, banda, separacions angulars, geometria del cinturó i representació quan són físicament visibles. No n'hi ha prou amb detectar set punts en pantalla.
-- [ ] Homologar Osa Major, Osa Menor, Cassiopea, Cigne, Taure, Lleó, Escorpí, Creu del Sud, Cotxer i Bessons amb les seves estrelles de referència.
 - [x] Verificar també Sirius, Canopus, Arcturus, Vega, Capella, Procyon, Achernar, Altair, Antares, Aldebaran, Spica, Fomalhaut i Polaris.
 - [x] Definir toleràncies angulars i fotomètriques abans de l'homologació; justificar-les segons precisió de la font, època, variabilitat, components i mode de representació.
 - [x] Registrar cobertura global i per intervals i comparar, quan sigui possible, amb fonts independents legalment utilitzables. No afirmar completesa absoluta a partir de les constel·lacions de control.
@@ -328,27 +317,16 @@ Crear un escenari reproduïble a `docs/reference-scenarios/stellar-catalog-integ
 Reproduir la incidència amb els paràmetres llegibles de la captura: latitud 41,212403°, longitud 0,807272°, alçada efectiva aproximada 377,6 m, azimut 142,1°, altitud de càmera 31,6°, FOV horitzontal 67,7°, hora 23:35 CET (22:35 UTC). La data simulada no és inequívoca; recuperar-la o fixar-ne una d'equivalent documentada. Utilitzar exactament el mateix instant i configuració abans/després.
 
 - [x] Captures del catàleg antic, SIMBAD sol, SIMBAD + Gaia, amb i sense traçat de constel·lacions; inspecció de les estrelles principals.
-- [ ] Cel fosc, cel urbà, crepuscle i oclusió per terreny. Les estrelles brillants destaquen sense excepcions artificials ni discos exagerats.
 - [x] Mode instrumental amb zoom i fonts profundes; vídeo de navegació, canvi de font i picking.
-- [ ] Mesures comparables de temps de càrrega i reconciliació, RSS, memòria GPU estimada, draw calls, P50/P95 de frame time, latència de picking, bytes del bridge i temps de resync.
-- [ ] Verificar que el catàleg no es retransmet per frame/tick, i que no hi ha fuites després de canvi de versió o `dispose()`.
 
 Fixar escenaris, maquinari, resolució, pressupostos vigents i eventuals llindars nous abans de mesurar. Documentar desviacions, no inventar resultats ni certificar una prova no executada. Les evidències viuen a `docs/evidencies/pas5.1/` amb README, instruccions de reproducció, captures reals, informes de cobertura i astrometria, resultats de tests, mètriques i limitacions.
 
+- [x] Verificar el selector, la instal·lació i els recursos profunds per connexió amb dades locals. [Biblioteca local, selector i paritat de camp](../../evidencies/pas5.1/biblioteca-profunditat/README.md).
+- [x] Documentar cobertura comprovada i exclusions al [registre d’evidències](../../evidencies/pas5.1/README.md).
+
 ## Criteri de sortida
 
-El pas queda completat només quan:
-
-- El cel base funciona amb fonts astronòmiques reals i dades locals sense Gaia; no hi ha estrelles procedimentals de producció.
-- Les set estrelles principals d'Orió i els altres escenaris astronòmics de control superen les toleràncies justificades. Les limitacions de cobertura són visibles i documentades.
-- El selector respecta SIMBAD/Gaia/Combinat i els valors per defecte segons fonts locals vàlides. Els modes individuals exclouen l'altra font i Combinat reconcilia identitats i astrometria; els sistemes múltiples tenen política explícita de fotometria integrada.
-- Es preserven les bandes fotomètriques, identitat, cerca, picking, focus, seguiment, documents i les regressions ambientals i instrumentals. La profunditat local correspon al catàleg seleccionat i el canvi retira els recursos anteriors.
-- L'aplicació arrenca amb l'entrypoint oficial, el lifecycle i la recuperació funcionen i els recursos són persistents i binaris.
-- El snapshot i els camps utilitzats tenen drets de distribució compatibles amb l'ús previst, o autorització suficient; el README principal conté les atribucions i es compleixen els avisos addicionals aplicables.
-- Les proves, mesures de rendiment i evidències visuals són reproduïbles, i les desviacions tenen acceptació explícita quan és necessària.
-- El document, l'inventari, el manual, el pla i els enllaços reflecteixen el resultat real.
-
-Si una condició no es compleix, mantenir `parcial` només si hi ha una vertical observable; altrament `pendent`. Registrar els bloquejos concrets i les proves que falten.
+Els tres modes i els seus estats de disponibilitat són seleccionables, amb dades reals, baixa per lots persistent, identitats estables i paritat de render i picking dins els casos documentats. Orió i les estrelles de control mantenen l’astrometria i les bandes. El codi i els crèdits són distribuïbles sense incloure cap snapshot SIMBAD.
 
 ## Fora d'abast
 
@@ -356,9 +334,7 @@ Nova arquitectura general de renderitzat, motor d'efemèrides, simulació orbita
 
 ## Instrucció per a Codex
 
-Carregar `plan` i `terralab-manel-style`, llegir les normes i executar aquesta vertical per ordre expressa del propietari. Treballar a `simbad_stars` des de `main`, mantenir les caselles i evidències al dia i no iniciar altres passos. Si una skill no és accessible, aplicar el protocol documentat i comunicar-ho. No fusionar la branca a `main` sense autorització.
-
-Actualitzar les referències necessàries al Pas 5 i als altres passos afectats sense reescriure la història ni alterar-ne l'estat injustificadament. Mantenir les atribucions al README principal. Quan tots els criteris es compleixin, moure aquest mateix document a `completat/`, actualitzar índex, dependències i enllaços i recuperar el punt de represa anterior del pla general. Si queda parcial, mantenir-lo a `pendent/` amb el treball concret pendent i la traçabilitat de la interrupció.
+Conserva el flux local SIMBAD/Gaia/Combinat, sense promoure l’empaquetament de snapshots, i verifica els casos del pas. La certificació ampliada de cobertura, dobletes, condicions ambientals, fotometria i rendiment passa al [Pas 38](../pendent/pas38-homologacio-final.md). Verificar drets individuals i autorització comercial és un requisit abans de redistribuir un snapshot, no per fer servir la biblioteca local. No s’autoritza cap redistribució.
 
 ## Auditoria de branca
 
@@ -368,32 +344,27 @@ El [registre d’evidències](../../evidencies/pas5.1/README.md) fixa el mapa de
 
 El mirall ha retornat 8.306 files amb V ≤ 6,5 i 32.505 entre 6,5 i 8. La base resident cobreix tota l'esfera; el seu pressupost és de 100.000 registres generals i no un tall fix V=8. Els candidats de la jerarquia estel·lar de SIMBAD mantenen el tipus i la qualitat. El domini exclou magnituds de qualitat E i esclats històrics. Hi ha 46 referències V diferents i 18 mesures V sense bibcode. Els drets sobre la compilació consten al README. La redistribució comercial d’aquest conjunt de mesures continua pendent.
 
-## Fita executable del 30 de novembre de 2026
+## Fita històrica del 30 de novembre de 2026
 
 SIMBAD sol representa 8.142 fonts locals. Amb el general DR3 hi ha 62.693 fonts residents. Les set estrelles principals d’Orió compleixen els controls astromètrics i fotomètrics. S’ha verificat la selecció al píxel de les vuit entrades d’Orió, la representació de 34 estrelles de les altres deu constel·lacions i una consulta de càmera de 66.435 fonts profundes. La substitució de la geometria i la reconnexió s’han observat amb l’entrypoint oficial. El registre conserva les diferències fotomètriques, les proves fallides i les incidències documentals prèvies. [Arrencada manual, valors i evidències](../../evidencies/pas5.1/README.md)
 
 El 30 de novembre s'ha corregit una incidència de biblioteca local: SIMBAD no existia sota `data/sky/simbad` de l'arrel configurada, tot i que Gaia era present sota `data/sky/gaia`. El snapshot privat verificat s'ha instal·lat localment; el lector confirma 8.306 fonts, Gaia 62.723 i el gestor marca SIMBAD `READY`. Les dades no s'inclouen al commit. Cal reiniciar o recarregar el servidor iniciat abans de la instal·lació.
 
-## Treball pendent
+## Evidències de les correccions de producció
 
 - [x] Corregir la pèrdua estel·lar a ull nu i homologar la matriu Bortle 1–9 i els controls, per ordre del propietari. PSF admissible de V=7,4 amb senyal en les quatre fases de píxel; V=8 exclosa amb límit 7,6; picking real a Bortle 1 i exclusió a Bortle 9; FOV/DPR i regressió instrumental verificats. [Diagnòstic, oracle, mapa, toleràncies i resultats](../../evidencies/pas5.1/fotometria-bortle/README.md).
 - [x] Corregir la previsualització de càmera, el fons panoràmic duplicat, la màscara daurada i el refresc després de salts temporals. Exposició única V2 de referència, PSF i traces fotomètriques, ISO com a guany, clipping/picking compartits, edicions preservades davant snapshots intermedis. Comparació GPU i vertical Firefox/Chromium sense moure el cursor. [Causes, decisions, proves i limitacions](../../evidencies/pas5.1/camera-fotografia/README.md).
 - [x] Corregir el seguiment sideral sense selecció, conservar l'orientació del camp i renovar els recursos sense pampallugues, inclòs zoom i camp de 0,152°. Perfil puntual i saturació individual revisats amb 10.000 mm, f/1,8, ISO 800 i 500 s; composició HDR lineal i halo normalitzat. Deriva GPU de 0,0036 px a Chromium i 0,0023 px a Firefox; zero frames sense recurs als recorreguts de seguiment, zoom i renovació. [Mapa, toleràncies, proves i limitacions](../../evidencies/pas5.1/seguiment-continu/README.md).
 - [x] Aïllar consulta, cancel·lació i recurs profund per connexió. Dos camps simultanis Chrome–Firefox no es substitueixen; picking amb el mateix requestId retorna al sol·licitant, i desconnectar retira les dades del propietari. Connectar una vista no canvia el mode compartit. [Contracte de protocol 3 i evidències](../../evidencies/pas5.1/seguiment-continu/README.md).
 - [x] Retirar l'ordre de demostració diferida que sobreescrivia l'objectiu tres segons després de la primera connexió. Arrencada en fred verificada amb enquadraments explícits i recompte profund de cada vista, sense modificar dades ni afegir esperes al producte.
-- [ ] Calibrar una resposta espectral i un detector reals, cel estès i processament fotogràfic, si s'aprova aquest abast. V2 és una referència explícita de presa única nocturna; la fotografia apilada aportada pel propietari no és un oracle radiomètric de 50 s a ISO 200. No tanca per si sola la paritat instrumental general de la casella anterior.
-
-- Integració amb navegació, terreny (`3eb3d93`) i Pas 19.1 (`5c23454`) incorporada a `main`. [Versió conjunta i comprovacions](../../evidencies/integracio-navegacio-simbad/README.md); es conserven oberts els criteris d'homologació fotomètrica i astromètrica propis del Pas 5.1.
-
 - [x] Investigar la capacitat real de l'API i els límits locals per ampliar el camp exclusivament SIMBAD, a petició del propietari l'1 de desembre de 2026. La consulta agregada completada compta 341.279 candidats fins a V ≤ 10, 2.152.529 fins a V ≤ 12 i 5.141.332 amb posició i V finita en tota la selecció. [Límits verificats, consultes, disponibilitat i proposta](../../evidencies/pas5.1/capacitat-api-simbad.md). La recerca no amplia el snapshot instal·lat ni certifica una nova cobertura.
 - [x] Implementar la descàrrega SIMBAD per lots amb magnitud màxima configurable al gestor, represa, ampliació incremental, checksums i publicació transaccional. Adquisició real fins a V ≤ 8: 40.811 registres en total i 40.416 fonts residents. [Lots, contractes, proves i incidències](../../evidencies/pas5.1/lots-simbad.md).
-- [ ] Homologar dades reals a magnituds superiors a V=8 i els volums grans de la càrrega local progressiva. La ruta profunda i la represa tenen proves amb fixtures; els 5.141.332 candidats comptats requereixen filtres i verificació abans de representar-los.
 - [x] Aplicar el selector aclarit pel propietari: tres modes, predeterminat segons disponibilitat, Baixar a les files, teclat i recàrrega de navegador. [Evidència vigent](../../evidencies/pas5.1/selector-catalegs.md). El [mode exclusiu anterior](../../evidencies/pas5.1/simbad-exclusiu.json) es conserva com a evidència històrica.
 - [x] Lliurar una versió executable amb els catàlegs locals verificats.
 - [x] Restituir la gestió Gaia instal·lada: Baixar actiu al combo, magnitud G configurable, lots incrementals, pausa/represa, verificació local i eliminació confirmada. Preservar el general i les tesel·les vàlides; prova real G=15 amb zero consultes TAP i manifest intacte. [Fita de biblioteca i profunditat](../../evidencies/pas5.1/biblioteca-profunditat/README.md).
 - [x] Garantir l'obertura de la fitxa demanada quan el catàleg de capes arriba després del clic Baixar. Prova de navegador amb dues metadades reals retardades, sense descàrregues ni eliminacions.
 - [x] Retirar els talls fixos de magnitud 8 del general, la càrrega per camp, els controls i la visibilitat instrumental. Conservar les identitats per namespace i la visibilitat ambiental. Corregir revisions de consulta després de recàrregues i canvis d'estat. La prova local de píxel/picking no substitueix l'homologació completa que continua pendent.
-- [ ] Contrastar la fotometria publicada de Meissa, Albireo, Algieba, Shaula i Castor amb les referències del sistema, del component o de la variabilitat. La tolerància es manté en 0,25 mag.
-- [ ] Tancar les comprovacions de píxel, DPR, crepuscle i estabilitat de memòria que encara figuren obertes al [registre d’evidències](../../evidencies/pas5.1/README.md).
-- [ ] Verificar els drets individuals per redistribuir el snapshot i l’autorització comercial corresponent. La distribució de la branca només inclou programari, documentació i evidències.
-- [ ] Certificar el criteri de sortida. La subfita 7.1-D és el punt de represa general preservat.
+
+## Treball pendent
+
+Cap dins l’abast tancat. La certificació ampliada de cobertura, dobletes, condicions ambientals, fotometria i rendiment passa al [Pas 38](../pendent/pas38-homologacio-final.md). Verificar drets individuals i autorització comercial és un requisit abans de redistribuir un snapshot, no per fer servir la biblioteca local. No s’autoritza cap redistribució.

@@ -24,7 +24,7 @@ Completar aquesta vertical funcional de punta a punta, mantenint la separació d
 - [Pas 12 — Cerca astronòmica, focus i seguiment](pas12.md)
 
 **En depenen:**
-- [Pas 5.1](../pendent/pas5.1-cataleg-estellar-simbad.md)
+- [Pas 5.1](pas5.1-cataleg-estellar-simbad.md)
 - [Pas 19 — Modes d'observació: ull nu, càmera fotogràfica i telescopi/Scope](pas19-modes-optics.md)
 - [Pas 21 — Eines de mesura esfèrica](pas21-eines-mesura.md)
 - [Pas 23 — Constel·lacions IAU, traçat de referència i documents d'usuari](pas23-constellacions.md)

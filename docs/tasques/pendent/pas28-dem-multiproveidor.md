@@ -85,4 +85,4 @@ Amplia el port de terreny amb adaptadors de descobriment, sense acoblar proveïd
 
 ## Treball pendent
 
-- [ ] Completar totes les tasques i evidències d'aquest pas abans de tancar el criteri de sortida.
+Connectar un proveïdor obert de descoberta DEM, els resultats de cobertura i la instal·lació de mosaics. Consumir un DEM local no completa aquest pas.

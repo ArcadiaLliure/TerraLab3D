@@ -24,8 +24,8 @@ Completar aquesta vertical funcional de punta a punta, mantenint la separació d
 
 **En depenen:**
 - [Pas 22 — Trajectòries i visibilitat sobre l'horitzó real](pas22-trajectories-visibilitat.md)
-- [Pas 32 — Motor general d'efemèrides](../pendent/pas32-motor-efemerides.md)
-- [Pas 35 — Pestanya d'eclipsis](../pendent/pas35-pestanya-eclipsis.md)
+- [Pas 32 — Motor general d'efemèrides](pas32-motor-efemerides.md)
+- [Pas 35 — Pestanya d'eclipsis](pas35-pestanya-eclipsis.md)
 - [Pas 38 — Homologació final, recuperació i rendiment](../pendent/pas38-homologacio-final.md)
 
 ## Codi existent a reutilitzar

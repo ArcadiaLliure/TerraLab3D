@@ -85,4 +85,4 @@ Implementa la carta com una vista del gestor, reutilitzant projecció i adaptado
 
 ## Treball pendent
 
-- [ ] Completar totes les tasques i evidències d'aquest pas abans de tancar el criteri de sortida.
+Implementar la carta de cel profund i els seus enllaços al gestor. OpenNGC i Planck carregats no constitueixen una carta navegable.

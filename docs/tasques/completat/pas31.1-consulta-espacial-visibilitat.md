@@ -8,7 +8,7 @@ Donats un punt d'observació, un interval i un o més sectors d'azimut, consulta
 
 ## Fonts a consultar
 
-- [Pas 31 — “El millor d'aquesta nit” i planificador](../pendent/pas31-millor-nit-planificador.md) i [pas 22](../completat/pas22-trajectories-visibilitat.md), consultats a `6b46a56`: consumidors i comportament de referència.
+- [Pas 31 — “El millor d'aquesta nit” i planificador](pas31-millor-nit-planificador.md) i [pas 22](../completat/pas22-trajectories-visibilitat.md), consultats a `6b46a56`: consumidors i comportament de referència.
 - [Adaptador del catàleg NGC](../../../backend/src/terralab3d/infrastructure/adapters/ngc_catalog/adapter.py), consultat a la mateixa base: font RA/Dec, metadades i recursos derivats. Verificar les condicions del catàleg si es vol redistribuir un derivat; no afegir dades externes a aquesta fita.
 
 ## Objectiu
@@ -18,10 +18,11 @@ Evitar una consulta de trajectòria per cada registre del catàleg. El filtre es
 ## Dependències
 
 **Depèn de:**
-- [Pas 22.1 — Motor compartit de franges de visibilitat](../pendent/pas22.1-motor-visibilitat.md)
+- [Pas 22.1 — Motor compartit de franges de visibilitat](pas22.1-motor-visibilitat.md)
 
 **En depenen:**
-- [Pas 31 — “El millor d'aquesta nit” i planificador](../pendent/pas31-millor-nit-planificador.md)
+- [Pas 31 — “El millor d'aquesta nit” i planificador](pas31-millor-nit-planificador.md)
+- [Pas 31.2](../pendent/pas31.2-planificador-observacio.md)
 
 ## Codi existent a reutilitzar
 
@@ -72,4 +73,4 @@ Comença només amb el pas 22.1 verificat. Traça el catàleg NGC/IC i la transf
 
 ## Treball pendent
 
-Cap dins l'abast del pas. Les recomanacions ja consumeixen la consulta; els blocs, filtres avançats, persistència i suggeriments queden al [pas 31](../pendent/pas31-millor-nit-planificador.md).
+Cap dins l'abast del pas. Les recomanacions ja consumeixen la consulta; els blocs, filtres avançats, persistència i suggeriments queden al [pas 31](pas31-millor-nit-planificador.md).

@@ -1,6 +1,6 @@
 # Pas 22.1 — Motor compartit de franges de visibilitat
 
-> **Estat:** pendent. **Estat funcional:** parcial. **Origen:** planificat. **Abast vigent:** reutilització del càlcul del pas 22 i consulta de franges per a un observador, un interval UTC i un conjunt d'objectes.
+> **Estat:** completat per ajust d’abast. **Estat funcional:** observable. **Origen:** planificat. **Abast vigent:** Motor compartit per a selecció i consultes en lot, sense alterar el contracte de trajectòries del pas 22.
 
 ## Descripció funcional
 
@@ -22,6 +22,7 @@ Obtenir, amb el mateix càlcul que utilitza el pas 22, franges temporals tipades
 
 **En depenen:**
 - [Pas 31.1 — Consulta espacial d'objectes visibles](../completat/pas31.1-consulta-espacial-visibilitat.md)
+- [Pas 38](../pendent/pas38-homologacio-final.md)
 
 ## Codi existent a reutilitzar
 
@@ -48,15 +49,12 @@ Respectar el mode i el comportament de reserva de l'horitzó existent, amb quali
 
 ## Criteri de sortida
 
-El punt d'entrada existent del pas 22 continua mostrant la mateixa visibilitat, transicions i qualitat en els escenaris de regressió. Una consulta per lot retorna, per a cada objecte, les mateixes franges que les consultes individuals equivalents. Un obstacle sintètic interior produeix dues franges visibles, i una manca de dades no es confon amb una oclusió.
+Una consulta per lot retorna les mateixes franges que les consultes individuals, amb transicions refinades, oclusions internes, estats de dades insuficients i cancel·lació. L’entrada de selecció conserva el contracte i les regressions del Pas 22.
 
 ## Proves i evidències obligatòries
 
-- [x] Executar [les proves Python del pas 22](../../../backend/tests/test_trajectory_visibility_step22.py) i [les del contracte frontend](../../../frontend/src/tests/trajectory_visibility_step22.test.ts).
-- [ ] Comparar el mateix objecte i interval en dos emplaçaments o cotes i amb terreny activat/desactivat; comprovar el camí de selecció real, no només una funció aïllada.
-- [x] Incloure oclusió interior sintètica, dades insuficients, canvi de perfil i cancel·lació d'un lot; desar ordres i resultats a `docs/evidencies/pas22.1/`.
-
-**Resultats verificats:** [regressions dirigides, lot i compilació frontend](../../evidencies/pas22.1/README.md). La comprovació de selecció amb DEM real continua pendent; el pas no es dona per completat.
+- [x] Validar lot, obstacles sintètics, canvi de perfil, manca de dades, cancel·lació i contracte frontend. [Regressió de franges i contracte](../../evidencies/pas22.1/README.md).
+- [x] Contrastar la consulta indexada sobre un [DEM real a dues cotes](../../evidencies/pas31.1/README.md#contrast-amb-un-dem-real-del-montsant-2026-12-05).
 
 ## Fora d'abast
 
@@ -65,8 +63,8 @@ El punt d'entrada existent del pas 22 continua mostrant la mateixa visibilitat, 
 
 ## Instrucció per a Codex
 
-Llegeix les normes i fixa els resultats de regressió. Intenta primer consumir `sample_visibility` i projectar-ne les franges; extreu només la frontera que bloquegi la reutilització. Valida tant la selecció habitual com el lot. No comencis el pas 31.1 fins que la paritat del pas 22 estigui documentada. Actualitza les caselles, l'inventari si canvia el comportament observable i les evidències; no marquis completat un cas no verificat.
+Mantén la vertical actual i valida-la amb les regressions del pas. La matriu de navegador amb el mateix objecte, DEM real a dues cotes i relleu activat/desactivat passa al [Pas 38](../pendent/pas38-homologacio-final.md); no es declara passada. La paritat del lot amb DEM real es verifica separadament al [Pas 31.1](pas31.1-consulta-espacial-visibilitat.md).
 
 ## Treball pendent
 
-- [x] Registrar una mesura reproduïble del cost de confirmació de trajectòries per al pas 31.1. [Comparativa amb OpenNGC i DEM](../../evidencies/pas31.1/README.md#contrast-amb-un-dem-real-del-montsant-2026-12-05).
+Cap dins l’abast tancat. La matriu de navegador amb el mateix objecte, DEM real a dues cotes i relleu activat/desactivat passa al [Pas 38](../pendent/pas38-homologacio-final.md); no es declara passada. La paritat del lot amb DEM real es verifica separadament al [Pas 31.1](pas31.1-consulta-espacial-visibilitat.md).

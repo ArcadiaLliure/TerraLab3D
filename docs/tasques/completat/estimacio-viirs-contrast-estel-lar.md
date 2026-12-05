@@ -34,7 +34,7 @@ Fer visible l'efecte de la llum artificial en el cel simulat quan es canvia d'em
 - [Pas 24](../pendent/pas24-cataleg-recursos-descarregues.md): recursos/versionat, instal·lació, integritat, lectura local i sense descàrregues implícites.
 
 **En depenen:**
-- [Pas 5.1](../pendent/pas5.1-cataleg-estellar-simbad.md) cap pas en l'ordre vigent.
+- [Pas 5.1](pas5.1-cataleg-estellar-simbad.md) cap pas en l'ordre vigent.
 
 ## Codi existent a reutilitzar
 

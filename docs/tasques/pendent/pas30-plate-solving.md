@@ -25,7 +25,7 @@ Completar la vertical de «plate solving i comparador foto/simulació» de punta
 ## Dependències
 
 **Depèn de:**
-- [Pas 5.1](pas5.1-cataleg-estellar-simbad.md)
+- [Pas 5.1](../completat/pas5.1-cataleg-estellar-simbad.md)
 - [Pas 5 — Camp estel·lar Gaia real, fallback i buffers persistents](../completat/pas5.md)
 - [Pas 11 — Cel profund NGC/IC](../completat/pas11.md)
 - [Pas 19 — Modes d'observació: ull nu, càmera fotogràfica i telescopi/Scope](../completat/pas19-modes-optics.md)
@@ -89,4 +89,4 @@ Implementa el solver com una vertical separada de la previsualització fotogràf
 
 ## Treball pendent
 
-- [ ] Completar totes les tasques i evidències d'aquest pas abans de tancar el criteri de sortida.
+Completar el flux de resolució astromètrica, acoblament WCS i comparador amb fotografies de prova.

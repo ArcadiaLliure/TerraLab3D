@@ -1,6 +1,6 @@
 # Biblioteca Gaia, gestió i profunditat local
 
-Fita de l'1 de desembre de 2026 a `integration/navegacio-simbad`, directori habitual `F:/Python/TerraLab3D`, sobre `2c131a5f3afa3af4c4d28e4e241c2712cdb6eb1c`. Respon a la incidència de biblioteca inaccessible i tall de magnitud 8, i a l'ordre explícita d'oferir magnitud G màxima configurable. No avança `main` ni crea cap worktree. El [Pas 5.1](../../../tasques/pendent/pas5.1-cataleg-estellar-simbad.md) continua parcial.
+Fita de l'1 de desembre de 2026 a `integration/navegacio-simbad`, directori habitual `F:/Python/TerraLab3D`, sobre `2c131a5f3afa3af4c4d28e4e241c2712cdb6eb1c`. Respon a la incidència de biblioteca inaccessible i tall de magnitud 8, i a l'ordre explícita d'oferir magnitud G màxima configurable. No avança `main` ni crea cap worktree. El [Pas 5.1](../../../tasques/completat/pas5.1-cataleg-estellar-simbad.md) continua parcial.
 
 ## Causes verificades i correccions
 
