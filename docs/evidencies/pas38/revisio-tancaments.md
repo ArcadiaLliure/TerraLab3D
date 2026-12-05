@@ -17,6 +17,7 @@
 - 110 proves dirigides de backend, sense salts, amb OpenNGC i cinc nuclis SPICE verificats: `naif0012`, `pck00011`, `de440s`, `mar099s` i `sat441`. Inclouen franges, rànquing, catàleg, cerca automàtica, fites, discos, eclipsis, claror lunar i rutes SIMBAD/Gaia.
 - Bateria i compilació del frontend aprovades. A Chromium han passat el directori amb OpenNGC, el cas M45, el rànquing nocturn amb centrat i el recorregut d’eclipsis locals.
 - El recorregut de discos amb el mateix conjunt reduït arriba als trànsits, a l’ocultació de Saturn i al salt a la Lluna; en arrossegar el rellotge expira l’espera d’alineació de la càmera després del salt a les 20:00 UTC. No s’ha diagnosticat la causa ni es dona per passada la regressió del seguiment temporal.
+- La repetició de «Llum lunar del cel» supera l’activació per defecte, la commutació, l’escena de Lluna baixa i l’amagat del Sol. No completa l’escenari final del 21/11/2026: l’altura calculada és 8,503°, fora de la tolerància de 0,1° respecte dels 8,73° que espera la prova. Cal fixar observador, altura i recursos equivalents abans de comparar aquella captura; no se n’ha establert la causa.
 - Validador documental: 59 passos, zero incidències. Sense cicles de dependències i sense esborrar captures.
 
 Continuen a l’ordre executable les capacitats encara no lliurades (per exemple planificador, plate solving i trànsits pel meridià). Els llums procedimentals del Pas 7.3 continuen suspesos, no completats.
