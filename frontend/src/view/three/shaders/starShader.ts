@@ -3,6 +3,7 @@ import {
   HORIZON_GLSL_UNIFORMS,
 } from "./horizonOcclusionShader";
 import { MAGNITUDE_FLUX_EXPONENT, MINIMUM_STAR_ALPHA } from "./starVisibilityConstants";
+import { LUNAR_SKY_GLSL } from "./lunarSkyShader";
 import { CAMERA_GLSL } from "../cameraPhotometry";
 
 /** Photometric star shader with the shared terrain-horizon lookup. */
@@ -40,6 +41,7 @@ export const STAR_VERTEX_SHADER = /* glsl */ `
   varying vec3 vPhotoCut;
   ${CAMERA_GLSL}
   ${HORIZON_GLSL_FUNCTIONS}
+  ${LUNAR_SKY_GLSL}
 
   void main() {
     vColor = color / max(1e-6, dot(color, vec3(0.2126, 0.7152, 0.0722)));
@@ -67,7 +69,8 @@ export const STAR_VERTEX_SHADER = /* glsl */ `
     float extinction = u_extinctionCoefficient * (airmass - 1.0);
     float effectiveLimit = u_zenithMagnitudeLimit
       - extinction
-      - u_twilightSuppression;
+      - u_twilightSuppression
+      - ((!u_photographic && !u_telescopeVisualMode) ? lunarContrastPenalty(directionWorld) : 0.0);
     float contrastMagnitude = vMagnitude;
     vAlpha = 1.0 - smoothstep(
       effectiveLimit - u_fadeWidthMag,

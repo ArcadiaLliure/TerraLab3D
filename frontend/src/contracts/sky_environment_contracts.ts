@@ -1,3 +1,5 @@
+import type { LunarSkyVisualState } from "../domain/lunarSkyVisual";
+
 /**
  * Contractes tipats per a l'estat complet de l'entorn del cel,
  * atmosfera, contaminació lumínica i visibilitat.
@@ -12,6 +14,7 @@ export interface SkyVisibilityState {
   readonly fadeWidthMag: number;
   readonly skyBrightnessNormalized: number;
   readonly useVisualMagnitude?: boolean;
+  readonly lunarContrast?: LunarSkyVisualState;
   readonly displayReferenceMagnitude?: number;
 }
 
@@ -29,6 +32,14 @@ export interface AutomaticLightPollutionEstimate {
   readonly sampledCoverage: number | null;
 }
 
+export interface LunarSkySnapshot {
+  readonly model: string;
+  readonly directionENU: readonly [number, number, number];
+  readonly extinction: number;
+  readonly scaleNanoLamberts: number;
+  readonly zenithNanoLamberts: number;
+}
+
 export interface SkyEnvironmentSnapshot {
   readonly generation: number;
   readonly solarSystemGeneration: number;
@@ -44,6 +55,7 @@ export interface SkyEnvironmentSnapshot {
   readonly atmosphereEnabled: boolean;
   readonly turbidity: number;
   readonly horizonHaze: number;
+  readonly lunarSky?: LunarSkySnapshot | null;
   
   // Light Pollution
   readonly lightPollutionEnabled: boolean;

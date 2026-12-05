@@ -1367,6 +1367,8 @@ async def run() -> int:
         sky = sky_composer.compose(
             snapshot.sun,
             snapshot.generation,
+            moon=snapshot.moon,
+            lunar_transmission=event.lunar.mean_lunar_light_transmission,
             solar_disc_transmission=event.solar.solar_disc_transmission,
             sky_eclipse_dimming_factor=event.sky_eclipse_dimming_factor,
         )
@@ -1909,6 +1911,10 @@ async def run() -> int:
             sky = sky_composer.compose(
                 latest_solar_system.sun,
                 latest_solar_system.generation,
+                moon=latest_solar_system.moon,
+                lunar_transmission=(
+                    latest_event.lunar.mean_lunar_light_transmission if latest_event is not None else 1.0
+                ),
                 solar_disc_transmission=solar_transmission,
                 sky_eclipse_dimming_factor=sky_dimming,
             )
@@ -1971,6 +1977,8 @@ async def run() -> int:
                 sky = sky_composer.compose(
                     preview_model.sun,
                     gen_id,
+                    moon=preview_model.moon if any(body.body_id == "moon" for body in preview.bodies) else None,
+                    lunar_transmission=event.lunar.mean_lunar_light_transmission,
                     solar_disc_transmission=event.solar.solar_disc_transmission,
                     sky_eclipse_dimming_factor=event.sky_eclipse_dimming_factor,
                 )

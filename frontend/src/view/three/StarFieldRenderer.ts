@@ -16,6 +16,8 @@
  */
 
 import * as THREE from "three";
+import { LunarSkyUniforms } from "./LunarSkyUniforms";
+import type { LunarSkyVisualState } from "../../domain/lunarSkyVisual";
 import { STAR_FRAGMENT_SHADER, STAR_VERTEX_SHADER } from "./shaders/starShader";
 import type { StarResourceMetadata } from "../../contracts/star_picking_contracts";
 import type { SkyVisibilityState } from "../../contracts/sky_environment_contracts";
@@ -46,6 +48,8 @@ export interface StarResourceEntry {
 }
 
 export class StarFieldRenderer {
+  private readonly lunarSky = new LunarSkyUniforms();
+  private lunarContrast: LunarSkyVisualState | null = null;
   private readonly rootGroup = new THREE.Group();
   /** xyz: direcció Three/ENU normalitzada; w: distància de corda al quadrat (-1 desactivat). */
   readonly lunarOccluder = new THREE.Vector4(0, 0, 0, -1);
@@ -179,7 +183,15 @@ export class StarFieldRenderer {
     if (this.currentVisibilityState) this.updateVisibilityUniforms(this.currentVisibilityState);
   }
 
-  public getVisibilityState(): SkyVisibilityState | null { return this.effectiveVisibilityState; }
+  public getVisibilityState(): SkyVisibilityState | null {
+    if (!this.effectiveVisibilityState || !this.lunarContrast) return this.effectiveVisibilityState;
+    return { ...this.effectiveVisibilityState, lunarContrast: this.lunarContrast };
+  }
+
+  public setLunarSky(state: LunarSkyVisualState | null): void {
+    this.lunarContrast = state;
+    this.lunarSky.update(state);
+  }
 
   /** Actualitza els paràmetres de visibilitat atmosfèrica i contaminació lumínica. */
   public updateVisibilityUniforms(state: SkyVisibilityState): void {
@@ -368,6 +380,7 @@ export class StarFieldRenderer {
       fragmentShader: STAR_FRAGMENT_SHADER,
       uniforms: {
         ...cameraUniforms(),
+        ...this.lunarSky.uniforms,
         u_equatorialToENUMatrix: { value: mat3 },
         u_equatorialToViewMatrix: { value: new THREE.Matrix3() },
         u_equatorialViewAnchor: { value: new THREE.Vector3(0, 0, -1) },
@@ -482,6 +495,7 @@ export class StarFieldRenderer {
     for (const resourceId of Array.from(this.resources.keys())) {
       this.disposeResource(resourceId);
     }
+    this.lunarSky.dispose();
     this.rootGroup.removeFromParent();
   }
 

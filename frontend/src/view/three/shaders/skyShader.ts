@@ -1,3 +1,5 @@
+import { LUNAR_SKY_GLSL } from "./lunarSkyShader";
+
 export const skyVertexShader = `
 varying vec3 vViewRay;
 
@@ -27,6 +29,7 @@ uniform vec3 u_horizonColorLinear;
 uniform vec3 u_groundColorLinear;
 uniform float u_geometricHorizonDeg;
 uniform float u_photoSkyLevel;
+${LUNAR_SKY_GLSL}
 
 uniform sampler2D u_skyglowTexture;
 uniform int u_skyglowAzimuths;
@@ -179,6 +182,11 @@ void main() {
     }
     
     // Clamp final i alpha 1.0
+    if (u_diagnosticMode != 2) {
+        // Transferència visual acotada; no suma VIIRS amb unitats fotomètriques.
+        float lunar = lunarRelativeBrightness(viewDir);
+        skyColor += vec3(0.82, 0.89, 1.0) * (0.0014 * lunar / (1.0 + 0.012 * lunar));
+    }
     gl_FragColor = vec4(clamp(skyColor, 0.0, 1.0), 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>

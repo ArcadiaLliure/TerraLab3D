@@ -188,7 +188,7 @@ Simula la interacció de la llum solar i lunar amb l'atmosfera terrestre (disper
 ### 4.2. Com s'utilitza
 
 1. Aneu a la pestanya **🌌 Cel**.
-2. **Atmosfera visual:** Activeu la casella *Atmosfera* per activar el càlcul de dispersió continu.
+2. **Atmosfera visual:** Activeu la casella *Atmosfera* per activar el càlcul de dispersió continu. A la branca `moon_glow`, a ull nu, activeu **Llum lunar del cel** per comparar el fons i el contrast de les estrelles sense tocar la Lluna ni la contaminació artificial. El control és experimental i comença desactivat. [Subfita 7.1-E](tasques/pendent/7.1-e-lluna.md).
 3. **Contaminació lumínica:**
    - Trieu el mode **Bortle** i seleccioneu una classe entre **1** (cel verge de muntanya o reserva astronòmica) i **9** (centre de gran metròpoli).
    - O trieu el mode **Magnitud** per fixar manualment el límit visual zenital (p. ex. $6.5\text{ mag}$).

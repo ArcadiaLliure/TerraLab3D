@@ -252,6 +252,7 @@ export class StarPickProvider {
         const altitudeDeg = Math.asin(Math.max(-1.0, Math.min(1.0, _worldPos.y))) * (180.0 / Math.PI);
         const evalResult = StarVisibilityEvaluator.evaluate(
           contrastMagnitude, altitudeDeg, visibilityState, this.deps.usesNakedEyeResponse?.(),
+          photo ? undefined : _worldPos,
         );
         
         if (!photo && !evalResult.visible) {

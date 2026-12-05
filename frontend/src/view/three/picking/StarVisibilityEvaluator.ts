@@ -1,3 +1,4 @@
+import { lunarContrastPenalty } from "../../../domain/lunarSkyVisual";
 import type { SkyVisibilityState } from "../../../contracts/sky_environment_contracts";
 import { MAGNITUDE_FLUX_EXPONENT, MINIMUM_STAR_ALPHA } from "../shaders/starVisibilityConstants";
 
@@ -19,6 +20,7 @@ export class StarVisibilityEvaluator {
     altitudeDeg: number,
     state: SkyVisibilityState,
     nakedEyeResponse = false,
+    direction?: { x: number; y: number; z: number },
   ): StarVisibilityEvaluation {
     const hAtmosphere = Math.max(0.0, altitudeDeg);
     const denominator = Math.sin(hAtmosphere * DEG_TO_RAD)
@@ -27,7 +29,9 @@ export class StarVisibilityEvaluator {
     const extinction = state.extinctionCoefficient * (airmass - 1.0);
     const effectiveLimit = state.zenithMagnitudeLimit
       - extinction
-      - state.twilightSuppression;
+      - state.twilightSuppression
+      - (state.lunarContrast && direction
+        ? lunarContrastPenalty(state.lunarContrast, direction.x, direction.y, -direction.z) : 0);
 
     let alpha = 0.0;
     if (magnitude < effectiveLimit - state.fadeWidthMag) {

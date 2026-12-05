@@ -19,6 +19,7 @@ export interface SkyPageOptions {
   useTerrainForTonight?: () => boolean;
   onManageResource?: (resourceId: string) => void;
   onStarLayerToggled?: (visible: boolean) => void;
+  onLunarSkyToggled?: (enabled: boolean) => void;
   onAtmosphereToggled?: (enabled: boolean) => void;
   onLightPollutionToggled?: (enabled: boolean) => void;
   onLightPollutionModeChanged?: (mode: "bortle" | "magnitude" | "automatic") => void;
@@ -334,6 +335,22 @@ export class SkyPage {
     pureRow.appendChild(this.pureColorsToggleBtn);
     
     group.appendChild(pureRow);
+
+    const moonRow = document.createElement("div");
+    moonRow.style.cssText = "display:flex;justify-content:space-between;align-items:center;font-size:10px;";
+    const moonText = document.createElement("span");
+    moonText.textContent = "Llum lunar del cel";
+    moonRow.title = "Prototip de claror atmosfèrica, només a ull nu. Independent del disc lunar.";
+    const moonToggle = this.createToggleButton("Activada", "Desactivada", false, (enabled) => {
+      this.options.onLunarSkyToggled?.(enabled);
+    });
+    moonToggle.setAttribute("aria-label", "Llum lunar del cel");
+    moonToggle.setAttribute("aria-pressed", "false");
+    moonToggle.addEventListener("click", () => {
+      moonToggle.setAttribute("aria-pressed", String(moonToggle.getAttribute("aria-pressed") !== "true"));
+    });
+    moonRow.append(moonText, moonToggle);
+    group.appendChild(moonRow);
 
     const shadowRow = document.createElement("div");
     shadowRow.style.cssText = "display:flex;justify-content:space-between;align-items:center;font-size:10px;";

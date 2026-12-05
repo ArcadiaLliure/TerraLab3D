@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { LunarSkyUniforms } from "./LunarSkyUniforms";
+import type { LunarSkyVisualState } from "../../domain/lunarSkyVisual";
 
 import type { SkyEnvironmentSnapshot } from "../../contracts/sky_environment_contracts";
 import type { ObservationSnapshotMessage } from "../../contracts/observation_contracts";
@@ -12,6 +14,7 @@ import { skyFragmentShader, skyVertexShader } from "./shaders/skyShader";
 export const ATMOSPHERE_RENDER_ORDER = -2_000;
 
 export class AtmosphereRenderer {
+  private readonly lunarSky = new LunarSkyUniforms();
   private readonly material: THREE.ShaderMaterial;
   private readonly mesh: THREE.Mesh;
   private readonly sunDirection = { value: new THREE.Vector3(0, -1, 0) };
@@ -44,6 +47,7 @@ export class AtmosphereRenderer {
       vertexShader: skyVertexShader,
       fragmentShader: skyFragmentShader,
       uniforms: {
+        ...this.lunarSky.uniforms,
         u_sunDirectionENU: this.sunDirection,
         u_sunAltitudeDeg: this.sunAltitude,
         u_solarDiscTransmission: this.solarDiscTransmission,
@@ -110,6 +114,8 @@ export class AtmosphereRenderer {
     this.groundColor.value.setRGB(...snapshot.groundColorLinear);
 
   }
+
+  setLunarSky(state: LunarSkyVisualState | null): void { this.lunarSky.update(state); }
 
   setPureColors(enabled: boolean): void {
     this.pureColors.value = enabled;
@@ -178,6 +184,7 @@ export class AtmosphereRenderer {
     this.parent.remove(this.mesh);
     this.mesh.geometry.dispose();
     this.material.dispose();
+    this.lunarSky.dispose();
     if (this.u_skyglowTexture.value) {
       this.u_skyglowTexture.value.dispose();
       this.u_skyglowTexture.value = null;

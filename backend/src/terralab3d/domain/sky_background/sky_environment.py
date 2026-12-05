@@ -9,6 +9,7 @@ from terralab3d.domain.atmosphere.calculations import twilight_suppression
 from terralab3d.domain.atmosphere.models import AtmosphereState
 from terralab3d.domain.light_pollution.calculations import resolve_light_pollution_state
 from terralab3d.domain.light_pollution.models import LightPollutionEstimate, LightPollutionMode, LightPollutionSource
+from terralab3d.domain.sky_background.lunar_sky_brightness import LunarSkyBrightness, estimate_lunar_sky
 from terralab3d.domain.sky_background.solar_direction import twilight_factor, twilight_phase
 from terralab3d.domain.sky_background.sky_palette import sky_light_palette
 from terralab3d.domain.sky_background.visibility import SkyVisibilityCalculator, SkyVisibilityState
@@ -48,6 +49,7 @@ class SkyEnvironmentSnapshot:
     sky_eclipse_dimming_factor: float = 1.0
     automatic_estimate: LightPollutionEstimate | None = None
     artificial_brightness_normalized: float = 0.0
+    lunar_sky: LunarSkyBrightness | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -69,6 +71,7 @@ class SkyEnvironmentSnapshot:
             "configuredMagnitudeLimit": self.configured_magnitude_limit,
             "automaticEstimate": self.automatic_estimate.to_dict() if self.automatic_estimate else None,
             "artificialBrightnessNormalized": self.artificial_brightness_normalized,
+            "lunarSky": self.lunar_sky.to_dict() if self.lunar_sky else None,
             "visibility": {
                 "zenithMagnitudeLimit": self.visibility.zenith_magnitude_limit,
                 "extinctionCoefficient": self.visibility.extinction_coefficient,
@@ -106,6 +109,8 @@ class SkyEnvironmentComposer:
         sun: ApparentBodyState,
         solar_system_generation: int,
         *,
+        moon: ApparentBodyState | None = None,
+        lunar_transmission: float = 1.0,
         solar_disc_transmission: float = 1.0,
         sky_eclipse_dimming_factor: float = 1.0,
     ) -> SkyEnvironmentSnapshot:
@@ -152,6 +157,13 @@ class SkyEnvironmentComposer:
             night_factor,
             self.atmosphere_enabled,
         )
+        lunar_sky = (
+            estimate_lunar_sky(
+                moon.direction_enu, moon.apparent_magnitude,
+                atmosphere.extinction_coefficient, lunar_transmission,
+            )
+            if self.atmosphere_enabled and moon is not None else None
+        )
         color_scale = 0.08 + 0.92 * eclipse_dimming
         return SkyEnvironmentSnapshot(
             generation=self._generation,
@@ -181,6 +193,7 @@ class SkyEnvironmentComposer:
             horizon_color_linear=tuple(value * color_scale for value in palette.horizon_color_linear),
             ground_color_linear=tuple(value * color_scale for value in palette.ground_color_linear),
             sky_diffuse_intensity=palette.diffuse_intensity * eclipse_dimming,
+            lunar_sky=lunar_sky,
             solar_disc_transmission=disc_transmission,
             sky_eclipse_dimming_factor=eclipse_dimming,
         )
