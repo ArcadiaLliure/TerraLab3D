@@ -358,12 +358,12 @@ assert(lunarUniforms.u_zenithColorLinear === sharedSkyUniforms.u_zenithColorLine
   "the lunar material uses the live sky radiance uniforms, not a copied palette");
 assert(lunarUniforms.u_lunarSkyScale === sharedSkyUniforms.u_lunarSkyScale,
   "the shared background includes scattered lunar light when enabled");
-assert(shaderProbe.fragmentShader.includes("outgoingLight * uMoonTransmissionRGB + skyRadianceLinear"),
+assert(shaderProbe.fragmentShader.includes("outgoingLight = outgoingLight * uMoonTransmissionRGB + skyRadianceLinear"),
   "linear transmission acts on the result of lunar surface and eclipse lighting");
 assert(shaderProbe.fragmentShader.includes("diffuseColor.a = terrainDisc;"),
   "the eye-mode silhouette is independent of phase");
 moon.setEyeMode(false);
-assert(lunarUniforms.uMoonEyeAtmosphere?.value === false, "camera and telescope retain their prior presentation");
+assert(lunarUniforms.uMoonEyeAtmosphere?.value === false, "switching to optical modes disables the eye composition");
 moon.setEyeMode(true);
 assert(lunarUniforms.uMoonEyeAtmosphere?.value === true, "returning to eye mode restores composition without recompilation");
 

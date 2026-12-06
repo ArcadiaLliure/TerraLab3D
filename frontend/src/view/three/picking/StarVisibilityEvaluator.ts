@@ -31,7 +31,7 @@ export class StarVisibilityEvaluator {
       - extinction
       - state.twilightSuppression
       - (state.lunarContrast && direction
-        ? lunarContrastPenalty(state.lunarContrast, direction.x, direction.y, -direction.z) : 0);
+        ? lunarContrastPenalty(state.lunarContrast, direction.x, direction.y, -direction.z, state.extinctionCoefficient) : 0);
 
     let alpha = 0.0;
     if (magnitude < effectiveLimit - state.fadeWidthMag) {

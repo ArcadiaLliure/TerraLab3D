@@ -20,3 +20,15 @@ export function lunarDiscTransmission(
   output[2] = Math.exp(-x * opticalDepth[2]);
   return output;
 }
+
+/** El mateix coeficient V de la columna lunar, en magnituds per massa d'aire. */
+export function eyeAtmosphericExtinction(sky: {
+  readonly atmosphereEnabled: boolean;
+  readonly lunarOpticalDepthRGB?: readonly [number, number, number] | null;
+  readonly visibility: {readonly extinctionCoefficient: number};
+}): number {
+  if (!sky.atmosphereEnabled) return 0;
+  const depth = sky.lunarOpticalDepthRGB?.[1];
+  return depth !== undefined && Number.isFinite(depth) && depth >= 0
+    ? depth * 2.5 / Math.LN10 : sky.visibility.extinctionCoefficient;
+}

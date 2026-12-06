@@ -36,8 +36,10 @@ export interface AutomaticLightPollutionEstimate {
 export interface LunarSkySnapshot {
   readonly model: string;
   readonly directionENU: readonly [number, number, number];
-  readonly extinction: number;
-  readonly scaleNanoLamberts: number;
+  readonly incidentRatio: number;
+  readonly moonAirmass: number;
+  readonly molecularDepthRGB: readonly [number, number, number];
+  readonly aerosolDepthRGB: readonly [number, number, number];
   readonly zenithNanoLamberts: number;
   readonly adaptationZenithNanoLamberts: number;
 }

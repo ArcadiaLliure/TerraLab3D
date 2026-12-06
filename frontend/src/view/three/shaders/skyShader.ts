@@ -1,3 +1,5 @@
+import { REFERENCE_SKY_CDM2 } from "../../../domain/naturalNightDisplay";
+import { SCOTOPIC_MAX_CDM2 } from "../../../domain/lunarSkyVisual";
 import { LUNAR_SKY_GLSL } from "./lunarSkyShader";
 
 export const skyVertexShader = `
@@ -27,6 +29,7 @@ uniform bool u_lightPollutionEnabled;
 uniform bool u_pureColors;
 uniform bool u_eyeSky;
 uniform float u_naturalNightExposure;
+uniform float u_skyExtinction;
 uniform int u_diagnosticMode;
 uniform vec3 u_zenithColorLinear;
 uniform vec3 u_horizonColorLinear;
@@ -158,7 +161,7 @@ vec3 skyRadianceLinear(vec3 viewDir) {
                 float lpRadiance = texture2D(u_skyglowTexture, vec2(u, v)).r;
                 float lpStrength = lpRadiance * u_twilightFactor;
                 skyColor += COLOR_LP_GLOW * lpStrength;
-            } else if (u_artificialBrightness > 0.0) {
+            } else if (!u_eyeSky && u_artificialBrightness > 0.0) {
                 // Fons zenital uniforme i neutre en RGB lineal. El límit
                 // fotomètric estel·lar es calcula separadament al backend.
                 skyColor += vec3(0.024 * u_artificialBrightness * u_twilightFactor);
@@ -174,10 +177,16 @@ vec3 skyRadianceLinear(vec3 viewDir) {
     
     // Clamp final i alpha 1.0
     if (u_eyeSky && u_diagnosticMode != 2) {
-        // Mateixa referència en banda V: fons natural + claror lunar, una sola exposició.
-        // La capa artificial anterior és visual i no es tracta com a radiància mesurada.
-        float natural = u_twilightFactor + lunarRelativeBrightness(viewDir);
-        skyColor += vec3(u_naturalNightExposure * natural);
+        // Fons artificial manual/SQM i natural en la mateixa referència V.
+        // No convertim la capa VIIRS relativa en una mesura fotomètrica.
+        float background = moonlessRelativeBrightness(viewDir.y, u_skyExtinction);
+        vec3 moonlight = lunarRelativeRadianceRGB(viewDir);
+        // Presentació mesòpica aproximada (interval de treball CIE 191).
+        // El canal V no canvia; no transformem la radiància que usa el selector.
+        float physicalV = (background + moonlight.g) * ${REFERENCE_SKY_CDM2};
+        float coneWeight = clamp(log2(max(physicalV, ${SCOTOPIC_MAX_CDM2}) / ${SCOTOPIC_MAX_CDM2}) / log2(5.0 / ${SCOTOPIC_MAX_CDM2}), 0.0, 1.0);
+        vec3 night = vec3(u_twilightFactor * background) + mix(vec3(moonlight.g), moonlight, coneWeight);
+        skyColor += u_naturalNightExposure * night;
     }
     return clamp(skyColor, 0.0, 1.0);
 }
