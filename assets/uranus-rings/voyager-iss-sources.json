@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "retrievedUTC": "2026-12-06",
+  "archive": "NASA PDS Ring-Moon Systems Node, Voyager 2 ISS Uranus encounter",
+  "archiveDirectory": "https://pds-rings.seti.org/holdings/volumes/VGISS_7xxx/",
+  "credit": "NASA/JPL, Voyager 2 ISS i PDS Ring-Moon Systems Node",
+  "usage": "Només reducció local. Els productes originals no s'empaqueten.",
+  "products": [
+    {
+      "archivePath": "VGISS_7205/DATA/C26790XX/",
+      "instrument": "ISSN",
+      "endUtc": "1986-01-22T19:57:34.00",
+      "role": "Candidata a l’original de PIA01977 per càmera, banda, exposició i distància; encara no s’ha registrat la còpia divulgativa.",
+      "image": "C2679019_GEOMED.IMG",
+      "imageSha256": "880867874b9c74c1515bfe619fdd74e19fa861bba52a02685404422e06c88233",
+      "label": "C2679019_GEOMED.LBL",
+      "labelSha256": "2d9acad0976d6d39addf0ff2ec31461c51d5d2929cb0ba277087ca3f792482d5",
+      "centralProjectionCheck": {
+        "utcMidExposure": "1986-01-22T19:57:26.320",
+        "observerDistanceAu": 0.01681044963944,
+        "observerOpeningDeg": -71.500947,
+        "solarOpeningDeg": -82.463663,
+        "polePositionAngleDeg": 294.8737,
+        "solarDistanceAu": 19.12207207059,
+        "phaseDeg": 16.0511
+      }
+    },
+    {
+      "archivePath": "VGISS_7206/DATA/C26846XX/",
+      "instrument": "ISSW",
+      "endUtc": "1986-01-24T17:10:21.00",
+      "role": "Referència de fase intermèdia per al ζ; Hedman et al. 2023, §2.1.",
+      "image": "C2684650_GEOMED.IMG",
+      "imageSha256": "2293aa9a624d51c6e499427afa20ad785796034aba05d21ce15413d6ecc15a48",
+      "label": "C2684650_GEOMED.LBL",
+      "labelSha256": "9bcd5946be72bad90460c04be6f3303d11f20519476adedf098457fd726a2f29",
+      "centralProjectionCheck": {
+        "utcMidExposure": "1986-01-24T17:10:17.160",
+        "observerDistanceAu": 0.00078459470793,
+        "observerOpeningDeg": -2.565282,
+        "solarOpeningDeg": -82.459943,
+        "polePositionAngleDeg": 254.5785,
+        "solarDistanceAu": 19.12241125471,
+        "phaseDeg": 87.665
+      }
+    },
+    {
+      "archivePath": "VGISS_7206/DATA/C26852XX/",
+      "instrument": "ISSW",
+      "endUtc": "1986-01-24T21:33:33.00",
+      "role": "Presa de 96 s candidata a l’original de PIA00142; encara no s’ha ajustat la geometria de la còpia divulgativa.",
+      "image": "C2685219_GEOMED.IMG",
+      "imageSha256": "c9b04a394d0c9f3b9c6756bde1121bb4d7a4379787dd4bcafccf64409c051778",
+      "label": "C2685219_GEOMED.LBL",
+      "labelSha256": "e39d0dabe98cc36e6d96ab8a87bd2818b65db1bde0fedb00192e8ffaf3827cee",
+      "centralProjectionCheck": {
+        "utcMidExposure": "1986-01-24T21:32:45.000",
+        "observerDistanceAu": 0.00156225871088,
+        "observerOpeningDeg": 78.25034,
+        "solarOpeningDeg": -82.45958,
+        "polePositionAngleDeg": 23.5828,
+        "solarDistanceAu": 19.12244406701,
+        "phaseDeg": 174.7012
+      }
+    }
+  ],
+  "geometryCheck": {
+    "source": "https://ssd.jpl.nasa.gov/horizons/manual.html",
+    "target": 799,
+    "observer": "500@-32",
+    "pole": "IAU_URANUS",
+    "quantities": [
+      14,
+      15,
+      17,
+      19,
+      20,
+      24
+    ],
+    "usage": "Angles al centre del planeta a mig temps de cada presa; no inclouen el punt de mira ni els angles locals de la pols."
+  }
+}

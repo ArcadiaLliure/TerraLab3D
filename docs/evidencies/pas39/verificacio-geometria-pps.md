@@ -44,3 +44,17 @@ El perfil de 97.600–98.000 km de la primera exposició dona 1,15 × 10⁻⁵ e
 ### Petjada bidimensional del píxel
 
 El nucli de domini integra perfils uniformes i triangulars sobre el quadrat del píxel, no sobre un interval min–max amb pes uniforme. Retalla l’àrea amb les dues vores radials i integra el pendent sobre l’àrea retallada. Per una banda uniforme de 2 km i integral 0,4 km, amb gradient de 10 km/píxel en cada eix, la mitjana diagonal és 0,038; amb el mateix gradient en un sol eix, és 0,04. Una banda triangular asimètrica conserva el senyal en subdividir el píxel en 2×2, 4×4 i 17×17. Tot això correspon al radi aproximat com a funció afí dins cada píxel: encara cal tractar curvatura, cantell, oclusions i PSF en connectar-ho al renderitzador.
+
+### Voyager ISS: referències primàries en tres geometries de fase
+
+El [manifest ISS](../../../assets/uranus-rings/voyager-iss-sources.json) fixa tres parelles PDS3 d’imatge i etiqueta, baixades i verificades amb SHA-256. `python tools/uranus_voyager_iss.py /ruta/arxiu` llegeix les imatges GEOMED de 1000×1000 píxels signats de 16 bits, valida també la capçalera interna VICAR i aplica el factor `REFLECTANCE_SCALING_FACTOR`. No es torna a aplicar l’exposició: el producte ja és en `I/F`. Les mostres negatives es conserven; els zeros poden incloure vores o absència de dada i no equivalen a I/F zero mesurat.
+
+| Producte primari | Càmera | Exposició | Escala I/F per DN | Fase al centre d’Urà |
+|---|---|---:|---:|---:|
+| `C2679019_GEOMED` | Estreta / CLEAR | 15,360 s | 10⁻⁵ | 16,0511° |
+| `C2684650_GEOMED` | Ampla / CLEAR | 7,680 s | 10⁻⁵ | 87,6650° |
+| `C2685219_GEOMED` | Ampla / CLEAR | 96,005 s | 10⁻⁶ | 174,7012° |
+
+La primera és candidata a l’original de [PIA01977](https://science.nasa.gov/photojournal/uranus-rings/) (distància a Urà 2,515 milions de km, càmera estreta i CLEAR). La tercera coincideix amb la descripció d’exposició i contrallum de [PIA00142](https://science.nasa.gov/photojournal/uranus-ring-system/). La identificació gràfica exacta no s’ha verificat. La del mig és la referència de ζ de [Hedman et al. 2023, §2.1](https://doi.org/10.3847/PSJ/acd53f). Els angles de la taula són angles **al centre del planeta** amb l’observador Voyager 2, obtinguts a [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/manual.html); a aquestes distàncies l’angle local a la pols no ha de coincidir amb el central. Cap de les tres exposicions és una calibració d’oposició des de la Terra.
+
+El lector troba 7.260, 138.434 i 37.157 mostres negatives respectivament. Són encara plans del detector amb fons instrumental. Per mesurar I/F normal i reconstruir perfils falten el registre de l’apuntament, la geometria per píxel, la tria de zones no contaminades i la comparació reservada fora de l’ajust. No s’ha copiat cap imatge al producte.
