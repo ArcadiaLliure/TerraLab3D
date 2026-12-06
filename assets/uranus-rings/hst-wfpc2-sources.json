@@ -212,6 +212,326 @@
         "polePositionAngleDeg": 254.6888,
         "observerOpeningDeg": 0.604659
       }
+    },
+    {
+      "root": "u3y30103m",
+      "proposal": 6818,
+      "filter": "F547M",
+      "role": "Control addicional: no entra a l’ajust",
+      "startUtc": "1997-07-31T13:30:13",
+      "files": {
+        "c0m": "5fc091328d0797f85ab4f3bf1300ac8eda1f1c952e9b1b3de7d7aaa87652c8c8",
+        "c1m": "5c6b3bfe44b6a0fc4fe5288dad45e98e6a78ba8308c49400567ab883b3909cf7",
+        "c3t": "3b7667343a167fbbede87b9d6b1ef9381fd21b48efc133370c90da24da2bdae9"
+      },
+      "geocentricProjectionCheck": {
+        "utcMidExposure": "1997-07-31T13:30:14.892",
+        "rightAscensionDeg": 309.217135137,
+        "declinationDeg": -19.23661955,
+        "observerDistanceAu": 18.8104011225474,
+        "solarDistanceAu": 19.82494622388,
+        "phaseDeg": 0.0894,
+        "polePositionAngleDeg": 266.1708,
+        "observerOpeningDeg": -41.740344
+      },
+      "psfMoonICRFDeg": {
+        "701": [
+          309.217069152,
+          -19.240490091
+        ],
+        "702": [
+          309.218829138,
+          -19.231937191
+        ],
+        "703": [
+          309.214693493,
+          -19.228277293
+        ],
+        "705": [
+          309.218776702,
+          -19.235467771
+        ]
+      }
+    },
+    {
+      "root": "u3y30303m",
+      "proposal": 6818,
+      "filter": "F547M",
+      "role": "Control addicional: no entra a l’ajust",
+      "startUtc": "1997-08-01T13:41:13",
+      "files": {
+        "c0m": "4e8f5f40429d8ffa379fedbe1e423b7f3e80b609c75276d8092472894a0bbc4c",
+        "c1m": "91db1feb32506de1915d892a612bab25fa91812465e8bd312841b8c14ed150ae",
+        "c3t": "4ce4dddba3c825b496aedbaf1e0503b66acd6129a50bc7c5bb0025c1ae461c53"
+      },
+      "geocentricProjectionCheck": {
+        "utcMidExposure": "1997-08-01T13:41:14.893",
+        "rightAscensionDeg": 309.175856095,
+        "declinationDeg": -19.246812681,
+        "observerDistanceAu": 18.8113183542509,
+        "solarDistanceAu": 19.82507408148,
+        "phaseDeg": 0.1384,
+        "polePositionAngleDeg": 266.1909,
+        "observerOpeningDeg": -41.780161
+      },
+      "psfMoonICRFDeg": {
+        "701": [
+          309.174344183,
+          -19.243488599
+        ],
+        "702": [
+          309.179278954,
+          -19.249296085
+        ],
+        "703": [
+          309.177758928,
+          -19.238554293
+        ],
+        "705": [
+          309.174463963,
+          -19.244777599
+        ]
+      }
+    },
+    {
+      "root": "u62m0103r",
+      "proposal": 8634,
+      "filter": "F547M",
+      "role": "Control addicional: no entra a l’ajust",
+      "startUtc": "2000-10-09T14:38:13",
+      "files": {
+        "c0m": "b89881e16533d517aa485478f7f892d11b19a49bccfa0f6f9ac8b79a79e1905d",
+        "c1m": "6a64c5700ed32fd37a4c9c800f3057338ae23bbc9b930f55ecb23d961fc618bc",
+        "c3t": "750c5e4e0d9096d0b41f7bf720151ef3e3ed53f7d5e28e97deb47f63fbb2f8cb"
+      },
+      "geocentricProjectionCheck": {
+        "utcMidExposure": "2000-10-09T14:38:14.337",
+        "rightAscensionDeg": 319.684378412,
+        "declinationDeg": -16.426818762,
+        "observerDistanceAu": 19.4265058079368,
+        "solarDistanceAu": 19.95043886488,
+        "phaseDeg": 2.4704,
+        "polePositionAngleDeg": 261.7124,
+        "observerOpeningDeg": -31.387255
+      },
+      "psfMoonICRFDeg": {
+        "701": [
+          319.685846532,
+          -16.42484561
+        ],
+        "702": [
+          319.685748288,
+          -16.431791722
+        ],
+        "703": [
+          319.680617973,
+          -16.420482257
+        ],
+        "705": [
+          319.685305193,
+          -16.425024127
+        ]
+      }
+    },
+    {
+      "root": "u62m0403r",
+      "proposal": 8634,
+      "filter": "F547M",
+      "role": "Control addicional: no entra a l’ajust",
+      "startUtc": "2000-08-07T21:11:12",
+      "files": {
+        "c0m": "71bd242abc45c8f457129d9de1b3c3ad5cc713eb305064a07e1bf47d6e7e0d94",
+        "c1m": "ed9613092b181ee90eb2d408e8687f9bf836216495a48f168604ead9999e8616",
+        "c3t": "9cf10aab1b3f329aee872fa91f97ac55b1500ed920022d0ac5ed4f4c38ba3e54"
+      },
+      "geocentricProjectionCheck": {
+        "utcMidExposure": "2000-08-07T21:11:14.260",
+        "rightAscensionDeg": 321.633567228,
+        "declinationDeg": -15.836718928,
+        "observerDistanceAu": 18.9324702895148,
+        "solarDistanceAu": 19.9447614105,
+        "phaseDeg": 0.1797,
+        "polePositionAngleDeg": 261.0015,
+        "observerOpeningDeg": -29.401403
+      },
+      "psfMoonICRFDeg": {
+        "701": [
+          321.635542492,
+          -15.837321128
+        ],
+        "702": [
+          321.63628917,
+          -15.838948877
+        ],
+        "703": [
+          321.630071663,
+          -15.840450651
+        ],
+        "705": [
+          321.632083452,
+          -15.836705845
+        ]
+      }
+    },
+    {
+      "root": "u62m0703r",
+      "proposal": 8634,
+      "filter": "F547M",
+      "role": "Control addicional: no entra a l’ajust",
+      "startUtc": "2000-10-24T03:02:13",
+      "files": {
+        "c0m": "c331d30ed10f185c29c9f921f5ac661cf13743c2bd414a3778e1cd1aa1dd95aa",
+        "c1m": "9bace64aa04a5fd10f5d7760355cb3b78d187a1b1d5a16a137578a89705e8571",
+        "c3t": "fab3663e8bb59b1433cf6cd88ae6af9dac90596d8c2cb90dd4beec1b8201be46"
+      },
+      "geocentricProjectionCheck": {
+        "utcMidExposure": "2000-10-24T03:02:14.354",
+        "rightAscensionDeg": 319.566284228,
+        "declinationDeg": -16.454937509,
+        "observerDistanceAu": 19.6566025639933,
+        "solarDistanceAu": 19.9517365005,
+        "phaseDeg": 2.7455,
+        "polePositionAngleDeg": 261.753,
+        "observerOpeningDeg": -31.505967
+      },
+      "psfMoonICRFDeg": {
+        "701": [
+          319.56497579,
+          -16.451702634
+        ],
+        "702": [
+          319.565002244,
+          -16.449972373
+        ],
+        "703": [
+          319.565740305,
+          -16.462940923
+        ],
+        "705": [
+          319.567369857,
+          -16.456926827
+        ]
+      }
+    },
+    {
+      "root": "u62m1303r",
+      "proposal": 8634,
+      "filter": "F547M",
+      "role": "Control addicional: no entra a l’ajust",
+      "startUtc": "2001-04-24T14:38:14",
+      "files": {
+        "c0m": "a0d791952e6d54b7eaeceb4672ae8ae391562e54169ce38516c71f7fd8348eba",
+        "c1m": "14a87cc5e1d03f403030684bc69d8608118c08aabe2d73ba43b7898d443b8dd2",
+        "c3t": "04fea45d526563d6fc083481283c8e6c95aa01086a9a33dd69c71edf50513c3a"
+      },
+      "geocentricProjectionCheck": {
+        "utcMidExposure": "2001-04-24T14:38:16.077",
+        "rightAscensionDeg": 326.873346799,
+        "declinationDeg": -14.075179836,
+        "observerDistanceAu": 20.2869114893784,
+        "solarDistanceAu": 19.96756105366,
+        "phaseDeg": 2.715,
+        "polePositionAngleDeg": 259.2328,
+        "observerOpeningDeg": -23.960006
+      },
+      "psfMoonICRFDeg": {
+        "701": [
+          326.874927485,
+          -14.076802134
+        ],
+        "702": [
+          326.872449531,
+          -14.070232842
+        ],
+        "703": [
+          326.874355663,
+          -14.083250521
+        ],
+        "705": [
+          326.873653891,
+          -14.077605619
+        ]
+      }
+    },
+    {
+      "root": "u62m1603r",
+      "proposal": 8634,
+      "filter": "F547M",
+      "role": "Control addicional: no entra a l’ajust",
+      "startUtc": "2001-04-12T16:49:14",
+      "files": {
+        "c0m": "e58d4c4fc17e019e2679316ccc13d6397fd3281568dfcc83d5d64b11952c34c1",
+        "c1m": "5cd09bfa5de8bcb3043c11c6dc219d09e6ecf5e65b07b39e43ccfd1e13efb4c5",
+        "c3t": "bfd014e2712121a1385039eeda93eccc88604ee57a8efb919fb0caeb5f1f3fc2"
+      },
+      "geocentricProjectionCheck": {
+        "utcMidExposure": "2001-04-12T16:49:16.063",
+        "rightAscensionDeg": 326.50062999,
+        "declinationDeg": -14.195314715,
+        "observerDistanceAu": 20.4662556821759,
+        "solarDistanceAu": 19.96655399085,
+        "phaseDeg": 2.462,
+        "polePositionAngleDeg": 259.3459,
+        "observerOpeningDeg": -24.349522
+      },
+      "psfMoonICRFDeg": {
+        "701": [
+          326.500229781,
+          -14.198175314
+        ],
+        "702": [
+          326.501454072,
+          -14.191714814
+        ],
+        "703": [
+          326.502527712,
+          -14.190428924
+        ],
+        "705": [
+          326.500879465,
+          -14.193151192
+        ]
+      }
+    },
+    {
+      "root": "u62m1903r",
+      "proposal": 8634,
+      "filter": "F547M",
+      "role": "Control addicional: no entra a l’ajust",
+      "startUtc": "2001-06-26T10:07:14",
+      "files": {
+        "c0m": "2f398b28d348aa7e7fa4e7fa72766ca686120165d0a399a2fbd92408308e8c90",
+        "c1m": "57668d0a50b01ff2e219bb3cda475ac5fdac707e4b861fd33aaefe9a73692097",
+        "c3t": "bab121b22b2d31544d2a9ac4d7b4e959106102d13779225a5ecfce99864f40b0"
+      },
+      "geocentricProjectionCheck": {
+        "utcMidExposure": "2001-06-26T10:07:16.154",
+        "rightAscensionDeg": 327.068182058,
+        "declinationDeg": -14.050421991,
+        "observerDistanceAu": 19.2997557418726,
+        "solarDistanceAu": 19.97281025019,
+        "phaseDeg": 2.2281,
+        "polePositionAngleDeg": 259.1878,
+        "observerOpeningDeg": -23.763571
+      },
+      "psfMoonICRFDeg": {
+        "701": [
+          327.069717814,
+          -14.050407354
+        ],
+        "702": [
+          327.069422037,
+          -14.047388521
+        ],
+        "703": [
+          327.064864582,
+          -14.051445633
+        ],
+        "705": [
+          327.067459989,
+          -14.048034284
+        ]
+      }
     }
   ],
   "epsilonColorModel": {

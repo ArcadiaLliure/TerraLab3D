@@ -104,6 +104,22 @@ def psf_check(img, mask, center, wcs, coordinates, offset, geometry, moons):
     return moon_results
 
 
+def background_controls(coordinates, mask, area, i_over_f, mu, offset):
+    """Falses anses exteriors: mateix extracte, sense ajustar-lo als resultats."""
+    output = {}
+    # Les finestres i els intervals de fons no coincideixen amb els
+    # anells estrets ni amb la vora interior de ν als radis d'aquest estudi.
+    for shift in (6000,8000,10000):
+        try:
+            measured = integrated_ansa(coordinates,mask,area,i_over_f,mu,offset-shift)
+        except ValueError as exc:
+            output[str(shift)] = {"rejected":str(exc)}
+            continue
+        output[str(shift)] = {side:row["normalEquivalentWidthKmByHalfWindowKm"]
+                              for side,row in measured.items()}
+    return output
+
+
 def read_hst(directory, product, solar, orbit, transform, psf=False):
     root = product["root"]
     def open_product(ext):
@@ -158,6 +174,7 @@ def read_hst(directory, product, solar, orbit, transform, psf=False):
         if psf:
             result["empiricalPsfDiagnostic"] = psf_check(img.data.astype(float), valid,center,wcs,xy,offset,g,
                                                        product.get("psfMoonICRFDeg",{}))
+            result["outerBackgroundControls"] = background_controls(xy,valid,area,i_over_f,mu,offset)
         return result
 
 
