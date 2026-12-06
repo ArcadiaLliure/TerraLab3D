@@ -109,3 +109,16 @@ Les dues preses de la visita GO-9823 ara s’alineen amb Ariel (NAIF 701) i Mira
 | `j8oa02h5q_flt` | 531,78; 565,25 | 0,92 px | 30,68 px |
 
 Les dues exposicions no són una validació fotomètrica independent. El residu de les llunes comprova la translació relativa, no és una cota d’astrometria absoluta. L’anàlisi del limbe anterior queda disponible amb `--limb-only`, opció necessària per reproduir les xifres de la primera taula ACS. El nou registre no resol la llum dispersada del planeta; la reducció continua sense produir I/F dels anells μ i ν.
+
+### ACS/HRC: banda CLEAR calibrada i prova de sensibilitat de μ/ν al fons
+
+El [manifest de transmissió ACS](../../../assets/uranus-rings/hst-acs-throughput-sources.json) fixa les taules STScI del mode `ACS HRC MJD#` i el Sol CALSPEC. `python tools/uranus_hst_acs_band.py /ruta/fits /ruta/transmissio` reconstrueix el pas de banda sencer amb [STSynphot](https://stsynphot.readthedocs.io/) i el comprova contra cada FITS. Pivot sintètic **5471,23 Å** (el FITS indica 5471,27 Å); diferència de `PHOTFLAM` inferior al **0,002%**. La irradiància solar equivalent a 1 UA, ponderada per la resposta a fotons, és **134,106 erg s⁻¹ cm⁻² Å⁻¹** en les dues exposicions. Aquesta banda ampla continua sense ser Johnson V.
+
+`python tools/uranus_hst_dust_diagnostics.py /ruta/fits /ruta/transmissio` converteix a I/F i compara tres fons empírics: graus 2/3/4 en radi logarítmic del cel i quadràtic en angle, ajustats fora de μ i ν. Integra els residus en les finestres radials de les bandes amb la normalització `μ_obs·I/F`. El valor següent és l’interval entre eleccions de fons, **no** una incertesa estadística ni una mesura que s’hagi d’empaquetar:
+
+| Presa | ν, ansa + (km) | ν, ansa − (km) | μ, ansa + (km) | μ, ansa − (km) |
+|---|---:|---:|---:|---:|
+| `j8oa02gxq` | 0,0002–0,0008 | 0,0013–0,0016 | 0,0010–0,0025 | 0,0046–0,0064 |
+| `j8oa02h5q` | 0,0015–0,0018 | −0,0002–0,0005 | 0,0042–0,0048 | 0,0060–0,0074 |
+
+Fora de les bandes, el residu robust del fons és ~2% a ν i 3,3–3,7% a μ. Amb ν, fins i tot canvia el signe en una ansa. Per tant, les dues preses no justifiquen donar per mesurada la brillantor de les bandes. Cal ajustar la llum dispersada del planeta amb totes les preses, avaluar-ne la resposta amb senyal injectat i reservar una altra visita. La prova de banc només recupera una banda inserida sobre un fons conegut i comprova que l’ajust fora de banda no l’absorbeix.

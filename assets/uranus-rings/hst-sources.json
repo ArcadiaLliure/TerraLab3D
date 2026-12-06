@@ -59,7 +59,8 @@
             ]
           }
         ]
-      }
+      },
+      "photmodeMjd": 52876.8042
     },
     {
       "file": "j8oa02h5q_flt.fits",
@@ -108,7 +109,8 @@
             ]
           }
         ]
-      }
+      },
+      "photmodeMjd": 52876.8302
     }
   ],
   "geometryCheck": {

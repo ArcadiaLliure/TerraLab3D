@@ -13,24 +13,12 @@ import spiceypy
 
 from uranus_hst_ansae import AU_KM, Projection, detector_solid_angles, fit_limb, tangent_axes, unit_vectors
 from uranus_pps_profiles import verified
+from uranus_photon_calibration import solar_equivalent_flam
 from uranus_ring_orbit_reference import MANIFEST as ORBITS, read_fit
 
 
 MANIFEST = Path(__file__).resolve().parents[1] / "assets/uranus-rings/hst-wfpc2-sources.json"
 
-
-def solar_equivalent_flam(waves, throughput, sun_waves, flam):
-    """Irradiància solar CALSPEC a 1 UA, ponderada per la resposta a fotons."""
-    if (len(waves) < 2 or len(sun_waves) < 2 or not (np.all(np.diff(waves) > 0) and np.all(np.diff(sun_waves) > 0))
-            or not np.all(np.isfinite(throughput) & (throughput >= 0))
-            or not np.all(np.isfinite(flam) & (flam > 0))
-            or not (waves[0] >= sun_waves[0] and waves[-1] <= sun_waves[-1])):
-        raise ValueError("El filtre i l'espectre solar no són compatibles")
-    weight = waves * throughput
-    integral = np.trapezoid(weight, x=waves)
-    if not np.isfinite(integral) or integral <= 0:
-        raise ValueError("La transmissió de la banda és nul·la")
-    return float(np.trapezoid(np.interp(waves, sun_waves, flam) * weight, x=waves) / integral)
 
 
 def focal_coordinates(east, north, ra_deg, dec_deg, distance_km, j2000_to_ring):

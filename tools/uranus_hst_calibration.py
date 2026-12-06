@@ -43,7 +43,7 @@ def load_calibrated_product(directory: Path, product: dict, manifest: dict):
         return ({
             **product, "exposureS": exposure, "photflam": photflam,
             "pivotWavelengthAngstrom": science.header["PHOTPLAM"],
-            "bandwidthAngstrom": science.header["PHOTBW"],
+            "bandwidthAngstrom": science.header["PHOTBW"], "photMode": science.header["PHOTMODE"],
             "validPixels": int(np.count_nonzero(good)), "totalPixels": int(good.size),
             "distortionReference": primary["IDCTAB"], "isRectified": False,
         }, np.where(good, science.data.astype(np.float64) * factor, np.nan),

@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "retrievedUTC": "2026-12-06",
+  "source": "STScI Throughput Reference Data System i CALSPEC",
+  "usage": "Només reducció local. No s’empaqueten taules de transmissió, FITS o espectres.",
+  "graph": "mtab/99c1930om_tmg.fits",
+  "components": "mtab/aa621124m_tmc.fits",
+  "references": [
+    {
+      "path": "comp/acs/acs_hrc_ccd_mjd_018_syn.fits",
+      "url": "https://ssb.stsci.edu/trds/comp/acs/acs_hrc_ccd_mjd_018_syn.fits",
+      "sha256": "fc427b274da0274950f73fd1fd614e1cee22bb7d648fc9bf24ab439c16c3a4ec"
+    },
+    {
+      "path": "comp/acs/acs_hrc_m12_006_syn.fits",
+      "url": "https://ssb.stsci.edu/trds/comp/acs/acs_hrc_m12_006_syn.fits",
+      "sha256": "7a56b08cb489ca70a960f86cc3abbfabed741343a50c4d2eb12011a6bfb7e90d"
+    },
+    {
+      "path": "comp/acs/acs_hrc_m3_005_syn.fits",
+      "url": "https://ssb.stsci.edu/trds/comp/acs/acs_hrc_m3_005_syn.fits",
+      "sha256": "9ec75c10d9380912ec681bd02b5620c328dfb13cc0eff4f449dad18fe1c18065"
+    },
+    {
+      "path": "comp/acs/acs_hrc_win_005_syn.fits",
+      "url": "https://ssb.stsci.edu/trds/comp/acs/acs_hrc_win_005_syn.fits",
+      "sha256": "8f70bbd802de85e964c167be89d2aa1b8eff7391bfc45e484625ebae77ce6412"
+    },
+    {
+      "path": "comp/ota/clear_003_syn.fits",
+      "url": "https://ssb.stsci.edu/trds/comp/ota/clear_003_syn.fits",
+      "sha256": "71e7707465ba4a7dfaf01802e77ba0ef2dc14902c9d0870bf196dab585504786"
+    },
+    {
+      "path": "comp/ota/hst_ota_007_syn.fits",
+      "url": "https://ssb.stsci.edu/trds/comp/ota/hst_ota_007_syn.fits",
+      "sha256": "08330fda90079a77881825240dd5f66484650f59b3428e8cf69ef174fa5c6eaa"
+    },
+    {
+      "path": "mtab/99c1930om_tmg.fits",
+      "url": "https://ssb.stsci.edu/trds/mtab/99c1930om_tmg.fits",
+      "sha256": "429b27b8500c85027c2d89fa126e888af3d3854f0d974114423ce7a8a02b638f"
+    },
+    {
+      "path": "mtab/aa621124m_tmc.fits",
+      "url": "https://ssb.stsci.edu/trds/mtab/aa621124m_tmc.fits",
+      "sha256": "ea4b3ba0a90efe3f32177adc8fa21bf49628d1d12d17689dc17dac7f6f3c3e83"
+    }
+  ],
+  "solarSpectrum": {
+    "path": "sun_reference_stis_002.fits",
+    "url": "https://ssb.stsci.edu/cdbs/calspec/sun_reference_stis_002.fits",
+    "sha256": "a50b70a5c6515322cee14a3fe8060d9e4d7260912ae8d3e85b7fa88302130ab3"
+  }
+}
