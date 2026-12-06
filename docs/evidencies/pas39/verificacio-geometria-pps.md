@@ -261,3 +261,18 @@ Un cop igualades convencions, les obertures difereixen com a màxim 0,0053° a l
 | Mediana dels màxims de 12 preses | 0,204 → 0,269 |
 
 Hi ha cobertura dels tres radis de control en totes les preses, però el màxim només baixa en 3 de 12. **No s'adopta aquesta correcció**: el fons suau dels flancs no prediu els residus al sector reservat de manera estable. Les mesures de l'ε no es retoquen i no es publica cap perfil. El resultat motiva una prova d'alineament per visita, separant els patrons que es mantenen en píxels del detector dels que es mantenen en coordenades del cel; no justifica augmentar l'ordre del polinomi.
+
+### WFPC2/PC1: el desplaçament disponible no separa el fons fix i el lligat al planeta
+
+`python tools/uranus_hst_wfpc2_registration.py /ruta/arxiu /ruta/models` compara tres preses F547M de GO-6818 i set de GO-8634. No són deu preses d'una sola visita: es comparen només parelles del mateix programa i s'informa el temps entre exposicions. Després de restar el disc amb Tiny Tim a focus nominal, es mesura exclusivament entre radis focals de 55.000 i 63.500 km, fora dels anells. S'exclouen els píxels marcats pel FITS i els impulsos detectats en aquesta franja. Es treu la mediana en intervals de quatre píxels de radi al detector per evitar que el pendent radial sol domini el contrast; es fa una mitjana 3×3 i es pren un punt cada quatre píxels amb suport complet.
+
+El contrast de rang de Spearman compararia el mateix conjunt de píxels en dos registres: posició fixa al CCD i posició angular respecte del limbe d'Urà (WCS/SIP). Calen cinc píxels de desplaçament del centre i almenys 48 blocs comuns de bon suport; són regles de cobertura del diagnòstic, no llindars de detecció. Les proves sintètiques distingeixen un patró fix, un patró desplaçat i un gir del detector. No s'ajusta ni s'aplica cap plantilla fotomètrica.
+
+| Programa | Parelles totals | Desplaçament <5 píxels | Màxim de blocs comuns amb desplaçament ≥5 píxels | Parelles vàlides |
+|---|---:|---:|---:|---:|
+| GO-6818 | 3 | 1 | 40 (∼22 píxels de desplaçament) | 0 |
+| GO-8634 | 21 | 2 | 34 (7,61 píxels de desplaçament) | 0 |
+
+Les dues assignacions no han quedat separades: aquestes preses no donen prou cobertura comuna simultània per atribuir el patró al CCD o a la llum dispersada d'Urà. L'anàlisi no exclou que coexisteixin totes dues contribucions. En comptes d'abaixar el llindar o d'estendre l'ajust als píxels dels anells, cal preseleccionar preses amb el limbe desplaçat però franges externes solapades, bona qualitat i obertures comparables. Les preses gairebé coincidents només serveixen per diagnosticar repetibilitat, no la referència en què roman fix el patró.
+
+Una comprovació sí que és útil: `u3y30103m` i `u3y30203m`, separades vuit hores però amb els centres a només 0,17 píxels, coincideixen en **ρ de Spearman = 0,729** sobre 243 blocs. Part del residu és repetible encara sense els impulsos detectats, però en aquest cas tots dos registres són gairebé idèntics. No és base per escollir quin dels dos s'ha de restar.

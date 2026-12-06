@@ -138,7 +138,7 @@ def transverse_controls(coordinates, mask, area, i_over_f, mu, offset):
 
 
 def diffraction_controls(directory, root, img, valid, center_xy, east, north, projection,
-                         focal_xy, area, i_over_f, mu, offset, counts_to_if, flagged_outer=None, transverse=False):
+                         focal_xy, area, i_over_f, mu, offset, counts_to_if, flagged_outer=None, transverse=False, nominal_callback=None):
     opening = np.deg2rad(projection.observer_opening_deg)
     equator_km, pole_km = 25559.,24973.
     polar_apparent_km = np.hypot(equator_km*np.sin(opening),pole_km*np.cos(opening))
@@ -157,6 +157,8 @@ def diffraction_controls(directory, root, img, valid, center_xy, east, north, pr
                 raise ValueError(f"{root}: PSF incompatible amb la presa WFPC2")
             kernel = centered_kernel(hd[0].data)
         predicted, stats = planet_prediction(img,valid,basis,r,kernel)
+        if focus == 0 and nominal_callback is not None:
+            nominal_callback(img-predicted)
         corrected = i_over_f-counts_to_if*predicted
         profiles = integrated_ansa(focal_xy,valid,area,corrected,mu,offset)
         models[str(focus)] = {**stats,
@@ -172,7 +174,7 @@ def diffraction_controls(directory, root, img, valid, center_xy, east, north, pr
     return models
 
 
-def read_hst(directory, product, solar, orbit, transform, psf=False, diffraction_dir=None, outer_outliers=False, transverse=False):
+def read_hst(directory, product, solar, orbit, transform, psf=False, diffraction_dir=None, outer_outliers=False, transverse=False, registrations=None):
     root = product["root"]
     def open_product(ext):
         return fits.open(BytesIO(verified(directory / f"{root}_{ext}.fits", product["files"][ext])), checksum=True)
@@ -237,12 +239,24 @@ def read_hst(directory, product, solar, orbit, transform, psf=False, diffraction
             audit["controlsAfter"] = background_controls(xy,valid & ~flagged,area,i_over_f,mu,offset)
             result["outerOutlierDiagnostic"] = audit
         if diffraction_dir is not None and product["filter"]=="F547M":
+            retained = None
+            if registrations is not None:
+                # Només banda de fons externa: cap anell conegut entra al contrast.
+                # La mateixa qualitat es demana abans d'alinear en qualsevol marc.
+                support = valid & (r >= 55000) & (r <= 63500)
+                if flagged is not None:
+                    support &= ~flagged
+
+                def retained(residual):
+                    registrations[root] = (residual,support,*limb["centerDetectorXY"],wcs,center)
+
             result["diffractionDiagnostic"] = diffraction_controls(diffraction_dir,root,counts,valid,
-                limb["centerDetectorXY"],east,north,projection,xy,area,i_over_f,mu,offset,counts_to_if,flagged,transverse)
+                limb["centerDetectorXY"],east,north,projection,xy,area,i_over_f,mu,offset,counts_to_if,flagged,transverse,retained)
         return result
 
 
-def analyse(directory, psf=False, diffraction_dir=None, outer_outliers=False, transverse=False):
+def analyse(directory, psf=False, diffraction_dir=None, outer_outliers=False, transverse=False,
+            registrations=None, roots=None):
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     references = json.loads(ORBITS.read_text(encoding="utf-8"))
     solar = manifest["solarSpectrum"]
@@ -258,13 +272,15 @@ def analyse(directory, psf=False, diffraction_dir=None, outer_outliers=False, tr
     try:
         spiceypy.furnsh([str(directory / lsk["file"]),str(directory / frame_ref["file"])])
         for product in manifest["products"]:
+            if roots is not None and product["root"] not in roots:
+                continue
             epoch = product["geocentricProjectionCheck"]
             et = spiceypy.str2et(epoch["utcMidExposure"]) - epoch["observerDistanceAu"] * AU_KM / 299792.458
             transform = spiceypy.pxform("J2000","URING_EPSILON",et)
             try:
                 results.append(read_hst(directory,product,spectrum,orbit,transform,psf=psf,
                                         diffraction_dir=diffraction_dir,outer_outliers=outer_outliers,
-                                        transverse=transverse))
+                                        transverse=transverse,registrations=registrations))
             except ValueError as exc:
                 results.append({"root":product["root"],"role":product["role"],"rejectedReason":str(exc)})
     finally:
