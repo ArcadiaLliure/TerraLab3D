@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { ringDetectorVSignal, ringSingleScatteringIOverF } from "../domain/planetRingPhotometry";
-import { eccentricRingRadiusKm, meanRadialProfile } from "../domain/planetRingRadialProfile";
+import { eccentricRingRadiusKm, meanRadialProfile, meanRadialProfileOverPixel } from "../domain/planetRingRadialProfile";
 
 import type {
   BodyOrientationState,
@@ -238,6 +238,24 @@ for (const n of [1, 3, 10, 106]) {
 }
 assert(Math.abs(meanRadialProfile(dust, 100, 102) - 0.1) < 1e-12, "el tram curt té el pendent esperat");
 assert(meanRadialProfile({...dust, peakKm: 111}, 98, 109) === 0, "rebutja el pic fora de la banda");
+const diagonal = meanRadialProfileOverPixel(dense, 100, 10, 10);
+assert(Math.abs(diagonal - 0.038) < 1e-14,
+  "el gradient diagonal dona un pes triangular, no el pes uniforme del min/max");
+assert(Math.abs(meanRadialProfileOverPixel(dense, 100, 10, 0) - 0.04) < 1e-14,
+  "un anell subpíxel ortogonal manté coberta la fracció d'àrea correcta");
+assert(Math.abs(meanRadialProfileOverPixel(dense, 100, -10, 10) - diagonal) < 1e-14,
+  "la integració no depèn del signe dels eixos del detector");
+const dustPixel = meanRadialProfileOverPixel(dust, 102, 9.5, 6);
+for (const n of [2, 4, 17]) {
+  let total = 0;
+  for (let x = 0; x < n; x++) for (let y = 0; y < n; y++) {
+    const radius = 102 + ((x + 0.5) / n - 0.5) * 9.5 + ((y + 0.5) / n - 0.5) * 6;
+    total += meanRadialProfileOverPixel(dust, radius, 9.5 / n, 6 / n) / (n * n);
+  }
+  assert(Math.abs(total - dustPixel) < 1e-14, "la brillantor de pols es conserva quan canvia la resolució");
+}
+assert(Math.abs(meanRadialProfileOverPixel(dust, 102, 0, 0) - 0.2) < 1e-14,
+  "exactament al pic amb gradient zero no es duplica l'energia");
 assert(Math.abs(eccentricRingRadiusKm(100, 0.02, 0) - 98) < 1e-12, "radi al periàpside");
 assert(Math.abs(eccentricRingRadiusKm(100, 0.02, Math.PI) - 102) < 1e-12, "radi a l'apoàpside");
 assert(Number.isNaN(eccentricRingRadiusKm(100, 1, 0)), "una òrbita parabòlica no és un anell");
