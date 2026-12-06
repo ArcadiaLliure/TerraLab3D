@@ -13,6 +13,7 @@ import spiceypy
 
 from uranus_hst_acs_stack import planetocentric_latitude
 from uranus_hst_wfpc2_psf import moon_stamp, slit_recovery
+from uranus_hst_wfpc2_diffraction import centered_kernel, disc_basis, planet_prediction
 from uranus_hst_ansae import AU_KM, Projection, detector_solid_angles, fit_limb, tangent_axes, unit_vectors
 from uranus_pps_profiles import verified
 from uranus_photon_calibration import solar_equivalent_flam
@@ -120,7 +121,35 @@ def background_controls(coordinates, mask, area, i_over_f, mu, offset):
     return output
 
 
-def read_hst(directory, product, solar, orbit, transform, psf=False):
+def diffraction_controls(directory, root, img, valid, center_xy, east, north, projection,
+                         focal_xy, area, i_over_f, mu, offset, counts_to_if):
+    opening = np.deg2rad(projection.observer_opening_deg)
+    equator_km, pole_km = 25559.,24973.
+    polar_apparent_km = np.hypot(equator_km*np.sin(opening),pole_km*np.cos(opening))
+    basis, r = disc_basis(east,north,equator_km/projection.distance_km,
+                         polar_apparent_km/projection.distance_km,projection.pole_pa_deg)
+    models = {}
+    for focus in (-4,0,4):
+        path = directory/f"{root}_{focus:+d}"/"model00.fits"
+        if not path.is_file():
+            continue
+        with fits.open(path) as hd:
+            h = hd[0].header
+            if (h.get("INSTRUME")!="WFPC_II_PC" or h.get("FILTER")!="F547M"
+                    or abs(h.get("PIXSCALE",0)-.04555)>.0001
+                    or np.linalg.norm(np.array([h["X_PSF"],h["Y_PSF"]])-center_xy)>2):
+                raise ValueError(f"{root}: PSF incompatible amb la presa WFPC2")
+            kernel = centered_kernel(hd[0].data)
+        predicted, stats = planet_prediction(img,valid,basis,r,kernel)
+        corrected = i_over_f-counts_to_if*predicted
+        profiles = integrated_ansa(focal_xy,valid,area,corrected,mu,offset)
+        models[str(focus)] = {**stats,
+            "epsilonCandidateKm":{side:q["normalEquivalentWidthKmByHalfWindowKm"] for side,q in profiles.items()},
+            "outerBackgroundControls":background_controls(focal_xy,valid,area,corrected,mu,offset)}
+    return models
+
+
+def read_hst(directory, product, solar, orbit, transform, psf=False, diffraction_dir=None):
     root = product["root"]
     def open_product(ext):
         return fits.open(BytesIO(verified(directory / f"{root}_{ext}.fits", product["files"][ext])), checksum=True)
@@ -160,9 +189,11 @@ def read_hst(directory, product, solar, orbit, transform, psf=False):
         reference_area = float(area[y0, x0])
         if not np.isfinite(reference_area) or reference_area <= 0:
             raise ValueError(f"{root}: àrea de píxel invàlida")
-        radiance = img.data.astype(float) * photflam / exptime / reference_area
-        i_over_f = radiance * np.pi * g["solarDistanceAu"]**2 / solar_band
-        xy, mu = focal_coordinates(*tangent_axes(wcs, img.data.shape, center),
+        counts = img.data.astype(float)
+        counts_to_if = photflam/exptime/reference_area*np.pi*g["solarDistanceAu"]**2/solar_band
+        i_over_f = counts*counts_to_if
+        east,north = tangent_axes(wcs, img.data.shape, center)
+        xy, mu = focal_coordinates(east,north,
             g["rightAscensionDeg"],g["declinationDeg"],projection.distance_km,transform)
         e, axis = orbit["eccentricity"], orbit["semiMajorKm"]
         r = np.hypot(xy[...,0],xy[...,1])
@@ -175,10 +206,13 @@ def read_hst(directory, product, solar, orbit, transform, psf=False):
             result["empiricalPsfDiagnostic"] = psf_check(img.data.astype(float), valid,center,wcs,xy,offset,g,
                                                        product.get("psfMoonICRFDeg",{}))
             result["outerBackgroundControls"] = background_controls(xy,valid,area,i_over_f,mu,offset)
+        if diffraction_dir is not None and product["filter"]=="F547M":
+            result["diffractionDiagnostic"] = diffraction_controls(diffraction_dir,root,counts,valid,
+                limb["centerDetectorXY"],east,north,projection,xy,area,i_over_f,mu,offset,counts_to_if)
         return result
 
 
-def analyse(directory, psf=False):
+def analyse(directory, psf=False, diffraction_dir=None):
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     references = json.loads(ORBITS.read_text(encoding="utf-8"))
     solar = manifest["solarSpectrum"]
@@ -198,7 +232,7 @@ def analyse(directory, psf=False):
             et = spiceypy.str2et(epoch["utcMidExposure"]) - epoch["observerDistanceAu"] * AU_KM / 299792.458
             transform = spiceypy.pxform("J2000","URING_EPSILON",et)
             try:
-                results.append(read_hst(directory,product,spectrum,orbit,transform,psf=psf))
+                results.append(read_hst(directory,product,spectrum,orbit,transform,psf=psf,diffraction_dir=diffraction_dir))
             except ValueError as exc:
                 results.append({"root":product["root"],"role":product["role"],"rejectedReason":str(exc)})
     finally:
@@ -210,8 +244,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive_dir",type=Path)
     parser.add_argument("--empirical-psf",action="store_true",help="Diagnòstic amb llunes dels FITS, sense aplicar correccions.")
+    parser.add_argument("--tinytim-psf",type=Path,help="Carpeta local de models PC1/F547M per presa i focus.")
     args = parser.parse_args()
-    print(json.dumps(analyse(args.archive_dir,psf=args.empirical_psf),indent=2,allow_nan=False))
+    print(json.dumps(analyse(args.archive_dir,psf=args.empirical_psf or args.tinytim_psf is not None,
+                             diffraction_dir=args.tinytim_psf),indent=2,allow_nan=False))
 
 
 if __name__ == "__main__":

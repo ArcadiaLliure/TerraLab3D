@@ -550,6 +550,8 @@ La comparació amb la Canon 90D de Lladurs conserva 14 mm, f/2,8, ISO 3200, 20 s
 
 ![Càmera amb composició lineal, 50 s a ISO 200](evidencies/pas5.1/seguiment-continu/instrumental-chrome-50s-iso200-seguiment.png)
 
+A la branca de desenvolupament del [Pas 39](tasques/pendent/pas39-anells-ura.md), **Cel → Sistema solar → Anells d’Urà** permet amagar o permetre la capa del mode càmera sense afectar Urà ni els anells de Saturn. «Permès» no garanteix que es dibuixin: la capa necessita un perfil fotomètric calibrat per a la geometria actual i encara no se'n distribueix cap.
+
 **Passos d'origen:** [Pas 19 — Modes d'observació instrumental](tasques/completat/pas19-modes-optics.md) i [Pas 19.1 — Apilat fotogràfic i realisme instrumental](tasques/completat/pas19.1-apilat-fotografic.md).
 
 ---

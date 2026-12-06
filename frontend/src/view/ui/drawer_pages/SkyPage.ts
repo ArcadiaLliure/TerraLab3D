@@ -7,6 +7,7 @@ import type {
   MoonSurfaceResourceDescriptor,
   SatelliteCatalogManifest,
   SolarSystemSnapshot,
+  SolarSystemLayer,
 } from "../../../contracts/solar_system_contracts";
 import type {
   AstronomicalSearchResultPayload,
@@ -30,7 +31,7 @@ export interface SkyPageOptions {
   onMagnitudeLimitChanged?: (mag: number) => void;
   onPureColorsToggled?: (pure: boolean) => void;
   onSolarSystemVisibilityChanged?: (
-    part: "system" | "sun" | "moon" | "planets" | "rings" | "satellites" | "orbits" | "trajectories",
+    part: SolarSystemLayer,
     visible: boolean,
   ) => void;
   onMoonSurfaceToggled?: (enabled: boolean) => void;
@@ -187,8 +188,9 @@ export class SkyPage {
     this.moonSurfaceStatusLabel.textContent = "surface unavailable";
     group.appendChild(this.moonSurfaceStatusLabel);
 
-    const extendedLabels: ReadonlyArray<["rings" | "satellites" | "orbits" | "trajectories", string, boolean]> = [
+    const extendedLabels: ReadonlyArray<["rings" | "uranusRings" | "satellites" | "orbits" | "trajectories", string, boolean]> = [
       ["rings", "Anells de Saturn", true],
+      ["uranusRings", "Anells d’Urà", true],
       ["satellites", "Satèl·lits naturals", true],
       ["orbits", "Òrbites SPK", false],
       ["trajectories", "Trajectòries aparents", false],
@@ -198,9 +200,14 @@ export class SkyPage {
       row.style.cssText = "display:flex;justify-content:space-between;align-items:center;font-size:10px;";
       const text = document.createElement("span");
       text.textContent = label;
-      row.append(text, this.createToggleButton("Visible", "Ocult", initial, (visible) => {
+      const toggle = this.createToggleButton(part === "uranusRings" ? "Permès" : "Visible", "Ocult", initial, (visible) => {
         this.options.onSolarSystemVisibilityChanged?.(part, visible);
-      }));
+      });
+      toggle.setAttribute("aria-label", label);
+      if (part === "uranusRings") {
+        toggle.title = "Mode foto. Només s’aplica si hi ha un perfil calibrat per a la geometria actual.";
+      }
+      row.append(text, toggle);
       group.appendChild(row);
     }
 

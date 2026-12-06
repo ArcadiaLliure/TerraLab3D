@@ -17,6 +17,7 @@ import type {
   SatelliteCatalogManifest,
   SolarSystemBodyId,
   SolarSystemBodyState,
+  SolarSystemLayer,
   SolarSystemPreviewBodyState,
   SolarSystemPreviewSnapshot,
   SolarSystemSnapshot,
@@ -186,6 +187,7 @@ export class SolarSystemRenderer {
   private sunVisible = true;
   private moonVisible = true;
   private planetsVisible = true;
+  private uranusRingsVisible = true;
   private satellitesVisible = true;
   private disposed = false;
   private _snapshotApplyCount = 0;
@@ -363,7 +365,7 @@ export class SolarSystemRenderer {
 
   /** Cap reserva IAU, interpolació ni fotometria pendent al detector. */
   uranusCameraRingInput(): UranusCameraRingInput | null {
-    if (this.previewActive || this.interpolation || !this.environment ||
+    if (!this.uranusRingsVisible || this.previewActive || this.interpolation || !this.environment ||
         this.environment.solarSystemGeneration !== this.latestGeneration || !this.isVisible("uranus")) return null;
     const body = this.displayed.get("uranus");
     if (!body || body.naifId !== 799 || body.quality !== "precise" ||
@@ -472,9 +474,13 @@ export class SolarSystemRenderer {
   }
 
   setVisibility(
-    part: "system" | "sun" | "moon" | "planets" | "rings" | "satellites" | "orbits" | "trajectories",
+    part: SolarSystemLayer,
     visible: boolean,
   ): void {
+    if (part === "uranusRings") {
+      this.uranusRingsVisible = visible;
+      return;
+    }
     if (part === "system") this.masterVisible = visible;
     if (part === "sun") this.sunVisible = visible;
     if (part === "moon") this.moonVisible = visible;

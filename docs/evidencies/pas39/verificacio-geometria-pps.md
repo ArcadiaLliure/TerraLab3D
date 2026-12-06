@@ -175,3 +175,29 @@ S'han reduït vuit preses F547M addicionals dels programes GO-6818 i GO-8634. El
 - **GO-8634/2000–2001:** quatre dels set FITS que s'han analitzat mostren una ansa negativa entre **0,430 i 0,690 km** i els altres tres mostren residus negatius, dos molt per damunt del senyal. Un control exterior retorna **−27,477 km**. Aquest residu signat és incompatible amb un senyal reflectit de l'anell i demostra que la resta lineal del fons no funciona en totes les geometries.
 
 Això limita què es pot afirmar: hi ha un senyal compatible amb l'ε en diverses exposicions, però no una calibració d'ansa comparable entre totes. Per validar-la cal reconstruir i restar el patró de difracció d'Urà i demostrar que no produeix el mateix senyal en finestres de control; no n'hi ha prou a mitjanar les mesures.
+
+### WFPC2/PC1: prova directa amb un disc convoltat i Tiny Tim
+
+S'ha executat [Tiny Tim v7.5 de STScI](https://www.stsci.edu/hst/instrumentation/focus-and-pointing/focus/tiny-tim-hst-psf-modeling) des del commit oficial `c3d06efb1d951fc0e47a367476c4fa6c0d96bb67` amb `-fcommon` per al compilador actual. S'han calculat 21 PSF per a set FITS F547M originals: PC1, posició del limbe arrodonida al píxel més proper per presa, filtre intern F547M, espectre de cos negre a 5.772 K com a aproximació solar, diàmetre 12″ i tres desplaçaments de focus (−4, 0 i +4 μm). Aquests focus són una anàlisi de sensibilitat, no mesures del focus real. No s'incorporen ni codi, ni binaris, ni PSF de Tiny Tim al producte.
+
+Reproducció de cada model, en el directori `models/<root>_<focus amb signe>` (per exemple, `u43h0102m_+0`), amb la ruta de Tiny Tim a `TINYTIM`:
+
+```sh
+printf '6\n588 470\nF547M\n2\n5772\n12\nN\n0\nmodel\n' | "$TINYTIM/tiny1" model.par
+"$TINYTIM/tiny2" model.par
+```
+
+Per a altres preses, la coordenada s'obté amb `--empirical-psf` (`limb.centerDetectorXY`). `python tools/uranus_hst_wfpc2.py /ruta/arxiu --tinytim-psf models` conserva la geometria focal PDS. La projecció del disc oblat integra el limbe per subpíxel, utilitza quatre components positius de variació suau i els convolta amb la PSF normalitzada. L'ajust només usa els píxels vàlids del disc (radi normalitzat <0,83), mai els anells ni les anses de control. La prova d'injecció verifica en dades sintètiques que aquesta tria no absorbeix un anell feble fora del disc.
+
+| Presa | NEW candidat abans (+ / −, km) | NEW amb el disc convoltat, focus nominal (+ / −, km) | Màxim absolut dels controls abans → després (km) |
+|---|---:|---:|---:|
+| `u43h0102m` | 0,325 / 0,944 | 0,365 / 1,004 | 0,061 → 0,049 |
+| `u3y30203m` | 0,379 / 0,719 | 0,432 / 0,748 | 1,364 → 1,376 |
+| `u62m1003r` | 0,099 / 0,690 | 0,103 / 0,489 | 0,188 → 0,138 |
+| `u62m1303r` | 16,333 / −46,488 | −1,137 / 2,068 | 27,477 → 1,705 |
+
+L'ajust reprodueix l'interior del disc amb un residu relatiu robust entre **0,82% i 1,12%** en les set preses. Redueix molt la contaminació en algunes, però no en totes: el control `u3y30203m` continua pitjor que el senyal de l'ε, i `u62m1303r` continua amb residus molt alts. Això separa una part de la difracció del disc d'altres estructures no explicades (p. ex., patrons del detector o fonts discretes). Variar el focus no resol els controls reservats; cap d'aquests NEW candidats s'activa com a perfil V.
+
+### Commutador fotogràfic d'Urà
+
+A **Cel → Sistema solar → Anells d’Urà** hi ha un control independent d'Anells de Saturn. Apagar-lo només retira l'aportació al detector fotogràfic; no modifica el disc d'Urà, l'òrbita, el marcador ni els altres cossos. Tornar-lo a obrir només permet usar una mostra vàlida per a l'observador, l'instant i la geometria actuals. El commutador no inventa la brillantor si el paquet V falta. Les proves de l'estat UI→detector fan servir un perfil sintètic etiquetat i comproven també que el control de Saturn no afecta Urà.

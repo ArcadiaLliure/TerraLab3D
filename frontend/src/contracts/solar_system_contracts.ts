@@ -1,5 +1,9 @@
 import type { UranusRingPhotoSample } from "./uranus_ring_contracts";
 
+/** Controls de les capes del sistema solar, separats dels identificadors de cossos. */
+export type SolarSystemLayer = "system" | "sun" | "moon" | "planets" | "rings" |
+  "uranusRings" | "satellites" | "orbits" | "trajectories";
+
 export type KnownSolarSystemBodyId =
   | "sun"
   | "moon"
