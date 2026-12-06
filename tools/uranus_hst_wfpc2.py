@@ -11,6 +11,8 @@ from astropy.wcs import WCS
 import numpy as np
 import spiceypy
 
+from uranus_hst_acs_stack import planetocentric_latitude
+from uranus_hst_wfpc2_psf import moon_stamp, slit_recovery
 from uranus_hst_ansae import AU_KM, Projection, detector_solid_angles, fit_limb, tangent_axes, unit_vectors
 from uranus_pps_profiles import verified
 from uranus_photon_calibration import solar_equivalent_flam
@@ -71,7 +73,38 @@ def integrated_ansa(radius, mask, solid_angle, i_over_f, mu, radial_offset, half
     return result
 
 
-def read_hst(directory, product, solar, orbit, transform):
+def psf_check(img, mask, center, wcs, coordinates, offset, geometry, moons):
+    """Compara recuperació de l'ε amb les fonts verificades a la mateixa presa."""
+    moon_results = {}
+    view = [geometry["rightAscensionDeg"],geometry["declinationDeg"]]
+    to_approximate = np.array(wcs.world_to_pixel(center))-wcs.world_to_pixel_values(*view)
+    grad_y, grad_x = np.gradient(offset)
+    for name, ray in moons.items():
+        guess = np.array(wcs.world_to_pixel_values(*ray))+to_approximate
+        try:
+            stamp = moon_stamp(img,mask,guess)
+        except ValueError as exc:
+            moon_results[name] = {"rejected":str(exc)}
+            continue
+        by_side = {}
+        for side, sign in (("plus",1),("minus",-1)):
+            near = mask & (abs(offset)<500)&(sign*coordinates[...,0]>0)&(
+                abs(coordinates[...,1])<.15*abs(coordinates[...,0]))
+            py, px = np.nonzero(near)
+            if len(px)<4:
+                continue
+            rng = (np.median(grad_x[py,px]),np.median(grad_y[py,px]))
+            values = {str(half):slit_recovery(stamp,rng,half) for half in (1000,1500)}
+            by_side[side] = {"radialGradientKmPerPixel":[float(x) for x in rng],
+                            "fractionInExtractionByHalfWindowKm":values}
+            if not (0 < values["1000"] <= values["1500"] <= 1):
+                by_side[side]["rejected"] = "La recuperació no és compatible amb una fracció física"
+        moon_results[name] = {"detectorXY":[float(x) for x in stamp["xy"]],"coreSnrApprox":stamp["coreSnr"],
+                              "localNoiseDn":stamp["noisePerPixel"],"sectors":by_side}
+    return moon_results
+
+
+def read_hst(directory, product, solar, orbit, transform, psf=False):
     root = product["root"]
     def open_product(ext):
         return fits.open(BytesIO(verified(directory / f"{root}_{ext}.fits", product["files"][ext])), checksum=True)
@@ -96,7 +129,8 @@ def read_hst(directory, product, solar, orbit, transform):
         if abs(pivot - img.header["PHOTPLAM"]) > 1:
             raise ValueError(f"{root}: resposta c3t no concorda amb la longitud d’ona pivot de PC1")
         g = product["geocentricProjectionCheck"]
-        projection = Projection(g["observerDistanceAu"] * AU_KM, g["observerOpeningDeg"],
+        opening = planetocentric_latitude(g["observerOpeningDeg"],{"equator":25559,"pole":24973}) if psf else g["observerOpeningDeg"]
+        projection = Projection(g["observerDistanceAu"] * AU_KM, opening,
                                 g["polePositionAngleDeg"])
         wcs = WCS(img.header, science)
         if wcs.sip is None:
@@ -117,13 +151,17 @@ def read_hst(directory, product, solar, orbit, transform):
         e, axis = orbit["eccentricity"], orbit["semiMajorKm"]
         r = np.hypot(xy[...,0],xy[...,1])
         offset = r - axis * (1 - e*e) / (1 + e * xy[...,0] / r)
-        return {"root":root,"role":product["role"],"filter":product["filter"],"exposureS":exptime,
+        result = {"root":root,"role":product["role"],"filter":product["filter"],"exposureS":exptime,
                 "phaseAtCenterDeg":g["phaseDeg"],"solarBandEquivalentFlam":solar_band,"pivotAngstrom":float(pivot),
                 "referenceSolidAngleSr":reference_area,"photflamPerDNPerSecond":photflam,
                 "limb":limb,"ansae":integrated_ansa(xy,valid,area,i_over_f,mu,offset)}
+        if psf:
+            result["empiricalPsfDiagnostic"] = psf_check(img.data.astype(float), valid,center,wcs,xy,offset,g,
+                                                       product.get("psfMoonICRFDeg",{}))
+        return result
 
 
-def analyse(directory):
+def analyse(directory, psf=False):
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     references = json.loads(ORBITS.read_text(encoding="utf-8"))
     solar = manifest["solarSpectrum"]
@@ -143,7 +181,7 @@ def analyse(directory):
             et = spiceypy.str2et(epoch["utcMidExposure"]) - epoch["observerDistanceAu"] * AU_KM / 299792.458
             transform = spiceypy.pxform("J2000","URING_EPSILON",et)
             try:
-                results.append(read_hst(directory,product,spectrum,orbit,transform))
+                results.append(read_hst(directory,product,spectrum,orbit,transform,psf=psf))
             except ValueError as exc:
                 results.append({"root":product["root"],"role":product["role"],"rejectedReason":str(exc)})
     finally:
@@ -154,8 +192,9 @@ def analyse(directory):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive_dir",type=Path)
+    parser.add_argument("--empirical-psf",action="store_true",help="Diagnòstic amb llunes dels FITS, sense aplicar correccions.")
     args = parser.parse_args()
-    print(json.dumps(analyse(args.archive_dir),indent=2,allow_nan=False))
+    print(json.dumps(analyse(args.archive_dir,psf=args.empirical_psf),indent=2,allow_nan=False))
 
 
 if __name__ == "__main__":

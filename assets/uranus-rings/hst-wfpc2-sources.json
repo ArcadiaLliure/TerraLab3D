@@ -51,6 +51,24 @@
         "phaseDeg": 0.0332,
         "polePositionAngleDeg": 266.1387,
         "observerOpeningDeg": -41.676465
+      },
+      "psfMoonICRFDeg": {
+        "701": [
+          309.281320943,
+          -19.21751732
+        ],
+        "702": [
+          309.279940077,
+          -19.222075006
+        ],
+        "703": [
+          309.277218786,
+          -19.219705617
+        ],
+        "705": [
+          309.283550583,
+          -19.217659827
+        ]
       }
     },
     {
@@ -73,6 +91,24 @@
         "phaseDeg": 0.1055,
         "polePositionAngleDeg": 266.1775,
         "observerOpeningDeg": -41.753629
+      },
+      "psfMoonICRFDeg": {
+        "701": [
+          309.201328845,
+          -19.242366065
+        ],
+        "702": [
+          309.206464358,
+          -19.237254124
+        ],
+        "703": [
+          309.20233851,
+          -19.231194116
+        ],
+        "705": [
+          309.204517573,
+          -19.242293129
+        ]
       }
     },
     {
@@ -95,6 +131,24 @@
         "phaseDeg": 2.4482,
         "polePositionAngleDeg": 259.145,
         "observerOpeningDeg": -23.621556
+      },
+      "psfMoonICRFDeg": {
+        "701": [
+          327.204132306,
+          -14.000367331
+        ],
+        "702": [
+          327.204772136,
+          -14.002568791
+        ],
+        "703": [
+          327.199024886,
+          -13.993868453
+        ],
+        "705": [
+          327.201775702,
+          -14.001258876
+        ]
       }
     },
     {
@@ -117,6 +171,24 @@
         "phaseDeg": 0.2699,
         "polePositionAngleDeg": 257.5543,
         "observerOpeningDeg": -17.552809
+      },
+      "psfMoonICRFDeg": {
+        "701": [
+          332.921963798,
+          -12.014704752
+        ],
+        "702": [
+          332.918884445,
+          -12.008215369
+        ],
+        "703": [
+          332.91878868,
+          -12.002628132
+        ],
+        "705": [
+          332.92032311,
+          -12.008646364
+        ]
       }
     },
     {
@@ -141,5 +213,20 @@
         "observerOpeningDeg": 0.604659
       }
     }
-  ]
+  ],
+  "epsilonColorModel": {
+    "doi": "10.1006/icar.2001.6596",
+    "model": "Taula VII i equació (7), població de partícules dels anells densos; pendent espectral a oposició",
+    "slope": 0.09,
+    "slopeSigma": 0.06,
+    "continuumDomainAngstrom": [
+      2700,
+      14000
+    ],
+    "johnsonV": {
+      "file": "johnson_v_004_syn.fits",
+      "url": "https://ssb.stsci.edu/trds/comp/nonhst/johnson_v_004_syn.fits",
+      "sha256": "98748a8f56bc2ff2cd026ff90b85564cb643e2ca3dca972043cf1d030ac2c02c"
+    }
+  }
 }
