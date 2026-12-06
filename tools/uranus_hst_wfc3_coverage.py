@@ -16,6 +16,7 @@ import spiceypy as spice
 
 from uranus_hst_ansae import Projection, fit_limb, tangent_axes
 from uranus_hst_wfc3_holdout import predict
+from uranus_hst_wfc3_optical_holdout import compare_optical, signal
 from uranus_hst_wfc3_radial_holdout import RadialFrame, evaluate
 from uranus_hst_wfpc2 import focal_coordinates
 from uranus_hst_wfpc2_diffraction import centered_kernel, disc_basis, planet_prediction
@@ -49,7 +50,7 @@ def load_psf(path, chip):
         return centered_kernel(hd[0].data),hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def inspect(path, models=None, *, radial=False):
+def inspect(path, models=None, *, radial=False, optical=False):
     with fits.open(path, checksum=True) as hd:
         h, sci, qual, err = hd[0].header, hd["SCI",1], hd["DQ",1], hd["ERR",1]
         q = sci.header
@@ -94,6 +95,7 @@ def inspect(path, models=None, *, radial=False):
                 "discSamples":int(np.count_nonzero(limb_region)),
                 "photflam":q["PHOTFLAM"],"validBySide":coverage_by_side(radius,xy,valid)}
         residual = None
+        injection = None
         if models is not None:
             kernel, key = load_psf(models/h["ROOTNAME"]/"model00.fits",q["CCDCHIP"])
             # El disc es determina amb píxels interiors; no es modela l'anell amb aquest ajust.
@@ -103,10 +105,16 @@ def inspect(path, models=None, *, radial=False):
             counts = sci.data.astype(float)
             predicted, errors = planet_prediction(counts,valid,basis,r,kernel)
             residual = counts-predicted
+            if optical:
+                artificial = signal(xy,kernel)
+                injected = counts+artificial
+                predicted_injected,_ = planet_prediction(injected,valid,basis,r,kernel)
+                injection = (artificial,injected-predicted_injected)
             result["tinyTimDiagnostic"] = {"psfSha256":key,**errors}
         frame = ControlFrame(residual,safe,*stats["centerDetectorXY"],wcs,center)
         basic = (frame,smoothed,result)
-        return (*basic,RadialFrame(residual,valid,xy)) if radial else basic
+        with_radial = (*basic,RadialFrame(residual,valid,xy))
+        return (*with_radial,injection) if optical else with_radial if radial else basic
 
 
 def main():
@@ -116,15 +124,16 @@ def main():
     parser.add_argument("--tinytim-psf",type=Path)
     parser.add_argument("--holdout",action="store_true")
     parser.add_argument("--radial-holdout",action="store_true")
+    parser.add_argument("--optical-holdout",action="store_true")
     args=parser.parse_args()
-    if (args.holdout or args.radial_holdout) and args.tinytim_psf is None:
+    if (args.holdout or args.radial_holdout or args.optical_holdout) and args.tinytim_psf is None:
         parser.error("El contrast reservat requereix --tinytim-psf")
     fk=json.loads(ORBITS.read_text())["files"]["frame"]
     if hashlib.sha256((args.kernels/fk["file"]).read_bytes()).hexdigest()!=fk["sha256"]:
         raise ValueError("Marc PDS4 no verificat")
     for filename in ("naif0012.tls","pck00011.tpc","de440s.bsp","ura111.bsp",fk["file"]):
         spice.furnsh(str(args.kernels/filename))
-    results=[(path,inspect(path,args.tinytim_psf,radial=args.radial_holdout)) for path in args.captures]
+    results=[(path,inspect(path,args.tinytim_psf,radial=args.radial_holdout,optical=args.optical_holdout)) for path in args.captures]
     captures=[{**entry[2],"file":path.name,"sha256":hashlib.sha256(path.read_bytes()).hexdigest()}
               for path,entry in results]
     reduced = {e[2]["root"]:e[0].prepare() for _,e in results} if args.tinytim_psf else {}
@@ -141,7 +150,7 @@ def main():
             row["backgroundContrast"]=compare(a[0],b[0],reduced[row["first"]],reduced[row["second"]])
         pairs.append(row)
     output={"captures":captures,"pairs":pairs}
-    if args.holdout or args.radial_holdout:
+    if args.holdout or args.radial_holdout or args.optical_holdout:
         detector=captures[0]["detector"]
         proposal=captures[0]["proposal"]
         if any(c["detector"]!=detector or c["proposal"]!=proposal for c in captures):
@@ -154,6 +163,13 @@ def main():
         output["radialHoldout"] = {
             key: {side: evaluate(frames,key,sign) for side,sign in (("plus",1),("minus",-1))}
             for key in frames
+        }
+    if args.optical_holdout:
+        frames = {e[2]["root"]:e[3] for _,e in results}
+        output["opticalHoldout"] = {
+            e[2]["root"]: {side: compare_optical(frames,e[2]["root"],*e[4],sign)
+                            for side,sign in (("plus",1),("minus",-1))}
+            for _,e in results
         }
     print(json.dumps(output,indent=2,ensure_ascii=False,allow_nan=False))
 

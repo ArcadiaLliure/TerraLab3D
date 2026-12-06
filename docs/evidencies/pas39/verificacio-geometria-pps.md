@@ -450,3 +450,41 @@ Amb els FLT, nuclis i PSF de la secció WFC3 anterior (coordenades UVIS2:
 OPENBLAS_NUM_THREADS=1 python tools/uranus_hst_wfc3_coverage.py \
   /ruta/nuclis /ruta/fits/*_flt.fits --tinytim-psf /ruta/models --radial-holdout
 ```
+
+### WFC3: injecció amb òptica i contrast amb un altre programa
+
+`--optical-holdout` refà l’ajust del disc després d’afegir als electrons de
+la presa un senyal artificial ja convoltat amb la PSF de Tiny Tim: dos arcs
+a 59.250 km, σ radial intrínseca de 100 km, ±28° al voltant de les anses,
+integració per subpíxel 8×8 i pic al detector de 5 e⁻. Es comparen els mateixos
+píxels vàlids i el mateix model de fons reservat amb i sense injecció. No es
+torna a estimar el centre, la màscara ni la CTE, i no se simula el soroll de
+fotons de la injecció. Cap FITS original es modifica.
+
+A les quatre preses GO-17187, l’increment recuperat és 5,00 e⁻ en tots els
+casos a la precisió indicada; reajustar el disc no esborra l’arc. Però
+l’amplitud **absoluta** queda entre **0,64 i 7,53 e⁻** per als dos graus
+assajats. En la imatge sense injecció, l’ajust deixa amplituds espúries de
+fins a 4,36 e⁻ en valor absolut. Això separa una pèrdua per l’ajust del
+disc, aquí negligible, de l’error del fons, que continua sent determinant.
+
+Per contrastar-ho fora de la visita, s’han reduït tres FLT F547M de
+[MAST GO-12463](https://archive.stsci.edu/proposal_search.php?mission=hst&id=12463)
+amb la mateixa finestra UVIS2, 6 s i sense saturació al disc. Les anses del
+control donen 46–50 píxels vàlids per presa (l’obertura del pla és d’uns 13°,
+en lloc de 56°). No passen el llindar fixat de 100 píxels per ansa; no se
+n’infereix ni flux ni límit superior, i no es relaxa el llindar. El contrast
+independent requereix una visita amb més obertura o un control validat
+específicament per a geometria més tancada.
+
+| FLT (producte MAST) | UVIS2 XY del model | SHA-256 |
+|---|---:|---|
+| `ibwn02vdq_flt.fits` | 1798,1792 | `a414d5a953eb9c80250be70034a7872fc16d7b49d198d9590d2643008c701f0d` |
+| `ibwn04lxq_flt.fits` | 1787,1792 | `48ee4a73620d13383a2c71f4ca2118de1d4c4a29db17a2cbe928b4a4bbe84bfa` |
+| `ibwn06trq_flt.fits` | 1785,1792 | `985767cbefdf64760f52bd471e233d8a2e6306aa581579aefd1a682b8038c880` |
+
+Per reproduir la prova, descarrega cada grup des de MAST per separat
+(`mast:HST/product/<FLT>`), genera els nuclis Tiny Tim amb les coordenades
+indicades i segueix l’ordre WFC3 anterior substituint `--radial-holdout`
+per `--optical-holdout`. No es barregen els dos programes per formar una
+mateixa predicció de fons.
