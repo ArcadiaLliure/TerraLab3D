@@ -648,7 +648,7 @@ class SpiceEphemerisAdapter:
             orientation_quality = orientation.quality
 
         ring_diagnostics = None
-        if naif_id == 699 and isinstance(orientation, BodyOrientationState):
+        if naif_id in (699, 799) and isinstance(orientation, BodyOrientationState):
             ring_diagnostics = self._ring_diagnostics(
                 spice, naif_id, et, orientation.north_pole_icrf, body_to_observer,
                 body_to_sun_icrf,

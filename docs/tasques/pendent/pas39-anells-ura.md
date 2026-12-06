@@ -72,7 +72,7 @@ Els anells catalogats es projecten al lloc correcte, amb obertura, excentricitat
 - [ ] **Distribució:** revisar que els fitxers empaquetats coincideixin amb el manifest i les seves proves de drets, i comprovar els crèdits a l’aplicació; cap fitxer editorial ni producte amb drets pendents al paquet.
 - [ ] Evidència reproduïble: FITS/taula i identificador, data UTC, obertures, fase, filtre, exposició, PSF, unitats, perfil previst/observat i residus, captura visual i explicació dels casos incerts.
 
-**Resultats verificats a la branca:** [reducció de dues passades PPS de l’ε](../../evidencies/pas39/verificacio-geometria-pps.md), amb censura i procedència; reutilització de la malla persistent de Saturn i integració radial amb proves. Encara no es mostra cap anell d’Urà ni hi ha calibratge a fase baixa o connexió amb el detector.
+**Resultats verificats a la branca:** [reducció de dues passades PPS de l’ε](../../evidencies/pas39/verificacio-geometria-pps.md), amb censura i procedència; reutilització de la malla persistent de Saturn i integració radial amb proves. S'han verificat nou marcs orbitals del paquet oficial PDS4, les obertures del centre 799 amb SPICE i la radiometria de referència sense calibratge. Encara no es mostra cap anell d’Urà ni hi ha calibratge a fase baixa o connexió amb el detector.
 
 ## Fora d'abast
 

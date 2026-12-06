@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "archive": "NASA PDS4 Ring-Moon Systems Node",
+  "bundle": "uranus_occ_support",
+  "retrievedUTC": "2026-12-06",
+  "credit": "R. G. French, C. A. McGhee-French i M. K. Gordon; NASA PDS Ring-Moon Systems Node",
+  "usage": "Referència local; els fitxers PDS i el nucli FK no s'empaqueten.",
+  "epochTdb": "1987 JAN 01 12:00:55.183938 TDB",
+  "baseFrame": "URANUS_EQUATORIAL",
+  "version": "1.1",
+  "files": {
+    "fit": {
+      "file": "uranus_occultation_ring_fit_rfrench_20201201.tab",
+      "url": "https://pds-rings.seti.org/pds4/bundles/uranus_occs_earthbased/uranus_occ_support/data/uranus_occultation_ring_fit_rfrench_20201201.tab",
+      "sha256": "48b1d3fc905e17c546aa44120ee7efb1f2650feb450100168d5055e4a8ad3420",
+      "labelSha256": "ef36a3cadaad173746cd74c2c14d2636944fa5199fb7caca973484f9c89b0f12",
+      "lid": "urn:nasa:pds:uranus_occ_support:data:uranus_occultation_ring_fit_rfrench_20201201"
+    },
+    "frame": {
+      "file": "uranus_ringframes_rfrench20201201_v1.tf",
+      "url": "https://pds-rings.seti.org/pds4/bundles/uranus_occs_earthbased/uranus_occ_support/spice_kernels/fk/uranus_ringframes_rfrench20201201_v1.tf",
+      "sha256": "b006425c8896f68eb2ff5a8b69edfa63d106a13f2c84e4acb12ad6371395fcfb",
+      "labelSha256": "292dc5d3b7d9c9ddf35274cebf30e612aef24372541082ebd73ff92d97b9f0f9",
+      "lid": "urn:nasa:pds:uranus_occ_support:spice_kernels:fk_uranus_ringframes_rfrench20201201_v1.tf"
+    }
+  }
+}

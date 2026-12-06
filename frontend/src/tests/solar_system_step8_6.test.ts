@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { ringDetectorVSignal, ringSingleScatteringIOverF } from "../domain/planetRingPhotometry";
 import { eccentricRingRadiusKm, meanRadialProfile } from "../domain/planetRingRadialProfile";
 
 import type {
@@ -240,6 +241,36 @@ assert(meanRadialProfile({...dust, peakKm: 111}, 98, 109) === 0, "rebutja el pic
 assert(Math.abs(eccentricRingRadiusKm(100, 0.02, 0) - 98) < 1e-12, "radi al periàpside");
 assert(Math.abs(eccentricRingRadiusKm(100, 0.02, Math.PI) - 102) < 1e-12, "radi a l'apoàpside");
 assert(Number.isNaN(eccentricRingRadiusKm(100, 1, 0)), "una òrbita parabòlica no és un anell");
+
+const illumination = {normalOpticalDepth: 0.6, singleScatterTimesPhase: 0.24,
+  solarOpeningSine: 0.3, observerOpeningSine: -0.3};
+const equalOpenings = 0.24 / 4 * 2 * Math.exp(-2);
+assert(Math.abs(ringSingleScatteringIOverF(illumination)! - equalOpenings) < 1e-14,
+  "la transmissió amb obertures iguals té un límit analític finit");
+assert(Math.abs(ringSingleScatteringIOverF({...illumination, observerOpeningSine: -0.300000001})! -
+  equalOpenings) < 1e-9, "la transmissió és contínua a banda i banda d'obertures iguals");
+for (const mu of [0.4, -0.4, 0.08, -0.08]) {
+  const N = 4000, step = illumination.normalOpticalDepth/N;
+  let integral = 0;
+  for (let j=0; j<N; j++) {
+    const t = (j+0.5)*step;
+    const outgoingDepth = mu > 0 ? t : illumination.normalOpticalDepth-t;
+    integral += Math.exp(-t/0.3 - outgoingDepth/Math.abs(mu))*step/Math.abs(mu);
+  }
+  assert(Math.abs(ringSingleScatteringIOverF({...illumination,observerOpeningSine:mu})! -
+    0.24/4*integral) < 1e-7, "la fórmula coincideix amb una integració directa de la làmina");
+}
+assert(ringSingleScatteringIOverF({...illumination, observerOpeningSine: 0}) === null,
+  "el cantell exacte necessita una projecció resolta, no un guany de superfície");
+const ringV = {zeroMagnitudeElectronsAboveAtmosphere: 10000, pixelScaleArcsec: 0.3,
+  digitalGain: 1, fullWellElectrons: 16000, atmosphericTransmissionV: 0.8};
+const ringSignal = ringDetectorVSignal(0.001, 20, ringV)!;
+assert(ringSignal > 0 && Math.abs(ringDetectorVSignal(0.001, 10, ringV)!/ringSignal - 4) < 1e-12,
+  "sol amb irradiància inversa al quadrat i detector en unitats lineals");
+assert(Math.abs(ringDetectorVSignal(0.001, 20, {...ringV, atmosphericTransmissionV:0.4})!/ringSignal - 0.5)<1e-12,
+  "l'extinció V s'aplica una sola vegada");
+assert(Math.abs(ringDetectorVSignal(0.001, 20, {...ringV, pixelScaleArcsec:0.6})!/ringSignal - 4)<1e-12,
+  "resposta proporcional a l'angle sòlid del píxel, no al zoom de pantalla");
 
 console.log(`Solar system Step 8.6 tests: ${passed} passed, ${failed} failed`);
 if (failed > 0) (globalThis as { process?: { exitCode: number } }).process!.exitCode = 1;

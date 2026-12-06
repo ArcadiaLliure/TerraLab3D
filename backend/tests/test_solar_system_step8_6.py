@@ -146,6 +146,29 @@ def test_saturn_center_pck_radii_ring_plane_and_observer_transform(
     assert math.dist(pole_from_equatorial_quaternion, pole_from_icrf) < 1.0e-12
 
 
+def test_uranus_ring_plane_uses_planet_center_and_independent_sun_sign(
+    spice_adapter: SpiceEphemerisAdapter,
+) -> None:
+    snapshot = spice_adapter.snapshot(SNAPSHOT_INSTANT, ScientificObserver(41.3874, 2.1686, 25.0))
+    uranus = next((body for body in snapshot.planets if body.naif_id == 799), None)
+    if uranus is None:
+        pytest.skip("No hi ha cobertura SPK del centre 799")
+    assert uranus.orientation is not None
+    assert uranus.orientation.frame == "IAU_URANUS"
+    rings = uranus.ring_diagnostics
+    assert rings is not None
+    pole = _quaternion_apply(uranus.orientation.equatorial_to_enu_quaternion, (0.0, 0.0, 1.0))
+    # Les coordenades del quaternió són est-nord-amunt; els vectors wire són est-amunt-nord.
+    pole = (pole[0], pole[2], pole[1])
+    direction = uranus.direction_enu
+    sun = uranus.body_to_sun_direction_enu
+    assert direction is not None and sun is not None
+    expected_observer = math.degrees(math.asin(-sum(a*b for a, b in zip(pole, direction))))
+    expected_sun = math.degrees(math.asin(sum(a*b for a, b in zip(pole, sun))))
+    assert uranus.ring_diagnostics.opening_topocentric_deg == pytest.approx(expected_observer, abs=1.0e-8)
+    assert uranus.ring_diagnostics.sun_elevation_deg == pytest.approx(expected_sun, abs=1.0e-8)
+
+
 def test_saturn_ring_opening_is_continuous_near_edge_and_changes_sign(
     spice_adapter: SpiceEphemerisAdapter,
 ) -> None:

@@ -12,7 +12,8 @@ import json
 from math import isclose, isfinite
 from pathlib import Path
 import re
-from urllib.request import urlopen
+from urllib.error import URLError
+from urllib.request import Request, urlopen
 
 
 MANIFEST = Path(__file__).resolve().parents[1] / "assets/uranus-rings/sources.json"
@@ -78,8 +79,15 @@ def reduce_archive(directory: Path, download: bool = False) -> dict:
             name = f"{key}.{ext}"
             path = directory / name
             if download and not path.exists():
-                with urlopen(manifest["baseUrl"] + name, timeout=30) as response:
-                    data = response.read()
+                request = Request(manifest["baseUrl"] + name, headers={
+                    "User-Agent": "TerraLab3D/0.1 (NASA PDS profile retrieval)",
+                })
+                try:
+                    with urlopen(request, timeout=30) as response:
+                        data = response.read()
+                except URLError as error:
+                    raise ValueError(f"{name}: no s'ha pogut baixar; "
+                                     "descarregueu el producte i l'etiqueta del PDS i torneu-ho a provar") from error
                 if sha256(data).hexdigest() != profile[digest]:
                     raise ValueError(f"{name}: suma SHA-256 incorrecta")
                 path.write_bytes(data)
