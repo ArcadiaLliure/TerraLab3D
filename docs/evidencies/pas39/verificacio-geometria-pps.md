@@ -409,3 +409,44 @@ python tools/uranus_hst_acs_bracket.py --registre-llunes \
   docs/evidencies/pas39/horizons-hubble-f606w-visita31.json \
   /tmp/hst-10473-31/j9dh31{fwq,fzq}_flt.fits
 ```
+
+### WFC3/UVIS: prova amb una presa i una banda radial reservades
+
+A cada ansa (±14°), es prediu el fons entre 58.000 i 60.500 km, fora dels
+anells coneguts. L’ajust no veu la presa objectiu ni cap píxel d’aquesta
+banda: només usa medianes cada 500 km a 55.000–57.500 i 61.000–63.500 km de
+les altres tres preses. Es comparen un ajust lineal i un de quadràtic, sense
+escollir el grau després de veure els resultats. El residu de partida ja té
+restat el disc convoltat; no s’hi aplica la resta radial per píxel de l’altre
+contrast WFC3.
+
+| Presa | Ansa | Píxels | Error medià absolut abans → després (lineal), e⁻ | Fals senyal amb aparença d’anell (lineal / quadràtic), e⁻ |
+|---|---|---:|---:|---:|
+| `iexf01crq` | + | 186 | 21,02 → 7,12 | +0,31 / −2,81 |
+| `iexf01crq` | − | 185 | 112,04 → 9,22 | −0,94 / +0,69 |
+| `iexf02dqq` | + | 186 | 20,76 → 6,58 | −2,24 / −4,33 |
+| `iexf02dqq` | − | 174 | 114,72 → 10,04 | +1,01 / +2,61 |
+| `iexf03edq` | + | 185 | 20,84 → 6,69 | +0,17 / −2,45 |
+| `iexf03edq` | − | 182 | 113,88 → 9,66 | +3,32 / +3,69 |
+| `iexf04f0q` | + | 188 | 20,21 → 7,91 | −2,35 / −4,02 |
+| `iexf04f0q` | − | 184 | 111,55 → 11,21 | −0,89 / −0,53 |
+
+Es compara el senyal amb i sense injecció digital en el residu de la presa
+reservada, amb perfil gaussià de prova centrat a 59.250 km i σ = 400 km, d’altura
+2, 5 o 10 e⁻ per píxel. L’increment es conserva exactament perquè la resta
+és additiva i l’ajust no veu l’objectiu: és un control de no contaminació,
+**no** una validació òptica de punta a punta. El valor absolut és el control
+que discrimina: una injecció de 5 e⁻ pot recuperar-se com 0,67–8,69 e⁻ segons
+presa, ansa i model, i sense cap injecció hi ha un fals senyal de fins a
+4,33 e⁻ en valor absolut. No s’ha mesurat l’ε o la pols feble ni s’ha activat
+el perfil al producte. Abans de traslladar aquest ajust a un interval amb
+anells, cal un control fora d’aquesta visita i una injecció abans de la
+reducció amb resposta òptica.
+
+Amb els FLT, nuclis i PSF de la secció WFC3 anterior (coordenades UVIS2:
+1794,1791; 1797,1796; 1794,1791; 1795,1792 en ordre de les quatre preses):
+
+```bash
+OPENBLAS_NUM_THREADS=1 python tools/uranus_hst_wfc3_coverage.py \
+  /ruta/nuclis /ruta/fits/*_flt.fits --tinytim-psf /ruta/models --radial-holdout
+```
