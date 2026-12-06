@@ -338,3 +338,43 @@ Amb `--tinytim-psf /ruta/models --holdout`, es reserva cada presa per torns. Es 
 | `iexf04f0q` | 140 | 19,35 / 3,34 / 3,19 | 49,14 / 12,03 / 8,66 |
 
 El fons es pot predir en una presa no usada per l'ajust d'aquesta seqüència. El registre centrat en Urà redueix l'error medià entre el 79% i el 88% en els quatre casos, però tots són del mateix programa, del mateix dia i amb la mateixa orientació. Els models també es comporten de manera semblant: això **no identifica la causa física**, no justifica transportar la plantilla fins a l'ε i no valida la brillantor de ν o μ. Següent control: reservar zones en radi i injectar una banda artificial calibrada per mesurar pèrdua de flux abans d'estendre-ho als anells.
+
+### ACS/HRC F606W: comprovació de la finestra de l’ε amb 10 i 80 s
+
+El [programa HST GO-10473](https://www.stsci.edu/hst-program-info/download/hst/pdf/10473/)
+preveia preses curtes i llargues de filtres idèntics. A la visita 31, els FITS primaris
+de MAST confirmen una presa curta de 10 s i dues de 80 s (associació `j9dh31020`).
+La presa curta no té cap píxel saturat al cercle central de 70 px; a les llargues
+hi ha més de 40.000 píxels marcats com a saturats pel convertidor A/D al detector.
+
+| FLT | EXPTIME | Ansa −: útil / total nominal | Ansa +: útil / total nominal | Pitjor cobertura mostrejada − / + |
+|---|---:|---:|---:|---:|
+| `j9dh31fwq_flt.fits` | 10 s | 125 / 133 | 121 / 130 | 90,2% / 88,5% |
+| `j9dh31fzq_flt.fits` | 80 s | 126 / 134 | 118 / 129 | 85,1% / 86,9% |
+| `j9dh31g3q_flt.fits` | 80 s | 121 / 132 | 122 / 133 | 90,2% / 39,8% |
+
+La finestra és de 49.500–52.800 km, ±22° respecte de cadascuna de les dues anses,
+amb projecció SIP i geometria [JPL Horizons](horizons-acs-f606w-visita31.json).
+Els centres són nominals, no un registre subpíxel: es comproven nou desplaçaments
+de centre (0 i ±20 píxels per eix); el mínim mostrejat **no** és una cota certificada
+entre mostres. S’exclou DQ no zero i una guarda de quatre píxels al voltant de la
+saturació (bits 256/2048, [manual ACS de STScI](https://hst-docs.stsci.edu/acsdhb/chapter-3-acs-calibration-pipeline/3-4-calacs-processing-steps)).
+Cap dels dos sectors nominals de cap presa té píxels marcats com a saturats.
+La primera llarga manté almenys un 85% a cada costat en el mostreig; la segona
+cau al 40% en un costat. Per tant, es prioritza la primera i no s’apilen cegament.
+La guarda no elimina la llum dispersada ni certifica una detecció. El registre
+relatiu existent va rebutjar la màscara de la parella; cal un centre astromètric
+independent per mesurar l’ε i estimar l’error del fons.
+
+Reproducció (des de l’arrel del repositori; no s’hi distribueixen els FITS):
+
+```bash
+mkdir -p /tmp/hst-10473-31
+for id in j9dh31fwq j9dh31fzq j9dh31g3q; do
+  curl -fsSL "https://mast.stsci.edu/api/v0.1/Download/file?uri=mast:HST/product/${id}_flt.fits" \
+    -o "/tmp/hst-10473-31/${id}_flt.fits"
+done
+python tools/uranus_hst_acs_bracket.py \
+  docs/evidencies/pas39/horizons-acs-f606w-visita31.json \
+  /tmp/hst-10473-31/j9dh31{fwq,fzq,g3q}_flt.fits
+```
