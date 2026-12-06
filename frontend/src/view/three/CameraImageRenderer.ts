@@ -54,15 +54,22 @@ export class CameraImageRenderer {
       }
       float lunarDevelopY(vec3 c){return dot(c,vec3(0.2126,0.7152,0.0722));}
       float lunarRawY(vec2 uv){return lunarDevelopY(texture2D(u_image,uv).rgb);}
-      vec3 developResolvedMoon(vec3 sensor,vec3 raw,float noise2){
+      vec3 developResolvedMoon(vec3 sensor,vec3 raw,float noise2,float radius2){
         vec3 signal=max(vec3(0.0),sensor-vec3(u_background));
         float Y=lunarDevelopY(signal);
-        float neighbours=0.25*(lunarRawY(vUv+vec2(u_lunarTap.x,0.0))+lunarRawY(vUv-vec2(u_lunarTap.x,0.0))
-          +lunarRawY(vUv+vec2(0.0,u_lunarTap.y))+lunarRawY(vUv-vec2(0.0,u_lunarTap.y)));
-        float detail=lunarDevelopY(raw)-neighbours;
-        // Realç local només quan el detall sobresurt del soroll de la sèrie.
-        float snr=abs(detail)/sqrt(max(noise2,1e-12));
-        float crisp=max(0.0,Y+detail*smoothstep(2.0,5.0,snr));
+        float crisp=Y;
+        // La corba lunar és la mateixa fins al limbe. Només s'esvaeix el realç
+        // espacial, per no llegir el cel amb els taps a la vora.
+        if(radius2<0.92){
+          float neighbours=0.25*(lunarRawY(vUv+vec2(u_lunarTap.x,0.0))+lunarRawY(vUv-vec2(u_lunarTap.x,0.0))
+            +lunarRawY(vUv+vec2(0.0,u_lunarTap.y))+lunarRawY(vUv-vec2(0.0,u_lunarTap.y)));
+          float detail=lunarDevelopY(raw)-neighbours;
+          float sigma=sqrt(max(noise2,1e-12));
+          float detailWeight=(1.0-smoothstep(0.76,0.92,radius2))
+            *smoothstep(2.0,5.0,(lunarDevelopY(raw)-u_background)/sigma)
+            *smoothstep(2.0,5.0,abs(detail)/sigma);
+          crisp=max(0.0,Y+detail*detailWeight);
+        }
         // Exposició de *revelat*, no del sensor. Conserva el cromatisme de la mostra.
         float relative=0.22*crisp/max(u_lunarMean,1e-7);
         float above=max(0.0,relative-0.5);
@@ -99,11 +106,8 @@ export class CameraImageRenderer {
               vec3 ray=normalize((u_lunarInvProjection*vec4(ndc,0.0,1.0)).xyz);
               vec3 delta=ray-u_lunarDisc.xyz;
               float radius2=dot(delta,delta)/u_lunarDisc.w;
-              if(radius2<0.92){
-                // No filtrem el limbe ni el fons: evita l'anell fosc i els halos artificials.
-                float surfaceSnr=(lunarDevelopY(light)-u_background)/sqrt(max(variance.g,1e-12));
-                float weight=(1.0-smoothstep(0.76,0.92,radius2))*smoothstep(2.0,5.0,surfaceSnr);
-                developed=mix(developed,developResolvedMoon(color,light,variance.g),weight);
+              if(radius2<1.0){
+                developed=developResolvedMoon(color,light,variance.g,radius2);
               }
             }
             color=developed;

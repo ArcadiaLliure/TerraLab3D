@@ -3,7 +3,7 @@
 ## Comportament vigent
 
 - **A ull nu** s’ha retirat tot el guany i la corba de brillantor específics del disc. Es veu la textura amb l’ombrejat de fase i la transmissió atmosfèrica que li correspon, composta amb la radiància del cel. El resplendor lunar, el color del cel, la pèrdua de contrast estel·lar i les oclusions es mantenen. No s’ha modificat el telescopi visual ni cap planeta.
-- **En mode foto nocturn V3**, amb revelat automàtic i una Lluna resolta, es tracta el contrast del seu disc per separat de l’estirament del cel profund. S’utilitza el senyal lunar mitjà estimat a la cara il·luminada com a referència de revelat, no per canviar l’exposició de les captures. Es reforça el detall local que sobresurt del soroll modelitzat de l’apilat i es comprimeixen les llums producte del revelat, no les del sensor. Només s’aplica a l’interior del disc i dins del marc, sense modificar el limbe o el cel. En absència de prou resolució, durant un eclipsi o si el relleu talla el disc, es conserva el revelat general. Amb l’opció apagada, la captura conserva el comportament del detector anterior.
+- **En mode foto nocturn V3**, amb revelat automàtic i una Lluna resolta, es tracta el contrast del seu disc per separat de l’estirament del cel profund. S’utilitza el senyal lunar mitjà estimat a la cara il·luminada com a referència de revelat, no per canviar l’exposició de les captures. Es reforça el detall local que sobresurt del soroll modelitzat de l’apilat i es comprimeixen les llums producte del revelat, no les del sensor. La mateixa corba s’aplica fins al límit angular del disc dins del marc, sense afectar el cel; només es redueix el realç local abans del limbe perquè el filtre no mescli mostres del disc i del cel. En absència de prou resolució, durant un eclipsi o si el relleu talla el disc, es conserva el revelat general. Amb l’opció apagada, la captura conserva el comportament del detector anterior.
 - El càlcul V3 conserva la saturació de cada subpresa: apilar o revelar no torna cap cràter que estigui saturat. La previsualització no selecciona fotogrames amb millor turbulència ni simula una desconvulució instrumental. No inventa els colors d'una foto mineral. El [flux lunar de Siril](https://siril.readthedocs.io/en/stable/processing/deconvolution.html) és una referència per separar apilat i realç posterior, no el programari executat.
 
 ## Proves reproduïbles
@@ -19,3 +19,9 @@ La Lluna és a 71,37° en mode foto. A igual sèrie, el rang central verd 10–9
 - Ull nu: [amb el guany anterior](ull-nu-amb-guany-antic.webp) · [disc sense retoc](ull-nu-sense-retoc.webp).
 - Foto, mateix apilat: [sense revelat](foto-80-senyal-sense-revelat.webp) · [revelat general anterior](foto-80-revelat-general.webp) · [revelat lunar](foto-80-revelat-lunar.webp).
 - S’han executat el test de l’aplicació amb `TERRALAB_LUNAR_DEVELOP_EXACT=1`, la matriu (216 configuracions), la prova WebGL del contrast estel·lar i de l’oclusió i la bateria del frontend.
+
+## Regressió del contorn clar en mode foto
+
+La [prova WebGL del limbe](../../../frontend/src/tests/lunar_develop_limb.browser.mjs) injecta al revelat un disc de senyal uniforme de 100 píxels de radi. A 30, 85, 90, 95, 98 i 99 píxels del centre, el canal verd de 8 bits passava de **129, 129, 140, 162, 162, 162** amb la mescla de corbes a **129, 129, 129, 129, 129, 129** amb la mateixa corba fins a la vora. El senyal del cel exterior, una font puntual de control i el píxel saturat no canvien. Amb el revelat desactivat, el disc i el fons tampoc no canvien.
+
+És una prova controlada del shader de revelat, no una reproducció de la captura del 26/11/2026 a les 02:00:35 UTC (camp visual d'1,12°, ISO 100, f/2,8 i 1/800 s).
