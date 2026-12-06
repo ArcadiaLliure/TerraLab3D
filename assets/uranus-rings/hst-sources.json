@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "archive": "MAST Hubble Space Telescope",
+  "retrievedUTC": "2026-12-06",
+  "proposal": 9823,
+  "instrument": "ACS/HRC",
+  "filters": ["CLEAR1S", "CLEAR2S"],
+  "credit": "NASA, ESA, STScI/MAST, HST GO-9823",
+  "usage": "Només reducció local. Els FITS originals no s'empaqueten.",
+  "downloadBase": "https://mast.stsci.edu/api/v0.1/Download/file?uri=mast:HST/product/",
+  "products": [
+    {
+      "file": "j8oa02gxq_flt.fits",
+      "utcStart": "2003-08-25T19:18:06",
+      "sha256": "274c50d3554336ec1f42ffe114f513b8d4a1a0157ba318882223c3da17619640"
+    },
+    {
+      "file": "j8oa02h5q_flt.fits",
+      "utcStart": "2003-08-25T19:55:33",
+      "sha256": "064abc9dd2ef197de22275d7f4479bcd38413a6ff3400c2a638b84b830811d23"
+    }
+  ]
+}
