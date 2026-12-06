@@ -1,0 +1,145 @@
+{
+  "schemaVersion": 1,
+  "retrievedUTC": "2026-12-06",
+  "archive": "MAST HST/WFPC2, PC1",
+  "credit": "NASA, ESA i STScI/MAST",
+  "usage": "Només reducció local. No es distribueixen FITS, espectres ni perfils bruts.",
+  "geometryCheck": {
+    "source": "https://ssd.jpl.nasa.gov/horizons/manual.html",
+    "observer": "500@399",
+    "target": 799,
+    "quantities": [
+      1,
+      14,
+      15,
+      17,
+      19,
+      20,
+      24
+    ],
+    "note": "Punt de mira ajustat al limbe en cada FITS. Geometria geocèntrica a mitja exposició."
+  },
+  "solarSpectrum": {
+    "file": "sun_reference_stis_002.fits",
+    "url": "https://ssb.stsci.edu/cdbs/calspec/sun_reference_stis_002.fits",
+    "sha256": "a50b70a5c6515322cee14a3fe8060d9e4d7260912ae8d3e85b7fa88302130ab3"
+  },
+  "lsk": {
+    "file": "naif0012.tls",
+    "url": "https://naif.jpl.nasa.gov/pub/naif/generic_kernels/lsk/naif0012.tls",
+    "sha256": "678e32bdb5a744117a467cd9601cd6b373f0e9bc9bbde1371d5eee39600a039b"
+  },
+  "downloadBase": "https://mast.stsci.edu/api/v0.1/Download/file?uri=mast:HST/product/",
+  "products": [
+    {
+      "root": "u43h0102m",
+      "proposal": 7429,
+      "filter": "F547M",
+      "startUtc": "1997-07-29T22:44:13",
+      "role": "Desenvolupament: àncora de fase molt baixa",
+      "files": {
+        "c0m": "e8d46ebca8203acd9ed12a7c96717212a707fd07cd10ce0a991baa3e66148b2a",
+        "c1m": "60ddeb3eaf0379ed5448884418a7a5dd9e3379e7b1ec96633c1d3525e3e41573",
+        "c3t": "66ed469a558dfd4afbe8006bc3fa279c837bf47275249607281735e618e1ff03"
+      },
+      "geocentricProjectionCheck": {
+        "utcMidExposure": "1997-07-29T22:44:18.590",
+        "rightAscensionDeg": 309.283340803,
+        "declinationDeg": -19.220226169,
+        "observerDistanceAu": 18.8095594327398,
+        "solarDistanceAu": 19.82474119895,
+        "phaseDeg": 0.0332,
+        "polePositionAngleDeg": 266.1387,
+        "observerOpeningDeg": -41.676465
+      }
+    },
+    {
+      "root": "u3y30203m",
+      "proposal": 6818,
+      "filter": "F547M",
+      "startUtc": "1997-07-31T21:34:13",
+      "role": "Comprovació reservada d'un altre programa, mateixa banda i obertura comparable",
+      "files": {
+        "c0m": "4e101c3dcfd667af99911ef1229fc35f4b79a1b7a71f4f80e0b092d83dfc3a38",
+        "c1m": "43456abb462254b08af3711df55f6fb55b71c95aa1679a1e3792698e4522054e",
+        "c3t": "7d013fda79ce8da45d30b62c868cb9d8e39036ba3ca3d056f71d68f66cdaea09"
+      },
+      "geocentricProjectionCheck": {
+        "utcMidExposure": "1997-07-31T21:34:14.893",
+        "rightAscensionDeg": 309.203362761,
+        "declinationDeg": -19.240022787,
+        "observerDistanceAu": 18.8106735843553,
+        "solarDistanceAu": 19.82498887874,
+        "phaseDeg": 0.1055,
+        "polePositionAngleDeg": 266.1775,
+        "observerOpeningDeg": -41.753629
+      }
+    },
+    {
+      "root": "u62m1003r",
+      "proposal": 8634,
+      "filter": "F547M",
+      "startUtc": "2001-06-18T22:26:14",
+      "role": "Comprovació reservada de fase i obertura diferents",
+      "files": {
+        "c0m": "f6bae208f88c54da1c871fad959d3d8bb61346c007ca86317ecdaa11dd7adf1e",
+        "c1m": "71ed43e2a7144bc373d0d4dd2922f67e3bd2d3324826e56458e8ce32e11d4502",
+        "c3t": "f271291d8c77dbc88f82d35b649f2b15ccc3b71514d2cb4087037db2bf62f2dd"
+      },
+      "geocentricProjectionCheck": {
+        "utcMidExposure": "2001-06-18T22:26:16.145",
+        "rightAscensionDeg": 327.202523695,
+        "declinationDeg": -13.999700662,
+        "observerDistanceAu": 19.3997859367965,
+        "solarDistanceAu": 19.97219013819,
+        "phaseDeg": 2.4482,
+        "polePositionAngleDeg": 259.145,
+        "observerOpeningDeg": -23.621556
+      }
+    },
+    {
+      "root": "u8oj0105m",
+      "proposal": 9725,
+      "filter": "F547M",
+      "startUtc": "2003-08-29T19:37:15",
+      "role": "Comprovació reservada d'obertura diferent",
+      "files": {
+        "c0m": "a3060c1706a42edb533e5dc461faf39cd5806cf10996a9d389b07b66895b8008",
+        "c1m": "968af1f98215b7a7e1db01c7199c949c222cfcfe23ffdca0092024ce57c028e1",
+        "c3t": "3feedd2d731d4311a3a55b974019e760b1d6d3256bc5a92b74e9c9dd67d64c21"
+      },
+      "geocentricProjectionCheck": {
+        "utcMidExposure": "2003-08-29T19:37:20.483",
+        "rightAscensionDeg": 332.920827271,
+        "declinationDeg": -12.011182489,
+        "observerDistanceAu": 19.0250725288487,
+        "solarDistanceAu": 20.03055246816,
+        "phaseDeg": 0.2699,
+        "polePositionAngleDeg": 257.5543,
+        "observerOpeningDeg": -17.552809
+      }
+    },
+    {
+      "root": "u9ng5101m",
+      "proposal": 10870,
+      "filter": "F606W",
+      "startUtc": "2007-05-20T14:00:16",
+      "role": "Referència de banda diferent prop del cantell; no utilitzada per ajust de l'ε en F547M",
+      "files": {
+        "c0m": "e3075e42010fc3a01eb6bca38374819eaa290ba82b93eb50da55f4bf8e3068e8",
+        "c1m": "fda0bf72a153618384b9962ff98b2008530d63d381a86fa9138c4d6a6fccc932",
+        "c3t": "8490345eb7f44a46181fe6b5f4f2c07108e56fc2a4a2f6177aa28d17ee279d50"
+      },
+      "geocentricProjectionCheck": {
+        "utcMidExposure": "2007-05-20T14:01:06.679",
+        "rightAscensionDeg": 349.379626271,
+        "declinationDeg": -5.394332359,
+        "observerDistanceAu": 20.3980509154422,
+        "solarDistanceAu": 20.09084417436,
+        "phaseDeg": 2.7284,
+        "polePositionAngleDeg": 254.6888,
+        "observerOpeningDeg": 0.604659
+      }
+    }
+  ]
+}

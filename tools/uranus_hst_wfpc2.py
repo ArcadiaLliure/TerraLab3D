@@ -1,0 +1,174 @@
+"""Primera reducció fotomètrica de l’ε a baixa fase amb HST/WFPC2 i CALSPEC."""
+from __future__ import annotations
+
+import argparse
+from io import BytesIO
+import json
+from pathlib import Path
+
+from astropy.io import fits
+from astropy.wcs import WCS
+import numpy as np
+import spiceypy
+
+from uranus_hst_ansae import AU_KM, Projection, detector_solid_angles, fit_limb, tangent_axes, unit_vectors
+from uranus_pps_profiles import verified
+from uranus_ring_orbit_reference import MANIFEST as ORBITS, read_fit
+
+
+MANIFEST = Path(__file__).resolve().parents[1] / "assets/uranus-rings/hst-wfpc2-sources.json"
+
+
+def solar_equivalent_flam(waves, throughput, sun_waves, flam):
+    """Irradiància solar CALSPEC a 1 UA, ponderada per la resposta a fotons."""
+    if (len(waves) < 2 or len(sun_waves) < 2 or not (np.all(np.diff(waves) > 0) and np.all(np.diff(sun_waves) > 0))
+            or not np.all(np.isfinite(throughput) & (throughput >= 0))
+            or not np.all(np.isfinite(flam) & (flam > 0))
+            or not (waves[0] >= sun_waves[0] and waves[-1] <= sun_waves[-1])):
+        raise ValueError("El filtre i l'espectre solar no són compatibles")
+    weight = waves * throughput
+    integral = np.trapezoid(weight, x=waves)
+    if not np.isfinite(integral) or integral <= 0:
+        raise ValueError("La transmissió de la banda és nul·la")
+    return float(np.trapezoid(np.interp(waves, sun_waves, flam) * weight, x=waves) / integral)
+
+
+def focal_coordinates(east, north, ra_deg, dec_deg, distance_km, j2000_to_ring):
+    axis = j2000_to_ring @ unit_vectors(ra_deg, dec_deg)
+    ra, dec = np.deg2rad([ra_deg, dec_deg])
+    tangent_east = j2000_to_ring @ np.array([-np.sin(ra), np.cos(ra), 0])
+    tangent_north = j2000_to_ring @ np.array([-np.sin(dec) * np.cos(ra), -np.sin(dec) * np.sin(ra), np.cos(dec)])
+    if abs(axis[2]) < 0.02:
+        raise ValueError("Obertura massa petita per a la reducció WFPC2 actual")
+    rays = axis + east[..., None] * tangent_east + north[..., None] * tangent_north
+    along = np.divide(axis[2] * distance_km, rays[..., 2],
+                      out=np.full(east.shape, np.nan), where=np.abs(rays[..., 2]) > 1e-12)
+    return (np.where(along > 0, along, np.nan)[..., None] * rays - axis * distance_km,
+            np.abs(rays[..., 2]) / np.linalg.norm(rays, axis=-1))
+
+
+def integrated_ansa(radius, mask, solid_angle, i_over_f, mu, radial_offset, half_sector_deg=14):
+    """Desenvolupament: conserva els dos sectors focals i més d’una finestra de PSF."""
+    edges = np.arange(-4500., 4501., 500.)
+    selected = mask & (np.abs(radial_offset) < edges[-1]) & (np.abs(radius[..., 1]) <=
+               np.tan(np.deg2rad(half_sector_deg)) * np.abs(radius[..., 0]))
+    result = {}
+    for key, sign in (("plus", 1), ("minus", -1)):
+        in_ansa = selected & (sign * radius[..., 0] > 0)
+        x, v, w = radial_offset[in_ansa], i_over_f[in_ansa] * mu[in_ansa], solid_angle[in_ansa]
+        bin_id = np.searchsorted(edges, x, side="right") - 1
+        area = np.bincount(bin_id, weights=w, minlength=len(edges) - 1)
+        n_pixels = np.bincount(bin_id, minlength=len(edges) - 1)
+        aggregates = np.bincount(bin_id, weights=v * w, minlength=len(edges) - 1)
+        means = np.divide(aggregates, area, out=np.full_like(area, np.nan), where=area > 0)
+        mid = (edges[:-1] + edges[1:]) / 2
+        # Fons local en cada ansa, sense extrapolació de l'albedo ni la PSF.
+        # L'interval intern evita l'anell λ i no entra a la banda central de l'ε.
+        inner = (x > -2500) & (x < -1700)
+        outer = (x > 1700) & (x < 2700)
+        if min(np.count_nonzero(inner), np.count_nonzero(outer)) < 8:
+            raise ValueError(f"{key}: no hi ha prou mostres de fons")
+        k, intercept = np.polyfit(x[inner | outer], v[inner | outer], 1)
+        residual = means - (k * mid + intercept)
+        windows = {}
+        for half in (1000, 1500):
+            in_signal = np.abs(mid) < half
+            if np.any(~np.isfinite(residual[in_signal])):
+                raise ValueError(f"{key}: cobertura radial incompleta")
+            windows[str(half)] = float(np.sum(residual[in_signal] * np.diff(edges)[in_signal]))
+        result[key] = {"focalSectorSign": sign, "normalEquivalentWidthKmByHalfWindowKm": windows,
+                       "nPixelsByRadiusBin": n_pixels.tolist(),
+                       "halfSectorDeg": half_sector_deg, "radiusEdgesKmRelativeToEpsilon": edges.tolist(),
+                       "normalIOverFResidual": [float(x) if np.isfinite(x) else None for x in residual]}
+    return result
+
+
+def read_hst(directory, product, solar, orbit, transform):
+    root = product["root"]
+    def open_product(ext):
+        return fits.open(BytesIO(verified(directory / f"{root}_{ext}.fits", product["files"][ext])), checksum=True)
+    with open_product("c0m") as science, open_product("c1m") as quality, open_product("c3t") as response:
+        hdr, img, dq = science[0].header, science["SCI", 1], quality["SCI", 1]
+        if (hdr["PROPOSID"] != product["proposal"] or hdr["INSTRUME"] != "WFPC2"
+                or hdr["FILTNAM1"] != product["filter"] or hdr["FILTNAM2"].strip()
+                or img.header["DETECTOR"] != 1 or dq.header["DETECTOR"] != 1
+                or img.header["BUNIT"].strip().upper() != "COUNTS"
+                or hdr["DOPHOTOM"] != "COMPLETE" or hdr["FLATCORR"] != "COMPLETE"
+                or hdr["PHOTTAB"] != f"{root}_c3t.fits"
+                or quality[0].header["ROOTNAME"].lower() != root
+                or f"{hdr['DATE-OBS']}T{hdr['TIME-OBS']}" != product["startUtc"]):
+            raise ValueError(f"{root}: calibratge WFPC2 no compatible")
+        exptime, photflam = float(hdr["EXPTIME"]), float(img.header["PHOTFLAM"])
+        if not (np.isfinite(exptime) and np.isfinite(photflam) and exptime > 0 and photflam > 0):
+            raise ValueError(f"{root}: metadades fotomètriques invàlides")
+        passband = response[1].data
+        waves, throughput = [passband[key].astype(float) for key in ("WAVELENGTH","THROUGHPUT_1")]
+        solar_band = solar_equivalent_flam(waves,throughput,solar["WAVELENGTH"],solar["FLUX"])
+        pivot = np.sqrt(np.trapezoid(waves * throughput,x=waves) / np.trapezoid(throughput / waves,x=waves))
+        if abs(pivot - img.header["PHOTPLAM"]) > 1:
+            raise ValueError(f"{root}: resposta c3t no concorda amb la longitud d’ona pivot de PC1")
+        g = product["geocentricProjectionCheck"]
+        projection = Projection(g["observerDistanceAu"] * AU_KM, g["observerOpeningDeg"],
+                                g["polePositionAngleDeg"])
+        wcs = WCS(img.header, science)
+        if wcs.sip is None:
+            raise ValueError(f"{root}: falta la transformació geomètrica SIP")
+        valid = (dq.data == 0) & np.isfinite(img.data)
+        center, limb = fit_limb(img.data, wcs, projection, (25559., 24973.))
+        if limb["limbMedianAbsoluteResidualArcsec"] > 0.04:
+            raise ValueError(f"{root}: registre del limbe insuficient per separar l'ε")
+        area = detector_solid_angles(wcs, img.data.shape)
+        x0, y0 = (wcs.wcs.crpix - 1).astype(int)
+        reference_area = float(area[y0, x0])
+        if not np.isfinite(reference_area) or reference_area <= 0:
+            raise ValueError(f"{root}: àrea de píxel invàlida")
+        radiance = img.data.astype(float) * photflam / exptime / reference_area
+        i_over_f = radiance * np.pi * g["solarDistanceAu"]**2 / solar_band
+        xy, mu = focal_coordinates(*tangent_axes(wcs, img.data.shape, center),
+            g["rightAscensionDeg"],g["declinationDeg"],projection.distance_km,transform)
+        e, axis = orbit["eccentricity"], orbit["semiMajorKm"]
+        r = np.hypot(xy[...,0],xy[...,1])
+        offset = r - axis * (1 - e*e) / (1 + e * xy[...,0] / r)
+        return {"root":root,"role":product["role"],"filter":product["filter"],"exposureS":exptime,
+                "phaseAtCenterDeg":g["phaseDeg"],"solarBandEquivalentFlam":solar_band,"pivotAngstrom":float(pivot),
+                "referenceSolidAngleSr":reference_area,"photflamPerDNPerSecond":photflam,
+                "limb":limb,"ansae":integrated_ansa(xy,valid,area,i_over_f,mu,offset)}
+
+
+def analyse(directory):
+    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    references = json.loads(ORBITS.read_text(encoding="utf-8"))
+    solar = manifest["solarSpectrum"]
+    with fits.open(BytesIO(verified(directory / solar["file"],solar["sha256"]))) as h:
+        spectrum = h["SCI"].data.copy()
+    orbit_ref = references["files"]["fit"]
+    frame_ref = references["files"]["frame"]
+    orbit = read_fit(verified(directory / orbit_ref["file"],orbit_ref["sha256"]).decode())["epsilon"]
+    verified(directory / frame_ref["file"],frame_ref["sha256"])
+    lsk = manifest["lsk"]
+    verified(directory / lsk["file"],lsk["sha256"])
+    results = []
+    try:
+        spiceypy.furnsh([str(directory / lsk["file"]),str(directory / frame_ref["file"])])
+        for product in manifest["products"]:
+            epoch = product["geocentricProjectionCheck"]
+            et = spiceypy.str2et(epoch["utcMidExposure"]) - epoch["observerDistanceAu"] * AU_KM / 299792.458
+            transform = spiceypy.pxform("J2000","URING_EPSILON",et)
+            try:
+                results.append(read_hst(directory,product,spectrum,orbit,transform))
+            except ValueError as exc:
+                results.append({"root":product["root"],"role":product["role"],"rejectedReason":str(exc)})
+    finally:
+        spiceypy.kclear()
+    return results
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("archive_dir",type=Path)
+    args = parser.parse_args()
+    print(json.dumps(analyse(args.archive_dir),indent=2,allow_nan=False))
+
+
+if __name__ == "__main__":
+    main()
