@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { eccentricRingRadiusKm, meanRadialProfile } from "../domain/planetRingRadialProfile";
 
 import type {
   BodyOrientationState,
@@ -221,6 +222,24 @@ assert(orbits.registerBinaryResource(
 assert(orbits.metrics().geometryBuildCount === 2, "orbit geometries build only per generation");
 assert(orbits.metrics().disposedGeometryCount === 1, "replaced orbit GPU geometry is disposed");
 orbits.dispose();
+
+
+const dense = {kind: "uniform", innerKm: 99, outerKm: 101, radialIntegralKm: 0.4} as const;
+assert(Math.abs(meanRadialProfile(dense, 94, 106) * 12 - 0.4) < 1e-12,
+  "un anell subpíxel conserva la integral radial sense eixamplar les seves vores");
+assert(meanRadialProfile(dense, 101, 105) === 0, "fora de la banda no hi ha senyal");
+const dust = {kind: "triangle", innerKm: 100, peakKm: 102, outerKm: 107, radialIntegralKm: 0.7} as const;
+for (const n of [1, 3, 10, 106]) {
+  const pitch = 10 / n;
+  let integrated = 0;
+  for (let i=0; i<n; i++) integrated += pitch * meanRadialProfile(dust, 98 + i*pitch, 98 + (i+1)*pitch);
+  assert(Math.abs(integrated - 0.7) < 1e-12, "el pic descentrat no altera la integral segons la resolució");
+}
+assert(Math.abs(meanRadialProfile(dust, 100, 102) - 0.1) < 1e-12, "el tram curt té el pendent esperat");
+assert(meanRadialProfile({...dust, peakKm: 111}, 98, 109) === 0, "rebutja el pic fora de la banda");
+assert(Math.abs(eccentricRingRadiusKm(100, 0.02, 0) - 98) < 1e-12, "radi al periàpside");
+assert(Math.abs(eccentricRingRadiusKm(100, 0.02, Math.PI) - 102) < 1e-12, "radi a l'apoàpside");
+assert(Number.isNaN(eccentricRingRadiusKm(100, 1, 0)), "una òrbita parabòlica no és un anell");
 
 console.log(`Solar system Step 8.6 tests: ${passed} passed, ${failed} failed`);
 if (failed > 0) (globalThis as { process?: { exitCode: number } }).process!.exitCode = 1;

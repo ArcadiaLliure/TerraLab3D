@@ -1,6 +1,6 @@
 # Pas 39 — Anells d’Urà: geometria, fotometria i mode foto
 
-> **Estat:** pendent. **Estat funcional:** no implementat. **Origen:** planificat. **Abast vigent:** tots els anells catalogats i les seves extensions documentades, amb una única entrega de geometria, calibratge i validació al mode foto. Els blocs de sota són feina interna de la mateixa fita, no entregues separades.
+> **Estat:** pendent. **Estat funcional:** parcial a la branca de treball; sense representació observable. **Origen:** planificat. **Abast vigent:** tots els anells catalogats i les seves extensions documentades, amb una única entrega de geometria, calibratge i validació al mode foto. Els blocs de sota són feina interna de la mateixa fita, no entregues separades.
 
 ## Descripció funcional
 
@@ -72,7 +72,7 @@ Els anells catalogats es projecten al lloc correcte, amb obertura, excentricitat
 - [ ] **Distribució:** revisar que els fitxers empaquetats coincideixin amb el manifest i les seves proves de drets, i comprovar els crèdits a l’aplicació; cap fitxer editorial ni producte amb drets pendents al paquet.
 - [ ] Evidència reproduïble: FITS/taula i identificador, data UTC, obertures, fase, filtre, exposició, PSF, unitats, perfil previst/observat i residus, captura visual i explicació dels casos incerts.
 
-**Resultats verificats:** revisió del repositori i de les fonts. Encara no s’ha implementat, validat el calibratge ni executat cap prova d’Urà.
+**Resultats verificats a la branca:** [reducció de dues passades PPS de l’ε](../../evidencies/pas39/verificacio-geometria-pps.md), amb censura i procedència; reutilització de la malla persistent de Saturn i integració radial amb proves. Encara no es mostra cap anell d’Urà ni hi ha calibratge a fase baixa o connexió amb el detector.
 
 ## Fora d'abast
 
