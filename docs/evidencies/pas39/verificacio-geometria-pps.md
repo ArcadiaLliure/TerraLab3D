@@ -378,3 +378,34 @@ python tools/uranus_hst_acs_bracket.py \
   docs/evidencies/pas39/horizons-acs-f606w-visita31.json \
   /tmp/hst-10473-31/j9dh31{fwq,fzq,g3q}_flt.fits
 ```
+
+### Visita 31: centre independent amb Ariel i Miranda
+
+El registre relatiu amb el fons es va descartar. En canvi, la presa de 10 s i la
+primera de 80 s es poden centrar sense fer servir els anells: astrometria
+d’Ariel (701) i Miranda (705) des de Hubble (`CENTER='500@-48'`, JPL Horizons)
+i translació comuna del WCS/SIP. [Geometria i llavors](horizons-hubble-f606w-visita31.json).
+Les dues llunes discrepen com a màxim 0,20 i 0,29 px de la translació respectiva.
+A la curta el centre derivat de les llunes queda a 0,17 px del centre del limbe
+mesurat independentment. No es força cap centre a la segona llarga sense dues
+fonts fiables.
+
+| FLT | Centre x, y (px, base zero) | Ansa − útil / total | Ansa + útil / total | Mínim mostrejat ±1 px − / + |
+|---|---:|---:|---:|---:|
+| `j9dh31fwq_flt.fits` | 516,25; 518,30 | 124 / 132 | 123 / 132 | 93,2% / 93,2% |
+| `j9dh31fzq_flt.fits` | 515,95; 516,05 | 65 / 128 | 91 / 129 | 44,5% / 66,7% |
+
+La cobertura astromètrica substitueix
+la preselecció geocèntrica de dalt per a aquesta presa: els píxels exclosos no
+són tots saturats; també compten altres senyals DQ i el marge de la màscara.
+La mediana de la presa curta a l’ansa + entre 51.000 i 52.000 km és 41,16 e⁻/s,
+contra 28,10 e⁻/s a la llarga. L’ansa − dona 25,27 i 22,56 e⁻/s. Aquests són
+valors bruts del perfil, amb fons i conjunts diferents de píxels; **no** es
+consideren flux de l’ε. Cal aparellar mostres en el mateix suport i provar un
+model de llum dispersada fora de les finestres dels anells abans d’extreure’l.
+
+```bash
+python tools/uranus_hst_acs_bracket.py --registre-llunes \
+  docs/evidencies/pas39/horizons-hubble-f606w-visita31.json \
+  /tmp/hst-10473-31/j9dh31{fwq,fzq}_flt.fits
+```
