@@ -158,7 +158,11 @@ export class UranusCameraRingLayer {
       return;
     }
     const p = presentation.photo;
-    const key = [width,height,...camera.getWorldQuaternion(new THREE.Quaternion()).toArray(),
+    const { directionENU, distanceKm, radiiKm, orientation } = input.body;
+    // La mostra fotomètrica i la posició del disc tenen cicles d'actualització diferents.
+    const key = [width,height,...directionENU,distanceKm,...(radiiKm ?? []),
+      orientation?.quality,...(orientation?.bodyToENUQuaternion ?? []),
+      orientation && "equatorialToENUQuaternion" in orientation,...camera.getWorldQuaternion(new THREE.Quaternion()).toArray(),
       ...camera.projectionMatrix.elements,input.transmissionV,p.pixelScaleArcsec,p.psfSigmaPixels,
       p.zeroMagnitudeElectrons,p.atmosphericTransmission,p.digitalGain,p.fullWellElectrons,
       p.referenceDetector,p.modelId,presentation.tracking].join("|");

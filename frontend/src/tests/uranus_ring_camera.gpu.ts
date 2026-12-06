@@ -63,7 +63,42 @@ const input: UranusCameraRingInput={sample:fixture,body,transmissionV:.8};
       shapeError=Math.max(shapeError,Math.abs(expected-differential));
     }
   }
+  // Mateixa amplada equivalent, però amb una banda trenta vegades més estreta.
+  const epsilon=fixture.components[0]!;
+  const narrow={...input,sample:{...fixture,components:[{...epsilon,radiance:{
+    kind:"uniform" as const,innerKm:51149,outerKm:51151,radialIntegralKm:.24,
+  }}]}};
+  const shifted={...input,body:{...body,directionENU:[.000012,0,1] as const}};
+  read(input);
+  const shiftedBody=read(shifted);
+  // En canviar el centre amb la mateixa mostra, la textura no pot quedar en memòria cau.
+  read(null);
+  const recomputed=read(shifted);
+  const signal=(pixels:Float32Array,x0=0,x1=size,y0=0,y1=size)=>{
+    let total=0;
+    for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++) {
+      const i=4*(y*size+x);
+      total+=pixels[i]!-blank[i]!;
+    }
+    return total;
+  };
+  const maxDifference=(a:Float32Array,b:Float32Array)=>a.reduce(
+    (max,value,index)=>Math.max(max,Math.abs(value-b[index]!)),0);
+  const inclined=(openingDeg:number,sunSign:-1|1):UranusCameraRingInput=>{
+    const angle=(Math.PI/2+THREE.MathUtils.degToRad(90-openingDeg))/2;
+    return {...input,sample:{...fixture,sunDirectionENU:[sunSign,0,0],
+      components:[{...epsilon,focalToENUQuaternion:[Math.sin(angle),0,0,Math.cos(angle)]}]}};
+  };
+  const fromEast=read(inclined(12,1)), fromWest=read(inclined(12,-1));
+  const edge=read(inclined(.5,1));
+  const slope=read(inclined(2,1));
+  const narrowPhoto=read(narrow);
   target.dispose();image.dispose();renderer.dispose();
   return {peak,center,corner,unchanged,channelError,shapeError,captured:sum(raster.linearV),
-    dimRatio:sum(dimRaster.linearV)/sum(raster.linearV),width:raster.width,height:raster.height};
+    dimRatio:sum(dimRaster.linearV)/sum(raster.linearV),width:raster.width,height:raster.height,
+    subpixelRatio:signal(narrowPhoto)/signal(drawn),
+    moved: maxDifference(drawn,shiftedBody), stale: maxDifference(shiftedBody,recomputed),
+    eastShadow: signal(fromEast,20,45,57,71), eastLit: signal(fromEast,83,108,57,71),
+    westShadow: signal(fromWest,83,108,57,71), westLit: signal(fromWest,20,45,57,71),
+    edge: maxDifference(edge,blank), justOutsideEdge: signal(slope)};
 };

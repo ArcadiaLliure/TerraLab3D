@@ -219,3 +219,16 @@ La falsa ansa més intensa de `u3y30203m` està dominada per un grup compacte de
 | `u8oj0105m` | 0,052 → 0,052 |
 
 A `u3y30203m` la màscara detecta quatre grups (29 píxels), inclòs el grup de nou píxels del pic. Reduir aquest fals positiu fa més interpretable el control, però **no** resol la discrepància de l'ε ni valida les altres preses: `u3y30103m` i `u62m1303r`, reservades, encara presenten residus problemàtics. No es converteix aquest diagnòstic en una correcció de producció.
+
+### Detector HDR: subpíxel, quasi-cantell i ombra
+
+`CHROMIUM_BIN=/ruta/chrome-headless-shell npm --prefix frontend run test:uranus-ring-browser` comprova la sortida de `CameraImageRenderer` en WebGL2 amb Chromium/SwiftShader. El recurs és sintètic i no distribueix dades dels anells. Totes les mesures són diferències respecte de la captura sense anells, amb el mateix camp i detector.
+
+| Cas | Resultat del banc |
+|---|---|
+| Banda de 60 km vs 2 km, amb la mateixa amplada equivalent | Mateix senyal integrat al detector (quocient 1,000 en aquesta projecció; tolerància de la prova 1%). |
+| Obertura de 12°, il·luminació lateral invertida | S'inverteix l'ansa a l'ombra; la finestra ombrejada conserva el 17,5% i l'11,5% del senyal de l'ansa il·luminada a les dues orientacions. Les finestres són més amples que el nucli de l'ombra i inclouen llum de les vores. |
+| Obertures de 0,5° i 2° | Senyal nul a 0,5° amb el límit actual d'anell prim; senyal no nul a 2°. No valida la brillantor a cantell, que necessita un perfil vertical o un límit físic independent. |
+| Canvi de posició del planeta amb la mateixa mostra fotomètrica | Abans es mantenia la textura antiga (diferència màxima 0,00829 respecte d'un recàlcul). Ara la posició, la distància, els radis i l'orientació invaliden la memòria cau i el resultat coincideix amb un recàlcul. |
+
+Aquesta prova valida la rasterització i l'ordre de composició amb el detector, no substitueix ni una comparació geomètrica amb dades independents ni la validació fotomètrica.
