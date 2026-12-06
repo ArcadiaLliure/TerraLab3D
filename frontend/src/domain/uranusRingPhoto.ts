@@ -1,3 +1,4 @@
+import type { RingRadialProfile } from "./planetRingRadialProfile";
 import type { UranusRingPhotoSample } from "../contracts/uranus_ring_contracts";
 
 const ids = new Set(["6", "5", "4", "alpha", "beta", "eta", "gamma", "delta", "lambda",
@@ -16,6 +17,8 @@ export function validUranusPhotoSample(
       !Number.isFinite(timestampMs) || Date.parse(p.timestampUtc) !== timestampMs ||
       p.observerGeneration !== observerGeneration || typeof p.provenance !== "string" ||
       p.provenance.trim().length === 0 || !finitePositive(p.heliocentricDistanceAu) ||
+      !Array.isArray(p.sunDirectionENU) || p.sunDirectionENU.length !== 3 ||
+      !p.sunDirectionENU.every(Number.isFinite) || Math.abs(Math.hypot(...p.sunDirectionENU) - 1) > 1e-6 ||
       !Array.isArray(p.components) || p.components.length === 0 || p.components.length > ids.size) return false;
   const seen = new Set<string>();
   for (const c of p.components as readonly UranusRingPhotoSample["components"][number][]) {
@@ -25,14 +28,30 @@ export function validUranusPhotoSample(
         Math.abs(Math.hypot(...c.focalToENUQuaternion) - 1) > 1e-6 ||
         !c.focalToENUQuaternion.every(Number.isFinite)) return false;
     seen.add(c.id);
-    const v = c.radiance;
-    if (!v || !finitePositive(v.innerKm) || !finitePositive(v.outerKm) || v.outerKm <= v.innerKm ||
-        !finitePositive(v.radialIntegralKm) ||
-        (v.kind !== "uniform" && (v.kind !== "triangle" || !(v.peakKm > v.innerKm && v.peakKm < v.outerKm)))) {
-      return false;
-    }
+    const v = c.radiance, apo = c.radianceAtApoapsis;
+    if (!validProfile(v) || (apo !== undefined && (!validProfile(apo) || v.kind !== apo.kind)) ||
+        Math.max(v.radialIntegralKm,apo?.radialIntegralKm ?? 0) <= 0) return false;
   }
   return true;
+}
+
+function validProfile(v: RingRadialProfile): boolean {
+  return !!v && finitePositive(v.innerKm) && finitePositive(v.outerKm) && v.outerKm > v.innerKm &&
+    Number.isFinite(v.radialIntegralKm) && v.radialIntegralKm >= 0 &&
+    (v.kind === "uniform" || (v.kind === "triangle" && v.peakKm > v.innerKm && v.peakKm < v.outerKm));
+}
+
+export function radialProfileAtAnomaly(
+  peri: RingRadialProfile, apo: RingRadialProfile | undefined, cosAnomaly: number,
+): RingRadialProfile {
+  if (!apo) return peri;
+  const t = (1 - Math.max(-1,Math.min(1,cosAnomaly))) / 2;
+  const mix = (a: number,b: number) => a+(b-a)*t;
+  const innerKm = mix(peri.innerKm,apo.innerKm), outerKm = mix(peri.outerKm,apo.outerKm);
+  const radialIntegralKm = mix(peri.radialIntegralKm,apo.radialIntegralKm);
+  return peri.kind === "triangle" && apo.kind === "triangle" ?
+    {kind:"triangle",innerKm,outerKm,peakKm:mix(peri.peakKm,apo.peakKm),radialIntegralKm} :
+    {kind:"uniform",innerKm,outerKm,radialIntegralKm};
 }
 
 /** Semieix equivalent al radi focal mesurat en el pla, en km. */

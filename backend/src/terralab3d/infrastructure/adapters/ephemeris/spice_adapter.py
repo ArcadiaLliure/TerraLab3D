@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from hashlib import file_digest
+import json
 import logging
 import math
 import time
@@ -52,6 +54,8 @@ from terralab3d.domain.solar_system.models import (
     ScientificObserver,
     SolarSystemSnapshot,
 )
+
+from terralab3d.domain.solar_system.uranus_rings import FRAME_SHA256, UranusRingModel, UranusRingPhoto
 
 from .kernel_manager import KernelManifestError, SpiceKernelManager
 
@@ -132,6 +136,7 @@ class SpiceEphemerisAdapter:
         self.event_query_count = 0
         self.last_event_query_duration_ms = 0.0
         self._manager.open()
+        self._uranus_rings = self._load_uranus_ring_model(kernel_manifest_path.with_name("uranus_ring_model.json"))
         self._metadata = EphemerisMetadata(
             kernel_name="DE440 + planetary satellite SPK",
             kernel_path=None,
@@ -146,6 +151,57 @@ class SpiceEphemerisAdapter:
             kernel_generation=self._manager.generation,
             kernel_manifest_path=str(kernel_manifest_path.resolve()),
         )
+
+    def _load_uranus_ring_model(self, path: Path) -> UranusRingModel | None:
+        if not path.is_file():
+            return None
+        try:
+            if path.stat().st_size > 256_000:
+                raise ValueError("El manifest d'anells supera el pressupost de dades")
+            for kernel in self._manager.kernels:
+                if kernel.kernel_type == "FK" and kernel.file_name == "uranus_ringframes_rfrench20201201_v1.tf":
+                    with kernel.path.open("rb") as stream:
+                        if file_digest(stream, "sha256").hexdigest() == FRAME_SHA256:
+                            return UranusRingModel.from_dict(json.loads(path.read_text(encoding="utf-8")))
+            raise ValueError("No s'ha carregat el marc focal PDS4 homologat")
+        except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+            log.warning("MGP: [SpiceEphemerisAdapter] [anells Urà no disponibles: %s]", exc)
+            return None
+
+    def _uranus_photo_sample(
+        self, spice: Any, epoch: float, instant: datetime, icrf_to_enu: Matrix3,
+        body_to_view: Vector3,
+    ) -> UranusRingPhoto | None:
+        model = self._uranus_rings
+        if model is None:
+            return None
+        try:
+            state, _ = spice.spkezr("10", epoch, "J2000", self._manager.aberration_policy, "799")
+            sun_vector = _vector3(state[:3])
+            body_to_sun = normalize_vector(sun_vector)
+            solar_distance_au = _norm(sun_vector) / AU_KM
+            phase_angle = math.degrees(math.acos(_clamp(_dot(body_to_view,body_to_sun),-1.0,1.0)))
+        except Exception:
+            return None
+        components = []
+        for component in model.components:
+            try:
+                focal_to_icrf = _matrix3(spice.pxform(component.frame, "J2000", epoch))
+                normal = (focal_to_icrf[0][2],focal_to_icrf[1][2],focal_to_icrf[2][2])
+                photo = component.radiance(phase_angle, _dot(normal,body_to_view), _dot(normal,body_to_sun))
+                if photo is None:
+                    continue
+                payload = {"id":component.component_id,"focalToENUQuaternion":list(rotation_matrix_to_quaternion(
+                    matrix3_multiply(icrf_to_enu,focal_to_icrf))),"semiMajorKm":component.semi_major_km,
+                    "eccentricity":component.eccentricity,"radiance":photo[0]}
+                if photo[1] is not None:
+                    payload["radianceAtApoapsis"] = photo[1]
+                components.append(payload)
+            except Exception:
+                # Si el nucli treballa fora de rang, només es perd aquest component.
+                continue
+        sun_wire = _enu_to_wire(matrix3_apply(icrf_to_enu,body_to_sun))
+        return UranusRingPhoto(instant,solar_distance_au,sun_wire,model.version,tuple(components)) if components else None
 
     @property
     def metadata(self) -> EphemerisMetadata:
@@ -600,7 +656,7 @@ class SpiceEphemerisAdapter:
         icrf_to_enu: Matrix3,
         definition: SolarSystemBodyDefinition | None = None,
     ) -> ApparentBodyState:
-        topocentric_state, _ = spice.spkcpo(
+        topocentric_state, light_time = spice.spkcpo(
             str(naif_id),
             et,
             "J2000",
@@ -669,6 +725,12 @@ class SpiceEphemerisAdapter:
             else PhysicalModelQuality.IAU_MODEL if radii is not None else PhysicalModelQuality.UNAVAILABLE
         )
         coverage = definition.coverage_at(et) if definition is not None else CoverageStatus.IN_RANGE
+        ring_photo = None
+        if naif_id == 799 and self._uranus_rings is not None:
+            epoch = et if self._manager.aberration_policy.upper() == "NONE" else et - float(light_time)
+            ring_photo = self._uranus_photo_sample(
+                spice, epoch, instant, icrf_to_enu, body_to_observer,
+            )
         return ApparentBodyState(
             body_id=CelestialBodyId(body_id),
             kind=kind,
@@ -706,6 +768,7 @@ class SpiceEphemerisAdapter:
             geometric_elevation_deg=altitude_deg,
             refraction_applied=False,
             ring_diagnostics=ring_diagnostics,
+            uranus_ring_photo=ring_photo,
         )
 
     def _body_orientation(

@@ -3,7 +3,7 @@ import type { BodyOrientationState, SolarSystemBodyState } from "../../contracts
 import type { UranusRingPhotoSample } from "../../contracts/uranus_ring_contracts";
 import { ringDetectorVSignal } from "../../domain/planetRingPhotometry";
 import { meanRadialProfileOverPixel } from "../../domain/planetRingRadialProfile";
-import { ellipsoidBlocks, focalRadiusKm, intersectFocalPlane, ringGaussianCore, type Vec3 } from "../../domain/uranusRingPhoto";
+import { ellipsoidBlocks, focalRadiusKm, intersectFocalPlane, radialProfileAtAnomaly, ringGaussianCore, type Vec3 } from "../../domain/uranusRingPhoto";
 import { threeFromEnu, threeQuaternionFromBodyToEnu } from "./celestialCoordinates";
 import type { CameraPresentation } from "./cameraPhotometry";
 
@@ -40,7 +40,7 @@ export function rasterUranusCameraRings(
   const { sample, body } = input;
   const { photo } = presentation;
   if (photo.modelId !== "terralab.reference-camera.v3" || !photo.referenceDetector || !presentation.tracking ||
-      !(photo.atmosphericTransmission > 0) || !body.bodyToSunDirectionENU || !body.radiiKm ||
+      !(photo.atmosphericTransmission > 0) || !body.radiiKm ||
       !body.radiiKm.every(r => Number.isFinite(r) && r > 0) || !body.orientation ||
       !("equatorialToENUQuaternion" in body.orientation) || !["HIGH_PRECISION", "IAU_MODEL"].includes(body.orientation.quality) ||
       !(body.distanceKm > 0) || !body.orientation.bodyToENUQuaternion) return null;
@@ -56,7 +56,8 @@ export function rasterUranusCameraRings(
   const p = camera.projectionMatrix.elements;
   const centerWorld = threeFromEnu(body.directionENU).normalize().multiplyScalar(body.distanceKm);
   const centerView = centerWorld.clone().applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion()).invert());
-  const radiusKm = Math.max(...sample.components.map(c => c.radiance.outerKm * (1 + c.eccentricity)));
+  const radiusKm = Math.max(...sample.components.map(c =>
+    Math.max(c.radiance.outerKm,c.radianceAtApoapsis?.outerKm ?? 0) * (1 + c.eccentricity)));
   const depth = -centerView.z;
   if (!(depth > radiusKm) || radiusKm * p[5]! * height / (2 * depth) < 3) return null;
   const [u0, u1] = bounds(centerView.x, depth, radiusKm);
@@ -73,7 +74,7 @@ export function rasterUranusCameraRings(
   const values = new Float32Array(w * h);
   const worldToBody = threeQuaternionFromBodyToEnu(orientation.bodyToENUQuaternion!).invert();
   const centerInBody = centerWorld.clone().applyQuaternion(worldToBody);
-  const sunBody = tuple(threeFromEnu(body.bodyToSunDirectionENU).applyQuaternion(worldToBody));
+  const sunBody = tuple(threeFromEnu(sample.sunDirectionENU).applyQuaternion(worldToBody));
   if (!sunBody.every(Number.isFinite) || Math.hypot(...sunBody) < 0.9) return null;
   const inverseRadii: Vec3 = [1 / body.radiiKm[0], 1 / body.radiiKm[1], 1 / body.radiiKm[2]];
   const viewToWorld = camera.getWorldQuaternion(new THREE.Quaternion());
@@ -93,13 +94,18 @@ export function rasterUranusCameraRings(
       return intersectFocalPlane(tuple(sampleRay), center);
     };
     const e = component.eccentricity;
-    const profile = component.radiance;
+    const minRadius = Math.min(component.radiance.innerKm,component.radianceAtApoapsis?.innerKm ?? Infinity);
+    const maxRadius = Math.max(component.radiance.outerKm,component.radianceAtApoapsis?.outerKm ?? 0);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const px = left + x + 0.5, py = bottom + y + 0.5;
       const location = pointAt(px, py), dx = pointAt(px + 1, py), dy = pointAt(px, py + 1);
       if (!location || !dx || !dy) continue;
       const a = focalRadiusKm(location[0], location[1], e);
       const gx = focalRadiusKm(dx[0], dx[1], e) - a, gy = focalRadiusKm(dy[0], dy[1], e) - a;
+      const halfSpan = (Math.abs(gx)+Math.abs(gy))*0.5;
+      if (a+halfSpan < minRadius || a-halfSpan > maxRadius) continue;
+      const profile = radialProfileAtAnomaly(component.radiance,component.radianceAtApoapsis,
+        location[0] / (Math.hypot(location[0],location[1]) || 1));
       const mean = meanRadialProfileOverPixel(profile, a, gx, gy);
       if (!(mean > 0)) continue;
       localBody.set(...location).applyQuaternion(focalToBody);

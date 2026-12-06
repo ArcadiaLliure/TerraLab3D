@@ -9,6 +9,7 @@ from typing import Any
 
 from terralab3d.domain.geometry import EquatorialCoordinate, HorizontalCoordinate
 from terralab3d.domain.identifiers import CelestialBodyId
+from .uranus_rings import UranusRingPhoto
 
 
 class BodyKind(str, Enum):
@@ -207,8 +208,9 @@ class ApparentBodyState:
     horizon_visible: bool = True
     refraction_applied: bool = False
     ring_diagnostics: RingPlaneDiagnostics | None = None
+    uranus_ring_photo: UranusRingPhoto | None = None
 
-    def to_dict(self) -> dict[str, Any]:
+    def to_dict(self, observer_generation: int | None = None) -> dict[str, Any]:
         payload = {
             "id": str(self.body_id),
             "type": self.kind.value,
@@ -269,6 +271,8 @@ class ApparentBodyState:
                     ),
                 }
             )
+        if observer_generation is not None and self.uranus_ring_photo is not None:
+            payload["uranusRingPhoto"] = self.uranus_ring_photo.to_dict(observer_generation)
         return payload
 
 
@@ -314,7 +318,7 @@ class SolarSystemSnapshot:
             "computeMs": self.compute_ms,
             "sun": self.sun.to_dict(),
             "moon": self.moon.to_dict() if self.moon is not None else None,
-            "planets": [planet.to_dict() for planet in self.planets],
+            "planets": [planet.to_dict(self.observer_generation) for planet in self.planets],
         }
         if self.kernel_generation is not None or self.catalog_count:
             payload.update(

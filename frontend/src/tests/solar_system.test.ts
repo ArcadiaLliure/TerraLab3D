@@ -692,7 +692,7 @@ const ringTime = "2026-07-09T00:00:00Z";
 const ringFixture: UranusRingPhotoSample = {
   schema:"terralab.uranus-ring-photo.v1", status:"validated", band:"V",
   timestampUtc:ringTime, observerGeneration:1, provenance:"Sintètic de prova",
-  heliocentricDistanceAu:20, components:[{
+  heliocentricDistanceAu:20,sunDirectionENU:[0,0,-1], components:[{
     id:"epsilon",focalToENUQuaternion:[0,0,0,1],semiMajorKm:51149,eccentricity:.0079,
     radiance:{kind:"uniform",innerKm:51120,outerKm:51180,radialIntegralKm:.1},
   }],

@@ -10,7 +10,7 @@ const align = [Math.SQRT1_2, 0, 0, Math.SQRT1_2] as const;
 const fixture: UranusRingPhotoSample = {
   schema: "terralab.uranus-ring-photo.v1", status: "validated", band: "V",
   provenance: "SINTÈTIC, NOMÉS BANC GPU", timestampUtc: "2026-07-09T00:00:00Z",
-  observerGeneration: 1, heliocentricDistanceAu: 20,
+  observerGeneration: 1, heliocentricDistanceAu: 20,sunDirectionENU:[0,0,-1],
   components: [{id:"epsilon",focalToENUQuaternion:align,semiMajorKm:51149,eccentricity:0.0079,
     radiance:{kind:"uniform",innerKm:51120,outerKm:51180,radialIntegralKm:.24}}],
 };

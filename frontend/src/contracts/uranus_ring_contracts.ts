@@ -12,6 +12,7 @@ export interface UranusRingPhotoSample {
   readonly timestampUtc: string;
   readonly observerGeneration: number;
   readonly heliocentricDistanceAu: number;
+  readonly sunDirectionENU: readonly [number, number, number];
   readonly components: readonly UranusRingPhotoComponent[];
 }
 
@@ -23,4 +24,6 @@ export interface UranusRingPhotoComponent {
   readonly eccentricity: number;
   /** Perfil d'I/F, en radi equivalent a l'apoàpside/periàpside corregit (semieix). */
   readonly radiance: RingRadialProfile;
+  /** Si existeix, el model validat interpola amplada i integral amb cos(anomalia). */
+  readonly radianceAtApoapsis?: RingRadialProfile;
 }
