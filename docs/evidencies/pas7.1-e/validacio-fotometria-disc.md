@@ -1,5 +1,7 @@
 # Disc lunar: escala fotomètrica i contrast estel·lar
 
+> Evidència històrica de `f166ab9`. Per a la resposta vigent del fons i del contrast, vegeu la [revisió de coherència nocturna](validacio-coherencia-nocturna.md).
+
 ## Canvi a ull nu
 
 El mapa LROC aporta detall relatiu i no és una escala de lluminositat de pantalla. El model estima la luminància mitjana V del disc a partir de la magnitud aparent topocèntrica dividida per l’angle sòlid del disc i una referència de 21,5 mag/arcsec². La magnitud ja incorpora distància i fase. Per distribuir-la sobre la superfície sense tornar a aplicar la fase, es divideix per la mitjana d’il·luminació d’una esfera Lambertiana a l’angle de fase corresponent; la forma il·luminada es conserva en el renderitzador. La mitjana V de referència del mapa (0,3774) s’ha integrat en RGB lineal amb pes Lambert i projecció, centrada a (0°, 0°) selenogràfics. El material de reserva usa el seu albedo uniforme.

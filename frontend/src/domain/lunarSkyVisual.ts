@@ -4,8 +4,15 @@ import {
   LUNAR_SKY_AIRMASS, LUNAR_SKY_MODEL, LUNAR_SKY_SAMPLES,
 } from "./lunarSkyTable";
 
+import { REFERENCE_SKY_CDM2 } from "./naturalNightDisplay";
+
 export const DEFAULT_LUNAR_SKY_ENABLED = true;
-export const LUNAR_VISUAL_CONTRAST_COEFFICIENT = 1.25;
+// Crumey (2014), eq. (26–27, 32–33). Sota 0,005 cd/m², tram escotòpic.
+// Per sobre, continuació monòtona amb el pendent fotòpic i un factor d'unió.
+export const CRUMEY_POINT = [6.505e-4, -8.461e-4, 1.772e-4, 7.167e-5] as const;
+export const SCOTOPIC_MAX_CDM2 = .005;
+export const CRUMEY_JOIN_SCALE = (CRUMEY_POINT[0] + CRUMEY_POINT[1] * SCOTOPIC_MAX_CDM2 ** .25) /
+  (CRUMEY_POINT[2] + CRUMEY_POINT[3] * SCOTOPIC_MAX_CDM2 ** .25);
 // Geometria de capa emissora de referència (Van Rhijn, altura efectiva de 90 km).
 export const AIRGLOW_EARTH_RADIUS_RATIO_SQUARED = (6371 / (6371 + 90)) ** 2;
 
@@ -81,14 +88,27 @@ export function lunarContrastPenalty(
   extinctionCoefficient = 0,
 ): number {
   if (up < 0) return 0;
-  const u = Math.min(1, up);
-  const airglowProjection = 1 / Math.sqrt(1 - AIRGLOW_EARTH_RADIUS_RATIO_SQUARED * (1 - u * u));
+  const background = moonlessRelativeBrightness(up, extinctionCoefficient, state.backgroundZenithRelative);
+  const localMoon = lunarRelativeBrightness(state, east, up, north);
+  return 5 * Math.log10(
+    crumeyThresholdRoot((background + localMoon) * REFERENCE_SKY_CDM2) /
+    crumeyThresholdRoot(background * REFERENCE_SKY_CDM2),
+  );
+}
+
+export function moonlessRelativeBrightness(up: number, extinctionCoefficient: number, zenith: number): number {
+  const u = Math.max(0, Math.min(1, up));
+  const projection = 1 / Math.sqrt(1 - AIRGLOW_EARTH_RADIUS_RATIO_SQUARED * (1 - u * u));
   const relativeTransmission = 10 ** (-.4 * extinctionCoefficient * (sightlineAirmass(u) - 1));
-  const natural = Math.max(1, airglowProjection * relativeTransmission);
-  const background = natural + Math.max(0, state.backgroundZenithRelative - 1);
-  // Penalització incremental respecte del fons sense Lluna, no una segona extinció de l'estrella.
-  return LUNAR_VISUAL_CONTRAST_COEFFICIENT
-    * Math.log10(1 + lunarRelativeBrightness(state, east, up, north) / background);
+  // La capa d'airglow no és tot el cel. La referència natural és el mínim
+  // del model (fons dispersat no resolt); no l'extrapolem com si fos una mesura.
+  return Math.max(1, projection * relativeTransmission) + Math.max(0, zenith - 1);
+}
+
+export function crumeyThresholdRoot(luminanceCdm2: number): number {
+  const x = Math.sqrt(Math.sqrt(Math.max(1e-5, luminanceCdm2)));
+  const [a, b, c, d] = CRUMEY_POINT;
+  return x * (luminanceCdm2 <= SCOTOPIC_MAX_CDM2 ? a + x*b : CRUMEY_JOIN_SCALE * (c + x*d));
 }
 
 function sightlineAirmass(up: number): number {

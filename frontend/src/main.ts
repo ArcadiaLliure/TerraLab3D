@@ -55,6 +55,7 @@ import type {
 } from "./contracts/astronomical_event_contracts";
 import type { TrajectoryConfiguration } from "./view/ui/components/TrajectoryVisibilityPanel";
 import type { SkyEnvironmentSnapshot } from "./contracts/sky_environment_contracts";
+import { eyeAtmosphericExtinction } from "./domain/lunarDiscAtmosphere";
 import { DEFAULT_LUNAR_SKY_ENABLED, lunarBackgroundZenithReference, lunarSkyVisualState } from "./domain/lunarSkyVisual";
 import type { NavigationMode } from "./contracts/navigation";
 
@@ -166,12 +167,19 @@ function main(): void {
   let lastSkyEnvironment: SkyEnvironmentSnapshot | null = null;
   let lunarSkyEnabled: boolean = DEFAULT_LUNAR_SKY_ENABLED;
   let lunarSkyEyeMode = true;
-  let artificialOnlySky = false;
+  let skyDiagnosticMode = 0;
+  function updateVisualStarExtinction(sky: SkyEnvironmentSnapshot): void {
+    const visibility = sky.visibility;
+    const kV = lunarSkyEyeMode ? eyeAtmosphericExtinction(sky) : visibility.extinctionCoefficient;
+    sceneHost.getStarFieldRenderer().updateVisibilityUniforms(
+      kV === visibility.extinctionCoefficient ? visibility : {...visibility, extinctionCoefficient: kV},
+    );
+  }
   function refreshLunarSky(): void {
     const sky = lastSkyEnvironment;
-    const lunar = lunarSkyEnabled && lunarSkyEyeMode && !artificialOnlySky && sky?.atmosphereEnabled
+    const lunar = lunarSkyEnabled && lunarSkyEyeMode && skyDiagnosticMode !== 2 && sky?.atmosphereEnabled
       && sceneHost.getSolarSystemRenderer().isSourceShown("moon")
-      ? lunarSkyVisualState(sky.lunarSky, sky.twilightFactor, lunarBackgroundZenithReference(sky)) : null;
+      ? lunarSkyVisualState(sky.lunarSky, sky.twilightFactor, (skyDiagnosticMode === 1 ? 1 : lunarBackgroundZenithReference(sky))) : null;
     atmosphereRenderer.setLunarSky(lunar);
     sceneHost.getStarFieldRenderer().setLunarSky(lunar);
   }
@@ -388,7 +396,7 @@ function main(): void {
     onLightPollutionModeChanged: (mode) => bridge.sendSetLightPollutionMode(mode),
     onDiagnosticModeChanged: (mode) => {
       atmosphereRenderer.setDiagnosticMode(mode);
-      artificialOnlySky = mode === 2;
+      skyDiagnosticMode = mode;
       refreshLunarSky();
       if (mode === 2 && terrainWorldAnchor) {
         bridge.requestSkyglowSnapshot(terrainWorldAnchor.latitudeDeg, terrainWorldAnchor.longitudeDeg, currentObserverElevationM ?? undefined);
@@ -1316,6 +1324,7 @@ function main(): void {
       observationController?.present(snapshot);
       atmosphereRenderer.setObservation(snapshot);
       lunarSkyEyeMode = snapshot.mode === "eye";
+      if (lastSkyEnvironment) updateVisualStarExtinction(lastSkyEnvironment);
       sceneHost.getSolarSystemRenderer().setMoonEyeMode(lunarSkyEyeMode);
       refreshLunarSky();
       skyPage.presentObservationMode(snapshot.mode);
@@ -1367,7 +1376,7 @@ function main(): void {
       atmosphereRenderer.updateEnvironment(snapshot);
       refreshLunarSky();
       sceneHost.getSolarSystemRenderer().updateEnvironment(snapshot);
-      sceneHost.getStarFieldRenderer().updateVisibilityUniforms(snapshot.visibility);
+      updateVisualStarExtinction(snapshot);
       sceneHost.getDeepSkyRenderer().updateVisibilityUniforms(snapshot.visibility);
       sceneHost.getGalacticSkyRenderer().updateEnvironment(snapshot);
       // Passem qualsevol nova UI d'aquí a una funció que pugui actualizar LocationHUD o SkyPage
@@ -1397,7 +1406,7 @@ function main(): void {
       atmosphereRenderer.updateEnvironment(sky);
       refreshLunarSky();
       solarRenderer.updateEnvironment(sky);
-      sceneHost.getStarFieldRenderer().updateVisibilityUniforms(sky.visibility);
+      updateVisualStarExtinction(sky);
       sceneHost.getDeepSkyRenderer().updateVisibilityUniforms(sky.visibility);
       sceneHost.getGalacticSkyRenderer().updateEnvironment(sky);
       lighting.setEclipseAppearance(state.astronomicalEvent.sceneAppearance);

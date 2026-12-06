@@ -1,16 +1,10 @@
-import { LUNAR_REFERENCE_SKY_NL } from "./lunarSkyTable";
+import { REFERENCE_SKY_CDM2 } from "./naturalNightDisplay";
 
 const ARCSEC_PER_RAD = 180 * 3600 / Math.PI;
 const REFERENCE_SKY_MAG_V = 21.5;
-const REFERENCE_SKY_CDM2 = LUNAR_REFERENCE_SKY_NL * 1e-5 / Math.PI;
 
 /** Mitjana V Lambertiana al disc, vista frontal selenogràfica (0°, 0°), mapa LROC 2025 sRGB. */
 export const LROC_REFERENCE_ALBEDO_V = .3774;
-export const LUNAR_DISPLAY_WHITE_CDM2 = 80;
-export const LUNAR_DISPLAY_SHOULDER = 1.4;
-export const LUNAR_DISPLAY_MEAN_CEILING = .70;
-export const LUNAR_HIGHLIGHT_KNEE = .78;
-export const LUNAR_HIGHLIGHT_SPAN = .20;
 
 export function lunarDiscMeanLuminance(
   apparentMagnitude: number | null, angularRadiusDeg: number,

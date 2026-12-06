@@ -1,10 +1,8 @@
 import * as THREE from "three";
 
 import { lunarDiscTransmission } from "../../domain/lunarDiscAtmosphere";
-import {
-  LROC_REFERENCE_ALBEDO_V, LUNAR_DISPLAY_MEAN_CEILING, LUNAR_DISPLAY_SHOULDER, LUNAR_DISPLAY_WHITE_CDM2,
-  LUNAR_HIGHLIGHT_KNEE, LUNAR_HIGHLIGHT_SPAN, lunarDiscPhotometricGain,
-} from "../../domain/lunarDiscPhotometry";
+import { LROC_REFERENCE_ALBEDO_V, lunarDiscPhotometricGain } from "../../domain/lunarDiscPhotometry";
+import { DISPLAY_WHITE_CDM2, REFERENCE_SKY_CDM2, WARD_COEFFICIENT, WARD_DISPLAY_NUMERATOR, WARD_DISPLAY_PEAK } from "../../domain/naturalNightDisplay";
 import { SKY_RADIANCE_GLSL } from "./shaders/skyShader";
 
 import type { SkyEnvironmentSnapshot } from "../../contracts/sky_environment_contracts";
@@ -29,7 +27,7 @@ const MIP_FACTOR = 4 / 3;
 const MAX_TERRAIN_LIMB_SAMPLES = 1024;
 /** Terme de compatibilitat de la càmera i el telescopi (pas 8). */
 export const LUNAR_NIGHT_SIDE_VISIBILITY = 0.015;
-export const LUNAR_INDEPENDENT_LIGHTING_CACHE_KEY = "moon-disc-directional-photometry-v2";
+export const LUNAR_INDEPENDENT_LIGHTING_CACHE_KEY = "moon-disc-directional-photometry-v3";
 
 export type MoonTextureLoad = (
   url: string,
@@ -658,14 +656,14 @@ function installLunarSurfaceShader(
               "  vec3 luminance = reflected * (uMoonPhotometricScale / uMoonReferenceAlbedo);",
               "  float maxTransmission = max(uMoonTransmissionRGB.r, max(uMoonTransmissionRGB.g, uMoonTransmissionRGB.b));",
               "  float meanPeak = uMoonPhotometricMean * maxTransmission;",
-              `  float whiteRelative = meanPeak / ${LUNAR_DISPLAY_WHITE_CDM2.toFixed(1)};`,
-              "  float shoulder = log(whiteRelative + sqrt(1.0 + whiteRelative * whiteRelative));",
-              `  float mappedMean = ${LUNAR_DISPLAY_MEAN_CEILING} * shoulder / (shoulder + ${LUNAR_DISPLAY_SHOULDER});`,
-              // El mateix guany per a tot el disc preserva els detalls; només es comprimeixen les llums altes.
-              "  vec3 exposed = luminance * (mappedMean / max(meanPeak, 1e-6));",
+              // Mateixa transferència Ward que al cel. L'adaptació a la cara lluminosa
+              // és local al disc i no enfosqueix les estrelles ni depèn del commutador.
+              `  float adaptation = max(u_lunarSkyBackgroundZenith * ${REFERENCE_SKY_CDM2}, meanPeak);`,
+              `  float gain = pow(${WARD_DISPLAY_NUMERATOR} / (${WARD_COEFFICIENT} + pow(adaptation, 0.4)), 2.5) / ${DISPLAY_WHITE_CDM2.toFixed(1)};`,
+              "  vec3 exposed = luminance * gain;",
               "  float peak = max(exposed.r, max(exposed.g, exposed.b));",
-              `  float knee = ${LUNAR_HIGHLIGHT_KNEE};`,
-              `  float span = ${LUNAR_HIGHLIGHT_SPAN.toFixed(2)};`,
+              "  float knee = meanPeak * gain;",
+              `  float span = max(1e-6, ${WARD_DISPLAY_PEAK} - knee);`,
               "  float mapped = peak <= knee ? peak : knee + span * (1.0 - exp(-(peak - knee) / span));",
               // Preservem l'ombra d'eclipsi tal com era, amb transició local pel perfil d'ombra.
               "  float weight = uMoonPhotometricNight * uMoonPhotometricWeight * (1.0 - clamp(moonUmbra + moonPenumbra, 0.0, 1.0));",

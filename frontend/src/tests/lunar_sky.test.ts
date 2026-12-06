@@ -79,7 +79,7 @@ const texture = uniforms.u_lunarSkyLut!.value;
 const revision = texture.version;
 atmosphere.setLunarSky(state);
 assert(uniforms.u_lunarSkyScale!.value > 0);
-assert(uniforms.u_naturalNightExposure!.value === skyExposure);
+assert(uniforms.u_naturalNightExposure!.value === moonlessExposure, "el commutador no canvia l’exposició de base");
 assert(uniforms.u_lunarSkyDirection!.value.equals({ x: 0, y: up, z: -up }));
 atmosphere.setLunarSky(hazy);
 assert(uniforms.u_lunarSkyAerosolDepth!.value.y === .32);

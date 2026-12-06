@@ -1,7 +1,11 @@
 import {
   LUNAR_AEROSOL_ALBEDO, LUNAR_AEROSOL_G, LUNAR_ISOTROPIC_PHASE, LUNAR_SKY_SAMPLES,
 } from "../../../domain/lunarSkyTable";
-import { AIRGLOW_EARTH_RADIUS_RATIO_SQUARED, LUNAR_VISUAL_CONTRAST_COEFFICIENT } from "../../../domain/lunarSkyVisual";
+import { AIRGLOW_EARTH_RADIUS_RATIO_SQUARED, CRUMEY_JOIN_SCALE, CRUMEY_POINT, SCOTOPIC_MAX_CDM2 } from "../../../domain/lunarSkyVisual";
+
+import { REFERENCE_SKY_CDM2 } from "../../../domain/naturalNightDisplay";
+
+const [crumeyA, crumeyB, crumeyC, crumeyD] = CRUMEY_POINT;
 
 export const LUNAR_SKY_GLSL = /* glsl */ `
   uniform sampler2D u_lunarSkyLut;
@@ -39,13 +43,24 @@ export const LUNAR_SKY_GLSL = /* glsl */ `
       (u_lunarSkyMolecularDepth * rayleigh + u_lunarSkyAerosolDepth * mie * ${LUNAR_AEROSOL_ALBEDO});
   }
 
+  float moonlessRelativeBrightness(float up, float extinctionCoefficient) {
+    float u = clamp(up, 0.0, 1.0);
+    float projection = inversesqrt(1.0 - ${AIRGLOW_EARTH_RADIUS_RATIO_SQUARED.toFixed(12)} * (1.0 - u * u));
+    float transmission = pow(10.0, -0.4 * extinctionCoefficient * (lunarSightlineAirmass(u) - 1.0));
+    return max(1.0, projection * transmission) + max(0.0, u_lunarSkyBackgroundZenith - 1.0);
+  }
+
+  float crumeyThresholdRoot(float relativeBrightness) {
+    float luminance = relativeBrightness * ${REFERENCE_SKY_CDM2};
+    float x = sqrt(sqrt(max(1e-5, luminance)));
+    return x * (luminance <= ${SCOTOPIC_MAX_CDM2} ? ${crumeyA} + x * ${crumeyB}
+      : ${CRUMEY_JOIN_SCALE} * (${crumeyC} + x * ${crumeyD}));
+  }
+
   float lunarContrastPenalty(vec3 direction, float extinctionCoefficient) {
     if (u_lunarSkyScale <= 0.0 || direction.y < 0.0) return 0.0;
-    float up = clamp(direction.y, 0.0, 1.0);
-    float projection = inversesqrt(1.0 - ${AIRGLOW_EARTH_RADIUS_RATIO_SQUARED.toFixed(12)} * (1.0 - up * up));
-    float transmission = pow(10.0, -0.4 * extinctionCoefficient * (lunarSightlineAirmass(up) - 1.0));
-    float background = max(1.0, projection * transmission) + max(0.0, u_lunarSkyBackgroundZenith - 1.0);
-    return ${LUNAR_VISUAL_CONTRAST_COEFFICIENT} * log2(1.0 + lunarRelativeRadianceRGB(direction).g / background)
-      * 0.30102999566;
+    float background = moonlessRelativeBrightness(direction.y, extinctionCoefficient);
+    float total = background + lunarRelativeRadianceRGB(direction).g;
+    return 5.0 * log2(crumeyThresholdRoot(total) / crumeyThresholdRoot(background)) * 0.30102999566;
   }
 `;

@@ -19,8 +19,63 @@ const { outputFiles } = await build({ bundle: true, write: false, stdin: {
     import { MoonSurfaceRenderer } from '../view/three/MoonSurfaceRenderer';
     import { AtmosphereRenderer } from '../view/three/AtmosphereRenderer';
     import { setThreeFromAzimuthAltitude } from '../view/three/celestialCoordinates';
+    import { lunarBackgroundZenithReference, lunarSkyVisualState } from '../domain/lunarSkyVisual';
     import { applyRendererColorPolicy } from '../view/three/rendererColorPolicy';
 
+    import { StarFieldRenderer } from '../view/three/StarFieldRenderer';
+    import { StarVisibilityEvaluator } from '../view/three/picking/StarVisibilityEvaluator';
+    import { CelestialTransformState } from '../view/three/CelestialTransformState';
+    import { DEFAULT_SKY_VISIBILITY } from '../contracts/sky_visibility_defaults';
+
+    window.verifyStars = x => {
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(12, 1, .1, 2000000);
+      const renderer = new THREE.WebGLRenderer({preserveDrawingBuffer:true});
+      applyRendererColorPolicy(renderer);
+      renderer.setSize(256,256);
+      const field = new StarFieldRenderer();
+      const transforms = new CelestialTransformState();
+      transforms.update(1,[1,0,0,0,1,0,0,0,1]);
+      field.setTransformState(transforms);
+      field.attachToParent(scene);
+      field.updateViewport(1,256,256);
+      field.setNakedEyeResponse(true);
+      const visibility = {...DEFAULT_SKY_VISIBILITY, zenithMagnitudeLimit:x.zenith};
+      field.updateVisibilityUniforms(visibility);
+      const lunar = lunarSkyVisualState(x.lunar,1,lunarBackgroundZenithReference({lightPollutionEnabled:true,
+        lightPollutionSource:'manual_bortle',sqmZenith:null,visibility}));
+      const directions = [5,90].map(az => setThreeFromAzimuthAltitude(new THREE.Vector3(),az,x.altitude));
+      const limits = directions.map(d=>StarVisibilityEvaluator.evaluate(0,x.altitude,{...visibility,lunarContrast:lunar},true,d).effectiveLimit);
+      const magnitude = (limits[0]+limits[1])/2;
+      function run(p, occulted) {
+        field.disposeResource('stars:qa');
+        const b = new ArrayBuffer(24);
+        new Float32Array(b,0,3).set(p.toArray());
+        new Float32Array(b,12,1)[0]=magnitude;
+        new Uint8Array(b,16,3).fill(255);
+        field.registerBinaryResource({resourceId:'stars:qa',version:'1',role:'global_catalog',starCount:1,byteLength:24,
+          bufferLayout:{positions:{offset:0,length:12,dtype:'float32',components:3},
+            magnitudes:{offset:12,length:4,dtype:'float32',components:1},
+            colors:{offset:16,length:3,dtype:'uint8',components:3},
+            catalogIndices:{offset:20,length:4,dtype:'uint32',components:1}}},b);
+        field.lunarOccluder.set(p.x,p.y,p.z,occulted ? .00002 : -1);
+        camera.lookAt(p);
+        field.prepareView(camera);
+        renderer.render(scene,camera);
+        const gl = renderer.getContext(), pix = new Uint8Array(8*8*4);
+        gl.readPixels(124,124,8,8,gl.RGBA,gl.UNSIGNED_BYTE,pix);
+        return pix.filter((_v,i)=>i%4===1).reduce((a,v)=>a+v,0);
+      }
+      field.setLunarSky(null);
+      const off = directions.map(p=>run(p,false));
+      field.setLunarSky(lunar);
+      const on = directions.map(p=>run(p,false));
+      field.setLunarSky(null);
+      const occluded = run(directions[0],true);
+      field.dispose();
+      renderer.dispose();
+      return {off,on,occluded,limits,magnitude};
+    };
     window.prepare = (uri) => {
       const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
       applyRendererColorPolicy(renderer);
@@ -55,7 +110,7 @@ const { outputFiles } = await build({ bundle: true, write: false, stdin: {
       window.discReady = () => moon.metrics().surfaceStatus === 'ready';
       window.renderFixture = ({ altitude = 45, period = 'night', turbidity = 2.5,
         atmosphereEnabled = true, eclipse = 'none', eye = true, hidden = false,
-        full = false, magnitude = null, wide = false }) => {
+        full = false, magnitude = null, wide = false, matrix = null, lunarEnabled = false }) => {
         const w = wide ? 1806 : size, h = wide ? 960 : size;
         renderer.setSize(w, h);
         camera.aspect = w / h;
@@ -64,6 +119,10 @@ const { outputFiles } = await build({ bundle: true, write: false, stdin: {
         const aim = setThreeFromAzimuthAltitude(new THREE.Vector3(), 0, altitude);
         const phaseLight = new THREE.Vector3(1, 0, 0);
         if (full || eclipse === 'lunar') phaseLight.copy(aim).negate();
+        if (matrix) {
+          const phase = matrix.phaseAngle * Math.PI / 180;
+          phaseLight.copy(aim).multiplyScalar(-Math.cos(phase)).addScaledVector(new THREE.Vector3(1, 0, 0), Math.sin(phase));
+        }
         if (eclipse === 'solar') phaseLight.copy(aim);
         const solarAltitude = period === 'day' ? 28 : period === 'dusk' ? -5 : -30;
         const sun = eclipse === 'solar' ? aim
@@ -80,23 +139,26 @@ const { outputFiles } = await build({ bundle: true, write: false, stdin: {
           6: [.30711354740, .41682042232, .60169253341],
         };
         const snapshot = {
-          lunarOpticalDepthRGB: atmosphereEnabled ? depthByTurbidity[turbidity] : [0, 0, 0],
+          lunarOpticalDepthRGB: atmosphereEnabled ? matrix?.depth ?? depthByTurbidity[turbidity] : [0, 0, 0],
           sunDirectionENU: toEnu(sun), sunAltitudeDeg: eclipse === 'solar' ? altitude : solarAltitude,
           twilightFactor: period === 'day' ? 0 : period === 'dusk' ? 0.6 : 1,
-          atmosphereEnabled, turbidity, horizonHaze: 0.35, lightPollutionEnabled: false,
-          bortleClass: null, visibility: { extinctionCoefficient: 0.25 }, zenithColorLinear,
-          horizonColorLinear, groundColorLinear: [.01, .01, .01],
+          atmosphereEnabled, turbidity, horizonHaze: 0.35, lightPollutionEnabled: Boolean(matrix),
+          lightPollutionSource: matrix ? "manual_bortle" : "disabled", sqmZenith: null,
+          bortleClass: matrix?.bortle ?? null, visibility: { extinctionCoefficient: .25, zenithMagnitudeLimit: matrix?.zenith ?? 7.6 },
+          zenithColorLinear: matrix ? [0, 0, 0] : zenithColorLinear,
+          horizonColorLinear: matrix ? [0, 0, 0] : horizonColorLinear, groundColorLinear: [.01, .01, .01],
           solarDiscTransmission: eclipse === 'solar' ? 0.03 : 1,
           skyEclipseDimmingFactor: eclipse === 'solar' ? 0.1 : 1,
         };
         sky.updateEnvironment(snapshot);
+        sky.setLunarSky(lunarEnabled && matrix ? lunarSkyVisualState(matrix.lunar, 1, lunarBackgroundZenithReference(snapshot)) : null);
         moon.updateEnvironment(snapshot);
         moon.setEyeMode?.(eye);
         moon.root.position.copy(aim).multiplyScalar(100_000);
         moon.setPresentationScale(100_000 * Math.sin(0.25 * Math.PI / 180));
         moon.updateState({
           id: 'moon', altitudeDeg: altitude, directionENU: toEnu(aim),
-          apparentMagnitude: magnitude, angularRadiusDeg: .25, phaseAngleDeg: full ? 0 : 90,
+          apparentMagnitude: magnitude, angularRadiusDeg: .25, phaseAngleDeg: matrix?.phaseAngle ?? (full ? 0 : 90),
           orientation: { quality: 'precise', bodyToENUQuaternion: [0, 0, 0, 1] },
         }, phaseLight, true);
         moon.updateEclipse({
@@ -119,7 +181,7 @@ const { outputFiles } = await build({ bundle: true, write: false, stdin: {
         const centre = probe(w/2, h/2, wide ? 3 : 10);
         const fluxPatch = probe(w/2, h/2, 14);
         const skyPixel = probe(242, 169);
-        const png = renderer.domElement.toDataURL();
+        const png = !matrix || (matrix.bortle === 4 && matrix.turbidity === 2.5) ? renderer.domElement.toDataURL() : null;
         moon.root.visible = false;
         renderer.render(scene, camera);
         const behindDark = probe(127, 169);
@@ -140,7 +202,14 @@ const photometryCases = Object.fromEntries([2, 5, 15, 30, 60].flatMap(altitude =
   ["fotometria-" + altitude, {altitude, full: true, magnitude: -12.5}],
   ["referencia-" + altitude, {altitude, full: true}],
 ]));
+const matrix = process.env.TERRALAB_LUNAR_MATRIX_FIXTURES;
+const matrixFixtures = matrix ? JSON.parse(await readFile(matrix, 'utf8')) : [];
+const matrixCases = Object.fromEntries(matrixFixtures.flatMap(x => [false, true].map(on => [
+  ["matriu", x.altitude, x.bortle, x.phaseAngle, x.turbidity, on ? 'amb' : 'sense'].join("-"),
+  {altitude:x.altitude, turbidity:x.turbidity, magnitude:x.magnitude, matrix:x, lunarEnabled:on},
+])));
 const scenarios = {
+  ...matrixCases,
   ...photometryCases,
   "fotometria-camp-ample": {altitude: 5, full: true, magnitude: -12.5, wide: true},
   "referencia-camp-ample": {altitude: 5, full: true, wide: true},
@@ -168,13 +237,31 @@ try {
   const samples = {};
   for (const [name, scenario] of Object.entries(scenarios)) {
     const { png, ...sample } = await page.evaluate(input => window.renderFixture(input), scenario);
-    if (evidence) await writeFile(join(evidence, name + ".png"), Buffer.from(png.split(",")[1], "base64"));
+    if (evidence && png) await writeFile(join(evidence, name + ".png"), Buffer.from(png.split(",")[1], "base64"));
     samples[name] = sample;
     assert(sample.textured && sample.materials === 2);
+  }
+  if (matrixFixtures.length && !baseline) {
+    const chosen = matrixFixtures.find(x => x.altitude === 20 && x.phaseAngle === 0 && x.bortle === 4 && x.turbidity === 2.5);
+    const stars = await page.evaluate(x => window.verifyStars(x), chosen);
+    assert(stars.off.every(n=>n>0) && stars.on[0]===0 && stars.on[1]>0 && stars.occluded===0, JSON.stringify(stars));
+    samples.estrelles = stars;
   }
   assert.deepEqual(errors, []);
   console.log(JSON.stringify(samples, null, 2));
   if (!baseline) {
+    for (const x of matrixFixtures) {
+      const key = ["matriu", x.altitude, x.bortle, x.phaseAngle, x.turbidity].join("-");
+      const on = samples[key + "-amb"], off = samples[key + "-sense"];
+      assert(on.behindCentre[1] >= off.behindCentre[1], "El fons no s'enfosqueix en activar la claror");
+      const linear = value => {
+        const s = value / 255;
+        return s <= .04045 ? s / 12.92 : ((s + .055) / 1.055) ** 2.4;
+      };
+      assert(Math.abs(linear(on.centre[1]) - linear(on.behindCentre[1])
+        - linear(off.centre[1]) + linear(off.behindCentre[1])) < .01,
+        "La claror canvia el fons, no el flux intrínsec del disc (quantificació de 8 bits).");
+    }
     const approxRGB = (a, b) => a.every((channel, i) => Math.abs(channel - b[i]) < 2);
     for (const altitude of [2, 5, 15, 30, 60]) {
       const current = samples["fotometria-" + altitude];

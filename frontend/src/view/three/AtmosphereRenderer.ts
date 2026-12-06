@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { LunarSkyUniforms } from "./LunarSkyUniforms";
+import { eyeAtmosphericExtinction } from "../../domain/lunarDiscAtmosphere";
 import { naturalNightLinearExposure } from "../../domain/naturalNightDisplay";
-import type { LunarSkyVisualState } from "../../domain/lunarSkyVisual";
+import { lunarBackgroundZenithReference, type LunarSkyVisualState } from "../../domain/lunarSkyVisual";
 
 import type { SkyEnvironmentSnapshot } from "../../contracts/sky_environment_contracts";
 import type { ObservationSnapshotMessage } from "../../contracts/observation_contracts";
@@ -17,7 +18,9 @@ export const ATMOSPHERE_RENDER_ORDER = -2_000;
 export class AtmosphereRenderer {
   private readonly lunarSky = new LunarSkyUniforms();
   private readonly eyeSky = { value: true };
-  private readonly naturalNightExposure = { value: naturalNightLinearExposure(0) };
+  private readonly naturalNightExposure = { value: naturalNightLinearExposure(1) };
+  private readonly skyExtinction = { value: 0.25 };
+  private backgroundZenith = 1;
   private readonly material: THREE.ShaderMaterial;
   private readonly mesh: THREE.Mesh;
   private readonly sunDirection = { value: new THREE.Vector3(0, -1, 0) };
@@ -54,6 +57,7 @@ export class AtmosphereRenderer {
         ...this.lunarSky.uniforms,
         u_eyeSky: this.eyeSky,
         u_naturalNightExposure: this.naturalNightExposure,
+        u_skyExtinction: this.skyExtinction,
         u_skyInverseProjection: this.skyInverseProjection,
         u_skyCameraToWorld: this.skyCameraToWorld,
         u_solarGlowVisible: { value: true },
@@ -119,6 +123,9 @@ export class AtmosphereRenderer {
     this.sunAltitude.value = snapshot.sunAltitudeDeg;
     this.twilight.value = snapshot.twilightFactor;
     this.turbidity.value = snapshot.turbidity;
+    this.skyExtinction.value = eyeAtmosphericExtinction(snapshot);
+    this.backgroundZenith = lunarBackgroundZenithReference(snapshot);
+    this.updateNightDisplay();
     this.solarDiscTransmission.value = snapshot.solarDiscTransmission;
     this.skyEclipseDimmingFactor.value = snapshot.skyEclipseDimmingFactor;
     if (snapshot.lightPollutionEnabled && snapshot.bortleClass !== null) {
@@ -141,7 +148,13 @@ export class AtmosphereRenderer {
 
   setLunarSky(state: LunarSkyVisualState | null): void {
     this.lunarSky.update(state);
-    this.naturalNightExposure.value = naturalNightLinearExposure(state?.adaptationZenithNanoLamberts ?? 0);
+    this.updateNightDisplay();
+  }
+
+  private updateNightDisplay(): void {
+    const zenith = this.diagnosticMode.value === 1 ? 1 : this.backgroundZenith;
+    this.lunarSky.uniforms.u_lunarSkyBackgroundZenith.value = zenith;
+    this.naturalNightExposure.value = naturalNightLinearExposure(zenith);
   }
 
   setPureColors(enabled: boolean): void {
@@ -150,6 +163,7 @@ export class AtmosphereRenderer {
 
   setDiagnosticMode(mode: number): void {
     this.diagnosticMode.value = mode;
+    this.updateNightDisplay();
     this.u_skyglowElevations.value = mode === 2 ? this.u_skyglowTexture.value?.image.height ?? 0 : 0;
   }
 
