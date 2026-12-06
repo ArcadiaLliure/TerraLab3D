@@ -276,3 +276,18 @@ El contrast de rang de Spearman compararia el mateix conjunt de píxels en dos r
 Les dues assignacions no han quedat separades: aquestes preses no donen prou cobertura comuna simultània per atribuir el patró al CCD o a la llum dispersada d'Urà. L'anàlisi no exclou que coexisteixin totes dues contribucions. En comptes d'abaixar el llindar o d'estendre l'ajust als píxels dels anells, cal preseleccionar preses amb el limbe desplaçat però franges externes solapades, bona qualitat i obertures comparables. Les preses gairebé coincidents només serveixen per diagnosticar repetibilitat, no la referència en què roman fix el patró.
 
 Una comprovació sí que és útil: `u3y30103m` i `u3y30203m`, separades vuit hores però amb els centres a només 0,17 píxels, coincideixen en **ρ de Spearman = 0,729** sobre 243 blocs. Part del residu és repetible encara sense els impulsos detectats, però en aquest cas tots dos registres són gairebé idèntics. No és base per escollir quin dels dos s'ha de restar.
+
+### Ampliació de la cerca a 40 exposicions PC1 en la mateixa banda
+
+La consulta [MAST de STScI](https://archive.stsci.edu/hst/archive_services.html) busca `WFPC2/PC`, filtre F547M i els tres noms d'arxiu `URANUS`, `URANUS-BLUE` i `URANUS-WFPC2-BLUE`. El 6 de desembre de 2026 ha retornat **40 exposicions d'11 programes**. S'han llegit els 80 FITS primaris `c0m/c1m` (ciència i qualitat). No s'empaqueten; el programa emet els identificadors i SHA-256 dels fitxers usats a la preselecció.
+
+```sh
+python tools/uranus_hst_wfpc2_prescreen.py --discover > cataleg.json
+python tools/uranus_hst_wfpc2_prescreen.py --catalog cataleg.json --archive /ruta/fits --kernels /ruta/nuclis
+```
+
+Els FITS es poden obtenir a MAST amb `mast:HST/product/<obs_id>_c0m.fits` i `_c1m.fits`. S'usen els mateixos nuclis NAIF/PDS4 del contrast geocèntric anterior. La cerca no mira el senyal residual: només el limbe, les obertures, la geometria SIP i el mapa de qualitat DQ. Calcula un **màxim possible** de blocs amb cobertura comuna; el tall no inclou encara els impulsos que pot detectar una reducció completa.
+
+Resultat: 8 exposicions massa de cantell per al model actual; 32 projectables, **496 parelles**, 485 amb almenys cinc píxels de desplaçament i **cap** amb els 48 blocs requerits. La millor continua sent `u3y30103m / u3y30303m`: 40 blocs de màxim, 22,35 píxels de desplaçament i un dia entre preses. La cerca fins i tot admet parelles entre programes i èpoques en aquest primer tall geomètric; restringir la comparació a preses quasi simultànies no milloraria la cobertura. No s'ha rebaixat la condició de cobertura ni s'han fet servir píxels dels anells com a control.
+
+Aquest resultat descarta aquesta col·lecció PC1 **per al contrast de fons amb dues posicions**, no per a tota obtenció de fotometria. Hi ha una via independent: una consulta del mateix filtre i noms a **WFC3/UVIS** dona 15 exposicions en sis programes. Quatre són de GO-17187 (`iexf01crq`, `iexf02dqq`, `iexf03edq`, `iexf04f0q`) i consten com a quatre preses de 6 s en menys de deu hores. Són candidats de catàleg per contrastar un altre detector; encara no s'ha verificat el seu solapament amb FITS, la resposta instrumental ni que resolguin cap anell.
