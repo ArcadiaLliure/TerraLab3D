@@ -32,6 +32,7 @@ Completar la vertical funcional de «modes d'observació: ull nu, càmera fotogr
 - [Pas 13 — Picking real, hover, selecció i inspecció](pas13.md)
 
 **En depenen:**
+- [Pas 39 — Anells d’Urà: geometria, fotometria i mode foto](../pendent/pas39-anells-ura.md)
 - [Pas 19.1 — Apilat fotogràfic i realisme instrumental](pas19.1-apilat-fotografic.md).
 - [Pas 5.1](pas5.1-cataleg-estellar-simbad.md)
 - [Subfita 7.4 — Estimació VIIRS i contrast estel·lar](estimacio-viirs-contrast-estel-lar.md)

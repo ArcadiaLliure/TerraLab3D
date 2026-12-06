@@ -71,6 +71,7 @@ La font de veritat de l'ordre i del tancament és el [pla de millores](README.md
 | Trànsits pel meridià | Pendent. Consulta local de la Lluna i els planetes, de dia i de nit. | [Pas 36.1](tasques/pendent/pas36.1-transits-meridia.md) |
 | Nomenclàtor GeoNames empaquetat | Pendent d'implementació | [Pas 37](tasques/pendent/pas37-geonames-empaquetat.md) |
 | Homologació final, recuperació i rendiment | Pendent d'implementació | [Pas 38](tasques/pendent/pas38-homologacio-final.md) |
+| Anells d’Urà | Pendent. Geometria, fotometria i mode foto en una sola fita; no afecta Saturn. | [Pas 39](tasques/pendent/pas39-anells-ura.md) |
 
 ## Regla d'actualització
 

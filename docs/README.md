@@ -32,6 +32,8 @@ La instrucció **«continua amb el pla de millores»** és suficient: Codex ha d
 
 > **Trànsits:** el [Pas 36.2](tasques/completat/pas36.2-transits-solars-ocultacions.md) lliura trànsits davant del Sol i ocultacions lunars. El [trànsit pel meridià](tasques/pendent/pas36.1-transits-meridia.md) és independent i continua pendent.
 
+> **Anells d’Urà:** el [Pas 39](tasques/pendent/pas39-anells-ura.md) defineix una sola fita pendent per a la geometria, la fotometria i el mode foto, amb dades primàries de NASA PDS i MAST.
+
 ## Protocol perquè Codex continuï el pla
 
 1. Llegir aquest README i les [normes d'arquitectura](normes-arquitectura.md).
@@ -121,6 +123,7 @@ Els números 18 i 20 queden reservats com a traça històrica: meteorologia s'ha
 | 36.1 | [Trànsits pel meridià de Lluna i planetes](tasques/pendent/pas36.1-transits-meridia.md) | `pendent` (dia i nit) | 22, 32, 33 |
 | 37 | [Nomenclàtor GeoNames empaquetat](tasques/pendent/pas37-geonames-empaquetat.md) | `pendent` | 19, 29 |
 | 38 | [Homologació final, recuperació i rendiment](tasques/pendent/pas38-homologacio-final.md) | `pendent` | 1–17, 19–37 |
+| 39 | [Anells d’Urà: geometria, fotometria i mode foto](tasques/pendent/pas39-anells-ura.md) | `pendent` | 8.6, 19, 19.1 |
 
 ## Millora transversal VIIRS
 

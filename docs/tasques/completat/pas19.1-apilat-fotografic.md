@@ -23,7 +23,9 @@ Millorar la resposta instrumental i l'aspecte fotogràfic preservant identitat, 
 
 **Depèn de:** [Pas 19](pas19-modes-optics.md), [Pas 5.1](pas5.1-cataleg-estellar-simbad.md), [Pas 10](pas10.md), [Pas 11](pas11.md), [Pas 12](pas12.md).
 
-**En depenen:** [Pas 38](../pendent/pas38-homologacio-final.md).
+**En depenen:**
+- [Pas 38](../pendent/pas38-homologacio-final.md)
+- [Pas 39 — Anells d’Urà: geometria, fotometria i mode foto](../pendent/pas39-anells-ura.md)
 
 ## Codi existent a reutilitzar
 

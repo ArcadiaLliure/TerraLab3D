@@ -71,6 +71,7 @@ Completar la vertical funcional de «planetes, anells i satèl·lits naturals» 
 - [Pas 8.5 — Superfície lunar LRO/LOLA, orientació i libració](pas8.5.md)
 
 **En depenen:**
+- [Pas 39 — Anells d’Urà: geometria, fotometria i mode foto](../pendent/pas39-anells-ura.md)
 - [Pas 8.7 — Il·luminació física de l'escena](pas8.7.md)
 - [Pas 9 — Eclipsis, ocultacions, separacions i trajectòries](pas9.md)
 - [Pas 24 — Catàleg de recursos i descàrregues persistents](../pendent/pas24-cataleg-recursos-descarregues.md)
