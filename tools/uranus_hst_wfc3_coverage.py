@@ -15,6 +15,7 @@ from scipy.ndimage import uniform_filter
 import spiceypy as spice
 
 from uranus_hst_ansae import Projection, fit_limb, tangent_axes
+from uranus_hst_wfc3_holdout import predict
 from uranus_hst_wfpc2 import focal_coordinates
 from uranus_hst_wfpc2_diffraction import centered_kernel, disc_basis, planet_prediction
 from uranus_hst_wfpc2_prescreen import overlap
@@ -110,7 +111,10 @@ def main():
     parser.add_argument("kernels",type=Path)
     parser.add_argument("captures",nargs="+",type=Path)
     parser.add_argument("--tinytim-psf",type=Path)
+    parser.add_argument("--holdout",action="store_true")
     args=parser.parse_args()
+    if args.holdout and args.tinytim_psf is None:
+        parser.error("--holdout requereix --tinytim-psf")
     fk=json.loads(ORBITS.read_text())["files"]["frame"]
     if hashlib.sha256((args.kernels/fk["file"]).read_bytes()).hexdigest()!=fk["sha256"]:
         raise ValueError("Marc PDS4 no verificat")
@@ -132,7 +136,15 @@ def main():
         if reduced:
             row["backgroundContrast"]=compare(a[0],b[0],reduced[row["first"]],reduced[row["second"]])
         pairs.append(row)
-    print(json.dumps({"captures":captures,"pairs":pairs},indent=2,ensure_ascii=False,allow_nan=False))
+    output={"captures":captures,"pairs":pairs}
+    if args.holdout:
+        detector=captures[0]["detector"]
+        proposal=captures[0]["proposal"]
+        if any(c["detector"]!=detector or c["proposal"]!=proposal for c in captures):
+            parser.error("El contrast reservat requereix la mateixa finestra, filtre i programa")
+        by_root={e[2]["root"]:e[0] for _,e in results}
+        output["holdout"]={root:predict(by_root,reduced,root) for root in by_root}
+    print(json.dumps(output,indent=2,ensure_ascii=False,allow_nan=False))
 
 
 if __name__=="__main__":

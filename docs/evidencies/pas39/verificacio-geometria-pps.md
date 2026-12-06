@@ -325,3 +325,16 @@ El residu interior medià relatiu de l'ajust és del **0,71–0,74%**. Després 
 | `iexf02dqq / iexf03edq` | 58 | 0,940 | 0,926 |
 
 La primera parella afavoreix lleugerament Urà i la segona, lleugerament el detector. No són independents, comparteixen la segona presa; tampoc s'interpreten els blocs com a mostres de soroll independents. El patró és repetible però el contrast **no permet atribuir-lo** ni aplicar una plantilla de fons. Cal una prova predictiva que deixi fora l'exposició objectiu i els píxels dels anells. No s'ha estimat cap perfil fotomètric amb aquest diagnòstic.
+
+### WFC3/UVIS: predicció del fons amb una presa reservada
+
+Amb `--tinytim-psf /ruta/models --holdout`, es reserva cada presa per torns. Es prediu el seu residu a partir de la mediana de les altres preses, en els dos registres (fix al detector i centrat a Urà). Cada bloc ha de tenir com a mínim dues mostres de referència vàlides en cada registre; els dos models es puntuen en el mateix suport comú. La prova només opera fora dels anells (55.000–63.500 km), amb la mateixa resta radial i mostra espacial que el contrast de correlació. Les unitats són electrons de la presa FLT després del model de disc i de retirar la mediana radial, **no** `I/F` ni magnituds.
+
+| Presa reservada | Blocs | Residu absolut medià sense plantilla / detector / Urà (e⁻) | Percentil 90 sense plantilla / detector / Urà (e⁻) |
+|---|---:|---:|---:|
+| `iexf01crq` | 144 | 22,27 / 3,37 / 2,99 | 46,19 / 16,12 / 14,05 |
+| `iexf02dqq` | 58 | 13,95 / 2,87 / 2,87 | 38,92 / 13,38 / 10,36 |
+| `iexf03edq` | 133 | 20,16 / 2,91 / 2,35 | 47,01 / 7,82 / 8,22 |
+| `iexf04f0q` | 140 | 19,35 / 3,34 / 3,19 | 49,14 / 12,03 / 8,66 |
+
+El fons es pot predir en una presa no usada per l'ajust d'aquesta seqüència. El registre centrat en Urà redueix l'error medià entre el 79% i el 88% en els quatre casos, però tots són del mateix programa, del mateix dia i amb la mateixa orientació. Els models també es comporten de manera semblant: això **no identifica la causa física**, no justifica transportar la plantilla fins a l'ε i no valida la brillantor de ν o μ. Següent control: reservar zones en radi i injectar una banda artificial calibrada per mesurar pèrdua de flux abans d'estendre-ho als anells.
