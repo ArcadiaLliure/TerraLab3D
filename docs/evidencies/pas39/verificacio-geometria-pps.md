@@ -232,3 +232,18 @@ A `u3y30203m` la màscara detecta quatre grups (29 píxels), inclòs el grup de 
 | Canvi de posició del planeta amb la mateixa mostra fotomètrica | Abans es mantenia la textura antiga (diferència màxima 0,00829 respecte d'un recàlcul). Ara la posició, la distància, els radis i l'orientació invaliden la memòria cau i el resultat coincideix amb un recàlcul. |
 
 Aquesta prova valida la rasterització i l'ordre de composició amb el detector, no substitueix ni una comparació geomètrica amb dades independents ni la validació fotomètrica.
+
+### Contrast geocèntric del marc focal amb JPL Horizons
+
+S'ha obtingut una taula primària de [JPL Horizons](https://ssd-api.jpl.nasa.gov/doc/horizons.html) per al centre 799: `CENTER='500@399'`, `EPHEM_TYPE='OBSERVER'`, `QUANTITIES='14,15,17,20,24'`, `CSV_FORMAT='YES'`, `TLIST_TYPE='CAL'` i les hores UTC de sota. La resposta identifica `ura184_merged`; el càlcul local usa els nuclis NAIF DE440s, ura111, PCK00011 i naif0012, i el marc focal del [manifest PDS4](../../../assets/uranus-rings/orbit-sources.json). La sèrie de 2007 cobreix el [creuament del pla arxivat al PDS](https://pds-rings.seti.org/urpx/), amb el cas del costat no il·luminat abans del creuament.
+
+`python tools/uranus_horizons_geometry.py /ruta/horizons.txt /ruta/nuclis` utilitza les dependències opcionals del banc HST (Astropy hi instal·la PyERFA). Converteix les latituds planetodètiques de Horizons a planetocèntriques amb `tan B_c = (c/a)² tan B_d`. Calcula el marc local al temps d'emissió i l'angle de posició respecte del nord vertader de la data (precessió-nutació IAU 2006/2000A). Són resultats geocèntrics, no l'homologació de totes les projeccions topocèntriques. El pol focal PDS4 apunta en sentit contrari al de l'IAU: se'n conserva el signe a les cel·les fotomètriques; l’orientació de la línia projectada es compara mòdul 180°.
+
+| Hora UTC | Obertures Terra/Sol Horizons (°) | Obertures Terra/Sol ε PDS4 (°) | Diferència d’angle de posició (°), mòdul 180 |
+|---|---:|---:|---:|
+| 2007-07-28 12:00 | +0,571664 / −1,396868 | −0,575772 / +1,396816 | +0,002628 |
+| 2007-08-16 12:00 | −0,008456 / −1,195664 | +0,003370 / +1,195669 | +0,002685 |
+| 2007-08-22 12:00 | −0,224340 / −1,132126 | +0,219051 / +1,132143 | +0,002750 |
+| 2026-07-09 00:00 | +74,194584 / +72,390461 | −74,189569 / −72,389193 | +0,009065 |
+
+Un cop igualades convencions, les obertures difereixen com a màxim 0,0053° a la vista i 0,0013° al Sol; les fases, 0,00004°. A cantell cal conservar el residu signat: una diferència petita en graus pot ser important per al temps exacte del creuament i no valida cap amplada ni brillantor vertical. El càlcul local amb l'IAU, sense el marc focal, coincideix amb l'angle de posició Horizons dins de 0,00004°. Comparar directament els angles en J2000 hauria introduït fins a 0,14° de diferència aparent. El PDS Viewer no ha retornat cap diagrama (HTTP 403); aquest és un contrast numèric auxiliar PDS4/JPL, no la verificació del Viewer.
