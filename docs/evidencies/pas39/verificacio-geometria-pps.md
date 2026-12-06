@@ -201,3 +201,21 @@ L'ajust reprodueix l'interior del disc amb un residu relatiu robust entre **0,82
 ### Commutador fotogràfic d'Urà
 
 A **Cel → Sistema solar → Anells d’Urà** hi ha un control independent d'Anells de Saturn. Apagar-lo només retira l'aportació al detector fotogràfic; no modifica el disc d'Urà, l'òrbita, el marcador ni els altres cossos. Tornar-lo a obrir només permet usar una mostra vàlida per a l'observador, l'instant i la geometria actuals. El commutador no inventa la brillantor si el paquet V falta. Les proves de l'estat UI→detector fan servir un perfil sintètic etiquetat i comproven també que el control de Saturn no afecta Urà.
+
+### WFPC2/PC1: impulsos no marcats al fitxer de qualitat
+
+La falsa ansa més intensa de `u3y30203m` està dominada per un grup compacte de píxels **DQ=0**, amb un pic de **95,29 DN** a (324,407) davant la mediana veïna de **2,09 DN**. En canvi, la mateixa ansa de l'ε té els pesos més grans repartits en molts píxels, no en aquest grup. El FITS original no permet afirmar si el grup és un raig còsmic, una font puntual o un altre artefacte.
+
+`python tools/uranus_hst_wfpc2.py /ruta/arxiu --outer-outliers --tinytim-psf models` conserva la presència de l'anell i només repeteix els controls externs amb una màscara objectiva. Amb la mediana local 7×7, com a mínim el 90% de veïns DQ vàlids i el [guany i soroll de lectura de PC1 de STScI](https://www.stsci.edu/instruments/wfpc2/Wfpc2_hand4/ch4_ccd14.html), marca excessos positius ≥8σ aproximades; un únic pas pot incloure veïns ≥3σ. El domini està limitat a més de 4.000 km de l'ε i a menys de 66.000 km del centre, abans de ν: no es toquen l'anell ni les finestres del seu fons. Es manté la mateixa pantalla de qualitat per a tots els controls, sense substituir píxels per flux sintètic ni canviar el FITS.
+
+| Presa | Màxim absolut dels controls amb disc convoltat, abans → després (km) |
+|---|---:|
+| `u43h0102m` | 0,049 → 0,049 |
+| `u3y30203m` | 1,376 → 0,200 |
+| `u3y30103m` | 0,960 → 0,887 |
+| `u3y30303m` | 0,220 → 0,220 |
+| `u62m1003r` | 0,138 → 0,138 |
+| `u62m1303r` | 1,705 → 1,705 |
+| `u8oj0105m` | 0,052 → 0,052 |
+
+A `u3y30203m` la màscara detecta quatre grups (29 píxels), inclòs el grup de nou píxels del pic. Reduir aquest fals positiu fa més interpretable el control, però **no** resol la discrepància de l'ε ni valida les altres preses: `u3y30103m` i `u62m1303r`, reservades, encara presenten residus problemàtics. No es converteix aquest diagnòstic en una correcció de producció.

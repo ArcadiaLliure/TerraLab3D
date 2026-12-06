@@ -14,6 +14,7 @@ import spiceypy
 from uranus_hst_acs_stack import planetocentric_latitude
 from uranus_hst_wfpc2_psf import moon_stamp, slit_recovery
 from uranus_hst_wfpc2_diffraction import centered_kernel, disc_basis, planet_prediction
+from uranus_hst_wfpc2_artifacts import flag_outer_outliers
 from uranus_hst_ansae import AU_KM, Projection, detector_solid_angles, fit_limb, tangent_axes, unit_vectors
 from uranus_pps_profiles import verified
 from uranus_photon_calibration import solar_equivalent_flam
@@ -122,7 +123,7 @@ def background_controls(coordinates, mask, area, i_over_f, mu, offset):
 
 
 def diffraction_controls(directory, root, img, valid, center_xy, east, north, projection,
-                         focal_xy, area, i_over_f, mu, offset, counts_to_if):
+                         focal_xy, area, i_over_f, mu, offset, counts_to_if, flagged_outer=None):
     opening = np.deg2rad(projection.observer_opening_deg)
     equator_km, pole_km = 25559.,24973.
     polar_apparent_km = np.hypot(equator_km*np.sin(opening),pole_km*np.cos(opening))
@@ -146,10 +147,13 @@ def diffraction_controls(directory, root, img, valid, center_xy, east, north, pr
         models[str(focus)] = {**stats,
             "epsilonCandidateKm":{side:q["normalEquivalentWidthKmByHalfWindowKm"] for side,q in profiles.items()},
             "outerBackgroundControls":background_controls(focal_xy,valid,area,corrected,mu,offset)}
+        if flagged_outer is not None:
+            models[str(focus)]["outerControlsAfterFlagging"] = background_controls(
+                focal_xy,valid & ~flagged_outer,area,corrected,mu,offset)
     return models
 
 
-def read_hst(directory, product, solar, orbit, transform, psf=False, diffraction_dir=None):
+def read_hst(directory, product, solar, orbit, transform, psf=False, diffraction_dir=None, outer_outliers=False):
     root = product["root"]
     def open_product(ext):
         return fits.open(BytesIO(verified(directory / f"{root}_{ext}.fits", product["files"][ext])), checksum=True)
@@ -206,13 +210,20 @@ def read_hst(directory, product, solar, orbit, transform, psf=False, diffraction
             result["empiricalPsfDiagnostic"] = psf_check(img.data.astype(float), valid,center,wcs,xy,offset,g,
                                                        product.get("psfMoonICRFDeg",{}))
             result["outerBackgroundControls"] = background_controls(xy,valid,area,i_over_f,mu,offset)
+        flagged = None
+        if outer_outliers and product["filter"]=="F547M":
+            outer_zone = (offset>4000) & (r<66000)
+            flagged, audit = flag_outer_outliers(counts,valid,outer_zone,hdr["ATODGAIN"])
+            audit["controlsBefore"] = background_controls(xy,valid,area,i_over_f,mu,offset)
+            audit["controlsAfter"] = background_controls(xy,valid & ~flagged,area,i_over_f,mu,offset)
+            result["outerOutlierDiagnostic"] = audit
         if diffraction_dir is not None and product["filter"]=="F547M":
             result["diffractionDiagnostic"] = diffraction_controls(diffraction_dir,root,counts,valid,
-                limb["centerDetectorXY"],east,north,projection,xy,area,i_over_f,mu,offset,counts_to_if)
+                limb["centerDetectorXY"],east,north,projection,xy,area,i_over_f,mu,offset,counts_to_if,flagged)
         return result
 
 
-def analyse(directory, psf=False, diffraction_dir=None):
+def analyse(directory, psf=False, diffraction_dir=None, outer_outliers=False):
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     references = json.loads(ORBITS.read_text(encoding="utf-8"))
     solar = manifest["solarSpectrum"]
@@ -232,7 +243,8 @@ def analyse(directory, psf=False, diffraction_dir=None):
             et = spiceypy.str2et(epoch["utcMidExposure"]) - epoch["observerDistanceAu"] * AU_KM / 299792.458
             transform = spiceypy.pxform("J2000","URING_EPSILON",et)
             try:
-                results.append(read_hst(directory,product,spectrum,orbit,transform,psf=psf,diffraction_dir=diffraction_dir))
+                results.append(read_hst(directory,product,spectrum,orbit,transform,psf=psf,
+                                        diffraction_dir=diffraction_dir,outer_outliers=outer_outliers))
             except ValueError as exc:
                 results.append({"root":product["root"],"role":product["role"],"rejectedReason":str(exc)})
     finally:
@@ -245,9 +257,11 @@ def main():
     parser.add_argument("archive_dir",type=Path)
     parser.add_argument("--empirical-psf",action="store_true",help="Diagnòstic amb llunes dels FITS, sense aplicar correccions.")
     parser.add_argument("--tinytim-psf",type=Path,help="Carpeta local de models PC1/F547M per presa i focus.")
+    parser.add_argument("--outer-outliers",action="store_true",help="Audita impulsos als controls, sense retocar l'anell.")
     args = parser.parse_args()
-    print(json.dumps(analyse(args.archive_dir,psf=args.empirical_psf or args.tinytim_psf is not None,
-                             diffraction_dir=args.tinytim_psf),indent=2,allow_nan=False))
+    print(json.dumps(analyse(args.archive_dir,psf=args.empirical_psf or args.tinytim_psf is not None
+                             or args.outer_outliers,diffraction_dir=args.tinytim_psf,
+                             outer_outliers=args.outer_outliers),indent=2,allow_nan=False))
 
 
 if __name__ == "__main__":
