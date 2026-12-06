@@ -275,6 +275,7 @@ export class ThreeSceneHostImpl {
     this.galacticSkyRenderer.setPhotographicMode(activeCapture(snapshot)!==null);
     this.galacticSkyRenderer.setObservation(snapshot);
     this.cameraImageRenderer.setObservation(snapshot);
+    this.solarSystemRenderer.setMoonPhotographicPreview(activeCapture(snapshot) ? snapshot.photographicPreview ?? null : null);
     this.updateObservationOverlays();
   }
 

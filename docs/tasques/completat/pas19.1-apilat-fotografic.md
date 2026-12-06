@@ -29,6 +29,8 @@ Millorar la resposta instrumental i l'aspecte fotogràfic preservant identitat, 
 
 `ReferenceCameraModel`, `ObservationCoordinator`, `OpticsPanelImpl`, `ObservationModeController`, `CameraImageRenderer`, fotometria compartida punts/traces/picking, gestor galàctic i de recursos. Classificació: ADAPT model, contractes, UI i shader de presentació; NEW sèrie, revelat i derivat difús; REUSE transformacions, catàlegs i lifecycle; DISCARD reancoratge per selecció simple en fotografia. Cap dependència del runtime de l'oracle.
 
+El disc lunar en foto nocturna respon al detector V3 abans de l’apilat i del revelat; la llum saturada per subpresa no es recupera. [Detall i exposició lunar](../../evidencies/pas7.1-e/validacio-detall-i-exposicio-lunar.md).
+
 ## Flux tècnic
 
 V3 calcula electrons per presa, variància de la mitjana, SNR i saturació abans del revelat. ISO modifica el guany, no els fotons. N=1 equival a presa única; la mitjana no multiplica el fons per N. Cada subpresa sense seguiment conserva la seva traça. Schema d'observació 2, bridge 4, migració a N=1/revelat off. El fons ESO requereix separació determinista de fonts puntuals, verificació de residus i calibratge relatiu declarat abans d'activar-se.

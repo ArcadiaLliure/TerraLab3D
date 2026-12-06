@@ -1,3 +1,4 @@
+import type { PhotographicPreviewSnapshot } from "../../contracts/observation_contracts";
 import * as THREE from "three";
 
 import type { SkyEnvironmentSnapshot } from "../../contracts/sky_environment_contracts";
@@ -356,6 +357,10 @@ export class SolarSystemRenderer {
 
   connectDirectionalSky(uniforms: Readonly<Record<string, THREE.IUniform>>): void {
     this.moonSurface.connectDirectionalSky(uniforms);
+  }
+
+  setMoonPhotographicPreview(preview: PhotographicPreviewSnapshot | null): void {
+    this.moonSurface.setPhotographicPreview(preview);
   }
 
   setMoonEyeMode(eye: boolean): void {

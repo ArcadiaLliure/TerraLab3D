@@ -1,7 +1,8 @@
 import * as THREE from "three";
 
 import { lunarDiscTransmission } from "../../domain/lunarDiscAtmosphere";
-import { LROC_REFERENCE_ALBEDO_V, lunarDiscPhotometricGain } from "../../domain/lunarDiscPhotometry";
+import { LROC_REFERENCE_ALBEDO_V, lunarDetectorResponse, lunarDiscPhotometricGain } from "../../domain/lunarDiscPhotometry";
+import type { PhotographicPreviewSnapshot } from "../../contracts/observation_contracts";
 import { DISPLAY_WHITE_CDM2, REFERENCE_SKY_CDM2, WARD_COEFFICIENT, WARD_DISPLAY_NUMERATOR, WARD_DISPLAY_PEAK } from "../../domain/naturalNightDisplay";
 import { SKY_RADIANCE_GLSL } from "./shaders/skyShader";
 
@@ -27,7 +28,7 @@ const MIP_FACTOR = 4 / 3;
 const MAX_TERRAIN_LIMB_SAMPLES = 1024;
 /** Terme de compatibilitat de la càmera i el telescopi (pas 8). */
 export const LUNAR_NIGHT_SIDE_VISIBILITY = 0.015;
-export const LUNAR_INDEPENDENT_LIGHTING_CACHE_KEY = "moon-disc-directional-photometry-v3";
+export const LUNAR_INDEPENDENT_LIGHTING_CACHE_KEY = "moon-disc-directional-photometry-v4";
 
 export type MoonTextureLoad = (
   url: string,
@@ -73,6 +74,8 @@ export class MoonSurfaceRenderer {
   private skyUniforms: Readonly<Record<string, THREE.IUniform>> | null = null;
   private readonly eyeMode = { value: true };
   private discOpticalDepth: readonly [number, number, number] = NO_LUNAR_OPTICAL_DEPTH;
+  // x: fracció per cd/m² V; y: fons del detector; z: sostre analògic/digital.
+  private readonly detector = {value: new THREE.Vector3()};
   private readonly photometricScale = {value: 0};
   private readonly photometricMean = {value: 0};
   private readonly photometricWeight = {value: 0};
@@ -142,7 +145,7 @@ export class MoonSurfaceRenderer {
       this.daylightNeutral,
       this.eyeMode,
       this.transmission,
-      this.photometricScale, this.photometricMean, this.photometricWeight, this.photometricNight,
+      this.photometricScale, this.photometricMean, this.photometricWeight, this.photometricNight, this.detector,
       FALLBACK_COLOR.g,
       () => this.skyUniforms,
       this.eclipseShadowOffset,
@@ -166,7 +169,7 @@ export class MoonSurfaceRenderer {
       this.daylightNeutral,
       this.eyeMode,
       this.transmission,
-      this.photometricScale, this.photometricMean, this.photometricWeight, this.photometricNight,
+      this.photometricScale, this.photometricMean, this.photometricWeight, this.photometricNight, this.detector,
       LROC_REFERENCE_ALBEDO_V,
       () => this.skyUniforms,
       this.eclipseShadowOffset,
@@ -336,6 +339,23 @@ export class MoonSurfaceRenderer {
     this.eyeMode.value = eye;
   }
 
+  setPhotographicPreview(preview: PhotographicPreviewSnapshot | null): void {
+    const p = preview;
+    if (!p?.referenceDetector || p.modelId !== "terralab.reference-camera.v3") {
+      this.detector.value.set(0, 0, 0);
+      return;
+    }
+    const gain = p.digitalGain ?? 0;
+    const capacity = p.fullWellElectrons ?? 0;
+    // El zero del detector ja porta una columna de referència. La substituïm
+    // per l'extinció RGB topocèntrica del disc, no les multipliquem.
+    const atmosphere = p.atmosphericTransmission;
+    const zeroAboveAtmosphere = atmosphere > 0 ? (p.zeroMagnitudeElectrons ?? 0) / atmosphere : 0;
+    const response = lunarDetectorResponse(zeroAboveAtmosphere, p.pixelScaleArcsec ?? 0, gain, capacity);
+    const background = capacity > 0 ? (p.skyElectronsPerPixel ?? 0) * gain / capacity : 0;
+    this.detector.value.set(response, background, Math.min(1, gain));
+  }
+
   updateEnvironment(snapshot: SkyEnvironmentSnapshot): void {
     this.daylightVeil.value = lunarDaylightVeil(snapshot);
     this.photometricNight.value = THREE.MathUtils.smoothstep(snapshot.twilightFactor, .65, .98);
@@ -499,6 +519,7 @@ function installLunarSurfaceShader(
   photometricMean: THREE.IUniform<number>,
   photometricWeight: THREE.IUniform<number>,
   photometricNight: THREE.IUniform<number>,
+  detector: THREE.IUniform<THREE.Vector3>,
   referenceAlbedo: number,
   getSkyUniforms: () => Readonly<Record<string, THREE.IUniform>> | null,
   eclipseShadowOffset: THREE.IUniform<THREE.Vector2>,
@@ -526,6 +547,7 @@ function installLunarSurfaceShader(
     shader.uniforms.uMoonPhotometricMean = photometricMean;
     shader.uniforms.uMoonPhotometricWeight = photometricWeight;
     shader.uniforms.uMoonPhotometricNight = photometricNight;
+    shader.uniforms.uMoonDetector = detector;
     shader.uniforms.uMoonReferenceAlbedo = {value: referenceAlbedo};
     shader.uniforms.uMoonLightDirectionThree = lightDirection;
     shader.uniforms.uMoonDaylightVeil = daylightVeil;
@@ -568,6 +590,7 @@ function installLunarSurfaceShader(
           "uniform float uMoonPhotometricMean;",
           "uniform float uMoonPhotometricWeight;",
           "uniform float uMoonPhotometricNight;",
+          "uniform vec3 uMoonDetector;",
           "uniform float uMoonReferenceAlbedo;",
           "uniform vec3 uMoonLightDirectionThree;",
           "uniform float uMoonDaylightVeil;",
@@ -605,7 +628,8 @@ function installLunarSurfaceShader(
         [
           "#include <map_fragment>",
           `bool unifiedMoonDisc = ${skyUniforms !== null ? "uMoonEyeAtmosphere" : "false"};`,
-          "if (!unifiedMoonDisc) diffuseColor.rgb = mix(diffuseColor.rgb, uMoonDaylightNeutral, uMoonDaylightVeil);",
+          `bool photographicMoonDisc = ${skyUniforms !== null ? "!uMoonEyeAtmosphere && uMoonDetector.x > 0.0 && uMoonPhotometricWeight >= 1.0 && u_sunAltitudeDeg < -18.0 && u_diagnosticMode == 0" : "false"};`,
+          "if (!unifiedMoonDisc && !photographicMoonDisc) diffuseColor.rgb = mix(diffuseColor.rgb, uMoonDaylightNeutral, uMoonDaylightVeil);",
           "vec3 moonNormalView = normalize(mat3(viewMatrix) * vMoonNormalWorld);",
           "vec2 moonDiscCoordinate = moonNormalView.xy;",
           "float moonShadowDistance = length(moonDiscCoordinate - uMoonEclipseShadowOffset);",
@@ -649,7 +673,12 @@ function installLunarSurfaceShader(
           "float normalizedMoonRadius = moonFragmentFromCenter / max(uMoonAngularRadiusRad, 1.0e-7);",
           "float terrainEdgeWidth = max(fwidth(normalizedMoonRadius), 2.0e-5);",
           "float terrainDisc = mix(1.0, 1.0 - smoothstep(terrainLimbRadiusScale - terrainEdgeWidth, terrainLimbRadiusScale + terrainEdgeWidth, normalizedMoonRadius), uMoonTerrainLimbEnabled);",
-          "if (unifiedMoonDisc) {",
+          "if (photographicMoonDisc) {",
+          "  vec3 radiance = outgoingLight * uMoonTransmissionRGB * (uMoonPhotometricScale / uMoonReferenceAlbedo);",
+          // Saturació per subpresa abans de l'apilat i del revelat comú. No hi ha to visual lunar al sensor.
+          "  outgoingLight = clamp(vec3(uMoonDetector.y) + radiance * uMoonDetector.x, vec3(0.0), vec3(uMoonDetector.z));",
+          "  diffuseColor.a = terrainDisc;",
+          "} else if (unifiedMoonDisc) {",
           skyUniforms !== null
             ? [
               "  vec3 reflected = outgoingLight * uMoonTransmissionRGB;",
@@ -662,9 +691,12 @@ function installLunarSurfaceShader(
               `  float gain = pow(${WARD_DISPLAY_NUMERATOR} / (${WARD_COEFFICIENT} + pow(adaptation, 0.4)), 2.5) / ${DISPLAY_WHITE_CDM2.toFixed(1)};`,
               "  vec3 exposed = luminance * gain;",
               "  float peak = max(exposed.r, max(exposed.g, exposed.b));",
-              "  float knee = meanPeak * gain;",
+              // Comença al gris mitjà de la pantalla SDR; l'espatlla racional
+              // manté pendent a les terres clares, en lloc d'aplanar-les exponencialment.
+              "  float knee = min(0.5, meanPeak * gain);",
               `  float span = max(1e-6, ${WARD_DISPLAY_PEAK} - knee);`,
-              "  float mapped = peak <= knee ? peak : knee + span * (1.0 - exp(-(peak - knee) / span));",
+              "  float excess = max(0.0, peak - knee);",
+              "  float mapped = min(peak, knee) + span * excess / (span + excess);",
               // Preservem l'ombra d'eclipsi tal com era, amb transició local pel perfil d'ombra.
               "  float weight = uMoonPhotometricNight * uMoonPhotometricWeight * (1.0 - clamp(moonUmbra + moonPenumbra, 0.0, 1.0));",
               "  vec3 disc = mix(reflected, exposed * (mapped / max(peak, 1e-6)), weight);",

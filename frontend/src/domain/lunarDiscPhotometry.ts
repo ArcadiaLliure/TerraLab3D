@@ -31,3 +31,15 @@ export function lunarDiscPhotometricGain(
   const t = Math.max(0, Math.min(1, (175 - phaseAngle) / 10));
   return {scale: mean / meanLambert, mean, weight: t * t * (3 - 2 * t)};
 }
+
+/** Resposta d'un píxel del detector a una superfície resolta d'1 cd/m² en V.
+ * L'escala angular és la del sensor, no els píxels de la previsualització.
+ */
+export function lunarDetectorResponse(
+  zeroMagnitudeElectrons: number, pixelScaleArcsec: number, digitalGain: number, fullWellElectrons: number,
+): number {
+  if (![zeroMagnitudeElectrons, pixelScaleArcsec, digitalGain, fullWellElectrons]
+      .every(x => Number.isFinite(x) && x > 0)) return 0;
+  const fluxPerArcsec2 = 10 ** (-.4 * REFERENCE_SKY_MAG_V) / REFERENCE_SKY_CDM2;
+  return fluxPerArcsec2 * zeroMagnitudeElectrons * pixelScaleArcsec ** 2 * digitalGain / fullWellElectrons;
+}
