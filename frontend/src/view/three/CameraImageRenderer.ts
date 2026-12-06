@@ -9,14 +9,23 @@ export class CameraImageRenderer {
   private readonly camera=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
   private readonly geometry=new THREE.PlaneGeometry(2,2);
   private readonly size=new THREE.Vector2();
+  private readonly lunarDisc=new THREE.Vector4(0,0,-1,-1);
+  private readonly lunarCameraDirection=new THREE.Vector3();
+  private lunarMean=0;
   private readonly material=new THREE.ShaderMaterial({
     depthTest:false,depthWrite:false,toneMapped:false,
     uniforms:{u_image:{value:null},u_v3:{value:false},u_linearDisplay:{value:false},u_develop:{value:false},u_noise:{value:0},
       u_background:{value:0},u_singleNoise:{value:0},u_shotNoise:{value:0},u_dpr:{value:1},u_ceiling:{value:1},
-      u_halfSize:{value:new THREE.Vector2(1,1)},u_rotation:{value:0}},
+      u_halfSize:{value:new THREE.Vector2(1,1)},u_rotation:{value:0},
+      u_lunarMean:{value:0},u_lunarDisc:{value:new THREE.Vector4(0,0,-1,-1)},
+      u_lunarInvProjection:{value:new THREE.Matrix4()},u_lunarTap:{value:new THREE.Vector2()}},
     vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}',
     fragmentShader:`uniform sampler2D u_image;varying vec2 vUv;
       uniform bool u_v3,u_linearDisplay,u_develop;uniform float u_noise,u_singleNoise,u_shotNoise,u_dpr,u_ceiling,u_background,u_rotation;uniform vec2 u_halfSize;
+      uniform float u_lunarMean;
+      uniform vec4 u_lunarDisc;
+      uniform mat4 u_lunarInvProjection;
+      uniform vec2 u_lunarTap;
       float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
       vec3 asinhStretch(vec3 value,float stretch){
         vec3 x=value*stretch;
@@ -43,6 +52,23 @@ export class CameraImageRenderer {
         if(rgb.b>1.0)blend=min(blend,(1.0-perChannel.b)/max(rgb.b-perChannel.b,1e-20));
         return mix(perChannel,rgb,clamp(blend,0.0,1.0));
       }
+      float lunarDevelopY(vec3 c){return dot(c,vec3(0.2126,0.7152,0.0722));}
+      float lunarRawY(vec2 uv){return lunarDevelopY(texture2D(u_image,uv).rgb);}
+      vec3 developResolvedMoon(vec3 sensor,vec3 raw,float noise2){
+        vec3 signal=max(vec3(0.0),sensor-vec3(u_background));
+        float Y=lunarDevelopY(signal);
+        float neighbours=0.25*(lunarRawY(vUv+vec2(u_lunarTap.x,0.0))+lunarRawY(vUv-vec2(u_lunarTap.x,0.0))
+          +lunarRawY(vUv+vec2(0.0,u_lunarTap.y))+lunarRawY(vUv-vec2(0.0,u_lunarTap.y)));
+        float detail=lunarDevelopY(raw)-neighbours;
+        // Realç local només quan el detall sobresurt del soroll de la sèrie.
+        float snr=abs(detail)/sqrt(max(noise2,1e-12));
+        float crisp=max(0.0,Y+detail*smoothstep(2.0,5.0,snr));
+        // Exposició de *revelat*, no del sensor. Conserva el cromatisme de la mostra.
+        float relative=0.22*crisp/max(u_lunarMean,1e-7);
+        float above=max(0.0,relative-0.5);
+        float mapped=min(relative,0.5)+0.5*above/(0.5+above);
+        return signal*(mapped/max(Y,max(signal.r,max(signal.g,signal.b))*mapped+1e-10));
+      }
       void main(){
         // Evitar inf/inf a l'espatlla si una font extrema desborda FP16.
         vec3 light=clamp(texture2D(u_image,vUv).rgb,vec3(0.0),vec3(60000.0));
@@ -66,7 +92,22 @@ export class CameraImageRenderer {
           vec3 variance=vec3(u_noise*u_noise)+max(light-u_background,vec3(0.0))*u_shotNoise;
           color=clamp(light+noise*sqrt(variance),vec3(0.0),vec3(u_ceiling));
           // Un fons que ja ha saturat no es pot recuperar restant-lo.
-          if(u_develop && !outside && u_background<u_ceiling)color=develop(color);
+          if(u_develop && !outside && u_background<u_ceiling){
+            vec3 developed=develop(color);
+            // No es reconstrueix cap canal saturat a la presa.
+            if(u_lunarMean>0.0 && max(light.r,max(light.g,light.b))<u_ceiling-1e-4){
+              vec3 ray=normalize((u_lunarInvProjection*vec4(ndc,0.0,1.0)).xyz);
+              vec3 delta=ray-u_lunarDisc.xyz;
+              float radius2=dot(delta,delta)/u_lunarDisc.w;
+              if(radius2<0.92){
+                // No filtrem el limbe ni el fons: evita l'anell fosc i els halos artificials.
+                float surfaceSnr=(lunarDevelopY(light)-u_background)/sqrt(max(variance.g,1e-12));
+                float weight=(1.0-smoothstep(0.76,0.92,radius2))*smoothstep(2.0,5.0,surfaceSnr);
+                developed=mix(developed,developResolvedMoon(color,light,variance.g),weight);
+              }
+            }
+            color=developed;
+          }
         }
         gl_FragColor=vec4(color,1.0);
         #include <colorspace_fragment>
@@ -116,6 +157,11 @@ export class CameraImageRenderer {
     return true;
   }
 
+  setLunarDevelop(disc:THREE.Vector4, meanSignal:number):void {
+    this.lunarDisc.copy(disc);
+    this.lunarMean=meanSignal;
+  }
+
   render(renderer:THREE.WebGLRenderer,scene:THREE.Scene,camera:THREE.Camera):void {
     this.ensureTarget(renderer);
     this.material.uniforms.u_linearDisplay!.value=false;
@@ -123,6 +169,22 @@ export class CameraImageRenderer {
     const presentation=camera instanceof THREE.PerspectiveCamera?cameraPresentation(this.snapshot,camera,cssHeight,this.size.y/cssHeight):null;
     const p=presentation?.photo;
     this.material.uniforms.u_v3!.value=p?.modelId==='terralab.reference-camera.v3';
+    this.material.uniforms.u_lunarMean!.value=0;
+    if(p?.autoDevelop && camera instanceof THREE.PerspectiveCamera && this.lunarMean>0 && this.lunarDisc.w>0){
+      const apparentRadius=Math.sqrt(this.lunarDisc.w)*camera.projectionMatrix.elements[5]!*this.size.y/2;
+      if(apparentRadius>=16){
+        camera.updateMatrixWorld(true);
+        const dir=this.lunarCameraDirection.set(this.lunarDisc.x,this.lunarDisc.y,this.lunarDisc.z)
+          .transformDirection(camera.matrixWorldInverse);
+        if(dir.z<0){
+          this.material.uniforms.u_lunarMean!.value=this.lunarMean;
+          this.material.uniforms.u_lunarDisc!.value.set(dir.x,dir.y,dir.z,this.lunarDisc.w);
+          this.material.uniforms.u_lunarInvProjection!.value.copy(camera.projectionMatrixInverse);
+          const cssPixel=this.size.y/cssHeight;
+          this.material.uniforms.u_lunarTap!.value.set(cssPixel/this.size.x,cssPixel/this.size.y);
+        }
+      }
+    }
     if(p && presentation){
       const pixelsPerCss=1/(camera.projectionMatrix.elements[5]!*cssHeight/2*Math.PI/(180*3600)*p.pixelScaleArcsec!);
       this.material.uniforms.u_noise!.value=(p.backgroundNoiseElectrons??0)*p.digitalGain!/p.fullWellElectrons!/Math.max(1,pixelsPerCss);

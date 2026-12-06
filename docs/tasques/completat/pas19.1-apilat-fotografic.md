@@ -29,7 +29,7 @@ Millorar la resposta instrumental i l'aspecte fotogràfic preservant identitat, 
 
 `ReferenceCameraModel`, `ObservationCoordinator`, `OpticsPanelImpl`, `ObservationModeController`, `CameraImageRenderer`, fotometria compartida punts/traces/picking, gestor galàctic i de recursos. Classificació: ADAPT model, contractes, UI i shader de presentació; NEW sèrie, revelat i derivat difús; REUSE transformacions, catàlegs i lifecycle; DISCARD reancoratge per selecció simple en fotografia. Cap dependència del runtime de l'oracle.
 
-El disc lunar en foto nocturna respon al detector V3 abans de l’apilat i del revelat; la llum saturada per subpresa no es recupera. [Detall i exposició lunar](../../evidencies/pas7.1-e/validacio-detall-i-exposicio-lunar.md).
+El disc lunar en foto nocturna respon al detector V3 abans de l’apilat i del revelat; la llum saturada per subpresa no es recupera. El revelat automàtic de disc resolt treballa sobre el senyal lunar després de l’apilat, sense alterar el cel o els planetes. [Detall i exposició lunar](../../evidencies/pas7.1-e/validacio-revelat-disc-lunar.md).
 
 ## Flux tècnic
 

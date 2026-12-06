@@ -1,5 +1,7 @@
 # Lluna: detall a ull nu i exposició en mode foto
 
+> Evidència històrica pel que fa a la presentació del disc a ull nu. El [revelat lunar vigent](validacio-revelat-disc-lunar.md) conserva els canvis del cel i dels estels, però elimina el guany específic del disc visual.
+
 ## Diagnòstic i canvi
 
 A ull nu el mapa LROC ja aportava detall, però l’espatlla exponencial de presentació comprimia les terres clares de la Lluna contra el blanc. La substituïm per una espatlla racional de pendent continu, amb punt d’entrada com a màxim al gris mitjà lineal de la pantalla SDR. Manté el guany comú del disc de Ward, una sola extinció i les proporcions cromàtiques. No afegeix un filtre sobre la textura ni modifica el limbe, l’ombra dels eclipsis, el fons, l’aurèola o el contrast estel·lar.

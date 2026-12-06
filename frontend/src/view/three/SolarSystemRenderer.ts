@@ -541,6 +541,18 @@ export class SolarSystemRenderer {
     mask.set(center.x / distance, center.y / distance, center.z / distance, 4 * halfChord * halfChord);
   }
 
+  lunarPhotographicMean(): number {
+    const moon = this.displayed.get("moon");
+    if (!moon || !this.moonSurface.getPickObject()) return 0;
+    const r = moon.angularRadiusDeg;
+    const azimuthRadius = r / Math.max(0.01, Math.cos(THREE.MathUtils.degToRad(moon.altitudeDeg)));
+    const horizon = this.horizonState;
+    // Si el limbe es creua amb el relleu, no apliquem un revelat local al primer pla.
+    if (horizon && [-1, 0, 1].some(side =>
+      moon.altitudeDeg - r <= horizon.horizonElevationAtAzimuth(moon.azimuthDeg + side * azimuthRadius))) return 0;
+    return this.moonSurface.photographicMeanSignal();
+  }
+
   getDisplayedBodyDirection(id: SolarSystemBodyId): THREE.Vector3 | null {
     // Obtenim l'objecte visual actualment interpolat
     const obj = this.getLabelAnchor(id);

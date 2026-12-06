@@ -1,5 +1,7 @@
 # Disc lunar, cel nocturn i contrast local a ull nu
 
+> Evidència històrica pel que fa a la presentació del disc a ull nu. El [revelat lunar vigent](validacio-revelat-disc-lunar.md) conserva els canvis del cel i dels estels, però elimina el guany específic del disc visual.
+
 ## Auditoria
 
 | Base | Resultat de la revisió |

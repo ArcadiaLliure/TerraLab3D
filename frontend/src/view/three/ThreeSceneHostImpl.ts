@@ -467,6 +467,8 @@ export class ThreeSceneHostImpl {
     this.renderer.autoClear = true;
     if(activeCapture(this.observationSnapshot)){
       this.starFieldRenderer.setLinearHdrOutput(false);
+      this.cameraImageRenderer.setLunarDevelop(this.starFieldRenderer.lunarOccluder,
+        this.solarSystemRenderer.lunarPhotographicMean());
       this.cameraImageRenderer.render(this.renderer,this.scene,this.camera);
     }else if(this.cameraImageRenderer.supportsHdr(this.renderer)){
       this.starFieldRenderer.setLinearHdrOutput(true);

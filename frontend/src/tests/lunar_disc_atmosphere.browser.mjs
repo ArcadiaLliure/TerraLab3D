@@ -159,6 +159,11 @@ const { outputFiles } = await build({ bundle: true, write: false, stdin: {
         moon.setPhotographicPreview?.(photographic?.photographicPreview ?? null);
         sky.setObservation(photographic ?? {mode:'eye'});
         if(photographic) detectorDisplay.setObservation(photographic);
+        if (photographic && !hidden) {
+          const chord = 4 * Math.sin(.25 * Math.PI / 360) ** 2;
+          detectorDisplay.setLunarDevelop?.(new THREE.Vector4(aim.x,aim.y,aim.z,chord),
+            moon.photographicMeanSignal?.() ?? 0);
+        } else detectorDisplay.setLunarDevelop?.(new THREE.Vector4(),0);
         const render = () => photographic ? detectorDisplay.render(renderer, scene, camera) : renderer.render(scene, camera);
         moon.root.position.copy(aim).multiplyScalar(100_000);
         moon.setPresentationScale(100_000 * Math.sin(0.25 * Math.PI / 180));
@@ -271,6 +276,11 @@ try {
       assert(short.clippedFraction < .01 && short.pct[2] - short.pct[0] > 15, "La presa lunar curta conserva relleu.");
       assert(double.pct[1] > short.pct[1], "El senyal lunar respon a l'exposició.");
       assert(Math.abs(shortStack.pct[1] - short.pct[1]) < 2, "Apilar no augmenta el senyal mitjà.");
+      const autoStack = samples["foto-revelat-80"], rawStack = samples["foto-sense-revelat-80"];
+      if(autoStack && rawStack){
+        assert(autoStack.clippedFraction < .01 && autoStack.pct[2]-autoStack.pct[0]>rawStack.pct[2]-rawStack.pct[0],
+          "El revelat local augmenta el contrast d'una presa ben exposada.");
+      }
       assert(long.clippedFraction > .95 && stack.clippedFraction > .95, "La subpresa saturada no es recupera apilant.");
     }
     for (const x of matrixFixtures) {
@@ -289,13 +299,13 @@ try {
     for (const altitude of [2, 5, 15, 30, 60]) {
       const current = samples["fotometria-" + altitude];
       const reference = samples["referencia-" + altitude];
-      assert(current.centre[1] > reference.centre[1], "El disc calibrat és més llegible.");
+      assert(approxRGB(current.centre, reference.centre), "La visualització no augmenta la brillantor a partir de la magnitud.");
       assert(approxRGB(current.behindCentre, reference.behindCentre), "El fons no depèn de l'escala del disc.");
       assert(current.centre.every(v => v < 254), "El disc no es crema amb aquesta exposició de referència.");
     }
-    assert(samples["fotometria-magnitud-mes-feble"].centre[1] < samples["fotometria-15"].centre[1]);
+    assert(approxRGB(samples["fotometria-magnitud-mes-feble"].centre, samples["fotometria-15"].centre));
     const currentWide = samples["fotometria-camp-ample"], referenceWide = samples["referencia-camp-ample"];
-    assert(currentWide.fluxPatch[1] > referenceWide.fluxPatch[1] + 1, "Més contrast també amb FOV horitzontal de 120°.");
+    assert(approxRGB(currentWide.fluxPatch, referenceWide.fluxPatch), "El camp ample tampoc no rep una corba lunar especial.");
     assert(approxRGB(samples["fotometria-eclipsi"].centre, samples["referencia-eclipsi"].centre), "Umbra preservada.");
     const day = samples["dia-45"];
     const dusk = samples["crepuscle-45"];
