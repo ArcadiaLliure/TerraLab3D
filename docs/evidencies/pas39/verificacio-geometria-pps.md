@@ -488,3 +488,28 @@ Per reproduir la prova, descarrega cada grup des de MAST per separat
 indicades i segueix l’ordre WFC3 anterior substituint `--radial-holdout`
 per `--optical-holdout`. No es barregen els dos programes per formar una
 mateixa predicció de fons.
+
+### Contrast WFC3 extern: GO-17995, octubre de 2025
+
+S’ha repetit la mateixa prova òptica, amb els mateixos llindars, sobre
+quatre FLT F547M de 6 s de [MAST GO-17995](https://archive.stsci.edu/proposal_search.php?mission=hst&id=17995)
+(`URANUS-MAPS`, UVIS2, finestra 512×512). La nova obertura és d’uns 71°
+i sí que supera el tall del control reservat: 200–223 píxels vàlids per
+ansa. El desplaçament relatiu màxim és de 4,00 px; aquest conjunt no és
+apte per al contrast detector–Urà de 5 px, però sí per al control radial
+amb què es compara aquí. No es combinen preses de GO-17187 i GO-17995.
+
+| FLT | UVIS2 XY del model | SHA-256 |
+|---|---:|---|
+| `ifmk02tcq_flt.fits` | 1795,1795 | `9c5bc3e13098f0ca0f53b3a9b0a4ab156256acf08e501284a4e04397a397f4a9` |
+| `ifmk05yiq_flt.fits` | 1793,1793 | `6d92d404346c1810b3fb084af71e553c26d039de692d43e2d80b30fe8dcd55d1` |
+| `ifmk06z7q_flt.fits` | 1792,1793 | `4c2146762ffbc2bc84058fdbd883a0a2ed5934aafec8ca8c340a60267c22cb1f` |
+| `ifmk07zpq_flt.fits` | 1792,1793 | `10e730fccc87d327dddb7f55d2f550c33bc2576cd5275983360d8f4d319f3ce1` |
+
+L’increment recuperat es manté en 5,00 e⁻, però l’amplitud absoluta
+amb la injecció va de **−0,10 a 8,31 e⁻** (signada, no limitada a zero).
+Sense injecció, l’error d’amplitud va de −5,10 a +3,31 e⁻. Per tant, una
+geometria més oberta i més píxels no han eliminat el fals senyal del fons.
+Es replica la limitació amb una visita independent: cal un model espacial
+diferent o controls que desacoblin la dispersió i la posició dels anells.
+No és una mesura dels anells reals.
