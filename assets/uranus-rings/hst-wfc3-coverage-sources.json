@@ -1,0 +1,387 @@
+{
+  "schemaVersion": 1,
+  "archive": "STScI/MAST",
+  "retrievedUTC": "2026-12-06",
+  "proposal": 17187,
+  "archiveReference": "https://doi.org/10.57780/esa-d4mpx7j",
+  "band": "WFC3/UVIS F547M",
+  "use": "Diagnòstic de cobertura i fons, no calibratge fotomètric",
+  "products": [
+    {
+      "root": "iexf01crq",
+      "proposal": 17187,
+      "filter": "F547M",
+      "aperture": "UVIS2-M512C-SUB",
+      "utc": "2023-01-07T06:26:48.800",
+      "cte": "OMIT",
+      "detector": [
+        2,
+        -1535.0,
+        -1539.0,
+        1,
+        1,
+        [
+          512,
+          512
+        ]
+      ],
+      "orientatDeg": -50.80316019831207,
+      "openingDeg": -56.372194536299894,
+      "limb": {
+        "centerICRSDeg": [
+          42.371967203893114,
+          15.914723469309457
+        ],
+        "centerDetectorXY": [
+          258.78454710523795,
+          252.3759481100467
+        ],
+        "limbMedianAbsoluteResidualArcsec": 0.0044621114259302905,
+        "limbScaleOffsetArcsec": -0.004168206120759172,
+        "limbSectors": 173,
+        "registrationValidated": false
+      },
+      "saturatedDiscPixels": 0,
+      "discSamples": 6756,
+      "photflam": 4.672019e-19,
+      "validBySide": {
+        "epsilon": {
+          "plus": [
+            197,
+            210
+          ],
+          "minus": [
+            194,
+            210
+          ]
+        },
+        "background": {
+          "plus": [
+            628,
+            674
+          ],
+          "minus": [
+            624,
+            676
+          ]
+        },
+        "nu": {
+          "plus": [
+            319,
+            348
+          ],
+          "minus": [
+            290,
+            349
+          ]
+        },
+        "mu": {
+          "plus": [
+            1976,
+            2151
+          ],
+          "minus": [
+            1936,
+            2150
+          ]
+        }
+      },
+      "file": "iexf01crq_flt.fits",
+      "sha256": "026e08010d84403df6694743fe374602bca2117bf6a684e769f730a4bdf6a94e",
+      "uri": "mast:HST/product/iexf01crq_flt.fits"
+    },
+    {
+      "root": "iexf02dqq",
+      "proposal": 17187,
+      "filter": "F547M",
+      "aperture": "UVIS2-M512C-SUB",
+      "utc": "2023-01-07T09:37:10.799",
+      "cte": "OMIT",
+      "detector": [
+        2,
+        -1535.0,
+        -1539.0,
+        1,
+        1,
+        [
+          512,
+          512
+        ]
+      ],
+      "orientatDeg": -50.80316052440063,
+      "openingDeg": -56.370451033197085,
+      "limb": {
+        "centerICRSDeg": [
+          42.370129384410845,
+          15.91425818749116
+        ],
+        "centerDetectorXY": [
+          262.22230665723305,
+          256.529392573835
+        ],
+        "limbMedianAbsoluteResidualArcsec": 0.004995886883051751,
+        "limbScaleOffsetArcsec": -0.0042104818261556,
+        "limbSectors": 139,
+        "registrationValidated": false
+      },
+      "saturatedDiscPixels": 0,
+      "discSamples": 6750,
+      "photflam": 4.672021e-19,
+      "validBySide": {
+        "epsilon": {
+          "plus": [
+            196,
+            215
+          ],
+          "minus": [
+            186,
+            209
+          ]
+        },
+        "background": {
+          "plus": [
+            635,
+            679
+          ],
+          "minus": [
+            561,
+            667
+          ]
+        },
+        "nu": {
+          "plus": [
+            317,
+            347
+          ],
+          "minus": [
+            293,
+            346
+          ]
+        },
+        "mu": {
+          "plus": [
+            1994,
+            2156
+          ],
+          "minus": [
+            1963,
+            2149
+          ]
+        }
+      },
+      "file": "iexf02dqq_flt.fits",
+      "sha256": "8039a298768168f20c7b6d0770e7b30c17c50ef34aab727058521f9923ad1718",
+      "uri": "mast:HST/product/iexf02dqq_flt.fits"
+    },
+    {
+      "root": "iexf03edq",
+      "proposal": 17187,
+      "filter": "F547M",
+      "aperture": "UVIS2-M512C-SUB",
+      "utc": "2023-01-07T12:47:31.807",
+      "cte": "OMIT",
+      "detector": [
+        2,
+        -1535.0,
+        -1539.0,
+        1,
+        1,
+        [
+          512,
+          512
+        ]
+      ],
+      "orientatDeg": -50.803160549070185,
+      "openingDeg": -56.36872162590235,
+      "limb": {
+        "centerICRSDeg": [
+          42.368439351686334,
+          15.91379079028685
+        ],
+        "centerDetectorXY": [
+          258.744970464841,
+          251.7435700511218
+        ],
+        "limbMedianAbsoluteResidualArcsec": 0.00505686135007221,
+        "limbScaleOffsetArcsec": -0.005116223442107958,
+        "limbSectors": 157,
+        "registrationValidated": false
+      },
+      "saturatedDiscPixels": 0,
+      "discSamples": 6749,
+      "photflam": 4.6720231e-19,
+      "validBySide": {
+        "epsilon": {
+          "plus": [
+            206,
+            219
+          ],
+          "minus": [
+            199,
+            216
+          ]
+        },
+        "background": {
+          "plus": [
+            632,
+            674
+          ],
+          "minus": [
+            617,
+            669
+          ]
+        },
+        "nu": {
+          "plus": [
+            311,
+            342
+          ],
+          "minus": [
+            283,
+            344
+          ]
+        },
+        "mu": {
+          "plus": [
+            1981,
+            2157
+          ],
+          "minus": [
+            1938,
+            2147
+          ]
+        }
+      },
+      "file": "iexf03edq_flt.fits",
+      "sha256": "8ed52da5128f832fc7ff90ec707d42d14df13d21dbad80ab00f6b1522b4a1431",
+      "uri": "mast:HST/product/iexf03edq_flt.fits"
+    },
+    {
+      "root": "iexf04f0q",
+      "proposal": 17187,
+      "filter": "F547M",
+      "aperture": "UVIS2-M512C-SUB",
+      "utc": "2023-01-07T15:57:53.807",
+      "cte": "OMIT",
+      "detector": [
+        2,
+        -1535.0,
+        -1539.0,
+        1,
+        1,
+        [
+          512,
+          512
+        ]
+      ],
+      "orientatDeg": -50.803160736229074,
+      "openingDeg": -56.36700602535887,
+      "limb": {
+        "centerICRSDeg": [
+          42.36667553304292,
+          15.913333201550154
+        ],
+        "centerDetectorXY": [
+          259.729260270825,
+          252.93719715756873
+        ],
+        "limbMedianAbsoluteResidualArcsec": 0.00397555582727716,
+        "limbScaleOffsetArcsec": -0.002621347300986033,
+        "limbSectors": 176,
+        "registrationValidated": false
+      },
+      "saturatedDiscPixels": 0,
+      "discSamples": 6751,
+      "photflam": 4.6720252e-19,
+      "validBySide": {
+        "epsilon": {
+          "plus": [
+            199,
+            215
+          ],
+          "minus": [
+            200,
+            211
+          ]
+        },
+        "background": {
+          "plus": [
+            636,
+            679
+          ],
+          "minus": [
+            612,
+            672
+          ]
+        },
+        "nu": {
+          "plus": [
+            317,
+            348
+          ],
+          "minus": [
+            288,
+            344
+          ]
+        },
+        "mu": {
+          "plus": [
+            1976,
+            2153
+          ],
+          "minus": [
+            1929,
+            2149
+          ]
+        }
+      },
+      "file": "iexf04f0q_flt.fits",
+      "sha256": "ecff399db056d7ccd1166e1ef5cc6a9d151d6b02e7a49e5b4c6634c4fd31a32b",
+      "uri": "mast:HST/product/iexf04f0q_flt.fits"
+    }
+  ],
+  "controlPairs": [
+    {
+      "first": "iexf01crq",
+      "second": "iexf02dqq",
+      "shiftDetectorPixels": 5.39159453697211,
+      "commonControlBlocksUpperBound": 51,
+      "discriminates": true
+    },
+    {
+      "first": "iexf01crq",
+      "second": "iexf03edq",
+      "shiftDetectorPixels": 0.6336152774947373,
+      "commonControlBlocksUpperBound": 0,
+      "discriminates": false
+    },
+    {
+      "first": "iexf01crq",
+      "second": "iexf04f0q",
+      "shiftDetectorPixels": 1.0988555221583722,
+      "commonControlBlocksUpperBound": 0,
+      "discriminates": false
+    },
+    {
+      "first": "iexf02dqq",
+      "second": "iexf03edq",
+      "shiftDetectorPixels": 5.915738687081171,
+      "commonControlBlocksUpperBound": 58,
+      "discriminates": true
+    },
+    {
+      "first": "iexf02dqq",
+      "second": "iexf04f0q",
+      "shiftDetectorPixels": 4.372544818915717,
+      "commonControlBlocksUpperBound": 0,
+      "discriminates": false
+    },
+    {
+      "first": "iexf03edq",
+      "second": "iexf04f0q",
+      "shiftDetectorPixels": 1.5471173489457586,
+      "commonControlBlocksUpperBound": 0,
+      "discriminates": false
+    }
+  ]
+}

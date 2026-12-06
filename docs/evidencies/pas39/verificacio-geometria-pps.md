@@ -291,3 +291,16 @@ Els FITS es poden obtenir a MAST amb `mast:HST/product/<obs_id>_c0m.fits` i `_c1
 Resultat: 8 exposicions massa de cantell per al model actual; 32 projectables, **496 parelles**, 485 amb almenys cinc píxels de desplaçament i **cap** amb els 48 blocs requerits. La millor continua sent `u3y30103m / u3y30303m`: 40 blocs de màxim, 22,35 píxels de desplaçament i un dia entre preses. La cerca fins i tot admet parelles entre programes i èpoques en aquest primer tall geomètric; restringir la comparació a preses quasi simultànies no milloraria la cobertura. No s'ha rebaixat la condició de cobertura ni s'han fet servir píxels dels anells com a control.
 
 Aquest resultat descarta aquesta col·lecció PC1 **per al contrast de fons amb dues posicions**, no per a tota obtenció de fotometria. Hi ha una via independent: una consulta del mateix filtre i noms a **WFC3/UVIS** dona 15 exposicions en sis programes. Quatre són de GO-17187 (`iexf01crq`, `iexf02dqq`, `iexf03edq`, `iexf04f0q`) i consten com a quatre preses de 6 s en menys de deu hores. Són candidats de catàleg per contrastar un altre detector; encara no s'ha verificat el seu solapament amb FITS, la resposta instrumental ni que resolguin cap anell.
+
+### WFC3/UVIS: dues parelles superen el filtre geomètric
+
+La llista de productes MAST de [GO-17187](https://doi.org/10.57780/esa-d4mpx7j) retorna quatre exposicions individuals `FLT`, no `FLC`. S'han descarregat els quatre FITS i se n'han registrat l'identificador i el SHA-256 al [manifest](../../../assets/uranus-rings/hst-wfc3-coverage-sources.json). Les quatre preses són de 6 s, F547M, a la mateixa finestra del CCD2 (512×512 amb el mateix origen i binning), el 7 de gener de 2023 en 9,5 hores. La banda no és Johnson V. `PCTECORR=OMIT`: el FLT no incorpora la correcció de la transferència de càrrega, d'acord amb la [distinció FLT/FLC del manual WFC3](https://hst-docs.stsci.edu/wfc3dhb/chapter-2-wfc3-data-structure/2-1-types-of-wfc3-files). No s'han trobat píxels marcats com a saturats al disc (bits 256/2048 de [DQ](https://hst-docs.stsci.edu/wfc3dhb/chapter-3-wfc3-data-calibration/3-2-uvis-data-calibration-steps)); la qualitat de cada píxel es manté explícita.
+
+`python tools/uranus_hst_wfc3_coverage.py /ruta/nuclis /ruta/fits/*_flt.fits` empra els mateixos nuclis NAIF/PDS4 del contrast geocèntric. El limbe ajustat amb WCS/SIP té un residu medià de 0,0040–0,0051″. L'obertura PDS4 és prop de −56,37°. Amb DQ=0 i ERR positiu finit, la cobertura de les dues anses de l’ε és del 89–95%. Per a ν és del 83–92%; per a μ, del 90–93%. Són percentatges de píxels vàlids a cada sector, **no deteccions**.
+
+| Parella | Desplaçament del disc | Blocs de control comuns màxims |
+|---|---:|---:|
+| `iexf01crq / iexf02dqq` | 5,39 px | 51 |
+| `iexf02dqq / iexf03edq` | 5,92 px | 58 |
+
+Totes dues superen els talls geomètrics existents (5 píxels i 48 blocs) abans de cercar impulsos o restar el disc. Comparteixen `iexf02dqq`; no són dues validacions fotomètriques independents. Les altres quatre parelles no superen el desplaçament requerit. El pas següent és obtenir el residu de la PSF WFC3 i repetir el contrast amb els píxels efectivament utilitzables; no s'han activat perfils al simulador.
