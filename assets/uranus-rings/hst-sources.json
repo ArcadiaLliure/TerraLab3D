@@ -4,7 +4,10 @@
   "retrievedUTC": "2026-12-06",
   "proposal": 9823,
   "instrument": "ACS/HRC",
-  "filters": ["CLEAR1S", "CLEAR2S"],
+  "filters": [
+    "CLEAR1S",
+    "CLEAR2S"
+  ],
   "credit": "NASA, ESA, STScI/MAST, HST GO-9823",
   "usage": "Només reducció local. Els FITS originals no s'empaqueten.",
   "downloadBase": "https://mast.stsci.edu/api/v0.1/Download/file?uri=mast:HST/product/",
@@ -12,12 +15,45 @@
     {
       "file": "j8oa02gxq_flt.fits",
       "utcStart": "2003-08-25T19:18:06",
-      "sha256": "274c50d3554336ec1f42ffe114f513b8d4a1a0157ba318882223c3da17619640"
+      "sha256": "274c50d3554336ec1f42ffe114f513b8d4a1a0157ba318882223c3da17619640",
+      "geocentricProjectionCheck": {
+        "utcMidExposure": "2003-08-25T19:20:11",
+        "observerDistanceAu": 19.0198908090784,
+        "observerOpeningDeg": -17.388387,
+        "solarOpeningDeg": -17.322744,
+        "polePositionAngleDeg": 257.5158,
+        "solarDistanceAu": 20.03030029993,
+        "phaseDeg": 0.0755
+      }
     },
     {
       "file": "j8oa02h5q_flt.fits",
       "utcStart": "2003-08-25T19:55:33",
-      "sha256": "064abc9dd2ef197de22275d7f4479bcd38413a6ff3400c2a638b84b830811d23"
+      "sha256": "064abc9dd2ef197de22275d7f4479bcd38413a6ff3400c2a638b84b830811d23",
+      "geocentricProjectionCheck": {
+        "utcMidExposure": "2003-08-25T19:57:11",
+        "observerDistanceAu": 19.0199086574508,
+        "observerOpeningDeg": -17.389443,
+        "solarOpeningDeg": -17.32246,
+        "polePositionAngleDeg": 257.516,
+        "solarDistanceAu": 20.03030191822,
+        "phaseDeg": 0.0766
+      }
     }
-  ]
+  ],
+  "geometryCheck": {
+    "source": "https://ssd.jpl.nasa.gov/horizons/manual.html",
+    "target": 799,
+    "observer": "500@399",
+    "pole": "IAU_URANUS",
+    "quantities": [
+      14,
+      15,
+      17,
+      19,
+      20,
+      24
+    ],
+    "usage": "Projecció provisional. Centre del limbe ACS mesurat per exposició; angles i distància geocèntrics, no centrats en HST. No substitueix els marcs orbitals PDS."
+  }
 }
