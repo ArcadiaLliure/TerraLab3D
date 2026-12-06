@@ -304,3 +304,24 @@ La llista de productes MAST de [GO-17187](https://doi.org/10.57780/esa-d4mpx7j) 
 | `iexf02dqq / iexf03edq` | 5,92 px | 58 |
 
 Totes dues superen els talls geomètrics existents (5 píxels i 48 blocs) abans de cercar impulsos o restar el disc. Comparteixen `iexf02dqq`; no són dues validacions fotomètriques independents. Les altres quatre parelles no superen el desplaçament requerit. El pas següent és obtenir el residu de la PSF WFC3 i repetir el contrast amb els píxels efectivament utilitzables; no s'han activat perfils al simulador.
+
+### WFC3/UVIS: el fons és repetible, però el petit desplaçament no en determina l'origen
+
+S'ha convoltat un disc ajustat només amb els píxels interiors vàlids amb Tiny Tim v7.5 (mateix commit que a WFPC2), **UVIS2**, F547M, cos negre a 5.772 K, nucli de diàmetre 22″, focus nominal. Les coordenades del detector són el centre del limbe arrodonit després de restar `LTV1/LTV2` (p. ex., 1794, 1791). `tiny3` aplica la distorsió i la difusió de càrrega de la resposta puntal; no corregeix la pèrdua de transferència del FITS FLT. No s'incorporen ni es distribueixen els nuclis. Reproducció:
+
+```sh
+# Des de models/<root>; TINYTIM ha d'estar exportat.
+printf '22\n2\n1794 1791\nF547M\n2\n5772\n22\n0\nmodel\n' | "$TINYTIM/tiny1" model.par
+"$TINYTIM/tiny2" model.par
+"$TINYTIM/tiny3" model.par
+python tools/uranus_hst_wfc3_coverage.py /ruta/nuclis /ruta/fits/*_flt.fits --tinytim-psf /ruta/models
+```
+
+El residu interior medià relatiu de l'ajust és del **0,71–0,74%**. Després de restar el disc i el pendent radial, a la zona sense anells, la correlació de rang és:
+
+| Parella | Blocs comuns | Registre detector | Registre centrat a Urà |
+|---|---:|---:|---:|
+| `iexf01crq / iexf02dqq` | 51 | 0,955 | 0,977 |
+| `iexf02dqq / iexf03edq` | 58 | 0,940 | 0,926 |
+
+La primera parella afavoreix lleugerament Urà i la segona, lleugerament el detector. No són independents, comparteixen la segona presa; tampoc s'interpreten els blocs com a mostres de soroll independents. El patró és repetible però el contrast **no permet atribuir-lo** ni aplicar una plantilla de fons. Cal una prova predictiva que deixi fora l'exposició objectiu i els píxels dels anells. No s'ha estimat cap perfil fotomètric amb aquest diagnòstic.

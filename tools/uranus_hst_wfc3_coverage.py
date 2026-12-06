@@ -16,8 +16,9 @@ import spiceypy as spice
 
 from uranus_hst_ansae import Projection, fit_limb, tangent_axes
 from uranus_hst_wfpc2 import focal_coordinates
+from uranus_hst_wfpc2_diffraction import centered_kernel, disc_basis, planet_prediction
 from uranus_hst_wfpc2_prescreen import overlap
-from uranus_hst_wfpc2_registration import ControlFrame
+from uranus_hst_wfpc2_registration import ControlFrame, compare
 from uranus_ring_orbit_reference import MANIFEST as ORBITS
 
 RANGES_KM = {"epsilon":[49600,52700],"background":[55000,63500],
@@ -37,7 +38,16 @@ def coverage_by_side(radius, focal, valid):
     return result
 
 
-def inspect(path):
+def load_psf(path, chip):
+    with fits.open(path) as hd:
+        h = hd[0].header
+        if (h.get("INSTRUME") != f"WFC3_UVIS{chip}" or h.get("FILTER") != "F547M"
+                or abs(h.get("PIXSCALE",0)-.04)>.0001 or min(hd[0].data.shape)<400):
+            raise ValueError(f"{path}: nucli òptic WFC3 no compatible")
+        return centered_kernel(hd[0].data),hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def inspect(path, models=None):
     with fits.open(path, checksum=True) as hd:
         h, sci, qual, err = hd[0].header, hd["SCI",1], hd["DQ",1], hd["ERR",1]
         q = sci.header
@@ -81,31 +91,47 @@ def inspect(path):
                 "openingDeg":float(opening),"limb":stats,"saturatedDiscPixels":saturated,
                 "discSamples":int(np.count_nonzero(limb_region)),
                 "photflam":q["PHOTFLAM"],"validBySide":coverage_by_side(radius,xy,valid)}
-        return ControlFrame(None,safe,*stats["centerDetectorXY"],wcs,center),smoothed,result
+        residual = None
+        if models is not None:
+            kernel, key = load_psf(models/h["ROOTNAME"]/"model00.fits",q["CCDCHIP"])
+            # El disc es determina amb píxels interiors; no es modela l'anell amb aquest ajust.
+            b = np.deg2rad(opening)
+            oval = np.hypot(25559.*np.sin(b),24973.*np.cos(b))
+            basis,r = disc_basis(tx,ty,25559./distance,oval/distance,float(pa))
+            counts = sci.data.astype(float)
+            predicted, errors = planet_prediction(counts,valid,basis,r,kernel)
+            residual = counts-predicted
+            result["tinyTimDiagnostic"] = {"psfSha256":key,**errors}
+        return ControlFrame(residual,safe,*stats["centerDetectorXY"],wcs,center),smoothed,result
 
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("kernels",type=Path)
     parser.add_argument("captures",nargs="+",type=Path)
+    parser.add_argument("--tinytim-psf",type=Path)
     args=parser.parse_args()
     fk=json.loads(ORBITS.read_text())["files"]["frame"]
     if hashlib.sha256((args.kernels/fk["file"]).read_bytes()).hexdigest()!=fk["sha256"]:
         raise ValueError("Marc PDS4 no verificat")
     for filename in ("naif0012.tls","pck00011.tpc","de440s.bsp","ura111.bsp",fk["file"]):
         spice.furnsh(str(args.kernels/filename))
-    results=[(path,inspect(path)) for path in args.captures]
+    results=[(path,inspect(path,args.tinytim_psf)) for path in args.captures]
     captures=[{**entry[2],"file":path.name,"sha256":hashlib.sha256(path.read_bytes()).hexdigest()}
               for path,entry in results]
+    reduced = {e[2]["root"]:e[0].prepare() for _,e in results} if args.tinytim_psf else {}
     pairs=[]
     for (_,a),(_,b) in combinations(results,2):
         if a[2]["detector"]!=b[2]["detector"]:
             pairs.append({"first":a[2]["root"],"second":b[2]["root"],"rejected":"Finestra del detector diferent"})
             continue
         shift, common=overlap(a,b)
-        pairs.append({"first":a[2]["root"],"second":b[2]["root"],
-                      "shiftDetectorPixels":shift,"commonControlBlocksUpperBound":common,
-                      "discriminates":shift>=5 and common>=48})
+        row={"first":a[2]["root"],"second":b[2]["root"],
+             "shiftDetectorPixels":shift,"commonControlBlocksUpperBound":common,
+             "discriminates":shift>=5 and common>=48}
+        if reduced:
+            row["backgroundContrast"]=compare(a[0],b[0],reduced[row["first"]],reduced[row["second"]])
+        pairs.append(row)
     print(json.dumps({"captures":captures,"pairs":pairs},indent=2,ensure_ascii=False,allow_nan=False))
 
 
