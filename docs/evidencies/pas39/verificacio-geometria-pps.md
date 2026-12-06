@@ -122,3 +122,19 @@ El [manifest de transmissió ACS](../../../assets/uranus-rings/hst-acs-throughpu
 | `j8oa02h5q` | 0,0015–0,0018 | −0,0002–0,0005 | 0,0042–0,0048 | 0,0060–0,0074 |
 
 Fora de les bandes, el residu robust del fons és ~2% a ν i 3,3–3,7% a μ. Amb ν, fins i tot canvia el signe en una ansa. Per tant, les dues preses no justifiquen donar per mesurada la brillantor de les bandes. Cal ajustar la llum dispersada del planeta amb totes les preses, avaluar-ne la resposta amb senyal injectat i reservar una altra visita. La prova de banc només recupera una banda inserida sobre un fons conegut i comprova que l’ajust fora de banda no l’absorbeix.
+
+### ACS/HRC: apilat per òrbita i llum dispersada del detector
+
+El [manifest d’òrbites](../../../assets/uranus-rings/hst-acs-orbits.json) identifica 27 fitxers FLT originals de [MAST](https://mast.stsci.edu/), amb SHA-256, filtre, data i geometria. La visita GO-9823/02 inclou les vuit preses CLEAR de 250 s; l’exposició F814W de la mateixa visita no forma part de l’apilat. Es reserven GO-10102/B0 i B1 com a controls independents de la plantilla. Les referències provenen d’altres visites de GO-9823 i GO-10473, amb un altre angle de vista o una altra orientació al detector. No s’incorpora cap FITS al repositori.
+
+Per reproduir la reducció: `python tools/uranus_hst_acs_stack.py /ruta/fits /ruta/transmissio > perfils-acs.json`. Es verifica la resposta espectral de cada presa, s’alinea l’apilat amb el centre d’Urà (àncores de llunes i registre relatiu sobre el patró interior), es conserva l’orientació del detector i es fa la mediana sense píxels marcats pel FITS. La plantilla estima el patró fora de les franges dels anells en les visites de referència, amb dues visites vàlides com a mínim per píxel. Només s’integra una banda si tots els intervals radials d’una ansa conserven almenys el 80% de mostres i dotze píxels vàlids. No s’omplen les zones sense cobertura. És una prova reduïda del mètode de [de Pater et al., §2.3](https://doi.org/10.1029/2025JE009404), no pas la reproducció de les seves 159 preses HRC/CLEAR ni una calibració en Johnson V.
+
+En aquesta reducció, `ObsSub-LAT` es tracta com a latitud **planetodètica**, tal com especifica [Horizons, quantitat 14](https://ssd.jpl.nasa.gov/horizons/manual.html#obsquan). El manifest conserva el valor original i es transforma amb l’el·lipsoide d’Urà (25.559 × 24.973 km). Per exemple, −17,388388° passa a una obertura planetocèntrica de −16,644734°, comprovada amb el producte escalar de la línia de visió ICRF i el pol IAU. Els perfils ACS provisionals anteriors d’aquest document no són mesures homologades i no s’han de combinar amb els nous.
+
+| Òrbita de ciència | Preses registrades | Residu robust fora de bandes | ν: cobertura mínima per ansa (+ / −) | μ: cobertura mínima (+ / −) |
+|---|---:|---:|---:|---:|
+| GO-9823/02 | 8/8 | 5,53% | 37,1% / 30,4% | 0% / 0% |
+| GO-10102/B0 (control) | 4/4 | 3,38% | 13,3% / 27,1% | 0% / 0% |
+| GO-10102/B1 (control) | 2/2 | 3,97% | 41,3% / 41,5% | 0% / 0% |
+
+Hi aporten dades quatre òrbites independents (dues preses per a `j8oa08` i `j8oa09`, tres per a `j9dh32` i `j9dh33`). A `j9dh31` només es registra una presa i es rebutja el grup complet. Malgrat que la plantilla té suport en **407.560** píxels del detector, aquest suport no cobreix totes les franges de cap ansa: el mínim de μ és zero perquè almenys un interval radial no té cap mostra vàlida. El residu de les zones de fons no és una incertesa dels anells. El programa **no emet cap amplada equivalent** d’aquest experiment. Cal triar més visites per l’angle de posició **al detector** i comprovar la cobertura projectada abans de descarregar-les; no és suficient tenir més exposicions amb la mateixa orientació.

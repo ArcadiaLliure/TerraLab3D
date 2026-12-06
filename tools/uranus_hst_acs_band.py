@@ -28,7 +28,7 @@ def evaluate_band(root: Path, product: dict, calibration: dict) -> dict:
     source = manifest["solarSpectrum"]
     with fits.open(BytesIO(verified(root / source["path"],source["sha256"]))) as h:
         spectrum = h["SCI"].data.copy()
-    exposure_mjd = product["photmodeMjd"]
+    exposure_mjd = f'{product["photmodeMjd"]:.4f}'
     if str(calibration["photMode"]).strip().upper() != f"ACS HRC MJD#{exposure_mjd}":
         raise ValueError(f"{product['file']}: PHOTMODE al FITS no coincideix amb el manifest")
     with stsynphot.conf.set_temp("rootdir",str(root)):

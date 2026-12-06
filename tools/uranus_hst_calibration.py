@@ -24,7 +24,7 @@ def load_calibrated_product(directory: Path, product: dict, manifest: dict):
         issues = hdus["DQ", 1].data
         sigma = hdus["ERR", 1].data
         if (
-            primary["PROPOSID"] != manifest["proposal"]
+            primary["PROPOSID"] != product.get("proposal",manifest.get("proposal"))
             or f"{primary['INSTRUME']}/{primary['DETECTOR']}" != manifest["instrument"]
             or [primary["FILTER1"], primary["FILTER2"]] != manifest["filters"]
             or f"{primary['DATE-OBS']}T{primary['TIME-OBS']}" != product["utcStart"]
