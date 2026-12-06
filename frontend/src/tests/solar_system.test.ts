@@ -1,3 +1,5 @@
+import type { UranusRingPhotoSample } from "../contracts/uranus_ring_contracts";
+import { ellipsoidBlocks, ringGaussianCore, validUranusPhotoSample } from "../domain/uranusRingPhoto";
 import * as THREE from "three";
 
 import type { SkyEnvironmentSnapshot } from "../contracts/sky_environment_contracts";
@@ -683,6 +685,45 @@ assert(
 starPicker.dispose();
 starGeometry.dispose();
 starMaterial.dispose();
+
+
+// Aquest perfil sintètic no entra en cap paquet ni segueix l'execució del simulador.
+const ringTime = "2026-07-09T00:00:00Z";
+const ringFixture: UranusRingPhotoSample = {
+  schema:"terralab.uranus-ring-photo.v1", status:"validated", band:"V",
+  timestampUtc:ringTime, observerGeneration:1, provenance:"Sintètic de prova",
+  heliocentricDistanceAu:20, components:[{
+    id:"epsilon",focalToENUQuaternion:[0,0,0,1],semiMajorKm:51149,eccentricity:.0079,
+    radiance:{kind:"uniform",innerKm:51120,outerKm:51180,radialIntegralKm:.1},
+  }],
+};
+assert(validUranusPhotoSample(ringFixture,Date.parse(ringTime),1), "el contracte V correspon a l'època i l'observador");
+assert(!validUranusPhotoSample({...ringFixture,band:"CLEAR"} as unknown as UranusRingPhotoSample,Date.parse(ringTime),1),
+  "les mesures CLEAR no entren com si fossin V");
+assert(!validUranusPhotoSample({...ringFixture,status:"provisional"} as unknown as UranusRingPhotoSample,Date.parse(ringTime),1),
+  "una reducció provisional no és un recurs de render");
+assert(!validUranusPhotoSample({...ringFixture,components:[ringFixture.components[0]!,ringFixture.components[0]!]},Date.parse(ringTime),1),
+  "un component duplicat no dobla el senyal");
+assert(!validUranusPhotoSample(ringFixture,Date.parse(ringTime)+1000,1), "no es conserva una mostra d'una altra hora");
+assert(!validUranusPhotoSample(ringFixture,Date.parse(ringTime),2), "no es conserva una mostra d'un altre observador");
+assert(ellipsoidBlocks([-2,0,0],[1,0,0],[1,1,1]), "ombra del planeta al costat oposat al Sol");
+assert(!ellipsoidBlocks([-2,0,0],[0,0,1],[1,1,1]), "ocultació a la vista i ombra solar són independents");
+const ringImpulse = new Float32Array(225);
+ringImpulse[112]=1;
+near(ringGaussianCore(ringImpulse,15,15,1).reduce((a,b)=>a+b,0),1,1e-7,"la PSF no afegeix flux");
+const ringRenderer = new SolarSystemRenderer(new THREE.Group(), (_url, _ready) => {});
+const ringSnapshot = snapshot(1,ringTime);
+ringRenderer.updateEnvironment(skyEnvironment(1));
+ringRenderer.updateSnapshot({...ringSnapshot,planets:[{...body("uranus",[0,0.5,1]),naifId:799,uranusRingPhoto:ringFixture}]},0,0,true);
+assert(ringRenderer.uranusCameraRingInput()?.sample===ringFixture,"la mostra del paquet arriba al detector");
+ringRenderer.setVisibility("planets",false);
+assert(ringRenderer.uranusCameraRingInput()===null,"ocultar Urà no deixa anells sense planeta");
+ringRenderer.setVisibility("planets",true);
+ringRenderer.updateSnapshot({...ringSnapshot,generation:2,timestampUtc:"2026-07-09T00:01:00Z",
+  planets:[{...body("uranus",[0,0.5,1]),naifId:799,uranusRingPhoto:ringFixture}]},0,0,true);
+ringRenderer.updateEnvironment({...skyEnvironment(1),solarSystemGeneration:2});
+assert(ringRenderer.uranusCameraRingInput()===null,"un salt temporal talla el recurs antic");
+ringRenderer.dispose();
 
 console.log(`Solar system tests: ${passed} passed, ${failed} failed`);
 if (failed > 0) (globalThis as { process?: { exit(code: number): void } }).process?.exit(1);

@@ -1,3 +1,5 @@
+import { validUranusPhotoSample } from "../../domain/uranusRingPhoto";
+import type { UranusCameraRingInput } from "./UranusCameraRingLayer";
 import type { PhotographicPreviewSnapshot } from "../../contracts/observation_contracts";
 import * as THREE from "three";
 
@@ -357,6 +359,25 @@ export class SolarSystemRenderer {
 
   connectDirectionalSky(uniforms: Readonly<Record<string, THREE.IUniform>>): void {
     this.moonSurface.connectDirectionalSky(uniforms);
+  }
+
+  /** Cap reserva IAU, interpolació ni fotometria pendent al detector. */
+  uranusCameraRingInput(): UranusCameraRingInput | null {
+    if (this.previewActive || this.interpolation || !this.environment ||
+        this.environment.solarSystemGeneration !== this.latestGeneration || !this.isVisible("uranus")) return null;
+    const body = this.displayed.get("uranus");
+    if (!body || body.naifId !== 799 || body.quality !== "precise" ||
+        !this.isAboveTerrainHorizon(body) || !validUranusPhotoSample(
+          body.uranusRingPhoto, this.latestTimestampMs, this.latestObserverGeneration,
+        )) return null;
+    const h = Math.min(90, body.altitudeDeg);
+    if (!Number.isFinite(h) || h <= 0) return null;
+    // Kasten–Young: el zero fotogràfic ja conté l'atmosfera de referència;
+    // la capa substitueix aquella columna per aquesta transmissió de línia de visió.
+    const k = this.environment.atmosphereEnabled ? this.environment.visibility.extinctionCoefficient : 0;
+    const airmass = h === 90 ? 1 : 1 / (Math.sin(h * Math.PI / 180) + .50572 * (h + 6.07995) ** -1.6364);
+    if (!Number.isFinite(k) || k < 0) return null;
+    return {sample: body.uranusRingPhoto, body, transmissionV: 10 ** (-.4 * k * airmass)};
   }
 
   setMoonPhotographicPreview(preview: PhotographicPreviewSnapshot | null): void {

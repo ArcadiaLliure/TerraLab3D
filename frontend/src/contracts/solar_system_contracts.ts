@@ -1,3 +1,5 @@
+import type { UranusRingPhotoSample } from "./uranus_ring_contracts";
+
 export type KnownSolarSystemBodyId =
   | "sun"
   | "moon"
@@ -107,6 +109,7 @@ export interface SolarSystemBodyState {
   readonly horizonVisible?: boolean;
   readonly refractionApplied?: false;
   readonly ringDiagnostics?: RingPlaneDiagnostics | null;
+  readonly uranusRingPhoto?: UranusRingPhotoSample | null;
   readonly source: string;
   readonly quality: "precise" | "fallback";
 }

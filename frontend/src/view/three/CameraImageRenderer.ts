@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type {ObservationSnapshotMessage} from '../../contracts/observation_contracts';
 import {cameraPresentation} from './cameraPhotometry';
+import {UranusCameraRingLayer,type UranusCameraRingInput} from './UranusCameraRingLayer';
 
 /** Composició de càmera en llum lineal. La corba s'aplica després de sumar
  * fons i fonts; el marc i la UI es dibuixen després i conserven els seus colors. */
@@ -117,6 +118,7 @@ export class CameraImageRenderer {
         #include <colorspace_fragment>
       }`,
   });
+  private uranusRings:UranusCameraRingLayer|null=null;
   private target:THREE.WebGLRenderTarget|null=null;
   private owner:THREE.WebGLRenderer|null=null;
   private targetBuildCount=0;
@@ -166,7 +168,8 @@ export class CameraImageRenderer {
     this.lunarMean=meanSignal;
   }
 
-  render(renderer:THREE.WebGLRenderer,scene:THREE.Scene,camera:THREE.Camera):void {
+  render(renderer:THREE.WebGLRenderer,scene:THREE.Scene,camera:THREE.Camera,
+    uranusRingInput:UranusCameraRingInput|null=null):void {
     this.ensureTarget(renderer);
     this.material.uniforms.u_linearDisplay!.value=false;
     const cssHeight=renderer.domElement.clientHeight || this.size.y;
@@ -205,6 +208,10 @@ export class CameraImageRenderer {
     const previous=renderer.getRenderTarget();
     try{
       renderer.setRenderTarget(this.target);renderer.render(scene,camera);
+      if(this.hdr && presentation && camera instanceof THREE.PerspectiveCamera){
+        if(uranusRingInput) this.uranusRings??=new UranusCameraRingLayer();
+        this.uranusRings?.render(renderer,camera,this.size.x,this.size.y,presentation,uranusRingInput);
+      }
       renderer.setRenderTarget(previous);renderer.render(this.scene,this.camera);
     }finally{renderer.setRenderTarget(previous);}
   }
@@ -214,6 +221,6 @@ export class CameraImageRenderer {
 
   dispose():void {
     this.owner?.domElement.removeEventListener('webglcontextrestored',this.onRestore);
-    this.target?.dispose();this.geometry.dispose();this.material.dispose();this.target=null;this.owner=null;
+    this.uranusRings?.dispose();this.uranusRings=null;this.target?.dispose();this.geometry.dispose();this.material.dispose();this.target=null;this.owner=null;
   }
 }
