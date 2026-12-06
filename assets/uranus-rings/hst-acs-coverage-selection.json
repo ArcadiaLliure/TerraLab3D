@@ -1,0 +1,289 @@
+{
+  "schemaVersion": 1,
+  "retrievedUTC": "2026-12-06",
+  "sampleSource": "https://doi.org/10.5281/zenodo.18284983",
+  "primaryArchive": "https://mast.stsci.edu/api/v0.1/Download/file?uri=mast:HST/product/",
+  "rangeBytes": [
+    0,
+    46079
+  ],
+  "filter": [
+    "CLEAR1S",
+    "CLEAR2S"
+  ],
+  "scienceWindows": [
+    "j8oa02.1",
+    "j90sb0.1",
+    "j90sb1.1"
+  ],
+  "baseline": [
+    "j8oa08",
+    "j8oa09",
+    "j9dh32",
+    "j9dh33"
+  ],
+  "candidateWindowCount": 13,
+  "foldedDetectorRollDeg": [
+    69.08070791365076,
+    73.63186304130011
+  ],
+  "recommendedAdditionalWindows": [
+    "j9dh35",
+    "j9ng42",
+    "j9ng41",
+    "j90s21",
+    "j9dh34.1",
+    "j8oa07",
+    "j9dh31",
+    "j8oa06"
+  ],
+  "geometricMinByBand": {
+    "j8oa02.1": {
+      "nu": 0.1388888888888889,
+      "mu": 0.42857142857142855
+    },
+    "j90sb0.1": {
+      "nu": 0.14814814814814814,
+      "mu": 0.3333333333333333
+    },
+    "j90sb1.1": {
+      "nu": 0.07142857142857142,
+      "mu": 0.27941176470588236
+    }
+  },
+  "optimisticByBandIncludingAllCandidates": {
+    "j8oa02.1": {
+      "nu": 0.1388888888888889,
+      "mu": 0.42857142857142855
+    },
+    "j90sb0.1": {
+      "nu": 0.14814814814814814,
+      "mu": 0.3333333333333333
+    },
+    "j90sb1.1": {
+      "nu": 0.07142857142857142,
+      "mu": 0.27941176470588236
+    }
+  },
+  "windows": {
+    "j8oa02.1": [
+      "j8oa02gxq",
+      "j8oa02gyq",
+      "j8oa02gzq",
+      "j8oa02h0q",
+      "j8oa02h2q",
+      "j8oa02h3q",
+      "j8oa02h4q",
+      "j8oa02h5q"
+    ],
+    "j8oa02.2": [
+      "j8oa02h6q",
+      "j8oa02h7q",
+      "j8oa02h9q",
+      "j8oa02haq",
+      "j8oa02heq",
+      "j8oa02hfq",
+      "j8oa02hgq",
+      "j8oa02hhq"
+    ],
+    "j8oa02.3": [
+      "j8oa02hmq",
+      "j8oa02hoq",
+      "j8oa02hpq",
+      "j8oa02hqq",
+      "j8oa02hsq",
+      "j8oa02htq",
+      "j8oa02huq",
+      "j8oa02hvq"
+    ],
+    "j8oa06": [
+      "j8oa06orq",
+      "j8oa06p1q"
+    ],
+    "j8oa07": [
+      "j8oa07qrq",
+      "j8oa07roq"
+    ],
+    "j8oa08": [
+      "j8oa08lgq",
+      "j8oa08ljq"
+    ],
+    "j8oa09": [
+      "j8oa09izq",
+      "j8oa09j2q"
+    ],
+    "j90sb0.1": [
+      "j90sb0q0q",
+      "j90sb0q1q",
+      "j90sb0q2q",
+      "j90sb0q3q",
+      "j90sb0q5q",
+      "j90sb0q6q",
+      "j90sb0q7q",
+      "j90sb0q8q"
+    ],
+    "j90sb0.2": [
+      "j90sb0q9q",
+      "j90sb0qaq",
+      "j90sb0qcq",
+      "j90sb0qdq",
+      "j90sb0qgq",
+      "j90sb0qhq",
+      "j90sb0qiq",
+      "j90sb0qjq"
+    ],
+    "j90sb0.3": [
+      "j90sb0qkq",
+      "j90sb0qlq",
+      "j90sb0qnq",
+      "j90sb0qoq",
+      "j90sb0qrq",
+      "j90sb0qsq",
+      "j90sb0qtq",
+      "j90sb0quq"
+    ],
+    "j90sb0.4": [
+      "j90sb0qvq",
+      "j90sb0qwq",
+      "j90sb0qyq",
+      "j90sb0qzq",
+      "j90sb0r1q",
+      "j90sb0r2q",
+      "j90sb0r3q",
+      "j90sb0r4q"
+    ],
+    "j90sb0.5": [
+      "j90sb0r5q",
+      "j90sb0r6q",
+      "j90sb0r7q",
+      "j90sb0r9q",
+      "j90sb0rcq",
+      "j90sb0rdq",
+      "j90sb0req",
+      "j90sb0rfq"
+    ],
+    "j90sb1.1": [
+      "j90sb1rmq",
+      "j90sb1rnq",
+      "j90sb1roq",
+      "j90sb1rpq",
+      "j90sb1rrq",
+      "j90sb1rsq",
+      "j90sb1rtq",
+      "j90sb1ruq"
+    ],
+    "j90sb1.2": [
+      "j90sb1rvq",
+      "j90sb1rwq",
+      "j90sb1ryq",
+      "j90sb1rzq",
+      "j90sb1s2q",
+      "j90sb1s3q",
+      "j90sb1s4q",
+      "j90sb1s5q"
+    ],
+    "j90sb1.3": [
+      "j90sb1s6q",
+      "j90sb1s7q",
+      "j90sb1s9q",
+      "j90sb1saq",
+      "j90sb1sdq",
+      "j90sb1seq",
+      "j90sb1sfq",
+      "j90sb1sgq"
+    ],
+    "j90sb1.4": [
+      "j90sb1shq",
+      "j90sb1siq",
+      "j90sb1skq",
+      "j90sb1slq",
+      "j90sb1snq",
+      "j90sb1soq",
+      "j90sb1spq",
+      "j90sb1sqq"
+    ],
+    "j90sb1.5": [
+      "j90sb1srq",
+      "j90sb1ssq",
+      "j90sb1stq",
+      "j90sb1svq",
+      "j90sb1syq",
+      "j90sb1szq",
+      "j90sb1t0q",
+      "j90sb1t1q"
+    ],
+    "j90s21": [
+      "j90s21hfq",
+      "j90s21hiq"
+    ],
+    "j9dh31": [
+      "j9dh31fuq",
+      "j9dh31g1q",
+      "j9dh31g5q"
+    ],
+    "j9dh32": [
+      "j9dh32kyq",
+      "j9dh32l5q",
+      "j9dh32l9q"
+    ],
+    "j9dh33": [
+      "j9dh33u3q",
+      "j9dh33uaq",
+      "j9dh33ueq"
+    ],
+    "j9dh34.1": [
+      "j9dh34j1q",
+      "j9dh34j2q",
+      "j9dh34j5q",
+      "j9dh34j6q",
+      "j9dh34j8q",
+      "j9dh34j9q"
+    ],
+    "j9dh34.2": [
+      "j9dh34jaq",
+      "j9dh34jbq",
+      "j9dh34jfq",
+      "j9dh34jgq",
+      "j9dh34jiq",
+      "j9dh34jjq"
+    ],
+    "j9dh34.3": [
+      "j9dh34jkq",
+      "j9dh34jlq",
+      "j9dh34jqq",
+      "j9dh34jrq",
+      "j9dh34juq",
+      "j9dh34jvq"
+    ],
+    "j9dh35": [
+      "j9dh35gzq",
+      "j9dh35h6q",
+      "j9dh35haq"
+    ],
+    "j9ng41": [
+      "j9ng41l4q",
+      "j9ng41lbq",
+      "j9ng41lfq"
+    ],
+    "j9ng42": [
+      "j9ng42ebq",
+      "j9ng42eiq",
+      "j9ng42emq"
+    ],
+    "j9ng43": [
+      "j9ng43kkq",
+      "j9ng43krq",
+      "j9ng43kvq"
+    ],
+    "j9ng44": [
+      "j9ng44boq",
+      "j9ng44bvq",
+      "j9ng44bzq"
+    ],
+    "j9ng45": [
+      "j9ng45fwq",
+      "j9ng45g3q",
+      "j9ng45g7q"
+    ]
+  }
+}

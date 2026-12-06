@@ -210,8 +210,15 @@ def detector_glare(target: OrbitImage, references: list[OrbitImage], minimum=2):
     return (*supported_median(templates,minimum),scales)
 
 
-def measure(target: OrbitImage, references: list[OrbitImage]):
-    glare,support,scales = detector_glare(target,references)
+def measure(target: OrbitImage, references: list[OrbitImage], *, multiscale=False):
+    if multiscale:
+        from uranus_hst_acs_multiscale import multiscale_glare
+        glare, support, references_used = multiscale_glare(target,references)
+        details = {"method":"multiscale-diagnostic","referencesUsed":references_used,
+                   "interpolatedPixels":int(np.count_nonzero((support<2)&np.isfinite(glare)))}
+    else:
+        glare,support,scales = detector_glare(target,references)
+        details = {"method":"detector-median","referenceScales":scales}
     data = (target.i_f-glare)*target.opening_sine
     error = target.uncertainty*target.opening_sine
     result = {}
@@ -231,7 +238,7 @@ def measure(target: OrbitImage, references: list[OrbitImage]):
     off_ring = outside_bands(target.radius)&np.isfinite(data)&(target.i_f > 0)
     off_fraction = (target.i_f[off_ring]-glare[off_ring])/target.i_f[off_ring]
     off_mad = float(1.4826*np.median(np.abs(off_fraction-np.median(off_fraction)))) if off_fraction.size else None
-    return {"orbit":target.name,"science":target.observations,"referenceScales":scales,
+    return {"orbit":target.name,"science":target.observations,**details,
             "offBandResidualMad":off_mad,"validDetectorPixelsWithTwoReferenceOrbits":int(np.count_nonzero(support>=2)),
             "bands":result,"status":"diagnòstic, no utilitzable com a calibratge V"}
 
@@ -240,6 +247,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive_dir",type=Path)
     parser.add_argument("throughput_dir",type=Path)
+    parser.add_argument("--multiscale", action="store_true", help="Diagnòstic de fons suau i patró del detector.")
     args = parser.parse_args()
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     science = set(manifest["scienceOrbits"])
@@ -258,7 +266,7 @@ def main():
     models = [o for o in orbits if o.name in reference]
     if len(models)<2:
         raise ValueError("No s'han pogut apilar almenys dues òrbites de referència")
-    outputs = [measure(o,models) for o in orbits if o.name in science]
+    outputs = [measure(o,models,multiscale=args.multiscale) for o in orbits if o.name in science]
     print(json.dumps({"science":outputs,"references":{o.name:o.observations for o in models},
                       "rejectedReferenceOrbits":rejected},indent=2,allow_nan=False))
 

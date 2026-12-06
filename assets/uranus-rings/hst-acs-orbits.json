@@ -1027,6 +1027,346 @@
           "proposal": 10473
         }
       ]
+    },
+    {
+      "name": "j9dh35",
+      "products": [
+        {
+          "file": "j9dh35gzq_flt.fits",
+          "sha256": "28b4e6cb19156ac645cf13cacd1a9a6b4e5a98a1e95a2b836e09101be6b8ee01",
+          "utcStart": "2006-06-16T16:04:14",
+          "photmodeMjd": 53902.6696,
+          "geocentricProjectionCheck": {
+            "utcMidExposure": "2006-06-16T16:06:14.654",
+            "rightAscensionDeg": 346.152806598,
+            "declinationDeg": -6.769309211,
+            "observerPlanetodeticLatitudeDeg": -3.015474,
+            "polePositionAngleDeg": 255.0393,
+            "solarDistanceAu": 20.08090597499,
+            "observerDistanceAu": 19.8682913112848,
+            "phaseDeg": 2.852
+          },
+          "proposal": 10473,
+          "lunarAstrometry": {
+            "uranusICRFDeg": [
+              346.152806598,
+              -6.769309211
+            ],
+            "moons": [
+              {
+                "id": 701,
+                "icrfDeg": [
+                  346.151947017,
+                  -6.766562682
+                ],
+                "approximateXY": [
+                  874,
+                  471
+                ]
+              },
+              {
+                "id": 705,
+                "icrfDeg": [
+                  346.152378532,
+                  -6.767226481
+                ],
+                "approximateXY": [
+                  775,
+                  511
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "file": "j9dh35h6q_flt.fits",
+          "sha256": "f13cec9f2e6de5c7f35e229f60058b02a67ec744a0a186970fd8702294071b08",
+          "utcStart": "2006-06-16T16:27:19",
+          "photmodeMjd": 53902.6856,
+          "geocentricProjectionCheck": {
+            "utcMidExposure": "2006-06-16T16:29:19.646",
+            "rightAscensionDeg": 346.152840746,
+            "declinationDeg": -6.769306309,
+            "observerPlanetodeticLatitudeDeg": -3.015439,
+            "polePositionAngleDeg": 255.0393,
+            "solarDistanceAu": 20.08090653311,
+            "observerDistanceAu": 19.8680279344519,
+            "phaseDeg": 2.8519
+          },
+          "proposal": 10473
+        },
+        {
+          "file": "j9dh35haq_flt.fits",
+          "sha256": "6760c2c82d9c0de8f6b9027adae8d685160fc9fb15cea86806e4fd868586d335",
+          "utcStart": "2006-06-16T16:42:23",
+          "photmodeMjd": 53902.6961,
+          "geocentricProjectionCheck": {
+            "utcMidExposure": "2006-06-16T16:44:23.646",
+            "rightAscensionDeg": 346.15286293,
+            "declinationDeg": -6.769304458,
+            "observerPlanetodeticLatitudeDeg": -3.015416,
+            "polePositionAngleDeg": 255.0393,
+            "solarDistanceAu": 20.08090689739,
+            "observerDistanceAu": 19.8678560324161,
+            "phaseDeg": 2.8518
+          },
+          "proposal": 10473
+        }
+      ]
+    },
+    {
+      "name": "j9ng42",
+      "products": [
+        {
+          "file": "j9ng42ebq_flt.fits",
+          "sha256": "d85c947c0bcc50bcfb8230ed94d657973b98d033c507e3faadae8c46697a3803",
+          "utcStart": "2006-08-27T17:52:26",
+          "photmodeMjd": 53974.7447,
+          "geocentricProjectionCheck": {
+            "utcMidExposure": "2006-08-27T17:54:26.736",
+            "rightAscensionDeg": 344.639725679,
+            "declinationDeg": -7.43071279,
+            "observerPlanetodeticLatitudeDeg": -4.71257,
+            "polePositionAngleDeg": 255.2406,
+            "solarDistanceAu": 20.08333111687,
+            "observerDistanceAu": 19.0843091915728,
+            "phaseDeg": 0.4476
+          },
+          "proposal": 10870,
+          "lunarAstrometry": {
+            "uranusICRFDeg": [
+              344.639725679,
+              -7.43071279
+            ],
+            "moons": [
+              {
+                "id": 702,
+                "icrfDeg": [
+                  344.638716203,
+                  -7.428370407
+                ],
+                "approximateXY": [
+                  840,
+                  430
+                ]
+              },
+              {
+                "id": 704,
+                "icrfDeg": [
+                  344.639932925,
+                  -7.427878544
+                ],
+                "approximateXY": [
+                  850,
+                  620
+                ]
+              },
+              {
+                "id": 705,
+                "icrfDeg": [
+                  344.639256636,
+                  -7.428610362
+                ],
+                "approximateXY": [
+                  785,
+                  498
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "file": "j9ng42eiq_flt.fits",
+          "sha256": "b22e009552439e2c73638c32ce0588fb7ac29e9dd6e09170f850f15611df79eb",
+          "utcStart": "2006-08-27T18:15:30",
+          "photmodeMjd": 53974.7608,
+          "geocentricProjectionCheck": {
+            "utcMidExposure": "2006-08-27T18:17:31.606",
+            "rightAscensionDeg": 344.639138339,
+            "declinationDeg": -7.430956521,
+            "observerPlanetodeticLatitudeDeg": -4.713225,
+            "polePositionAngleDeg": 255.2407,
+            "solarDistanceAu": 20.08333163872,
+            "observerDistanceAu": 19.0842722687209,
+            "phaseDeg": 0.4468
+          },
+          "proposal": 10870
+        },
+        {
+          "file": "j9ng42emq_flt.fits",
+          "sha256": "1eb955e552b894934811bac020715846031d6d4e16a2d778f8d64eff583ff584",
+          "utcStart": "2006-08-27T18:30:34",
+          "photmodeMjd": 53974.7712,
+          "geocentricProjectionCheck": {
+            "utcMidExposure": "2006-08-27T18:32:35.617",
+            "rightAscensionDeg": 344.638754918,
+            "declinationDeg": -7.431115629,
+            "observerPlanetodeticLatitudeDeg": -4.713652,
+            "polePositionAngleDeg": 255.2408,
+            "solarDistanceAu": 20.08333197936,
+            "observerDistanceAu": 19.0842482073571,
+            "phaseDeg": 0.4463
+          },
+          "proposal": 10870
+        }
+      ]
+    },
+    {
+      "name": "j9ng41",
+      "products": [
+        {
+          "file": "j9ng41l4q_flt.fits",
+          "sha256": "0983138834e12e79abbe6aa5b27978d897c71fc1ddb28518cb7e652b1f70541c",
+          "utcStart": "2006-08-16T18:05:40",
+          "photmodeMjd": 53963.7539,
+          "geocentricProjectionCheck": {
+            "utcMidExposure": "2006-08-16T18:07:40.720",
+            "rightAscensionDeg": 345.030723954,
+            "declinationDeg": -7.26741541,
+            "observerPlanetodeticLatitudeDeg": -4.276419,
+            "polePositionAngleDeg": 255.1866,
+            "solarDistanceAu": 20.0829718454,
+            "observerDistanceAu": 19.127266215063,
+            "phaseDeg": 0.9845
+          },
+          "proposal": 10870,
+          "lunarAstrometry": {
+            "uranusICRFDeg": [
+              345.030723954,
+              -7.26741541
+            ],
+            "moons": [
+              {
+                "id": 701,
+                "icrfDeg": [
+                  345.030247457,
+                  -7.26484521
+                ],
+                "approximateXY": [
+                  829,
+                  546
+                ]
+              },
+              {
+                "id": 702,
+                "icrfDeg": [
+                  345.03044047,
+                  -7.26501986
+                ],
+                "approximateXY": [
+                  793,
+                  567
+                ]
+              },
+              {
+                "id": 705,
+                "icrfDeg": [
+                  345.030409167,
+                  -7.265655602
+                ],
+                "approximateXY": [
+                  721,
+                  538
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "file": "j9ng41lbq_flt.fits",
+          "sha256": "3d1d533a013f0fd9b95ab136754b6898b8ea75e4f5b59346cd9468070164ae95",
+          "utcStart": "2006-08-16T18:28:44",
+          "photmodeMjd": 53963.77,
+          "geocentricProjectionCheck": {
+            "utcMidExposure": "2006-08-16T18:30:45.623",
+            "rightAscensionDeg": 345.030175671,
+            "declinationDeg": -7.267645904,
+            "observerPlanetodeticLatitudeDeg": -4.277032,
+            "polePositionAngleDeg": 255.1867,
+            "solarDistanceAu": 20.08297237292,
+            "observerDistanceAu": 19.1271784355238,
+            "phaseDeg": 0.9837
+          },
+          "proposal": 10870,
+          "lunarAstrometry": {
+            "uranusICRFDeg": [
+              345.030175671,
+              -7.267645904
+            ],
+            "moons": [
+              {
+                "id": 701,
+                "icrfDeg": [
+                  345.02973562,
+                  -7.265183793
+                ],
+                "approximateXY": [
+                  807,
+                  547
+                ]
+              },
+              {
+                "id": 702,
+                "icrfDeg": [
+                  345.029926128,
+                  -7.265361358
+                ],
+                "approximateXY": [
+                  777,
+                  568
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "file": "j9ng41lfq_flt.fits",
+          "sha256": "eef45a8b9a8ceaccd03ffc2fddb2ac845bcc9de357ad691f2369867cb8a46c31",
+          "utcStart": "2006-08-16T18:43:48",
+          "photmodeMjd": 53963.7804,
+          "geocentricProjectionCheck": {
+            "utcMidExposure": "2006-08-16T18:45:49.618",
+            "rightAscensionDeg": 345.029817739,
+            "declinationDeg": -7.267796374,
+            "observerPlanetodeticLatitudeDeg": -4.277431,
+            "polePositionAngleDeg": 255.1867,
+            "solarDistanceAu": 20.08297271728,
+            "observerDistanceAu": 19.1271211760785,
+            "phaseDeg": 0.9832
+          },
+          "proposal": 10870,
+          "lunarAstrometry": {
+            "uranusICRFDeg": [
+              345.029817739,
+              -7.267796374
+            ],
+            "moons": [
+              {
+                "id": 701,
+                "icrfDeg": [
+                  345.029401862,
+                  -7.265406953
+                ],
+                "approximateXY": [
+                  807,
+                  547
+                ]
+              },
+              {
+                "id": 702,
+                "icrfDeg": [
+                  345.02959043,
+                  -7.265585009
+                ],
+                "approximateXY": [
+                  777,
+                  568
+                ]
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "scienceOrbits": [
@@ -1039,7 +1379,10 @@
     "j8oa09",
     "j9dh31",
     "j9dh32",
-    "j9dh33"
+    "j9dh33",
+    "j9dh35",
+    "j9ng42",
+    "j9ng41"
   ],
   "instrument": "ACS/HRC",
   "referenceEllipsoidKm": {
