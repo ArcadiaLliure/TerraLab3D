@@ -119,6 +119,66 @@ def fit_limb(science: np.ndarray, wcs: WCS, geometry: Projection, axes_km: tuple
     }
 
 
+def moon_wing_centroid(science: np.ndarray, quality: np.ndarray, approximate_xy):
+    """Centre geomètric d'una lluna amb un ajust HRC local, no una mesura de flux."""
+    x0, y0 = (int(round(v)) for v in approximate_xy)
+    y, x = np.indices((19, 19), dtype=float) - 9
+    if not (9 <= x0 < science.shape[1]-9 and 9 <= y0 < science.shape[0]-9):
+        raise ValueError("Lluna massa prop de la vora del detector")
+    patch = science[y0-9:y0+10,x0-9:x0+10]
+    dq = quality[y0-9:y0+10,x0-9:x0+10]
+    if patch.shape != x.shape:
+        raise ValueError("Lluna massa prop de la vora del detector")
+    valid = (dq == 0) & np.isfinite(patch)
+    if np.count_nonzero(valid) < 70:
+        raise ValueError("No hi ha prou mostres de les ales de la lluna")
+    x, y, image = x[valid], y[valid], patch[valid]
+    border = image[(np.abs(x)>=7)|(np.abs(y)>=7)]
+    if border.size < 8:
+        raise ValueError("No s'ha pogut estimar el fons local de la lluna")
+    base = float(np.median(border))
+    amp = float(np.max(image)-base)
+    if not np.isfinite(base) or amp < 200:
+        raise ValueError("La font astromètrica no sobresurt del fons")
+
+    def residual(p):
+        xc,yc,width,b,bx,by,height = p
+        shape = (1 + ((x-xc)**2+(y-yc)**2)/width**2)**-2.5
+        pred = b + bx*x + by*y + height*shape
+        return (pred-image)/max(1,np.sqrt(max(base,1)))
+
+    fit = least_squares(residual, [0,0,2.4,base,0,0,amp],
+        bounds=([-4,-4,.8,-np.inf,-np.inf,-np.inf,0],[4,4,8,np.inf,np.inf,np.inf,1e9]),
+        loss="soft_l1",f_scale=3.)
+    if not fit.success or np.max(np.abs(fit.x[:2])) >= 3.99:
+        raise ValueError("Centrat astromètric fora del domini local")
+    return np.array([x0+fit.x[0],y0+fit.x[1]])
+
+
+def register_moons(science, quality, wcs, reference):
+    """Tradueix el WCS amb dues llunes catalogades, sense ajustar-lo als anells."""
+    shifts = []
+    measurements = []
+    for moon in reference["moons"]:
+        x,y = wcs.world_to_pixel_values(*moon["icrfDeg"])
+        nominal = np.array([float(x),float(y)])
+        measured = moon_wing_centroid(science,quality,moon["approximateXY"])
+        displacement = measured-nominal
+        measurements.append({"naifId":moon["id"],"nominalPixelXY":nominal.tolist(),
+                             "centroidPixelXY":measured.tolist(),"shiftPixelXY":displacement.tolist()})
+        shifts.append(displacement)
+    if len(shifts) < 2:
+        raise ValueError("Calen dos punts astromètrics independents")
+    common = np.mean(shifts,axis=0)
+    residual = float(max(np.linalg.norm(offset-common) for offset in shifts))
+    if residual > 1:
+        raise ValueError("Les llunes discrepen massa de la translació WCS comuna")
+    px, py = np.asarray(wcs.world_to_pixel_values(*reference["uranusICRFDeg"])) + common
+    center = wcs.pixel_to_world(px,py)
+    return center,{"method":"moon-translation-acs-hrc","centerDetectorXY":[float(px),float(py)],
+                   "maxMoonResidualPixels":residual,"moonMeasurements":measurements}
+
+
 def ansa_profile(major, minor, solid_angle, radiance, error, edges, half_sector_deg=20):
     """Mitjanes per àrea sòlida: cada costat es conserva separat."""
     radius = np.hypot(major, minor)
@@ -150,7 +210,7 @@ def ansa_profile(major, minor, solid_angle, radiance, error, edges, half_sector_
     return profiles
 
 
-def reduce_ansae(directory: Path, product: dict, manifest: dict):
+def reduce_ansae(directory: Path, product: dict, manifest: dict, limb_only=False):
     calibration, flux, error = load_calibrated_product(directory, product, manifest)
     reference = product["geocentricProjectionCheck"]
     projection = Projection(reference["observerDistanceAu"] * AU_KM, reference["observerOpeningDeg"],
@@ -160,7 +220,20 @@ def reduce_ansae(directory: Path, product: dict, manifest: dict):
         wcs = WCS(science.header, f)
         if wcs.sip is None:
             raise ValueError("Falta la distorsió SIP calibrada")
-        center, limb = fit_limb(science.data, wcs, projection, (25559.0, 24973.0))
+        use_moons = not limb_only and product.get("lunarAstrometry") is not None
+        limb, registration = None, None
+        try:
+            center, limb = fit_limb(science.data, wcs, projection, (25559.0, 24973.0))
+        except ValueError:
+            if not use_moons:
+                raise
+        if use_moons:
+            center, registration = register_moons(science.data,f["DQ",1].data,wcs,product["lunarAstrometry"])
+            if limb is not None:
+                x,y = registration["centerDetectorXY"]
+                registration["shiftFromSaturatedLimbPixels"] = float(np.hypot(
+                    x-limb["centerDetectorXY"][0],y-limb["centerDetectorXY"][1]))
+
         major, minor = projection.ring_plane(*tangent_axes(wcs, flux.shape, center))
         angle = detector_solid_angles(wcs, flux.shape)
         # FLT corregit pel flat: el flux per a fotometria integrada requeriria
@@ -171,7 +244,7 @@ def reduce_ansae(directory: Path, product: dict, manifest: dict):
         if not np.isfinite(reference_area) or reference_area <= 0:
             raise ValueError("Àrea sòlida de referència invàlida")
     return {
-        "calibration": calibration, "limb": limb, "projection": reference,
+        "calibration": calibration, "limb": limb, "registration": registration, "projection": reference,
         "referenceSolidAngleSr": reference_area, "halfAnsaSectorDeg": 20,
         "unit": "erg s^-1 cm^-2 Angstrom^-1 sr^-1; PHOTFLAM CLEAR equivalent",
         "containsPlanetScatteredLight": True, "isReflectanceIF": False,
@@ -183,9 +256,10 @@ def reduce_ansae(directory: Path, product: dict, manifest: dict):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive_dir", type=Path)
+    parser.add_argument("--limb-only", action="store_true", help="Reprodueix el diagnòstic antic, sense llunes.")
     args = parser.parse_args()
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
-    print(json.dumps([reduce_ansae(args.archive_dir, p, manifest) for p in manifest["products"]],
+    print(json.dumps([reduce_ansae(args.archive_dir, p, manifest, args.limb_only) for p in manifest["products"]],
                      indent=2, allow_nan=False))
 
 

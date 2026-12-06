@@ -98,3 +98,14 @@ L’adaptador SPICE pot carregar un recurs local opcional `uranus_ring_model.jso
 El recurs declara esquema `terralab.uranus-ring-model.v1`, versió, banda V, estat validat, SHA-256 del marc, productes primaris i productes de validació disjunts. Per component: marc PDS4, el·lipse focal, perfil i cel·les amb vuit nodes d’integral radial **I/F·km**, no NEW ni profunditat òptica. L’ordre dels nodes és fase, obertura signada a l’observador i obertura signada al Sol (l’eix del Sol varia més ràpid). No s’infereixen cel·les d’angles no validats, ni es creua el pla. Els components asimètrics poden aportar una segona forma i integral per a l’apoàpside amb el model cosinus declarat explícitament. Cap fitxer de producció amb aquestes dades forma part del repositori encara.
 
 La prova d’integració ha executat SPICE real amb DE440s, ura111 per al centre 799 i l’FK PDS4. Amb un recurs **sintètic de test** i un observador a 41,3874° N, 2,1686° E, 25 m el 09/07/2026 a 00:00 UTC, el detector rep el quaternió focal i el senyal del component. Sense el recurs, el JSON d’Urà no incorpora aquest camp; amb el recurs, els altres camps d’Urà coincideixen amb la base (exceptuant el cronòmetre CPU). Es pot reproduir amb `TERRALAB_URANUS_TEST_KERNELS=/ruta/nuclis PYTHONPATH=backend/src:backend/tests python -m unittest backend/tests/test_uranus_ring_model.py`. Són proves de transport i geometria, no una homologació de la fotometria sintètica ni del rendiment a fotogrames complets.
+
+### Registre ACS/HRC amb Ariel i Miranda
+
+Les dues preses de la visita GO-9823 ara s’alineen amb Ariel (NAIF 701) i Miranda (705). El [manifest ACS](../../../assets/uranus-rings/hst-sources.json) fixa les seves posicions relatives a Urà amb [Horizons](https://ssd.jpl.nasa.gov/horizons/manual.html) i les llavors de cerca al detector. S’ajusten les ales de cada lluna excloent tots els píxels amb DQ; la translació WCS només s’accepta si les dues fonts concorden a menys d’1 píxel respecte de la translació comuna. No s’utilitza el senyal dels anells per triar el centre. És el criteri de registre de [de Pater et al.](https://doi.org/10.1029/2025JE009404), amb una implementació pròpia; l’ús de la geometria relativa geocèntrica continua essent una aproximació.
+
+| Presa | Centre amb llunes (x, y; origen 0) | Residu màxim de les dues fonts | Diferència respecte del limbe saturat |
+|---|---:|---:|---:|
+| `j8oa02gxq_flt` | 532,10; 564,46 | 0,81 px | 31,47 px |
+| `j8oa02h5q_flt` | 531,78; 565,25 | 0,92 px | 30,68 px |
+
+Les dues exposicions no són una validació fotomètrica independent. El residu de les llunes comprova la translació relativa, no és una cota d’astrometria absoluta. L’anàlisi del limbe anterior queda disponible amb `--limb-only`, opció necessària per reproduir les xifres de la primera taula ACS. El nou registre no resol la llum dispersada del planeta; la reducció continua sense produir I/F dels anells μ i ν.

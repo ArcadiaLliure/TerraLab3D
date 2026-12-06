@@ -4,7 +4,7 @@ import unittest
 from astropy.wcs import Sip, WCS
 import numpy as np
 
-from uranus_hst_ansae import Projection, ansa_profile, detector_solid_angles
+from uranus_hst_ansae import Projection, ansa_profile, detector_solid_angles, moon_wing_centroid
 
 
 class UranusHstAnsaeTests(unittest.TestCase):
@@ -33,6 +33,19 @@ class UranusHstAnsaeTests(unittest.TestCase):
         area = detector_solid_angles(wcs, (7, 7))
         self.assertAlmostEqual(area[3, 3] / np.deg2rad(0.025 / 3600)**2, 1, places=7)
         self.assertAlmostEqual(area[3, 5] / area[3, 3], 1.04, places=7)
+
+    def test_moon_centroid_ignores_saturated_core_and_masked_outlier(self):
+        y, x = np.indices((41, 41), dtype=float)
+        cx, cy = 19.2, 20.7
+        r = (x-cx)**2+(y-cy)**2
+        data = 200 + x + 3*y + 20000 * (1+r/5)**-2.5
+        dq = np.zeros_like(data)
+        dq[r < 2] = 256
+        dq[20,28] = 1
+        data[dq != 0] = 5e5
+        np.testing.assert_allclose(moon_wing_centroid(data,dq,(19.,21.)), [cx,cy], atol=1e-4)
+        with self.assertRaisesRegex(ValueError,"vora"):
+            moon_wing_centroid(data,dq,(5.,9.))
 
     def test_mask_area_weight_and_independent_sides(self):
         profile = ansa_profile(np.array([10., 11., 11., -10., -11., -11.]),

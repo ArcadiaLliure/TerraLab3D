@@ -24,6 +24,41 @@
         "polePositionAngleDeg": 257.5158,
         "solarDistanceAu": 20.03030029993,
         "phaseDeg": 0.0755
+      },
+      "lunarAstrometry": {
+        "source": "https://ssd.jpl.nasa.gov/horizons/manual.html",
+        "observer": "500@399",
+        "quantities": [
+          1
+        ],
+        "uranusICRFDeg": [
+          333.073700852,
+          -11.954568711
+        ],
+        "moons": [
+          {
+            "id": 701,
+            "icrfDeg": [
+              333.072314091,
+              -11.952344534
+            ],
+            "approximateXY": [
+              212,
+              692
+            ]
+          },
+          {
+            "id": 705,
+            "icrfDeg": [
+              333.074067759,
+              -11.952769828
+            ],
+            "approximateXY": [
+              329,
+              461
+            ]
+          }
+        ]
       }
     },
     {
@@ -38,6 +73,41 @@
         "polePositionAngleDeg": 257.516,
         "solarDistanceAu": 20.03030191822,
         "phaseDeg": 0.0766
+      },
+      "lunarAstrometry": {
+        "source": "https://ssd.jpl.nasa.gov/horizons/manual.html",
+        "observer": "500@399",
+        "quantities": [
+          1
+        ],
+        "uranusICRFDeg": [
+          333.072719931,
+          -11.95493296
+        ],
+        "moons": [
+          {
+            "id": 701,
+            "icrfDeg": [
+              333.071339512,
+              -11.952519166
+            ],
+            "approximateXY": [
+              190,
+              684
+            ]
+          },
+          {
+            "id": 705,
+            "icrfDeg": [
+              333.073178128,
+              -11.953358272
+            ],
+            "approximateXY": [
+              360,
+              454
+            ]
+          }
+        ]
       }
     }
   ],
