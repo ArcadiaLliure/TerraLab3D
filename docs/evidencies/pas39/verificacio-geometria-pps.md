@@ -247,3 +247,17 @@ S'ha obtingut una taula primària de [JPL Horizons](https://ssd-api.jpl.nasa.gov
 | 2026-07-09 00:00 | +74,194584 / +72,390461 | −74,189569 / −72,389193 | +0,009065 |
 
 Un cop igualades convencions, les obertures difereixen com a màxim 0,0053° a la vista i 0,0013° al Sol; les fases, 0,00004°. A cantell cal conservar el residu signat: una diferència petita en graus pot ser important per al temps exacte del creuament i no valida cap amplada ni brillantor vertical. El càlcul local amb l'IAU, sense el marc focal, coincideix amb l'angle de posició Horizons dins de 0,00004°. Comparar directament els angles en J2000 hauria introduït fins a 0,14° de diferència aparent. El PDS Viewer no ha retornat cap diagrama (HTTP 403); aquest és un contrast numèric auxiliar PDS4/JPL, no la verificació del Viewer.
+
+### WFPC2/PC1: contrast del fons amb flancs angulars reservats
+
+`python tools/uranus_hst_wfpc2.py /ruta/arxiu --tinytim-psf /ruta/models --outer-outliers --transverse-controls` compara dues reduccions de les mateixes dotze preses F547M. Es generen els models Tiny Tim a focus nominal i amb el centre arrodonit al píxel; la presa F606W no entra al contrast. En tots dos casos prèviament es resta el disc convoltat i es conserva la mateixa màscara. El model nou ajusta una superfície quadràtica robusta en radi i angle als flancs de 14°–28° de cada falsa ansa. L'avaluació és dins de ±14°; mai s'usen els píxels que s'avaluaran ni la zona de l'ε per ajustar. Tot el domini d'ajust queda entre els anells estrets i la vora interior de ν. Si falta un flanc o el suport radial, no s'ajusta. Una injecció sintètica dins de l'ansa comprova que l'extractor conserva l'amplada equivalent mentre elimina un pedestal corbat; això no equival a demostrar la recuperació d'un anell complet.
+
+| Presa | Màxim absolut en falses anses abans → amb flancs (km) |
+|---|---:|
+| `u43h0102m` (àncora) | 0,049 → 0,089 |
+| `u3y30103m` (reservada) | 0,887 → 0,845 |
+| `u62m0403r` (reservada) | 1,496 → 1,079 |
+| `u62m1303r` (reservada) | 1,705 → 2,615 |
+| Mediana dels màxims de 12 preses | 0,204 → 0,269 |
+
+Hi ha cobertura dels tres radis de control en totes les preses, però el màxim només baixa en 3 de 12. **No s'adopta aquesta correcció**: el fons suau dels flancs no prediu els residus al sector reservat de manera estable. Les mesures de l'ε no es retoquen i no es publica cap perfil. El resultat motiva una prova d'alineament per visita, separant els patrons que es mantenen en píxels del detector dels que es mantenen en coordenades del cel; no justifica augmentar l'ordre del polinomi.
